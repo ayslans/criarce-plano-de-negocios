@@ -5,14 +5,15 @@ import type { Financeiro } from "@/types/business-plan"
 import { calcularCustosFixos } from "../custos"
 import { calcularPessoal } from "../encargos"
 import { calcularFaturamento } from "../faturamento"
+import { calcularFinanciamento } from "../financiamento"
 import { calcularInvestimento } from "../investimento"
 import { type BaseTributos, type ColunaTributos, calcularTributos } from "../tributos"
 import { TABELAS_ALIQUOTAS } from "../tabelas/aliquotas"
 import { CENARIOS, carregarFixture, celulas } from "./helpers/celulas"
 import { financeiroDeCelulas } from "./helpers/financeiro-de-celulas"
 
-/** Base dos tributos a partir das saídas da Task 6. `Financ.Parcela` (Task 8) entra como parâmetro. */
-function baseDe(f: Financeiro, parcelaFinanciamento = 0): BaseTributos {
+/** Base dos tributos a partir do motor. `Financ.Parcela` (Financiamento!C115) vem de `calcularFinanciamento`. */
+function baseDe(f: Financeiro, parcelaFinanciamento = calcularFinanciamento(f).parcelaDre): BaseTributos {
   const fat = calcularFaturamento(f)
   const pessoal = calcularPessoal(f)
   return {
@@ -42,18 +43,11 @@ describe.each(CENARIOS)("tributos (%s)", (cenario) => {
   const fixture = carregarFixture(cenario)
   const { num, bruto } = celulas(fixture)
   const f = financeiroDeCelulas(fixture)
-  // Financ.Parcela vem da Task 8. Sem ela a parcela vale 0, o que só afeta a base do IRPJ/CSLL do Lucro Real
-  // (ImpostoDetalhado!F26). Se o Excel mostra essa base negativa (I11 vazio), a parcela real (>= 0) só a reduz,
-  // então o teste com 0 continua válido; se mostra valor, as células dependentes ficam para a Task 8.
-  const temFinanciamento = Object.keys(fixture.entradas).some((k) => k.startsWith("Financiamento!"))
-  const realDependeDaParcela = temFinanciamento && bruto("Tributos!I11") !== null
   const r = calcularTributos(f, baseDe(f))
 
   describe.each(Object.entries(COLUNA_EXCEL))("coluna %s (Tributos!%s)", (regime, col) => {
     const coluna = r[regime as keyof typeof COLUNA_EXCEL]
     const linha11 = bruto(`Tributos!${col}11`)
-    const pulaReal = (celula: number) =>
-      regime === "real" && realDependeDaParcela && [11, 12, 19, 20, 33].includes(celula)
 
     if (typeof linha11 === "string") {
       it(`vetada com o texto de ${col}11`, () => expect(coluna).toEqual({ vetado: true, motivo: linha11 }))
@@ -61,7 +55,6 @@ describe.each(CENARIOS)("tributos (%s)", (cenario) => {
     }
 
     it.each(Object.entries(LINHA_IMPOSTO))("%s (linha %i)", (campo, l) => {
-      if (pulaReal(l)) return
       expect(calculada(coluna)[campo as keyof typeof LINHA_IMPOSTO]).toBeCloseTo(num(`Tributos!${col}${l}`), 2)
     })
     it.each(Object.entries(LINHA_ENCARGO))("encargo %s (linha %i)", (campo, l) =>
@@ -70,14 +63,11 @@ describe.each(CENARIOS)("tributos (%s)", (cenario) => {
     it(`total de impostos (${col}19), percentual (${col}20), encargos (${col}31) e total geral (${col}33)`, () => {
       const c = calculada(coluna)
       expect(c.encargos.total).toBeCloseTo(num(`Tributos!${col}31`), 2)
-      if (pulaReal(19)) return
       expect(c.totalImpostos).toBeCloseTo(num(`Tributos!${col}19`), 2)
       expect(c.percentual).toBeCloseTo(num(`Tributos!${col}20`), 6)
       expect(c.totalGeral).toBeCloseTo(num(`Tributos!${col}33`), 2)
     })
   })
-
-  it.runIf(realDependeDaParcela).todo("Lucro Real I11, I12, I19, I20, I33 com Financ.Parcela (Task 8)")
 
   it("escolhido segue o X de Tributos!C37:C40", () => {
     const linha = [37, 38, 39, 40].findIndex((l) => fixture.entradas[`Tributos!C${l}`] === "X")

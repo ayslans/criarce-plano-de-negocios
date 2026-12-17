@@ -78,6 +78,28 @@ export function financeiroDeCelulas({ entradas: e }: Fixture): Financeiro {
       outros: linhas(e, "OutrosCVs", 44, 53, { valor: "C" }),
       ...comValor({ inadimplencia: e["OutrosCVs!B38"] }),
     },
+    financiamentos: {
+      principal: comValor({
+        valor: e["Financiamento!C10"],
+        carencia: e["Financiamento!C11"],
+        prazo: e["Financiamento!C12"],
+        juros: e["Financiamento!C13"],
+        tarifas: e["Financiamento!C15"],
+      }),
+      fin2: comValor({
+        valor: e["Financiamento!C85"],
+        prazo: e["Financiamento!C86"],
+        juros: e["Financiamento!C87"],
+        tarifas: e["Financiamento!C88"],
+      }),
+      fin3: comValor({
+        valor: e["Financiamento!C96"],
+        prazo: e["Financiamento!C97"],
+        juros: e["Financiamento!C98"],
+        tarifas: e["Financiamento!C99"],
+      }),
+      outros: comValor({ valor: e["Financiamento!C107"], parcela: e["Financiamento!C109"] }),
+    },
     regimeTributario: {
       tipo: tipoRegime(e),
       atividades: linhas(e, "TributosSimples", 12, 23, { atividade: "B", receitaMensal: "E" }),

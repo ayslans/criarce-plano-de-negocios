@@ -103,7 +103,22 @@ Coluna vetada: quando `Tributos!x11` mostra texto (veto ou erro do Excel), a col
 
 ## Financiamento
 
-A preencher na task do módulo.
+Código: `src/engine/financiamento.ts` (`calcularFinanciamento`, `pmt`). Horizonte fixo de 60 meses (`Plan1!B:BI`).
+
+| Id | Origem | Regra |
+| --- | --- | --- |
+| C-FIN-01 | `Financiamento!C14` | IOF = `iof` (1,5%) x valor do financiamento 1. Sem tarifas nem juros. |
+| C-FIN-02 | PMT do Excel | `pmt(taxa, n, vp) = vp x taxa / (1 - (1 + taxa)^-n)`, parcela positiva. Taxa 0 dá `vp / n` (como o Excel); `n <= 0` dá 0 (o Excel devolveria valor sem sentido ou erro). |
+| C-FIN-03 | `Financiamento!C17` | Parcela do financiamento 1 = `pmt(juros, prazo - carência, valor + IOF + tarifas)`. O prazo inclui a carência; com carência 0 a fórmula é a mesma. Sem valor informado (vazio ou 0) a parcela é 0. Carência maior ou igual ao prazo dá parcela 0. |
+| C-FIN-04 | `Financiamento!C21:C80` | Juros do mês 1 = valor x juros (sem IOF e tarifas, inconsistência da planilha reproduzida); mês 2 em diante = saldo anterior x juros. Durante a carência o saldo não cai, mas os juros são cobrados e pagos. |
+| C-FIN-05 | `Financiamento!D21:D80` | Amortização = parcela - juros quando `carência < mês <= prazo`; senão 0. |
+| C-FIN-06 | `Financiamento!E21:E80` | Prestação = juros + amortização. |
+| C-FIN-07 | `Financiamento!F21:F80` | Saldo = `max(0, saldo anterior - amortização)`; o saldo inicial é valor + IOF + tarifas. |
+| C-FIN-08 | `Financiamento!C90`, `C101` | Fin 2 e Fin 3: `pmt(juros, prazo, valor + tarifas)`, sem carência nem IOF; sem valor, 0. |
+| C-FIN-09 | `Financiamento!C109` | "Outros financiamentos": a parcela é digitada, não calculada. |
+| C-FIN-10 | `Plan1!B4:BI8` | Mês `m`: financiamento 1 = prestação da tabela (`Financiamento!E21:E80`); Fin 2 e Fin 3 = parcela se `prazo >= m`, senão 0; Outros = parcela em todos os 60 meses; total = soma das quatro linhas. |
+| C-FIN-11 | `Financiamento!C113`, nome `Financ.total` | Total financiado = valor 1 + valor Fin 2 + valor Fin 3 + valor Outros. Não inclui IOF nem tarifas. |
+| C-FIN-12 | `Financiamento!C115`, nome `Financ.Parcela`, `DRE!E49` | Parcela total = `C17 + C90 + C101 + C109`. `DRE!E49 = IF(Financ.Parcela>0, Financ.Parcela, 0)`. O motor expõe esse valor como `parcelaDre`, e é o mesmo que a base do Lucro Real (`parcelaFinanciamento`, C-TRB-11) usa. Não é a parcela mensal média de `Plan1`: a parcela cheia do financiamento 1 entra mesmo durante a carência. |
 
 ## DRE
 
