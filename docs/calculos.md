@@ -122,7 +122,21 @@ Código: `src/engine/financiamento.ts` (`calcularFinanciamento`, `pmt`). Horizon
 
 ## DRE
 
-A preencher na task do módulo.
+Implementação em `src/engine/dre.ts` (`calcularDre`). Coluna F de cada linha = valor / `DRE!E10`, `null` com receita zero.
+
+| Id | Origem | Regra |
+| --- | --- | --- |
+| C-DRE-01 | `DRE!E11`, `E12`, `E10` | Vendas à vista = `Faturamento x PrazosEstoques!C10/100` (`C10 = 100 - C11`); a prazo = `Faturamento x C11/100`. Receita = soma das duas (0 a 100 em unidades de percentual). |
+| C-DRE-02 | `DRE!E15` | Custo da mercadoria e do serviço = `CMV + CDS`. |
+| C-DRE-03 | `DRE!E16`, `E17`, `E18` | Impostos federais, ICMS e ISS vêm do regime escolhido (`Tributos.dre`). Os percentuais manuais `DRE!D16:D18` não existem no modelo de domínio e não são reproduzidos: vale sempre o valor do regime. Célula `""` do Excel vale 0. |
+| C-DRE-04 | `DRE!E19`, `E20`, `E21`, `E22` | Inadimplência = `OutrosCVs!B38 x receita`; comissões, cartões e outros vêm de `calcularOutrosCustosVariaveis`. |
+| C-DRE-05 | `DRE!E14`, `F14` | Custos variáveis = soma de `E15:E22`. `F14 = E14 / E10` (`null` com receita zero). |
+| C-DRE-06 | `DRE!E24` | Margem de contribuição = `E10 - E14 + E51`. Soma o IRPJ e a CSLL de volta (inconsistência da planilha reproduzida: eles também são subtraídos em `E55`). |
+| C-DRE-07 | `DRE!E26`, `E27:E44` | Custos fixos = os 18 itens de `CustoFixo!D9:D26`; total = `CustoFixo!D62`. |
+| C-DRE-08 | `DRE!E46` | Resultado operacional = `E24 - E26`. |
+| C-DRE-09 | `DRE!E48`, `E49` | Investimentos = `IF(Financ.Parcela > 0, Financ.Parcela, 0)`. |
+| C-DRE-10 | `DRE!E51`, `E52`, `E53` | IRPJ e CSLL = 0 em MEI e Simples; Presumido ou Real conforme `Tributos!G11:G12` ou `I11:I12`. `E51 = E52 + E53`. |
+| C-DRE-11 | `DRE!E55` | Resultado líquido = `E46 - E48 - E51`. |
 
 ## Sazonalidade e projeção de 5 anos
 
