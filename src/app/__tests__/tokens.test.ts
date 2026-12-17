@@ -28,7 +28,7 @@ const bloco = (seletor: string) => {
 
 const papeis = [
   "fundo", "superficie", "superficie-elevada", "borda", "texto", "texto-suave",
-  "acao", "acao-texto", "acao-hover", "foco", "positivo", "negativo", "alerta", "info",
+  "acao", "acao-texto", "acao-hover", "foco", "positivo", "negativo", "alerta", "info", "destaque",
 ]
 
 describe("tokens CriarCE", () => {

@@ -30,5 +30,5 @@ describe("parseNumeroBR", () => {
     ["-R$ 1.000,00", -1000],
   ])("converte %s", (texto, esperado) => expect(parseNumeroBR(texto)).toBe(esperado))
 
-  it.each(["abc", "", "  ", "1,2,3", "12abc"])("rejeita %j", (texto) => expect(parseNumeroBR(texto)).toBeNull())
+  it.each(["abc", "", "  ", "1,2,3", "12abc", "1234.56", "12.5", "1..2", "1R$2", "1.2.3"])("rejeita %j", (texto) => expect(parseNumeroBR(texto)).toBeNull())
 })

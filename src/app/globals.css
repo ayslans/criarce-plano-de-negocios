@@ -18,6 +18,7 @@
   --negativo: #C9272D;
   --alerta: #B45309;
   --info: #1679AC;
+  --destaque: #2AAAE2;
   --verde-ceara: #0F8E4A;
   --ease-padrao: cubic-bezier(.4, 0, .2, 1);
   --dur-150: 150ms;
@@ -43,6 +44,7 @@
   --negativo: #FF6B6B;
   --alerta: #F5A524;
   --info: #2AAAE2;
+  --destaque: #2AAAE2;
 }
 
 @theme inline {
@@ -60,6 +62,7 @@
   --color-negativo: var(--negativo);
   --color-alerta: var(--alerta);
   --color-info: var(--info);
+  --color-destaque: var(--destaque);
   --color-verde-ceara: var(--verde-ceara);
 
   --color-background: var(--fundo);

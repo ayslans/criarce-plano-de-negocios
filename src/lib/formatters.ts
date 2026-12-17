@@ -14,12 +14,12 @@ export const formatarData = (d: Date | string) => {
   return dataBR.format(typeof d === "string" ? new Date(d) : d)
 }
 
-const FORMATO_BR = /^-?[\d.]*(,\d+)?$/
+const FORMATO_BR = /^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/
 
 /** Converte texto em formato brasileiro ("R$ 1.234,56", "12,5%", "-300") em número; inválido vira null. */
 export const parseNumeroBR = (texto: string): number | null => {
-  const limpo = texto.replace(/R\$|%|[\s\u00a0\u202f]/g, "")
-  if (!/\d/.test(limpo) || !FORMATO_BR.test(limpo)) return null
+  const limpo = texto.replace(/[\s\u00a0\u202f]/g, "").replace(/^(-?)R\$/, "$1").replace(/%$/, "")
+  if (!FORMATO_BR.test(limpo)) return null
   const numero = Number(limpo.replace(/\./g, "").replace(",", "."))
   return Number.isFinite(numero) ? numero : null
 }

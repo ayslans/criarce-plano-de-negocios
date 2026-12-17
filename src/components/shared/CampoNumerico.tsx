@@ -43,6 +43,7 @@ export function CampoNumerico({ value, onChange, onFocus, onBlur, className, con
       value={emFoco ? rascunho : conversao.exibir(value)}
       onFocus={(e) => {
         setRascunho(conversao.editar(value))
+        setInvalido(false)
         onFocus?.(e)
       }}
       onChange={(e) => digitar(e.target.value)}

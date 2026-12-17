@@ -43,6 +43,19 @@ describe("CurrencyInput", () => {
     expect(campo).toHaveAttribute("aria-invalid", "true")
   })
 
+  it("limpa aria-invalid ao focar de novo", async () => {
+    const user = userEvent.setup()
+    render(<Controlado Campo={CurrencyInput} inicial={50} onChange={vi.fn()} />)
+    const campo = screen.getByLabelText("campo")
+    await user.click(campo)
+    await user.clear(campo)
+    await user.paste("abc")
+    await user.tab()
+    expect(campo).toHaveAttribute("aria-invalid", "true")
+    await user.click(campo)
+    expect(campo).not.toHaveAttribute("aria-invalid", "true")
+  })
+
   it("aceita negativo", async () => {
     const onChange = vi.fn()
     const user = userEvent.setup()
