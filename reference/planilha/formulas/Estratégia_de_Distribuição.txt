@@ -1,0 +1,22 @@
+# aba=Estratégia de Distribuição dims=B6:H161 estado=visible
+B6	DISTRIBUIÇÃO
+B7	Como vai entregar ou distribuir o seu produto?
+B8	Que canais de venda e distribuição sua empresa terá?
+D8	Atacado
+G8	Representantes Comerciais
+D9	Lojas de Varejo em Geral
+G9	Lojas de Varejo Especializadas
+D10	Loja Própria
+G10	Internet
+D11	Venda por Catálogo
+G11	Venda por Telefone
+D12	Franquias
+G12	Outros                 (Especificar Abaixo) 
+B16	DESCREVA AS CARACTERÍSTICAS DE SEU PONTO COMERCIAL
+B18	Como é o contrato de locação ? É locado ? Por quanto tempo ? Possui alvará ?
+B20	Visibilidade (É fácil de localizar o ponto ? Existe algum obstáculo para visualizar a loja ?)
+B22	Acessibilidade (Existem obstáculos para entrar na loja ? - escadas, degraus, falta estacionamento, etc )
+B24	Fluxo - como é o fluxo de pessoas na frente da loja ?
+B26	Concorrência - existem concorrentes diretos ou indiretos nas proximidades ?
+B28	Qual a sua estratégia para destacar e facilitar a compra em seu ponto comercial ?
+# validacao C8:C12 F8:F12 tipo=list op=None f1="X" f2=None

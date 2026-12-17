@@ -1,0 +1,124 @@
+# aba=DRE dims=B6:N56 estado=visible
+B6	ESTRUTURA GERENCIAL DE RESULTADOS
+B8	DISCRIMINAÇÃO
+E8	VALOR R$
+F8	%
+B10	 1. Receita Total
+E10	=SUM(E11:E12)
+F10	=SUM(F11:F12)
+B11	Vendas (à vista)
+E11	=Faturamento*(PrazosEstoques!$C$10/100)
+F11	=IF(E11<>"",E11/$E$10,"")
+B12	Vendas (a prazo)
+E12	=Faturamento*(PrazosEstoques!$C$11/100)
+F12	=IF(E12<>"",E12/$E$10,"")
+B14	 2. Custos Variáveis Totais
+E14	=SUM(E15:E22)
+F14	=E14/E10
+B15	Previsão de Custos (Custo da Mercadoria + Custo do Serviço)
+E15	=CMV+CDS
+F15	=IF(E15<>"",E15/$E$10,"")
+B16	Impostos Federais (PIS, COFINS, IPI ou SUPER SIMPLES)
+E16	=IF(D16<>"",D16*$E$10,IF(EEI="V",Tributos!$C$11,IF(Esimples="V",Tributos!$E$19,IF(Epresumido="V",SUM(Tributos!$G$13:$G$15),SUM(Tributos!$I$13:$I$15)))))
+F16	=IF(E16<>"",E16/$E$10,"")
+B17	Impostos Estaduais (ICMS)
+E17	=IF(D17<>"",D17*$E$10,(IF(AND(Esimples="F",EEI="F"),Tributos!G16,"")))
+F17	=IF(E17<>"",E17/$E$10,"")
+B18	Imposto Municipal (ISS)
+E18	=IF(D18<>"",D18*$E$10,IF(AND(EEI="F",Esimples="F"),Tributos!G17,""))
+F18	=IF(E18<>"",E18/$E$10,"")
+B19	Previsão de Inadimplência
+D19	=OutrosCVs!B38
+E19	=D19*E10
+F19	=IF(E19<>"",E19/$E$10,"")
+B20	Comissões
+E20	=SUM(OutrosCVs!E12:E21)
+F20	=IF(E20<>"",E20/$E$10,"")
+B21	Cartões de Crédito e Débito
+E21	=SUM(OutrosCVs!E27:E34)
+F21	=IF(E21<>"",E21/$E$10,"")
+B22	Outros Custos Variáveis
+E22	=SUM(OutrosCVs!C44:C53)
+F22	=IF(E22<>"",E22/$E$10,"")
+B24	 3. Margem de Contribuição
+E24	=E10-E14+E51
+F24	=E24/E10
+B26	 4. Custos Fixos Totais
+E26	=SUM(E27:E44)
+F26	=E26/$E$10
+B27	=CustoFixo!C9
+E27	=CustoFixo!D9
+F27	=IF(E27<>"",E27/$E$10,"")
+B28	=CustoFixo!C10
+E28	=CustoFixo!D10
+F28	=IF(E28<>"",E28/$E$10,"")
+B29	=CustoFixo!C11
+E29	=CustoFixo!D11
+F29	=IF(E29<>"",E29/$E$10,"")
+B30	=CustoFixo!C12
+E30	=CustoFixo!D12
+F30	=IF(E30<>"",E30/$E$10,"")
+B31	=CustoFixo!C13
+E31	=CustoFixo!D13
+F31	=IF(E31<>"",E31/$E$10,"")
+B32	=CustoFixo!C14
+E32	=CustoFixo!D14
+F32	=IF(E32<>"",E32/$E$10,"")
+B33	=CustoFixo!C15
+E33	=CustoFixo!D15
+F33	=IF(E33<>"",E33/$E$10,"")
+B34	=CustoFixo!C16
+E34	=CustoFixo!D16
+F34	=IF(E34<>"",E34/$E$10,"")
+B35	=CustoFixo!C17
+E35	=CustoFixo!D17
+F35	=IF(E35<>"",E35/$E$10,"")
+B36	=CustoFixo!C18
+E36	=CustoFixo!D18
+F36	=IF(E36<>"",E36/$E$10,"")
+B37	=CustoFixo!C19
+E37	=CustoFixo!D19
+F37	=IF(E37<>"",E37/$E$10,"")
+B38	=CustoFixo!C20
+E38	=CustoFixo!D20
+F38	=IF(E38<>"",E38/$E$10,"")
+B39	=CustoFixo!C21
+E39	=CustoFixo!D21
+F39	=IF(E39<>"",E39/$E$10,"")
+B40	=CustoFixo!C22
+E40	=CustoFixo!D22
+F40	=IF(E40<>"",E40/$E$10,"")
+B41	=CustoFixo!C23
+E41	=CustoFixo!D23
+F41	=IF(E41<>"",E41/$E$10,"")
+B42	=CustoFixo!C24
+E42	=CustoFixo!D24
+F42	=IF(E42<>"",E42/$E$10,"")
+B43	=CustoFixo!C25
+E43	=CustoFixo!D25
+F43	=IF(E43<>"",E43/$E$10,"")
+B44	Outros Custos Fixos
+E44	=CustoFixo!D26
+F44	=IF(E44<>"",E44/$E$10,"")
+B46	 5. Resultado Operacional
+E46	=E24-E26
+F46	=E46/$E$10
+B48	 6. Investimentos
+E48	=E49
+F48	=E48/E10
+B49	Financiamento
+E49	=IF(Financ.Parcela>0,Financ.Parcela,0)
+F49	=IF(E49<>"",E49/$E$10,"")
+F50	=IF(E50<>"",E50/$E$10,"")
+B51	7. Imposto Renda Pessoa Jurídica e Contribuição Social (Presumido/Real)
+E51	=SUM(E52:E53)
+F51	=IF(E51<>"",E51/$E$10,"")
+B52	Imposto de Renda Pessoa Jurídica - IRPJ
+E52	=IF(OR(EEI="V",Esimples="v"),0,IF(Epresumido="v",SUM(Tributos!$G$11),SUM(Tributos!$I$11)))
+F52	=IF(E52<>"",E52/$E$10,"")
+B53	Contribuição Social - CS
+E53	=IF(OR(EEI="V",Esimples="v"),0,IF(Epresumido="v",SUM(Tributos!$G$12),SUM(Tributos!$I$12)))
+F53	=IF(E53<>"",E53/$E$10,"")
+B55	8. Resultado Líquido Financeiro
+E55	=E46-E48-E51
+F55	=E55/$E$10

@@ -1,0 +1,17 @@
+# aba=Capa dims=B10:J33 estado=visible
+B10	PLANO DE NEGÓCIOS
+C12	Empresa:
+C13	Cliente:
+C15	Este documento é fruto
+C16	das informações levantadas por você, futuro empreendedor.
+C17	 Assim a sua eficácia está atrelada à confiabilidade
+C18	dos dados coletados.
+C20	Salientamos a importância de você analisar todos os
+C21	pontos fortes e de ameaças da sua futura empresa,
+C22	e lembre-se: o papel do empresário é fundamental
+C23	 para o sucesso do empreendimento.
+C25	Parabéns pela sua opção, e conte com o SEBRAE 
+C26	na sua caminhada rumo ao sucesso!
+B28	Data prevista para início das atividades:
+I28	=TODAY()
+H30	INCIAR O PLANO DE NEGÓCIOS 

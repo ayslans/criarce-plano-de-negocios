@@ -1,0 +1,55 @@
+# aba=MaodeObra dims=B6:I26 estado=visible
+B6	CUSTOS COM MÃO DE OBRA
+B8	Cargo/Função
+C8	Nº func.
+D8	Salário
+E8	%*
+F8	Encargos 
+G8	Total
+E9	=IF(ALIQUOTAMO<>0,ALIQUOTAMO,IF(OR(Esimples="V",EEI="V"),IF(OR(Eanexo4="V",Eanexo5="V"),AliquotaMOIV,AliquotaMOSimples),AliquotaMOPres))
+F9	=D9*E9
+G9	=(D9+F9)*C9
+E10	=$E$9
+F10	=D10*E10
+G10	=(D10+F10)*C10
+E11	=$E$9
+F11	=D11*E11
+G11	=(D11+F11)*C11
+E12	=$E$9
+F12	=D12*E12
+G12	=(D12+F12)*C12
+E13	=$E$9
+F13	=D13*E13
+G13	=(D13+F13)*C13
+E14	=$E$9
+F14	=D14*E14
+G14	=(D14+F14)*C14
+E15	=$E$9
+F15	=D15*E15
+G15	=(D15+F15)*C15
+E16	=$E$9
+F16	=D16*E16
+G16	=(D16+F16)*C16
+E17	=$E$9
+F17	=D17*E17
+G17	=(D17+F17)*C17
+E18	=$E$9
+F18	=D18*E18
+G18	=(D18+F18)*C18
+E19	=$E$9
+F19	=D19*E19
+G19	=(D19+F19)*C19
+B20	Comissões (vide aba Comissões)
+D20	=Comissões.Total
+E20	=$E$9
+F20	=D20*E20
+G20	=D20+F20
+B21	TOTAL
+C21	=SUM(C9:C19)
+D21	{=SUM(C9:C19*D9:D19)}  [matriz D21]
+F21	{=SUM(C9:C19*F9:F19)}  [matriz F21]
+G21	=SUM(G9:G19)
+B24	Retirada dos Sócios (Pró-Labore)
+B25	Valor a ser retirado mensalmente
+B26	Alíquota de INSS
+C26	0.11

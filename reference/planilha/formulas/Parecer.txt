@@ -1,0 +1,2 @@
+# aba=Parecer dims=B6:F6 estado=visible
+B6	OBSERVAÇÕES DO CONSULTOR

@@ -1,0 +1,194 @@
+# aba=Sazonalidade dims=B6:N31 estado=visible
+B6	SAZONALIDADE - PRIMEIRO ANO
+C9	=Capa!I28
+D9	=C9+31
+E9	=D9+31
+F9	=E9+31
+G9	=F9+31
+H9	=G9+31
+I9	=H9+31
+J9	=I9+31
+K9	=J9+31
+L9	=K9+31
+M9	=L9+31
+N9	=M9+31
+B10	 1. Receita Total
+C10	=IF(C23="NA",0,DRE!$E$10*C24*C23)
+D10	=IF(D23="NA",0,DRE!$E$10*D24*D23)
+E10	=IF(E23="NA",0,DRE!$E$10*E24*E23)
+F10	=IF(F23="NA",0,DRE!$E$10*F24*F23)
+G10	=IF(G23="NA",0,DRE!$E$10*G24*G23)
+H10	=IF(H23="NA",0,DRE!$E$10*H24*H23)
+I10	=IF(I23="NA",0,DRE!$E$10*I24*I23)
+J10	=IF(J23="NA",0,DRE!$E$10*J24*J23)
+K10	=IF(K23="NA",0,DRE!$E$10*K24*K23)
+L10	=IF(L23="NA",0,DRE!$E$10*L24*L23)
+M10	=IF(M23="NA",0,DRE!$E$10*M24*M23)
+N10	=IF(N23="NA",0,DRE!$E$10*N24*N23)
+B11	 2. Custos Variáveis Totais
+C11	=C10*DRE!$F$14
+D11	=D10*DRE!$F$14
+E11	=E10*DRE!$F$14
+F11	=F10*DRE!$F$14
+G11	=G10*DRE!$F$14
+H11	=H10*DRE!$F$14
+I11	=I10*DRE!$F$14
+J11	=J10*DRE!$F$14
+K11	=K10*DRE!$F$14
+L11	=L10*DRE!$F$14
+M11	=M10*DRE!$F$14
+N11	=N10*DRE!$F$14
+B12	 3. Margem de Contribuição
+C12	=C10-C11
+D12	=D10-D11
+E12	=E10-E11
+F12	=F10-F11
+G12	=G10-G11
+H12	=H10-H11
+I12	=I10-I11
+J12	=J10-J11
+K12	=K10-K11
+L12	=L10-L11
+M12	=M10-M11
+N12	=N10-N11
+B13	 4. Custos Fixos
+C13	=IF(C23="NA",0,(DRE!$E$26*(1+C25)))
+D13	=IF(D23="NA",0,(DRE!$E$26*(1+D25)))
+E13	=IF(E23="NA",0,(DRE!$E$26*(1+E25)))
+F13	=IF(F23="NA",0,(DRE!$E$26*(1+F25)))
+G13	=IF(G23="NA",0,(DRE!$E$26*(1+G25)))
+H13	=IF(H23="NA",0,(DRE!$E$26*(1+H25)))
+I13	=IF(I23="NA",0,(DRE!$E$26*(1+I25)))
+J13	=IF(J23="NA",0,(DRE!$E$26*(1+J25)))
+K13	=IF(K23="NA",0,(DRE!$E$26*(1+K25)))
+L13	=IF(L23="NA",0,(DRE!$E$26*(1+L25)))
+M13	=IF(M23="NA",0,(DRE!$E$26*(1+M25)))
+N13	=IF(N23="NA",0,(DRE!$E$26*(1+N25)))
+B14	 5. Resultado Operacional
+C14	=C12-C13
+D14	=D12-D13
+E14	=E12-E13
+F14	=F12-F13
+G14	=G12-G13
+H14	=H12-H13
+I14	=I12-I13
+J14	=J12-J13
+K14	=K12-K13
+L14	=L12-L13
+M14	=M12-M13
+N14	=N12-N13
+B15	 6. Investimentos
+C15	=HLOOKUP(Plan1!B3,Financ,6,0)
+D15	=HLOOKUP(Plan1!C3,Financ,6,0)
+E15	=HLOOKUP(Plan1!D3,Financ,6,0)
+F15	=HLOOKUP(Plan1!E3,Financ,6,0)
+G15	=HLOOKUP(Plan1!F3,Financ,6,0)
+H15	=HLOOKUP(Plan1!G3,Financ,6,0)
+I15	=HLOOKUP(Plan1!H3,Financ,6,0)
+J15	=HLOOKUP(Plan1!I3,Financ,6,0)
+K15	=HLOOKUP(Plan1!J3,Financ,6,0)
+L15	=HLOOKUP(Plan1!K3,Financ,6,0)
+M15	=HLOOKUP(Plan1!L3,Financ,6,0)
+N15	=HLOOKUP(Plan1!M3,Financ,6,0)
+B16	 7. Outros Investimentos
+B17	 8. Resultado Líquido Financeiro
+C17	=C14-C15-C16
+D17	=D14-D15-D16
+E17	=E14-E15-E16
+F17	=F14-F15-F16
+G17	=G14-G15-G16
+H17	=H14-H15-H16
+I17	=I14-I15-I16
+J17	=J14-J15-J16
+K17	=K14-K15-K16
+L17	=L14-L15-L16
+M17	=M14-M15-M16
+N17	=N14-N15-N16
+B18	Aporte de Capital
+C18	0
+B19	Acumulado no Ano
+C19	=C17+C18
+D19	=C19+D17+D18
+E19	=D19+E17+E18
+F19	=E19+F17+F18
+G19	=F19+G17+G18
+H19	=G19+H17+H18
+I19	=H19+I17+I18
+J19	=I19+J17+J18
+K19	=J19+K17+K18
+L19	=K19+L17+L18
+M19	=L19+M17+M18
+N19	=M19+N17+N18
+B20	Lucratividade Mensal
+C20	=C17/C10
+D20	=D17/D10
+E20	=E17/E10
+F20	=F17/F10
+G20	=G17/G10
+H20	=H17/H10
+I20	=I17/I10
+J20	=J17/J10
+K20	=K17/K10
+L20	=L17/L10
+M20	=M17/M10
+N20	=N17/N10
+B21	Rentabilidade Mensal
+C21	=C17/InvestimentoTotal
+D21	=D17/InvestimentoTotal
+E21	=E17/InvestimentoTotal
+F21	=F17/InvestimentoTotal
+G21	=G17/InvestimentoTotal
+H21	=H17/InvestimentoTotal
+I21	=I17/InvestimentoTotal
+J21	=J17/InvestimentoTotal
+K21	=K17/InvestimentoTotal
+L21	=L17/InvestimentoTotal
+M21	=M17/InvestimentoTotal
+N21	=N17/InvestimentoTotal
+B23	Estagio de Crescimento da Atividade
+C23	1
+D23	1
+E23	1
+F23	1
+G23	1
+H23	1
+I23	1
+J23	1
+K23	1
+L23	1
+M23	1
+N23	1
+B24	Sazonalidade
+C24	0.5
+D24	0.6
+E24	0.7
+F24	0.8
+G24	0.9
+H24	1
+I24	0.7
+J24	0.8
+K24	0.9
+L24	1
+M24	1.1
+N24	1.2
+B25	Variação do Custo Fixo
+C25	0
+D25	=$C$25
+E25	=$C$25
+F25	=$C$25
+G25	=$C$25
+H25	=$C$25
+I25	=$C$25
+J25	=$C$25
+K25	=$C$25
+L25	=$C$25
+M25	=$C$25
+N25	=$C$25
+K27	Necessidade de Capital de Giro
+K28	Inicial
+M28	=Indicadores!C10
+K29	Primeiro Ano
+M29	=IF(N19>0,"0",N19*-1)
+K30	Lucratividade
+K31	=SUM(C17:N17)/SUM(C10:N10)
+# validacao C25:N26 tipo=decimal op=greaterThanOrEqual f1=-1 f2=None

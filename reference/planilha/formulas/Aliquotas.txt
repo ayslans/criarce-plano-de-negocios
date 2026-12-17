@@ -1,0 +1,4705 @@
+# aba=Aliquotas dims=B2:T1021 estado=visible
+B2	ALIQUOTAS
+O2	Atividade
+P2	Anexo
+Q2	Tabela
+R2	Coluna
+B3	DE / ATÉ
+C3	ALÍQUOTA
+D3	Redução Imposto
+E3	IRPJ
+F3	CSLL
+G3	COFINS
+H3	PIS/PASEP
+I3	INSS
+J3	ICMS
+O3	Comércio
+P3	1
+Q3	Tab1Com
+R3	2
+B4	0
+C4	0.04
+D4	0
+E4	0
+F4	0
+G4	0
+H4	0
+I4	0.0275
+O4	Indústria
+P4	2
+Q4	Tab2Ind
+R4	2
+B5	360000.01
+C5	0.073
+D5	5940
+E5	0
+F5	0
+G5	0.0086
+H5	0
+I5	0.0275
+O5	Locação de bens Móveis
+P5	3
+Q5	Tab3Serv
+R5	3
+B6	720000.01
+C6	0.095
+D6	13860
+E6	0.0027
+F6	0.0031
+G6	0.0095
+H6	0.0023
+I6	0.0275
+O6	creche, pré-escola e estabelecimento de ensino fundamental
+P6	3
+Q6	Tab3Serv
+R6	3
+B7	1800000.01
+C7	0.107
+D7	22500
+E7	0.0035
+F7	0.0035
+G7	0.0104
+H7	0.0025
+I7	0.0299
+J7	0.0256
+O7	agência terceirizada de correios
+P7	3
+Q7	Tab3Serv
+R7	3
+B8	3600000.01
+C8	0.143
+D8	87300
+E8	0.0035
+F8	0.0035
+G8	0.0105
+H8	0.0025
+I8	0.0302
+J8	0.0258
+O8	agência de viagem e turismo
+P8	3
+Q8	Tab3Serv
+R8	3
+B9	4800000.01
+C9	0.19
+D9	378000
+E9	0.0038
+F9	0.0038
+G9	0.0115
+H9	0.0027
+I9	0.0328
+J9	0.0282
+O9	centro de formação de condutores de veículos automotores de transporte terrestre de passageiros e de carga
+P9	3
+Q9	Tab3Serv
+R9	3
+E10	0.0039
+F10	0.0039
+G10	0.0116
+H10	0.0028
+I10	0.033
+J10	0.0284
+O10	agência lotérica
+P10	3
+Q10	Tab3Serv
+R10	3
+E11	0.0039
+F11	0.0039
+G11	0.0117
+H11	0.0028
+I11	0.0335
+J11	0.0287
+O11	serviços de manutenção e reparação de automóveis, caminhões, ônibus, outros veículos pesados, tratores, máquinas e equipamentos agrícolas
+P11	3
+Q11	Tab3Serv
+R11	3
+E12	0.0042
+F12	0.0042
+G12	0.0125
+H12	0.003
+I12	0.0357
+J12	0.0307
+O12	serviços de instalação, manutenção e reparação de acessórios para veículos automotores
+P12	3
+Q12	Tab3Serv
+R12	3
+E13	0.0043
+F13	0.0043
+G13	0.0126
+H13	0.003
+I13	0.036
+J13	0.031
+O13	serviços de manutenção e reparação de motocicletas, motonetas e bicicletas
+P13	3
+Q13	Tab3Serv
+R13	3
+E14	0.0046
+F14	0.0046
+G14	0.0138
+H14	0.0033
+I14	0.0394
+J14	0.0338
+O14	serviços de instalação, manutenção e reparação de máquinas de escritório e de informática
+P14	3
+Q14	Tab3Serv
+R14	3
+E15	0.0046
+F15	0.0046
+G15	0.0139
+H15	0.0033
+I15	0.0399
+J15	0.0341
+O15	serviços de reparos hidráulicos, elétricos, pintura e carpintaria em residências ou estabelecimentos civis ou empresariais, bem como manutenção e reparação de aparelhos eletrodomésticos
+P15	3
+Q15	Tab3Serv
+R15	3
+E16	0.0047
+F16	0.0047
+G16	0.014
+H16	0.0033
+I16	0.0401
+J16	0.0345
+O16	serviços de instalação e manutenção de aparelhos e sistemas de ar condicionado, refrigeração, ventilação, aquecimento e tratamento de ar em ambientes controlados
+P16	3
+Q16	Tab3Serv
+R16	3
+E17	0.0047
+F17	0.0047
+G17	0.0142
+H17	0.0034
+I17	0.0405
+J17	0.0348
+O17	veículos de comunicação, de radiodifusão sonora e de sons e imagens, e mídia externa
+P17	3
+Q17	Tab3Serv
+R17	3
+E18	0.0048
+F18	0.0048
+G18	0.0143
+H18	0.0034
+I18	0.0408
+J18	0.0351
+O18	construção de imóveis e obras de engenharia em geral, inclusive sob a forma de subempreitada
+P18	4
+Q18	Tab4Serv
+R18	4
+E19	0.0052
+F19	0.0052
+G19	0.0156
+H19	0.0037
+I19	0.0444
+J19	0.0382
+O19	transporte municipal de passageiros
+P19	4
+Q19	Tab4Serv
+R19	4
+E20	0.0052
+F20	0.0052
+G20	0.0157
+H20	0.0037
+I20	0.0449
+J20	0.0385
+O20	empresas montadoras de estandes para feiras
+P20	5
+Q20	=IF(CalcR<0.3,"Tab5030",IF(CalcR>=0.4,"Tab5040",IF(CalcR<0.35,"Tab5030035","Tab5035040")))
+R20	5
+E21	0.0053
+F21	0.0053
+G21	0.0158
+H21	0.0038
+I21	0.0452
+J21	0.0388
+O21	escolas livres, de línguas estrangeiras, artes, cursos técnicos e gerenciais
+P21	3
+Q21	Tab3Serv
+R21	3
+E22	0.0053
+F22	0.0053
+G22	0.016
+H22	0.0038
+I22	0.0456
+J22	0.0391
+O22	produção cultural e artística
+P22	4
+Q22	Tab4Serv
+R22	4
+E23	0.0054
+F23	0.0054
+G23	0.016
+H23	0.0038
+I23	0.046
+J23	0.0395
+O23	produção cinematográfica e de artes cênicas
+P23	3
+Q23	Tab3Serv
+R23	3
+O24	cumulativamente administração e locação de imóveis de terceiros
+P24	5
+Q24	=IF(CalcR<0.3,"Tab5030",IF(CalcR>=0.4,"Tab5040",IF(CalcR<0.35,"Tab5030035","Tab5035040")))
+R24	4
+B25	DE / ATÉ
+C25	ALÍQUOTA
+D25	Quanto descontar do valor recolhido
+E25	IRPJ
+F25	CSLL
+G25	COFINS
+H25	PIS/PASEP
+I25	INSS
+J25	ICMS
+K25	IPI
+O25	academias de dança, de capoeira, de ioga e de artes marciais
+P25	5
+Q25	=IF(CalcR<0.3,"Tab5030",IF(CalcR>=0.4,"Tab5040",IF(CalcR<0.35,"Tab5030035","Tab5035040")))
+R25	4
+B26	=B4
+C26	0.045
+D26	0
+E26	0
+F26	0
+G26	0
+H26	0
+I26	0.0275
+K26	0.005
+O26	academias de atividades físicas, desportivas, de natação e escolas de esportes
+P26	5
+Q26	=IF(CalcR<0.3,"Tab5030",IF(CalcR>=0.4,"Tab5040",IF(CalcR<0.35,"Tab5030035","Tab5035040")))
+R26	4
+B27	=B5
+C27	0.078
+D27	5940
+E27	0
+F27	0
+G27	0.0086
+H27	0
+I27	0.0275
+K27	0.005
+O27	elaboração de programas de computadores, inclusive jogos eletrônicos, desde que desenvolvidos em estabelecimento do optante
+P27	5
+Q27	=IF(CalcR<0.3,"Tab5030",IF(CalcR>=0.4,"Tab5040",IF(CalcR<0.35,"Tab5030035","Tab5035040")))
+R27	4
+B28	=B6
+C28	0.1
+D28	13860
+E28	0.0027
+F28	0.0031
+G28	0.0095
+H28	0.0023
+I28	0.0275
+K28	0.005
+O28	licenciamento ou cessão de direito de uso de programas de computação
+P28	5
+Q28	=IF(CalcR<0.3,"Tab5030",IF(CalcR>=0.4,"Tab5040",IF(CalcR<0.35,"Tab5030035","Tab5035040")))
+R28	4
+B29	=B7
+C29	0.112
+D29	22500
+E29	0.0035
+F29	0.0035
+G29	0.0104
+H29	0.0025
+I29	0.0299
+J29	0.0256
+K29	0.005
+O29	planejamento, confecção, manutenção e atualização de páginas eletrônicas, desde que realizados em estabelecimento do optante
+P29	5
+Q29	=IF(CalcR<0.3,"Tab5030",IF(CalcR>=0.4,"Tab5040",IF(CalcR<0.35,"Tab5030035","Tab5035040")))
+R29	4
+B30	=B8
+C30	0.147
+D30	85500
+E30	0.0035
+F30	0.0035
+G30	0.0105
+H30	0.0025
+I30	0.0302
+J30	0.0258
+K30	0.005
+O30	escritórios de serviços contábeis
+P30	3
+Q30	Tab3Serv
+R30	3
+B31	=B9
+C31	0.3
+D31	720000
+E31	0.0038
+F31	0.0038
+G31	0.0115
+H31	0.0027
+I31	0.0328
+J31	0.0282
+K31	0.005
+O31	serviço de vigilância, limpeza ou conservação
+P31	5
+Q31	=IF(CalcR<0.3,"Tab5030",IF(CalcR>=0.4,"Tab5040",IF(CalcR<0.35,"Tab5030035","Tab5035040")))
+R31	4
+E32	0.0039
+F32	0.0039
+G32	0.0116
+H32	0.0028
+I32	0.033
+J32	0.0284
+K32	0.005
+O32	Transporte intermunicipal e interestadual de carga
+P32	5
+Q32	=IF(CalcR<0.3,"Tab5030",IF(CalcR>=0.4,"Tab5040",IF(CalcR<0.35,"Tab5030035","Tab5035040")))
+R32	2
+E33	0.0039
+F33	0.0039
+G33	0.0117
+H33	0.0028
+I33	0.0335
+J33	0.0287
+K33	0.005
+O33	Outros Serviços - Não Vetados
+P33	3
+Q33	Tab3Serv
+R33	3
+E34	0.0042
+F34	0.0042
+G34	0.0125
+H34	0.003
+I34	0.0357
+J34	0.0307
+K34	0.005
+O34	Ramo Vetado ao SuperSimples
+P34	Vetado
+Q34	TabPres
+R34	4
+E35	0.0042
+F35	0.0042
+G35	0.0126
+H35	0.003
+I35	0.0362
+J35	0.031
+K35	0.005
+E36	0.0046
+F36	0.0046
+G36	0.0138
+H36	0.0033
+I36	0.0394
+J36	0.0338
+K36	0.005
+O36	=IF(AND(Eind="V",Ecom="V"),"V","F")
+E37	0.0046
+F37	0.0046
+G37	0.0139
+H37	0.0033
+I37	0.0399
+J37	0.0341
+K37	0.005
+O37	=IF(ISERROR(MATCH(5,Atividades.Anexo,0)),IF(ISERROR(MATCH(6,Atividades.Anexo,0)),"F","V"),"V")
+E38	0.0047
+F38	0.0047
+G38	0.014
+H38	0.0033
+I38	0.0401
+J38	0.0345
+K38	0.005
+O38	=IF(ISERROR(MATCH(4,Atividades.Anexo,0)),"F","V")
+E39	0.0047
+F39	0.0047
+G39	0.0142
+H39	0.0034
+I39	0.0405
+J39	0.0348
+K39	0.005
+O39	=IF(ISERROR(MATCH(3,Atividades.Anexo,0)),"F","V")
+E40	0.0048
+F40	0.0048
+G40	0.0143
+H40	0.0034
+I40	0.0408
+J40	0.0351
+K40	0.005
+O40	=IF(ISERROR(MATCH(2,Atividades.Anexo,0)),"F","V")
+E41	0.0052
+F41	0.0052
+G41	0.0156
+H41	0.0037
+I41	0.0444
+J41	0.0382
+K41	0.005
+O41	=IF(ISERROR(MATCH(1,Atividades.Anexo,0)),"F","V")
+E42	0.0052
+F42	0.0052
+G42	0.0157
+H42	0.0037
+I42	0.0449
+J42	0.0385
+K42	0.005
+O42	=IF(Tributos!C38="X","V","F")
+E43	0.0053
+F43	0.0053
+G43	0.0158
+H43	0.0038
+I43	0.0452
+J43	0.0388
+K43	0.005
+O43	=IF(Tributos!C39="X","V","F")
+E44	0.0053
+F44	0.0053
+G44	0.016
+H44	0.0038
+I44	0.0456
+J44	0.0391
+K44	0.005
+O44	=IF(Tributos!C40="X","V","F")
+E45	0.0054
+F45	0.0054
+G45	0.016
+H45	0.0038
+I45	0.046
+J45	0.0395
+K45	0.005
+N45	R
+O45	=((Folha+Encargos)*12)/Rbruta
+O46	=IF(ISERROR(MATCH("vetado",Atividades.Anexo,0)),"F","V")
+B47	DE / ATÉ
+C47	ALÍQUOTA
+D47	Quanto descontar do valor recolhido
+E47	IRPJ
+F47	CSLL
+G47	COFINS
+H47	PIS/PASEP
+I47	INSS
+O47	=IF(Tributos!C37="X","V","F")
+B48	=B4
+C48	0.06
+D48	0
+E48	0
+F48	0.0039
+G48	0.0119
+H48	0
+I48	0.0242
+B49	=B5
+C49	0.112
+D49	9360
+E49	0
+F49	0.0054
+G49	0.0162
+H49	0
+I49	0.0326
+O49	CMV
+P49	=CDT
+B50	=B6
+C50	0.135
+D50	17640
+E50	0.0048
+F50	0.0043
+G50	0.0143
+H50	0.0035
+I50	0.0407
+O50	Custos Fixos
+P50	=CustoFixo!D62
+B51	=B7
+C51	0.16
+D51	35640
+E51	0.0053
+F51	0.0053
+G51	0.0156
+H51	0.0038
+I51	0.0447
+O51	Investimentos
+B52	=B8
+C52	0.21
+D52	125640
+E52	0.0053
+F52	0.0052
+G52	0.0158
+H52	0.0038
+I52	0.0452
+O52	Despesas Totais
+P52	=SUM(P49:P51)
+B53	=B9
+C53	0.33
+D53	648000
+E53	0.0057
+F53	0.0057
+G53	0.0173
+H53	0.004
+I53	0.0492
+E54	0.0059
+F54	0.0056
+G54	0.0174
+H54	0.0042
+I54	0.0497
+E55	0.0059
+F55	0.0057
+G55	0.0176
+H55	0.0042
+I55	0.0503
+E56	0.0063
+F56	0.0061
+G56	0.0188
+H56	0.0045
+I56	0.0537
+O56	Encargos
+P56	=IF(Tributos!C38="X",Tributos!E31,0)+IF(Tributos!C39="X",Tributos!G31,0)+IF(Tributos!C40="X",Tributos!I31,0)
+E57	0.0063
+F57	0.0064
+G57	0.0189
+H57	0.0045
+I57	0.0542
+E58	0.0069
+F58	0.0069
+G58	0.0207
+H58	0.005
+I58	0.0598
+E59	0.0069
+F59	0.0069
+G59	0.0209
+H59	0.005
+I59	0.0609
+E60	0.0071
+F60	0.007
+G60	0.021
+H60	0.005
+I60	0.0619
+E61	0.0071
+F61	0.007
+G61	0.0213
+H61	0.0051
+I61	0.063
+E62	0.0072
+F62	0.007
+G62	0.0215
+H62	0.0051
+I62	0.064
+O62	EI
+E63	0.0078
+F63	0.0076
+G63	0.0234
+H63	0.0056
+I63	0.0741
+E64	0.0078
+F64	0.0078
+G64	0.0236
+H64	0.0056
+I64	0.075
+O64	COM
+P64	48.7
+E65	0.008
+F65	0.0079
+G65	0.0237
+H65	0.0057
+I65	0.076
+O65	IND
+P65	48.7
+E66	0.008
+F66	0.0079
+G66	0.024
+H66	0.0057
+I66	0.0771
+O66	SERV
+P66	52.7
+E67	0.0081
+F67	0.0079
+G67	0.0242
+H67	0.0057
+I67	0.0783
+O67	COMBINADO
+P67	53.7
+B70	DE / ATÉ
+C70	ALÍQUOTA
+D70	Quanto descontar do valor recolhido
+E70	IRPJ
+F70	CSLL
+G70	COFINS
+H70	PIS/PASEP
+I70	INSS
+J70	ISS
+O70	Limite MEI
+P70	81000
+B71	=B4
+C71	0.045
+D71	0
+E71	0
+F71	0
+G71	0
+H71	0
+I71	0.04
+J71	0.02
+O71	Limite Simples
+P71	4800000
+B72	=B5
+C72	0.09
+D72	8100
+E72	0
+F72	0
+G72	0.0142
+H72	0
+I72	0.04
+J72	0.0279
+B73	=B6
+C73	0.102
+D73	12420
+E73	0.0048
+F73	0.0043
+G73	0.0143
+H73	0.0035
+I73	0.0407
+J73	0.035
+B74	=B7
+C74	0.14
+D74	39780
+E74	0.0053
+F74	0.0053
+G74	0.0156
+H74	0.0038
+I74	0.0447
+J74	0.0384
+B75	=B8
+C75	0.22
+D75	183780
+E75	0.0053
+F75	0.0052
+G75	0.0158
+H75	0.0038
+I75	0.0452
+J75	0.0387
+B76	=B9
+C76	0.33
+D76	828000
+E76	0.0057
+F76	0.0057
+G76	0.0173
+H76	0.004
+I76	0.0492
+J76	0.0423
+E77	0.0059
+F77	0.0056
+G77	0.0174
+H77	0.0042
+I77	0.0497
+J77	0.0426
+E78	0.0059
+F78	0.0057
+G78	0.0176
+H78	0.0042
+I78	0.0503
+J78	0.0431
+E79	0.0063
+F79	0.0061
+G79	0.0188
+H79	0.0045
+I79	0.0537
+J79	0.0461
+O79	Ocupação
+P79	Descrição de Objeto
+Q79	CNAE
+R79	Descrição da Subclasse
+S79	CN
+T79	CLASS
+E80	0.0063
+F80	0.0064
+G80	0.0189
+H80	0.0045
+I80	0.0542
+J80	0.0465
+O80	Abatedor(A) De Aves
+P80	Abate De Aves
+Q80	1012-1/01
+R80	Abate De Aves
+S80	10
+T80	IND
+E81	0.0069
+F81	0.0069
+G81	0.0207
+H81	0.005
+I81	0.0598
+J81	0.05
+O81	Abatedor(A) De Aves Com
+P81	Comércio Varejista De Hortifrutigranjeiros Comercialização Do Produto
+Q81	4724-5/00
+R81	Comércio Varejista De Hortifrutigranjeiros Comercialização Do Produto
+S81	47
+T81	COM
+E82	0.0069
+F82	0.0069
+G82	0.0209
+H82	0.005
+I82	0.0609
+J82	0.05
+O82	Acabador(A) De Calçados
+P82	Acabamento De Calçados De Couro Sob Contrato
+Q82	1531-9/02
+R82	Acabamento De Calçados De Couro Sob Contrato
+S82	15
+T82	IND
+E83	0.0071
+F83	0.007
+G83	0.021
+H83	0.005
+I83	0.0619
+J83	0.05
+O83	Açougueiro(A)
+P83	Comércio Varejista De Carnes - Açougues
+Q83	4722-9/01
+R83	Comércio Varejista De Carnes - Açougues
+S83	47
+T83	COM
+E84	0.0071
+F84	0.007
+G84	0.0213
+H84	0.0051
+I84	0.063
+J84	0.05
+O84	Adestrador(A) De Animais (Redação Dada Pela Resolução Cgsn Nº 117/2014)
+P84	Alojamento De Animais Domésticos
+Q84	9609-2/07
+R84	Alojamento De Animais Domésticos
+S84	96
+T84	SERV
+E85	0.0072
+F85	0.007
+G85	0.0215
+H85	0.0051
+I85	0.064
+J85	0.05
+O85	Adestrador(A) De Cães De Guarda
+P85	Serviços De Adestramento De Cães De Guarda
+Q85	8011-1/02
+R85	Serviços De Adestramento De Cães De Guarda
+S85	80
+T85	SERV
+E86	0.0078
+F86	0.0076
+G86	0.0234
+H86	0.0056
+I86	0.0741
+J86	0.05
+O86	Agente De Correio Franqueado E Permissionário
+P86	Atividades De Franqueadas Do Correio
+Q86	5310-5/02
+R86	Atividades De Franqueadas Do Correio
+S86	53
+T86	SERV
+E87	0.0078
+F87	0.0078
+G87	0.0236
+H87	0.0056
+I87	0.075
+J87	0.05
+O87	Agente De Viagens
+P87	Agências De Viagens
+Q87	7911-2/00
+R87	Agências De Viagens
+S87	79
+T87	SERV
+E88	0.008
+F88	0.0079
+G88	0.0237
+H88	0.0057
+I88	0.076
+J88	0.05
+O88	Agente Funerário
+P88	Serviços De Funerárias
+Q88	9603-3/04
+R88	Serviços De Funerárias
+S88	96
+T88	SERV
+E89	0.008
+F89	0.0079
+G89	0.024
+H89	0.0057
+I89	0.0771
+J89	0.05
+O89	Agente Matrimonial
+P89	Agências Matrimoniais
+Q89	9609-2/02
+R89	Agências Matrimoniais
+S89	96
+T89	SERV
+E90	0.0081
+F90	0.0079
+G90	0.0242
+H90	0.0057
+I90	0.0783
+J90	0.05
+O90	Alfaiate
+P90	Confecção, Sob Medida, De Peças Do Vestuário, Exceto Roupas Íntimas
+Q90	1412-6/02
+R90	Confecção, Sob Medida, De Peças Do Vestuário, Exceto Roupas Íntimas
+S90	14
+T90	IND
+O91	Alinhador(A) De Pneus
+P91	Serviços De Alinhamento E Balanceamento De Veículos Automotores
+Q91	4520-0/04
+R91	Serviços De Alinhamento E Balanceamento De Veículos Automotores
+S91	45
+T91	COM
+B92	DE / ATÉ
+C92	ALÍQUOTA
+D92	Quanto descontar do valor recolhido
+E92	IRPJ
+F92	CSLL
+G92	COFINS
+H92	PIS/PASEP
+I92	INSS
+J92	ISS
+O92	Amolador(A) De Artigos De Cutelaria E Equipamentos Pessoais E Domésticos Não
+P92	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não
+Q92	9529-1/99
+R92	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não
+S92	95
+T92	SERV
+B93	=B4
+C93	0.155
+D93	0
+E93	0
+F93	0.0122
+G93	0.0128
+H93	0
+I93	0
+J93	0.02
+O93	Animador(A) De Festas
+P93	Outras Atividades De Recreação E Lazer Não Especificadas Anteriormente
+Q93	9329-8/99
+R93	Outras Atividades De Recreação E Lazer Não Especificadas Anteriormente
+S93	93
+T93	SERV
+B94	=B5
+C94	0.18
+D94	4500
+E94	0
+F94	0.0184
+G94	0.0191
+H94	0
+I94	0
+J94	0.0279
+O94	Antiquário(A)
+P94	Comércio Varejista De Antiguidades
+Q94	4785-7/01
+R94	Comércio Varejista De Antiguidades
+S94	47
+T94	COM
+B95	=B6
+C95	0.195
+D95	9900
+E95	0.0016
+F95	0.0185
+G95	0.0195
+H95	0.0024
+I95	0
+J95	0.035
+O95	Aplicador(A) Agrícola
+P95	Serviço De Pulverização E Controle De Pragas Agrícolas
+Q95	0161-0/01
+R95	Serviço De Pulverização E Controle De Pragas Agrícolas
+S95	1
+T95	IND
+B96	=B7
+C96	0.205
+D96	17100
+E96	0.0052
+F96	0.0187
+G96	0.0199
+H96	0.0027
+I96	0
+J96	0.0384
+O96	Apurador(A), Coletor(A) E Fornecedor(A) De Recortes De Matérias Publicadas Em Jornais E Revistas
+P96	Outras Atividades De Prestação De Serviços De Informação Não Especificadas Anteriormente
+Q96	6399-2/00
+R96	Outras Atividades De Prestação De Serviços De Informação Não Especificadas Anteriormente
+S96	63
+T96	SERV
+B97	=B8
+C97	0.23
+D97	62100
+E97	0.0089
+F97	0.0189
+G97	0.0203
+H97	0.0029
+I97	0
+J97	0.0387
+O97	Armador(A) De Ferragens Na Construção Civil
+P97	Serviços De Confecção De Armações Metálicas Para A Construção
+Q97	2599-3/01
+R97	Serviços De Confecção De Armações Metálicas Para A Construção
+S97	25
+T97	IND
+B98	=B9
+C98	0.305
+D98	540000
+E98	0.0125
+F98	0.0191
+G98	0.0207
+H98	0.0032
+I98	0
+J98	0.0423
+O98	Arquivista De Documentos
+P98	Serviços Combinados De Escritório E Apoio Administrativo
+Q98	8211-3/00
+R98	Serviços Combinados De Escritório E Apoio Administrativo
+S98	82
+T98	SERV
+E99	0.0162
+F99	0.0193
+G99	0.0211
+H99	0.0034
+I99	0
+J99	0.0426
+O99	Artesão   Têxtil   (Incluído   Pela   Resolução Cgsn Nº 125/2015)
+P99	Fabricação De Outros Produtos Têxteis Não Especificados
+Q99	1359-6/00
+R99	Fabricação De Outros Produtos Têxteis Não Especificados
+S99	13
+T99	IND
+E100	0.02
+F100	0.0195
+G100	0.0215
+H100	0.0035
+I100	0
+J100	0.0431
+O100	Artesão(ã) De Bijuterias
+P100	Fabricação De Bijuterias E Artefatos Semelhantes
+Q100	3212-4/00
+R100	Fabricação De Bijuterias E Artefatos Semelhantes
+S100	32
+T100	IND
+E101	0.0237
+F101	0.0197
+G101	0.0219
+H101	0.0037
+I101	0
+J101	0.0461
+O101	Artesão(ã) Em Borracha
+P101	Fabricação De Artefatos De Borracha Não Especificados Anteriormente
+Q101	2219-6/00
+R101	Fabricação De Artefatos De Borracha Não Especificados Anteriormente
+S101	22
+T101	IND
+E102	0.0274
+F102	0.02
+G102	0.0223
+H102	0.0038
+I102	0
+J102	0.0465
+O102	Artesão(ã) Em Cerâmica
+P102	Fabricação De Produtos Cerâmicos Não - Refratários Não Especificados Anteriormente
+Q102	2349-4/99
+R102	Fabricação De Produtos Cerâmicos Não - Refratários Não Especificados Anteriormente
+S102	23
+T102	IND
+E103	0.0312
+F103	0.0201
+G103	0.0227
+H103	0.004
+I103	0
+J103	0.05
+O103	Artesão(ã) Em Cimento
+P103	Fabricação De Outros Artefatos E Produtos De Concreto, Cimento, Fibrocimento, Gesso E Materiais Semelhantes
+Q103	2330-3/99
+R103	Fabricação De Outros Artefatos E Produtos De Concreto, Cimento, Fibrocimento, Gesso E Materiais Semelhantes
+S103	23
+T103	IND
+E104	0.0349
+F104	0.0203
+G104	0.0231
+H104	0.0042
+I104	0
+J104	0.05
+O104	Artesão(ã) Em Cortiça, Bambu E Afins
+P104	Fabricação De Artefatos Diversos De Cortiça, Bambu, Palha, Vime E Outros Materiais Trançados, Exceto Móveis
+Q104	1629-3/02
+R104	Fabricação De Artefatos Diversos De Cortiça, Bambu, Palha, Vime E Outros Materiais Trançados, Exceto Móveis
+S104	16
+T104	IND
+E105	0.0386
+F105	0.0205
+G105	0.0235
+H105	0.0044
+I105	0
+J105	0.05
+O105	Artesão(ã) Em Couro
+P105	Fabricação De Artefatos De Couro Não Especificados Anteriormente
+Q105	1529-7/00
+R105	Fabricação De Artefatos De Couro Não Especificados Anteriormente
+S105	15
+T105	IND
+E106	0.0423
+F106	0.0207
+G106	0.0239
+H106	0.0046
+I106	0
+J106	0.05
+O106	Artesão(ã) Em Gesso
+P106	Fabricação De Outros Artefatos E Produtos De Concreto, Cimento, Fibrocimento, Gesso E Materiais Semelhantes
+Q106	2330-3/99
+R106	Fabricação De Outros Artefatos E Produtos De Concreto, Cimento, Fibrocimento, Gesso E Materiais Semelhantes
+S106	23
+T106	IND
+E107	0.046
+F107	0.021
+G107	0.0243
+H107	0.0047
+I107	0
+J107	0.05
+O107	Artesão(ã) Em Louças, Vidro E Cristal
+P107	Decoração, Lapidação, Gravação, Vitrificação E Outros Trabalhos Em Cerâmica, Louça, Vidro E Cristal
+Q107	2399-1/01
+R107	Decoração, Lapidação, Gravação, Vitrificação E Outros Trabalhos Em Cerâmica, Louça, Vidro E Cristal
+S107	23
+T107	IND
+E108	0.049
+F108	0.0219
+G108	0.0247
+H108	0.0049
+I108	0
+J108	0.05
+O108	Artesão(ã) Em Madeira
+P108	Fabricação De Artefatos Diversos De Madeira, Exceto Móveis
+Q108	1629-3/01
+R108	Fabricação De Artefatos Diversos De Madeira, Exceto Móveis
+S108	16
+T108	IND
+E109	0.0521
+F109	0.0227
+G109	0.0251
+H109	0.0051
+I109	0
+J109	0.05
+O109	Artesão(ã) Em Mármore, Granito, Ardósia E Outras Pedras
+P109	Aparelhamento De Placas E Execução De Trabalhos Em Mármore, Granito, Ardósia E Outras Pedras
+Q109	2391-5/03
+R109	Aparelhamento De Placas E Execução De Trabalhos Em Mármore, Granito, Ardósia E Outras Pedras
+S109	23
+T109	IND
+E110	0.0551
+F110	0.0236
+G110	0.0255
+H110	0.0053
+I110	0
+J110	0.05
+O110	Artesão(ã) Em Metais
+P110	Fabricação De Outros Produtos De Metal Não Especificados Anteriormente
+Q110	2599-3/99
+R110	Fabricação De Outros Produtos De Metal Não Especificados Anteriormente
+S110	25
+T110	IND
+E111	0.0581
+F111	0.0245
+G111	0.0259
+H111	0.0055
+I111	0
+J111	0.05
+O111	Artesão(ã) Em Metais Preciosos
+P111	Fabricação De Artefatos De Joalheria E Ourivesaria
+Q111	3211-6/02
+R111	Fabricação De Artefatos De Joalheria E Ourivesaria
+S111	32
+T111	IND
+E112	0.0612
+F112	0.0253
+G112	0.0263
+H112	0.0057
+I112	0
+J112	0.05
+O112	Artesão(ã) Em Outros Materiais
+P112	Fabricação De Produtos Diversos Não Especificados Anteriormente
+Q112	3299-0/99
+R112	Fabricação De Produtos Diversos Não Especificados Anteriormente
+S112	32
+T112	IND
+O113	Artesão(ã) Em Papel
+P113	Fabricação De Produtos De Pastas Celulósicas, Papel, Cartolina, Papel-cartão E Papelão Ondulado Não Especificados Anteriormente
+Q113	1749-4/00
+R113	Fabricação De Produtos De Pastas Celulósicas, Papel, Cartolina, Papel-cartão E Papelão Ondulado Não Especificados Anteriormente
+S113	17
+T113	IND
+B114	DE / ATÉ
+C114	IRPJ, PIS/PASEP, COFINS E CSLL
+E114	IRPJ
+F114	CSLL
+G114	COFINS
+H114	PIS/PASEP
+J114	ISS
+K114	INCLUÍDO O ISS
+L114	ICMS
+M114	INCLUINDO ICMS
+O114	Artesão(ã) Em Plástico
+P114	Fabricação De Artefatos De Material Plástico Para Outros Usos Não Especificados Anteriormente
+Q114	2229-3/99
+R114	Fabricação De Artefatos De Material Plástico Para Outros Usos Não Especificados Anteriormente
+S114	22
+T114	IND
+B115	0
+C115	0.04
+E115	0
+F115	0.0196
+G115	0.0204
+H115	0
+J115	0.02
+K115	=C115+J115
+L115	=J4
+M115	=C115+L115
+O115	Artesão(ã) Em Vidro
+P115	Fabricação De Artigos De Vidro
+Q115	2319-2/00
+R115	Fabricação De Artigos De Vidro
+S115	23
+T115	IND
+B116	180000.01
+C116	0.0448
+E116	0
+F116	0.021952
+G116	0.022848
+H116	0
+J116	0.0279
+K116	=C116+J116
+L116	=J5
+M116	=C116+L116
+O116	Astrólogo(A)
+P116	Outras Atividades De Serviços Pessoais Não Especificadas Anteriormente
+Q116	9609-2/99
+R116	Outras Atividades De Serviços Pessoais Não Especificadas Anteriormente
+S116	96
+T116	SERV
+B117	360000.01
+C117	0.0496
+E117	0.02232
+F117	0.011408
+G117	0.013392000000000001
+H117	0.00248
+J117	0.035
+K117	=C117+J117
+L117	=J6
+M117	=C117+L117
+O117	Azulejista
+P117	Aplicação De Revestimentos E De Resinas Em Interiores E Exteriores
+Q117	4330-4/05
+R117	Aplicação De Revestimentos E De Resinas Em Interiores E Exteriores
+S117	43
+T117	SERV
+B118	540000.01
+C118	0.0544
+E118	0.02448
+F118	0.012512
+G118	0.014688
+H118	0.00272
+J118	0.0384
+K118	=C118+J118
+L118	=J7
+M118	=C118+L118
+O118	Balanceador(A) De Pneus
+P118	Serviços De Alinhamento E Balanceamento De Veículos Automotores
+Q118	4520-0/04
+R118	Serviços De Alinhamento E Balanceamento De Veículos Automotores
+S118	45
+T118	COM
+B119	720000.01
+C119	0.0592
+E119	0.02664
+F119	0.013616000000000001
+G119	0.015984
+H119	0.0029600000000000004
+J119	0.0387
+K119	=C119+J119
+L119	=J8
+M119	=C119+L119
+O119	Baleiro(A)
+P119	Comércio Varejista De Doces, Balas, Bombons E Semelhantes
+Q119	4721-1/04
+R119	Comércio Varejista De Doces, Balas, Bombons E Semelhantes
+S119	47
+T119	COM
+B120	900000.01
+C120	0.064
+E120	0.028800000000000003
+F120	0.01472
+G120	0.01728
+H120	0.0032
+J120	0.0423
+K120	=C120+J120
+L120	=J9
+M120	=C120+L120
+O120	Banhista De Animais Domésticos (Redação Dada Pela Resolução Cgsn Nº 117/2014)
+P120	Higiene E Embelezamento De Animais Domésticos
+Q120	9609-2/08
+R120	Higiene E Embelezamento De Animais Domésticos
+S120	96
+T120	SERV
+B121	1080000.01
+C121	0.0688
+E121	0.03096
+F121	0.015824
+G121	0.018576000000000002
+H121	0.0034400000000000003
+J121	0.0426
+K121	=C121+J121
+L121	=J10
+M121	=C121+L121
+O121	Barbeiro (Redação Dada Pela Resolução Cgsn Nº 117/2014)
+P121	Cabeleireiros, Manicure E Pedicure
+Q121	9602-5/01
+R121	Cabeleireiros, Manicure E Pedicure
+S121	96
+T121	SERV
+B122	1260000.01
+C122	0.0736
+E122	0.033120000000000004
+F122	0.016928000000000002
+G122	0.019872
+H122	0.00368
+J122	0.0431
+K122	=C122+J122
+L122	=J11
+M122	=C122+L122
+O122	Barqueiro(A)
+P122	Outros Transportes Aquaviários Não Especificados Anteriormente
+Q122	5099-8/99
+R122	Outros Transportes Aquaviários Não Especificados Anteriormente
+S122	50
+T122	SERV
+B123	1440000.01
+C123	0.0784
+E123	0.03528
+F123	0.018032
+G123	0.021168
+H123	0.00392
+J123	0.0461
+K123	=C123+J123
+L123	=J12
+M123	=C123+L123
+O123	Barraqueiro(A)
+P123	Comércio Varejista De Mercadorias Em Geral, Com Predominância De Produtos Alimentícios - Minimercados, Mercearias E Armazéns
+Q123	4712-1/00
+R123	Comércio Varejista De Mercadorias Em Geral, Com Predominância De Produtos Alimentícios - Minimercados, Mercearias E Armazéns
+S123	47
+T123	COM
+B124	1620000.01
+C124	0.0832
+E124	0.03744
+F124	0.019136
+G124	0.022464
+H124	0.00416
+J124	0.0465
+K124	=C124+J124
+L124	=J13
+M124	=C124+L124
+O124	Beneficiador(A) De Castanha
+P124	Fabricante De Conservas De Frutas
+Q124	1031-7/00
+R124	Fabricante De Conservas De Frutas
+S124	10
+T124	IND
+B125	1800000.01
+C125	0.088
+E125	0.039599999999999996
+F125	0.02024
+G125	0.02376
+H125	0.0044
+J125	0.05
+K125	=C125+J125
+L125	=J14
+M125	=C125+L125
+O125	Bike Propagandista
+P125	Outras Atividades De Publicidade Não Especificadas Anteriormente
+Q125	7319-0/99
+R125	Outras Atividades De Publicidade Não Especificadas Anteriormente
+S125	73
+T125	SERV
+B126	1980000.01
+C126	0.0928
+E126	0.04176
+F126	0.021344
+G126	0.025056
+H126	0.00464
+J126	0.05
+K126	=C126+J126
+L126	=J15
+M126	=C126+L126
+O126	Bikeboy (Ciclista Mensageiro)
+P126	Serviços De Entrega Rápida
+Q126	5320-2/02
+R126	Serviços De Entrega Rápida
+S126	53
+T126	SERV
+B127	2160000.01
+C127	0.0976
+E127	0.04392
+F127	0.022448000000000003
+G127	0.026352000000000004
+H127	0.004880000000000001
+J127	0.05
+K127	=C127+J127
+L127	=J16
+M127	=C127+L127
+O127	Bolacheiro(A)/biscoiteiro(A)
+P127	Fabricação De Biscoitos E Bolachas
+Q127	1092-9/00
+R127	Fabricação De Biscoitos E Bolachas
+S127	10
+T127	IND
+B128	2340000.01
+C128	0.1024
+E128	0.04608
+F128	0.023552000000000003
+G128	0.027648000000000002
+H128	0.00512
+J128	0.05
+K128	=C128+J128
+L128	=J17
+M128	=C128+L128
+O128	Bombeiro(A) Hidráulico
+P128	Instalações Hidráulicas, Sanitárias E De Gás
+Q128	4322-3/01
+R128	Instalações Hidráulicas, Sanitárias E De Gás
+S128	43
+T128	SERV
+B129	2520000.01
+C129	0.1072
+E129	0.048240000000000005
+F129	0.024656
+G129	0.028944000000000004
+H129	0.00536
+J129	0.05
+K129	=C129+J129
+L129	=J18
+M129	=C129+L129
+O129	Boneleiro(A) (Fabricante De Bonés)
+P129	Fabricação De Acessórios Do Vestuário, Exceto Para Segurança E Proteção
+Q129	1414-2/00
+R129	Fabricação De Acessórios Do Vestuário, Exceto Para Segurança E Proteção
+S129	14
+T129	IND
+B130	2700000.01
+C130	0.112
+E130	0.0504
+F130	0.02576
+G130	0.030240000000000003
+H130	0.005600000000000001
+J130	0.05
+K130	=C130+J130
+L130	=J19
+M130	=C130+L130
+O130	Bordadeiro(A)
+P130	Outros Serviços De Acabamento Em Fios, Tecidos, Artefatos Têxteis E Peças Do Vestuário
+Q130	1340-5/99
+R130	Outros Serviços De Acabamento Em Fios, Tecidos, Artefatos Têxteis E Peças Do Vestuário
+S130	13
+T130	IND
+B131	2880000.01
+C131	0.1168
+E131	0.05256
+F131	0.026864000000000002
+G131	0.031536
+H131	0.005840000000000001
+J131	0.05
+K131	=C131+J131
+L131	=J20
+M131	=C131+L131
+O131	Borracheiro(A)
+P131	Serviços De Borracharia Para Veículos Automotores
+Q131	4520-0/06
+R131	Serviços De Borracharia Para Veículos Automotores
+S131	45
+T131	COM
+B132	3060000.01
+C132	0.1216
+E132	0.05472
+F132	0.027968
+G132	0.032832
+H132	0.00608
+J132	0.05
+K132	=C132+J132
+L132	=J21
+M132	=C132+L132
+O132	Britador
+P132	Britamento De Pedras, Exceto Associado À Extração
+Q132	2391-5/01
+R132	Britamento De Pedras, Exceto Associado À Extração
+S132	23
+T132	IND
+B133	3240000.01
+C133	0.1264
+E133	0.05688000000000001
+F133	0.029072000000000004
+G133	0.034128000000000006
+H133	0.006320000000000001
+J133	0.05
+K133	=C133+J133
+L133	=J22
+M133	=C133+L133
+O133	Cabeleireiro(A) (Redação Dada Pela Resolução Cgsn Nº 117/2014)
+P133	Cabeleireiros, Manicure E Pedicure
+Q133	9602-5/01
+R133	Cabeleireiros, Manicure E Pedicure
+S133	96
+T133	SERV
+B134	3420000.01
+C134	0.135
+E134	0.060750000000000005
+F134	0.031050000000000005
+G134	0.03645
+H134	0.006750000000000001
+J134	0.05
+K134	=C134+J134
+L134	=J23
+M134	=C134+L134
+O134	Calafetador(A)
+P134	Aplicação De Revestimentos E De Resinas Em Interiores E Exteriores
+Q134	4330-4/05
+R134	Aplicação De Revestimentos E De Resinas Em Interiores E Exteriores
+S134	43
+T134	SERV
+O135	Calheiro (A) (Incluído Pela Resolução Cgsn Nº 104, De 2012)
+P135	Serviços Especializados Para Construção Não Especificados Anteriormente
+Q135	4399-1/99
+R135	Serviços Especializados Para Construção Não Especificados Anteriormente
+S135	43
+T135	SERV
+B136	DE / ATÉ
+C136	IRPJ, PIS/PASEP, COFINS E CSLL
+E136	IRPJ
+F136	CSLL
+G136	COFINS
+H136	PIS/PASEP
+J136	ISS
+K136	INCLUÍDO O ISS
+L136	ICMS
+M136	INCLUINDO ICMS
+O136	Caminhoneiro (A) De Cargas Não Perigosas, Intermunicipal E Interestadual (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P136	Transporte Rodoviário De Carga, Exceto Produtos Perigosos E Mudanças, Intermunicipal, Interestadual E Internacional
+Q136	4930-2/02
+R136	Transporte Rodoviário De Carga, Exceto Produtos Perigosos E Mudanças, Intermunicipal, Interestadual E Internacional
+S136	49
+T136	SERV
+B137	0
+C137	0.14
+E137	0
+F137	0.06860000000000001
+G137	0.0714
+H137	0
+J137	0.02
+K137	=C137+J137
+L137	=J26
+M137	=C137+L137
+O137	Cantor(A)/músico(A) Independente
+P137	Produção Musical
+Q137	9001-9/02
+R137	Produção Musical
+S137	90
+T137	SERV
+B138	180000.01
+C138	0.14
+E138	0
+F138	0.06860000000000001
+G138	0.0714
+H138	0
+J138	0.0279
+K138	=C138+J138
+L138	=J27
+M138	=C138+L138
+O138	Capoteiro(A)
+P138	Serviços De Capotaria
+Q138	4520-0/08
+R138	Serviços De Capotaria
+S138	45
+T138	COM
+B139	360000.01
+C139	0.14
+E139	0.06300000000000001
+F139	0.032200000000000006
+G139	0.03780000000000001
+H139	0.007000000000000001
+J139	0.035
+K139	=C139+J139
+L139	=J28
+M139	=C139+L139
+O139	Carpinteiro(A) Instalador(A)
+P139	Fabricação De Outros Artigos De Carpintaria Para Construção
+Q139	1622-6/99
+R139	Fabricação De Outros Artigos De Carpintaria Para Construção
+S139	16
+T139	IND
+B140	540000.01
+C140	0.14
+E140	0.06300000000000001
+F140	0.032200000000000006
+G140	0.03780000000000001
+H140	0.007000000000000001
+J140	0.0384
+K140	=C140+J140
+L140	=J29
+M140	=C140+L140
+O140	Carpinteiro(A) Instalador(A)
+P140	Instalação De Portas, Janelas, Tetos, Divisórias E Armários Embutidos De Qualquer Material
+Q140	4330-4/02
+R140	Instalação De Portas, Janelas, Tetos, Divisórias E Armários Embutidos De Qualquer Material
+S140	43
+T140	SERV
+B141	720000.01
+C141	0.14
+E141	0.06300000000000001
+F141	0.032200000000000006
+G141	0.03780000000000001
+H141	0.007000000000000001
+J141	0.0387
+K141	=C141+J141
+L141	=J30
+M141	=C141+L141
+O141	Carregador (Veículos De Transportes Terrestres)
+P141	Carga E Descarga
+Q141	5212-5/00
+R141	Carga E Descarga
+S141	52
+T141	SERV
+B142	900000.01
+C142	0.14
+E142	0.06300000000000001
+F142	0.032200000000000006
+G142	0.03780000000000001
+H142	0.007000000000000001
+J142	0.0423
+K142	=C142+J142
+L142	=J31
+M142	=C142+L142
+O142	Carregador De Malas
+P142	Outras Atividades De Serviços Pessoais Não Especificadas Anteriormente
+Q142	9609-2/99
+R142	Outras Atividades De Serviços Pessoais Não Especificadas Anteriormente
+S142	96
+T142	SERV
+B143	1080000.01
+C143	0.14
+E143	0.06300000000000001
+F143	0.032200000000000006
+G143	0.03780000000000001
+H143	0.007000000000000001
+J143	0.0426
+K143	=C143+J143
+L143	=J32
+M143	=C143+L143
+O143	Carroceiro - Coleta De Entulhos E Resíduos
+P143	Coleta De Resãduos Não-perigosos
+Q143	3811-4/00
+R143	Coleta De Resãduos Não-perigosos
+S143	38
+T143	SERV
+B144	1260000.01
+C144	0.14
+E144	0.06300000000000001
+F144	0.032200000000000006
+G144	0.03780000000000001
+H144	0.007000000000000001
+J144	0.0431
+K144	=C144+J144
+L144	=J33
+M144	=C144+L144
+O144	Carroceiro - Transporte De Carga
+P144	Transporte Rodoviário De Carga, Exceto Produtos Perigosos E Mudanças, Municipal
+Q144	4930-2/01
+R144	Transporte Rodoviário De Carga, Exceto Produtos Perigosos E Mudanças, Municipal
+S144	49
+T144	SERV
+B145	1440000.01
+C145	0.14
+E145	0.06300000000000001
+F145	0.032200000000000006
+G145	0.03780000000000001
+H145	0.007000000000000001
+J145	0.0461
+K145	=C145+J145
+L145	=J34
+M145	=C145+L145
+O145	Carroceiro - Transporte De Mudança
+P145	Transporte Rodoviário De Mudanças
+Q145	4930-2/04
+R145	Transporte Rodoviário De Mudanças
+S145	49
+T145	SERV
+B146	1620000.01
+C146	0.14
+E146	0.06300000000000001
+F146	0.032200000000000006
+G146	0.03780000000000001
+H146	0.007000000000000001
+J146	0.0465
+K146	=C146+J146
+L146	=J35
+M146	=C146+L146
+O146	Cartazista, Pintor De Faixas Publicitárias E De Letras
+P146	Outras Atividades De Serviços Prestados Principalmente Às Empresas Não Especificadas Anteriormente
+Q146	8299-7/99
+R146	Outras Atividades De Serviços Prestados Principalmente Às Empresas Não Especificadas Anteriormente
+S146	82
+T146	SERV
+B147	1800000.01
+C147	0.14
+E147	0.06300000000000001
+F147	0.032200000000000006
+G147	0.03780000000000001
+H147	0.007000000000000001
+J147	0.05
+K147	=C147+J147
+L147	=J36
+M147	=C147+L147
+O147	Chapeleiro(A)
+P147	Fabricação De Acessórios Do Vestuãrio, Exceto Para Segurança E Proteção
+Q147	1414-2/00
+R147	Fabricação De Acessórios Do Vestuãrio, Exceto Para Segurança E Proteção
+S147	14
+T147	IND
+B148	1980000.01
+C148	0.14
+E148	0.06300000000000001
+F148	0.032200000000000006
+G148	0.03780000000000001
+H148	0.007000000000000001
+J148	0.05
+K148	=C148+J148
+L148	=J37
+M148	=C148+L148
+O148	Chaveiro(A)
+P148	Chaveiros
+Q148	9529-1/02
+R148	Chaveiros
+S148	95
+T148	SERV
+B149	2160000.01
+C149	0.14
+E149	0.06300000000000001
+F149	0.032200000000000006
+G149	0.03780000000000001
+H149	0.007000000000000001
+J149	0.05
+K149	=C149+J149
+L149	=J38
+M149	=C149+L149
+O149	Chocolateiro(A)
+P149	Fabricação De Produtos Derivados Do Cacau E De Chocolates
+Q149	1093-7/01
+R149	Fabricação De Produtos Derivados Do Cacau E De Chocolates
+S149	10
+T149	IND
+B150	2340000.01
+C150	0.14
+E150	0.06300000000000001
+F150	0.032200000000000006
+G150	0.03780000000000001
+H150	0.007000000000000001
+J150	0.05
+K150	=C150+J150
+L150	=J39
+M150	=C150+L150
+O150	Churrasqueiro(A) Ambulante
+P150	Serviços Ambulantes De Alimentação
+Q150	5612-1/00
+R150	Serviços Ambulantes De Alimentação
+S150	56
+T150	SERV
+B151	2520000.01
+C151	0.14
+E151	0.06300000000000001
+F151	0.032200000000000006
+G151	0.03780000000000001
+H151	0.007000000000000001
+J151	0.05
+K151	=C151+J151
+L151	=J40
+M151	=C151+L151
+O151	Churrasqueiro(A) Em Domicãlio
+P151	Serviços De Alimentação Para Eventos E Recepções - Bufês
+Q151	5620-1/02
+R151	Serviços De Alimentação Para Eventos E Recepções - Bufês
+S151	56
+T151	SERV
+B152	2700000.01
+C152	0.14
+E152	0.06300000000000001
+F152	0.032200000000000006
+G152	0.03780000000000001
+H152	0.007000000000000001
+J152	0.05
+K152	=C152+J152
+L152	=J41
+M152	=C152+L152
+O152	Clicherista
+P152	Serviços De Pré-impressão
+Q152	1821-1/00
+R152	Serviços De Pré-impressão
+S152	18
+T152	IND
+B153	2880000.01
+C153	0.14
+E153	0.06300000000000001
+F153	0.032200000000000006
+G153	0.03780000000000001
+H153	0.007000000000000001
+J153	0.05
+K153	=C153+J153
+L153	=J42
+M153	=C153+L153
+O153	Cobrador(A) De Dívidas
+P153	Atividades De Cobranças E Informaçãoes Cadastrais
+Q153	8291-1/00
+R153	Atividades De Cobranças E Informaçãoes Cadastrais
+S153	82
+T153	SERV
+B154	3060000.01
+C154	0.14
+E154	0.06300000000000001
+F154	0.032200000000000006
+G154	0.03780000000000001
+H154	0.007000000000000001
+J154	0.05
+K154	=C154+J154
+L154	=J43
+M154	=C154+L154
+O154	Colchoeiro(A)
+P154	Fabricação De Colchãoes
+Q154	3104-7/00
+R154	Fabricação De Colchãoes
+S154	31
+T154	IND
+B155	3240000.01
+C155	0.14
+E155	0.06300000000000001
+F155	0.032200000000000006
+G155	0.03780000000000001
+H155	0.007000000000000001
+J155	0.05
+K155	=C155+J155
+L155	=J44
+M155	=C155+L155
+O155	Coletor De Resíduos Não-perigosos
+P155	Coleta De Resíduos Não-perigosos
+Q155	3811-4/00
+R155	Coleta De Resíduos Não-perigosos
+S155	38
+T155	SERV
+B156	3420000.01
+C156	0.14
+E156	0.06300000000000001
+F156	0.032200000000000006
+G156	0.03780000000000001
+H156	0.007000000000000001
+J156	0.05
+K156	=C156+J156
+L156	=J45
+M156	=C156+L156
+O156	Coletor De Resíduos Perigosos
+P156	Coleta De Resíduos Perigosos
+Q156	3812-2/00
+R156	Coleta De Resíduos Perigosos
+S156	38
+T156	SERV
+O157	Colocador(A) De Piercing
+P157	Serviços De Tatuagem E Colocação De Piercing
+Q157	9609-2/06
+R157	Serviços De Tatuagem E Colocação De Piercing
+S157	96
+T157	SERV
+B158	DE / ATÉ
+C158	IRPJ, PIS/PASEP, COFINS E CSLL
+E158	IRPJ
+F158	CSLL
+G158	COFINS
+H158	PIS/PASEP
+J158	ISS
+K158	INCLUÍDO O ISS
+L158	ICMS
+M158	INCLUINDO ICMS
+O158	Colocador(A) De Revestimentos
+P158	Aplicação De Revestimentos E De Resinas Em Interiores E Exteriores
+Q158	4330-4/05
+R158	Aplicação De Revestimentos E De Resinas Em Interiores E Exteriores
+S158	43
+T158	SERV
+B159	0
+C159	0.145
+E159	0
+F159	0.07104999999999999
+G159	0.07395
+H159	0
+J159	0.02
+K159	=C159+J159
+L159	=J71
+M159	=C159+L159
+O159	Comerciante De Animais Vivos E De Artigos E Alimentos Para Animais De Estimação
+P159	Comércio Varejista De Animais Vivos E De Artigos E Alimentos Para Animais De
+Q159	4789-0/04
+R159	Comércio Varejista De Animais Vivos E De Artigos E Alimentos Para Animais De
+S159	47
+T159	COM
+B160	180000.01
+C160	0.145
+E160	0
+F160	0.07104999999999999
+G160	0.07395
+H160	0
+J160	0.0279
+K160	=C160+J160
+L160	=J72
+M160	=C160+L160
+O160	Comerciante De Artigos De Armarinho
+P160	Comercio Varejista De Artigos De Armarinho
+Q160	4755-5/02
+R160	Comercio Varejista De Artigos De Armarinho
+S160	47
+T160	COM
+B161	360000.01
+C161	0.145
+E161	0.06525
+F161	0.03335
+G161	0.03915
+H161	0.0072499999999999995
+J161	0.035
+K161	=C161+J161
+L161	=J73
+M161	=C161+L161
+O161	Comerciante De Artigos De Bebê
+P161	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q161	4789-0/99
+R161	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S161	47
+T161	COM
+B162	540000.01
+C162	0.145
+E162	0.06525
+F162	0.03335
+G162	0.03915
+H162	0.0072499999999999995
+J162	0.0384
+K162	=C162+J162
+L162	=J74
+M162	=C162+L162
+O162	Comerciante De Artigos De Caça, Pesca E Camping
+P162	Comércio Varejista De Artigos De Caça, Pesca E Camping
+Q162	4763-6/04
+R162	Comércio Varejista De Artigos De Caça, Pesca E Camping
+S162	47
+T162	COM
+B163	720000.01
+C163	0.145
+E163	0.06525
+F163	0.03335
+G163	0.03915
+H163	0.0072499999999999995
+J163	0.0387
+K163	=C163+J163
+L163	=J75
+M163	=C163+L163
+O163	Comerciante De Artigos De Cama, Mesa E Banho
+P163	Comercio Varejista De Artigos De Cama, Mesa E Banho
+Q163	4755-5/03
+R163	Comercio Varejista De Artigos De Cama, Mesa E Banho
+S163	47
+T163	COM
+B164	900000.01
+C164	0.145
+E164	0.06525
+F164	0.03335
+G164	0.03915
+H164	0.0072499999999999995
+J164	0.0423
+K164	=C164+J164
+L164	=J76
+M164	=C164+L164
+O164	Comerciante De Artigos De Colchoaria
+P164	Comércio Varejista De Artigos De Colchoaria
+Q164	4754-7/02
+R164	Comércio Varejista De Artigos De Colchoaria
+S164	47
+T164	COM
+B165	1080000.01
+C165	0.145
+E165	0.06525
+F165	0.03335
+G165	0.03915
+H165	0.0072499999999999995
+J165	0.0426
+K165	=C165+J165
+L165	=J77
+M165	=C165+L165
+O165	Comerciante De Artigos De Cutelaria
+P165	Comércio Varejista De Outros Artigos De Uso Pessoal E Doméstico Não Especificados Anteriormente
+Q165	4759-8/99
+R165	Comércio Varejista De Outros Artigos De Uso Pessoal E Doméstico Não Especificados Anteriormente
+S165	47
+T165	COM
+B166	1260000.01
+C166	0.145
+E166	0.06525
+F166	0.03335
+G166	0.03915
+H166	0.0072499999999999995
+J166	0.0431
+K166	=C166+J166
+L166	=J78
+M166	=C166+L166
+O166	Comerciante De Artigos De Iluminação
+P166	Comércio Varejista De Artigos De Iluminação
+Q166	4754-7/03
+R166	Comércio Varejista De Artigos De Iluminação
+S166	47
+T166	COM
+B167	1440000.01
+C167	0.145
+E167	0.06525
+F167	0.03335
+G167	0.03915
+H167	0.0072499999999999995
+J167	0.0461
+K167	=C167+J167
+L167	=J79
+M167	=C167+L167
+O167	Comerciante De Artigos De Joalheria
+P167	Comércio Varejista De Artigos De Joalheria
+Q167	4783-1/01
+R167	Comércio Varejista De Artigos De Joalheria
+S167	47
+T167	COM
+B168	1620000.01
+C168	0.145
+E168	0.06525
+F168	0.03335
+G168	0.03915
+H168	0.0072499999999999995
+J168	0.0465
+K168	=C168+J168
+L168	=J80
+M168	=C168+L168
+O168	Comerciante De Artigos De Óptica
+P168	Comércio Varejista De Artigos De Óptica
+Q168	4774-1/00
+R168	Comércio Varejista De Artigos De Óptica
+S168	47
+T168	COM
+B169	1800000.01
+C169	0.145
+E169	0.06525
+F169	0.03335
+G169	0.03915
+H169	0.0072499999999999995
+J169	0.05
+K169	=C169+J169
+L169	=J81
+M169	=C169+L169
+O169	Comerciante De Artigos De Relojoaria
+P169	Comércio Varejista De Artigos De Relojoaria
+Q169	4783-1/02
+R169	Comércio Varejista De Artigos De Relojoaria
+S169	47
+T169	COM
+B170	1980000.01
+C170	0.145
+E170	0.06525
+F170	0.03335
+G170	0.03915
+H170	0.0072499999999999995
+J170	0.05
+K170	=C170+J170
+L170	=J82
+M170	=C170+L170
+O170	Comerciante De Artigos De Tapeçaria, Cortinas E Persianas
+P170	Comércio Varejista De Artigos De Tapeçaria, Cortinas E Persianas
+Q170	4759-8/01
+R170	Comércio Varejista De Artigos De Tapeçaria, Cortinas E Persianas
+S170	47
+T170	COM
+B171	2160000.01
+C171	0.145
+E171	0.06525
+F171	0.03335
+G171	0.03915
+H171	0.0072499999999999995
+J171	0.05
+K171	=C171+J171
+L171	=J83
+M171	=C171+L171
+O171	Comerciante De Artigos De Viagem
+P171	Comércio Varejista De Artigos De Viagem
+Q171	4782-2/02
+R171	Comércio Varejista De Artigos De Viagem
+S171	47
+T171	COM
+B172	2340000.01
+C172	0.145
+E172	0.06525
+F172	0.03335
+G172	0.03915
+H172	0.0072499999999999995
+J172	0.05
+K172	=C172+J172
+L172	=J84
+M172	=C172+L172
+O172	Comerciante De Artigos Do Vestuário E Acessórios
+P172	Comércio Varejista De Artigos Do Vestuário E Acessórios
+Q172	4781-4/00
+R172	Comércio Varejista De Artigos Do Vestuário E Acessórios
+S172	47
+T172	COM
+B173	2520000.01
+C173	0.145
+E173	0.06525
+F173	0.03335
+G173	0.03915
+H173	0.0072499999999999995
+J173	0.05
+K173	=C173+J173
+L173	=J85
+M173	=C173+L173
+O173	Comerciante De Artigos Eróticos
+P173	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q173	4789-0/99
+R173	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S173	47
+T173	COM
+B174	2700000.01
+C174	0.145
+E174	0.06525
+F174	0.03335
+G174	0.03915
+H174	0.0072499999999999995
+J174	0.05
+K174	=C174+J174
+L174	=J86
+M174	=C174+L174
+O174	Comerciante De Artigos Esportivos
+P174	Comércio Varejista De Artigos Esportivos
+Q174	4763-6/02
+R174	Comércio Varejista De Artigos Esportivos
+S174	47
+T174	COM
+B175	2880000.01
+C175	0.145
+E175	0.06525
+F175	0.03335
+G175	0.03915
+H175	0.0072499999999999995
+J175	0.05
+K175	=C175+J175
+L175	=J87
+M175	=C175+L175
+O175	Comerciante De Artigos Fotográficos E Para Filmagem
+P175	Comércio Varejista De Artigos Fotográficos E Para Filmagem
+Q175	4789-0/08
+R175	Comércio Varejista De Artigos Fotográficos E Para Filmagem
+S175	47
+T175	COM
+B176	3060000.01
+C176	0.145
+E176	0.06525
+F176	0.03335
+G176	0.03915
+H176	0.0072499999999999995
+J176	0.05
+K176	=C176+J176
+L176	=J88
+M176	=C176+L176
+O176	Comerciante De Artigos Funerários
+P176	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q176	4789-0/99
+R176	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S176	47
+T176	COM
+B177	3240000.01
+C177	0.145
+E177	0.06525
+F177	0.03335
+G177	0.03915
+H177	0.0072499999999999995
+J177	0.05
+K177	=C177+J177
+L177	=J89
+M177	=C177+L177
+O177	Comerciante De Artigos Médicos E Ortopédicos
+P177	Comércio Varejista De Artigos Médicos E Ortopédicos
+Q177	4773-3/00
+R177	Comércio Varejista De Artigos Médicos E Ortopédicos
+S177	47
+T177	COM
+B178	3420000.01
+C178	0.145
+E178	0.06525
+F178	0.03335
+G178	0.03915
+H178	0.0072499999999999995
+J178	0.05
+K178	=C178+J178
+L178	=J90
+M178	=C178+L178
+O178	Comerciante De Artigos Para Habitação
+P178	Comércio Varejista De Outros Artigos De Uso Pessoal E Doméstico Não Especificados Anteriormente
+Q178	4759-8/99
+R178	Comércio Varejista De Outros Artigos De Uso Pessoal E Doméstico Não Especificados Anteriormente
+S178	47
+T178	COM
+O179	Comerciante De Artigos Usados
+P179	Comércio Varejista De Outros Artigos Usados
+Q179	4785-7/99
+R179	Comércio Varejista De Outros Artigos Usados
+S179	47
+T179	COM
+B180	DE / ATÉ
+C180	IRPJ, PIS/PASEP, COFINS E CSLL
+E180	IRPJ
+F180	CSLL
+G180	COFINS
+H180	PIS/PASEP
+J180	ISS
+K180	INCLUÍDO O ISS
+L180	ICMS
+M180	INCLUINDO ICMS
+O180	Comerciante De Bebidas
+P180	Comércio Varejista De Bebidas
+Q180	4723-7/00
+R180	Comércio Varejista De Bebidas
+S180	47
+T180	COM
+B181	0
+C181	0.15
+E181	0
+F181	0.0735
+G181	0.0765
+H181	0
+J181	0.02
+K181	=C181+J181
+L181	=J93
+M181	=C181+L181
+O181	Comerciante De Bicicletas E Triciclos; Peças E Acessórios
+P181	Comércio Varejista De Bicicletas E Triciclos; Peças E Acessórios
+Q181	4763-6/03
+R181	Comércio Varejista De Bicicletas E Triciclos; Peças E Acessórios
+S181	47
+T181	COM
+B182	180000.01
+C182	0.15
+E182	0
+F182	0.0735
+G182	0.0765
+H182	0
+J182	0.0279
+K182	=C182+J182
+L182	=J94
+M182	=C182+L182
+O182	Comerciante De Brinquedos E Artigos Recreativos
+P182	Comércio Varejista De Brinquedos E Artigos Recreativos
+Q182	4763-6/01
+R182	Comércio Varejista De Brinquedos E Artigos Recreativos
+S182	47
+T182	COM
+B183	360000.01
+C183	0.15
+E183	0.0675
+F183	0.0345
+G183	0.0405
+H183	0.0075
+J183	0.035
+K183	=C183+J183
+L183	=J95
+M183	=C183+L183
+O183	Comerciante De Cal, Areia, Pedra Britada, Tijolos E Telhas
+P183	Comércio Varejista De Cal, Areia, Pedra Britada, Tijolos E Telhas
+Q183	4744-0/04
+R183	Comércio Varejista De Cal, Areia, Pedra Britada, Tijolos E Telhas
+S183	47
+T183	COM
+B184	540000.01
+C184	0.15
+E184	0.0675
+F184	0.0345
+G184	0.0405
+H184	0.0075
+J184	0.0384
+K184	=C184+J184
+L184	=J96
+M184	=C184+L184
+O184	Comerciante De Calçados
+P184	Comércio Varejista De Calçados
+Q184	4782-2/01
+R184	Comércio Varejista De Calçados
+S184	47
+T184	COM
+B185	720000.01
+C185	0.15
+E185	0.0675
+F185	0.0345
+G185	0.0405
+H185	0.0075
+J185	0.0387
+K185	=C185+J185
+L185	=J97
+M185	=C185+L185
+O185	Comerciante De Carvão E Lenha
+P185	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q185	4789-0/99
+R185	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S185	47
+T185	COM
+B186	900000.01
+C186	0.15
+E186	0.0675
+F186	0.0345
+G186	0.0405
+H186	0.0075
+J186	0.0423
+K186	=C186+J186
+L186	=J98
+M186	=C186+L186
+O186	Comerciante De Cestas De Café Da Manhã
+P186	Comércio Varejista De Produtos Alimentícios Em Geral Ou Especializado Em Produtos Alimentícios Não Especificados Anteriormente
+Q186	4729-6/99
+R186	Comércio Varejista De Produtos Alimentícios Em Geral Ou Especializado Em Produtos Alimentícios Não Especificados Anteriormente
+S186	47
+T186	COM
+B187	1080000.01
+C187	0.15
+E187	0.0675
+F187	0.0345
+G187	0.0405
+H187	0.0075
+J187	0.0426
+K187	=C187+J187
+L187	=J99
+M187	=C187+L187
+O187	Comerciante De Cosméticos E Artigos De Perfumaria
+P187	Comércio Varejista De Cosméticos, Produtos De Perfumaria E De Higiene Pessoal
+Q187	4772-5/00
+R187	Comércio Varejista De Cosméticos, Produtos De Perfumaria E De Higiene Pessoal
+S187	47
+T187	COM
+B188	1260000.01
+C188	0.15
+E188	0.0675
+F188	0.0345
+G188	0.0405
+H188	0.0075
+J188	0.0431
+K188	=C188+J188
+L188	=J100
+M188	=C188+L188
+O188	Comerciante De Discos, Cds, Dvds E Fitas
+P188	Comércio Varejista De Discos, Cds, Dvds E Fitas
+Q188	4762-8/00
+R188	Comércio Varejista De Discos, Cds, Dvds E Fitas
+S188	47
+T188	COM
+B189	1440000.01
+C189	0.15
+E189	0.0675
+F189	0.0345
+G189	0.0405
+H189	0.0075
+J189	0.0461
+K189	=C189+J189
+L189	=J101
+M189	=C189+L189
+O189	Comerciante De Eletrodomésticos E Equipamentos De Áudio E Vídeo
+P189	Comércio Varejista Especializado De Eletrodomésticos E Equipamentos De Áudio E Vídeo
+Q189	4753-9/00
+R189	Comércio Varejista Especializado De Eletrodomésticos E Equipamentos De Áudio E Vídeo
+S189	47
+T189	COM
+B190	1620000.01
+C190	0.15
+E190	0.0675
+F190	0.0345
+G190	0.0405
+H190	0.0075
+J190	0.0465
+K190	=C190+J190
+L190	=J102
+M190	=C190+L190
+O190	Comerciante De Embalagens
+P190	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q190	4789-0/99
+R190	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S190	47
+T190	COM
+B191	1800000.01
+C191	0.15
+E191	0.0675
+F191	0.0345
+G191	0.0405
+H191	0.0075
+J191	0.05
+K191	=C191+J191
+L191	=J103
+M191	=C191+L191
+O191	Comerciante De Equipamentos De Telefonia E Comunicação
+P191	Comércio Varejista Especializado De Equipamentos De Telefonia E Comunicação
+Q191	4752-1/00
+R191	Comércio Varejista Especializado De Equipamentos De Telefonia E Comunicação
+S191	47
+T191	COM
+B192	1980000.01
+C192	0.15
+E192	0.0675
+F192	0.0345
+G192	0.0405
+H192	0.0075
+J192	0.05
+K192	=C192+J192
+L192	=J104
+M192	=C192+L192
+O192	Comerciante De Equipamentos E Suprimentos De Informática (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P192	Comércio Varejista Especializado De Equipamentos E Suprimentos De Informática
+Q192	4751-2/01
+R192	Comércio Varejista Especializado De Equipamentos E Suprimentos De Informática
+S192	47
+T192	COM
+B193	2160000.01
+C193	0.15
+E193	0.0675
+F193	0.0345
+G193	0.0405
+H193	0.0075
+J193	0.05
+K193	=C193+J193
+L193	=J105
+M193	=C193+L193
+O193	Comerciante De Equipamentos Para Escritório
+P193	Comércio Varejista De Equipamentos Para Escritório
+Q193	4789-0/07
+R193	Comércio Varejista De Equipamentos Para Escritório
+S193	47
+T193	COM
+B194	2340000.01
+C194	0.15
+E194	0.0675
+F194	0.0345
+G194	0.0405
+H194	0.0075
+J194	0.05
+K194	=C194+J194
+L194	=J106
+M194	=C194+L194
+O194	Comerciante De Extintores De Incêndio
+P194	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q194	4789-0/99
+R194	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S194	47
+T194	COM
+B195	2520000.01
+C195	0.15
+E195	0.0675
+F195	0.0345
+G195	0.0405
+H195	0.0075
+J195	0.05
+K195	=C195+J195
+L195	=J107
+M195	=C195+L195
+O195	Comerciante De Ferragens E Ferramentas
+P195	Comércio Varejista De Ferragens E Ferramentas
+Q195	4744-0/01
+R195	Comércio Varejista De Ferragens E Ferramentas
+S195	47
+T195	COM
+B196	2700000.01
+C196	0.15
+E196	0.0675
+F196	0.0345
+G196	0.0405
+H196	0.0075
+J196	0.05
+K196	=C196+J196
+L196	=J108
+M196	=C196+L196
+O196	Comerciante De Flores, Plantas E Frutas Artificiais
+P196	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q196	4789-0/99
+R196	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S196	47
+T196	COM
+B197	2880000.01
+C197	0.15
+E197	0.0675
+F197	0.0345
+G197	0.0405
+H197	0.0075
+J197	0.05
+K197	=C197+J197
+L197	=J109
+M197	=C197+L197
+O197	Comerciante De Fogos De Artifício
+P197	Comércio Varejista De Fogos De Artifício E Artigos Pirotécnicos
+Q197	4789-0/06
+R197	Comércio Varejista De Fogos De Artifício E Artigos Pirotécnicos
+S197	47
+T197	COM
+B198	3060000.01
+C198	0.15
+E198	0.0675
+F198	0.0345
+G198	0.0405
+H198	0.0075
+J198	0.05
+K198	=C198+J198
+L198	=J110
+M198	=C198+L198
+O198	Comerciante De Gás Liquefeito De Petróleo (Glp)
+P198	Comércio Varejista De Gás Liquefeito De Petróleo (Glp)
+Q198	4784-9/00
+R198	Comércio Varejista De Gás Liquefeito De Petróleo (Glp)
+S198	47
+T198	COM
+B199	3240000.01
+C199	0.15
+E199	0.0675
+F199	0.0345
+G199	0.0405
+H199	0.0075
+J199	0.05
+K199	=C199+J199
+L199	=J111
+M199	=C199+L199
+O199	Comerciante De Inseticidas E Raticidas
+P199	Comércio Varejista De Produtos Saneantes Domissanitãrios
+Q199	4789-0/05
+R199	Comércio Varejista De Produtos Saneantes Domissanitãrios
+S199	47
+T199	COM
+B200	3420000.01
+C200	0.15
+E200	0.0675
+F200	0.0345
+G200	0.0405
+H200	0.0075
+J200	0.05
+K200	=C200+J200
+L200	=J112
+M200	=C200+L200
+O200	Comerciante De Instrumentos Musicais E Acessórios
+P200	Comércio Varejista Especializado De Instrumentos Musicais E Acessórios
+Q200	4756-3/00
+R200	Comércio Varejista Especializado De Instrumentos Musicais E Acessórios
+S200	47
+T200	COM
+O201	Comerciante De Laticínios
+P201	Comércio Varejista De Laticínios E Frios
+Q201	4721-1/03
+R201	Comércio Varejista De Laticínios E Frios
+S201	47
+T201	COM
+O202	Comerciante De Lubrificantes
+P202	Comércio Varejista De Lubrificantes
+Q202	4732-6/00
+R202	Comércio Varejista De Lubrificantes
+S202	47
+T202	COM
+B203	Encargos
+C203	Alíquotas
+O203	Comerciante De Madeira E Artefatos
+P203	Comércio Varejista De Madeira E Artefatos
+Q203	4744-0/02
+R203	Comércio Varejista De Madeira E Artefatos
+S203	47
+T203	COM
+B204	INSS
+C204	0.2
+O204	Comerciante De Materiais De Construção Em Geral
+P204	Comércio Varejista De Materiais De Construção Em Geral
+Q204	4744-0/99
+R204	Comércio Varejista De Materiais De Construção Em Geral
+S204	47
+T204	COM
+B205	SESI, SESC OU SEST
+C205	0.015
+O205	Comerciante De Materiais Hidráulicos
+P205	Comércio Varejista De Materiais Hidráulicos
+Q205	4744-0/03
+R205	Comércio Varejista De Materiais Hidráulicos
+S205	47
+T205	COM
+B206	SENAI,SENAC OU SENAT
+C206	0.01
+O206	Comerciante De Material Elétrico
+P206	Comércio Varejista De Material Elétrico
+Q206	4742-3/00
+R206	Comércio Varejista De Material Elétrico
+S206	47
+T206	COM
+B207	SEBRAE
+C207	0.006
+O207	Comerciante De Medicamentos Veterinários
+P207	Comércio Varejista De Medicamentos Veterinários
+Q207	4771-7/04
+R207	Comércio Varejista De Medicamentos Veterinários
+S207	47
+T207	COM
+B208	INCRA
+C208	0.002
+O208	Comerciante De Miudezas E Quinquilharias
+P208	Lojas De Variedades, Exceto Lojas De Departamentos Ou Magazines
+Q208	4713-0/02
+R208	Lojas De Variedades, Exceto Lojas De Departamentos Ou Magazines
+S208	47
+T208	COM
+B209	FGTS
+C209	0.08
+O209	Comerciante De Molduras E Quadros
+P209	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q209	4789-0/99
+R209	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S209	47
+T209	COM
+B210	Acidente de Trabalho
+C210	0.03
+O210	Comerciante De Móveis
+P210	Comércio Varejista De Móveis
+Q210	4754-7/01
+R210	Comércio Varejista De Móveis
+S210	47
+T210	COM
+B211	Salário Educação
+C211	0.025
+O211	Comerciante De Objetos De Arte
+P211	Comércio Varejista De Objetos De Arte
+Q211	4789-0/03
+R211	Comércio Varejista De Objetos De Arte
+S211	47
+T211	COM
+O212	Comerciante De Peças E Acessórios Novos Para Veículos Automotores
+P212	Comércio A Varejo De Peças E Acessórios Novos Para Veículos Automotores
+Q212	4530-7/03
+R212	Comércio A Varejo De Peças E Acessórios Novos Para Veículos Automotores
+S212	45
+T212	COM
+B213	Imposto
+C213	Presumido
+E213	Presumido Serv
+F213	Presumido Serv
+O213	Comerciante De Peças E Acessórios Para Aparelhos Eletroeletrônicos Para Uso Doméstico
+P213	Comércio Varejista Especializado De Peças E Acessórios Para Aparelhos Eletroeletrônicos Para Uso Doméstico, Exceto Informática E Comunicação
+Q213	4757-1/00
+R213	Comércio Varejista Especializado De Peças E Acessórios Para Aparelhos Eletroeletrônicos Para Uso Doméstico, Exceto Informática E Comunicação
+S213	47
+T213	COM
+B214	IRPJ
+C214	0.012
+E214	0.024
+F214	0.048
+O214	Comerciante De Peças E Acessórios Para Motocicletas E Motonetas
+P214	Comércio A Varejo De Peças E Acessórios Para Motocicletas E Motonetas
+Q214	4541-2/05
+R214	Comércio A Varejo De Peças E Acessórios Para Motocicletas E Motonetas
+S214	45
+T214	COM
+B215	CSLL
+C215	0.0108
+E215	0.0288
+F215	0.0288
+O215	Comerciante De Peças E Acessórios Usados Para Veículos Automotores
+P215	Comércio A Varejo De Peças E Acessórios Usados Para Veículos Automotores
+Q215	4530-7/04
+R215	Comércio A Varejo De Peças E Acessórios Usados Para Veículos Automotores
+S215	45
+T215	COM
+B216	COFINS
+C216	0.03
+E216	0.03
+F216	0.03
+O216	Comerciante De Perucas
+P216	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q216	4789-0/99
+R216	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S216	47
+T216	COM
+B217	PIS
+C217	0.0065
+E217	0.0065
+F217	0.0065
+O217	Comerciante De Plantas, Flores Naturais, Vasos E Adubos
+P217	Comércio Varejista De Plantas E Flores Naturais
+Q217	4789-0/02
+R217	Comércio Varejista De Plantas E Flores Naturais
+S217	47
+T217	COM
+O218	Comerciante De Pneumáticos E Câmaras-de-ar
+P218	Comércio A Varejo De Pneumáticos E Câmaras-de-ar
+Q218	4530-7/05
+R218	Comércio A Varejo De Pneumáticos E Câmaras-de-ar
+S218	45
+T218	COM
+B219	Faturamento Mensal
+C219	IRPJ
+E219	CSLL
+F219	A deduzir IRPJ
+O219	Comerciante De Produtos De Higiene Pessoal
+P219	Comércio Varejista De Cosméticos, Produtos De Perfumaria E De Higiene Pessoal
+Q219	4772-5/00
+R219	Comércio Varejista De Cosméticos, Produtos De Perfumaria E De Higiene Pessoal
+S219	47
+T219	COM
+B220	20000
+C220	0.15
+E220	0.09
+F220	0
+O220	Comerciante De Produtos De Limpeza
+P220	Comércio Varejista De Produtos Saneantes Domissanitários
+Q220	4789-0/05
+R220	Comércio Varejista De Produtos Saneantes Domissanitários
+S220	47
+T220	COM
+B221	20000.01
+C221	0.25
+E221	0.09
+F221	=B220*10%
+O221	Comerciante De Produtos De Panificação
+P221	Padaria E Confeitaria Com Predominância De Revenda
+Q221	4721-1/02
+R221	Padaria E Confeitaria Com Predominância De Revenda
+S221	47
+T221	COM
+O222	Comerciante De Produtos De Tabacaria
+P222	Tabacaria
+Q222	4729-6/01
+R222	Tabacaria
+S222	47
+T222	COM
+O223	Comerciante De Produtos Farmacêuticos Homeopáticos
+P223	Comércio Varejista De Produtos Farmacêuticos Homeopáticos
+Q223	4771-7/03
+R223	Comércio Varejista De Produtos Farmacêuticos Homeopáticos
+S223	47
+T223	COM
+B224	Simples
+C224	=AliquotaMOSimples
+O224	Comerciante De Produtos Farmacêuticos, Sem Manipulação De Fórmulas
+P224	Comércio Varejista De Produtos Farmacêuticos, Sem Manipulação De Fórmulas
+Q224	4771-7/01
+R224	Comércio Varejista De Produtos Farmacêuticos, Sem Manipulação De Fórmulas
+S224	47
+T224	COM
+B225	SimplesAIVeAV
+C225	=AliquotaMOIV
+O225	Comerciante De Produtos Naturais
+P225	Comércio Varejista De Produtos Alimentícios Em Geral Ou Especializado Em Produtos Alimentícios Não Especificados Anteriormente
+Q225	4729-6/99
+R225	Comércio Varejista De Produtos Alimentícios Em Geral Ou Especializado Em Produtos Alimentícios Não Especificados Anteriormente
+S225	47
+T225	COM
+B226	Normal
+C226	=AliquotaMOPres
+O226	Comerciante De Produtos Para Festas E Natal
+P226	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q226	4789-0/99
+R226	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S226	47
+T226	COM
+O227	Comerciante De Produtos Para Piscinas
+P227	Comércio Varejista De Produtos Saneantes Domissanitãrios
+Q227	4789-0/05
+R227	Comércio Varejista De Produtos Saneantes Domissanitãrios
+S227	47
+T227	COM
+O228	Comerciante De Produtos Religiosos
+P228	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q228	4789-0/99
+R228	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S228	47
+T228	COM
+B229	Imposto
+C229	Real
+E229	Até
+F229	Real
+G229	de
+H229	até
+O229	Comerciante De Redes Para Dormir
+P229	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+Q229	4789-0/99
+R229	Comércio Varejista De Outros Produtos Não Especificados Anteriormente
+S229	47
+T229	COM
+B230	IRPJ
+C230	0.15
+E230	240000
+F230	0.25
+G230	240001
+H230	5000000
+O230	Comerciante De Sistema De Segurança Residencial
+P230	Comércio Varejista De Outros Artigos De Uso Pessoal E Doméstico Não Especificados Anteriormente
+Q230	4759-8/99
+R230	Comércio Varejista De Outros Artigos De Uso Pessoal E Doméstico Não Especificados Anteriormente
+S230	47
+T230	COM
+B231	CSLL
+C231	0.09
+E231	240000
+F231	0.19
+G231	240001
+H231	5000000
+O231	Comerciante De Suvenires, Bijuterias E Artesanatos
+P231	Comércio Varejista De Suvenires, Bijuterias E Artesanatos
+Q231	4789-0/01
+R231	Comércio Varejista De Suvenires, Bijuterias E Artesanatos
+S231	47
+T231	COM
+B232	COFINS
+C232	0.076
+F232	0.076
+O232	Comerciante De Tecidos
+P232	Comércio Varejista De Tecidos
+Q232	4755-5/01
+R232	Comércio Varejista De Tecidos
+S232	47
+T232	COM
+B233	PIS
+C233	0.0165
+F233	0.0165
+O233	Comerciante De Tintas E Materiais Para Pintura
+P233	Comércio Varejista De Tintas E Materiais Para Pintura
+Q233	4741-5/00
+R233	Comércio Varejista De Tintas E Materiais Para Pintura
+S233	47
+T233	COM
+O234	Comerciante De Toldos E Papel De Parede
+P234	Comércio Varejista De Outros Artigos De Uso Pessoal E Doméstico Não Especificados Anteriormente
+Q234	4759-8/99
+R234	Comércio Varejista De Outros Artigos De Uso Pessoal E Doméstico Não Especificados Anteriormente
+S234	47
+T234	COM
+O235	Comerciante De Vidros
+P235	Comércio Varejista De Vidros
+Q235	4743-1/00
+R235	Comércio Varejista De Vidros
+S235	47
+T235	COM
+O236	Compoteiro(A)
+P236	Fabricação De Conservas De Frutas
+Q236	1031-7/00
+R236	Fabricação De Conservas De Frutas
+S236	10
+T236	IND
+O237	Confeccionador(A) De Carimbos
+P237	Fabricação De Canetas, Lápis E Outros Artigos Para Escritório
+Q237	3299-0/02
+R237	Fabricação De Canetas, Lápis E Outros Artigos Para Escritório
+S237	32
+T237	IND
+O238	Confeccionador(A) De Fraldas Descartáveis
+P238	Fabricação De Fraldas Descartáveis
+Q238	1742-7/01
+R238	Fabricação De Fraldas Descartáveis
+S238	17
+T238	IND
+O239	Confeiteiro(A)
+P239	Fabricação De Produtos De Padaria E Confeitaria Com Predominância De Produção Própria. Retificado Pela Resolução Cgsn Nº 94, De 2011)
+Q239	1091-1/02
+R239	Fabricação De Produtos De Padaria E Confeitaria Com Predominância De Produção Própria. Retificado Pela Resolução Cgsn Nº 94, De 2011)
+S239	10
+T239	IND
+O240	Contador(A)/técnico(A) Contábil
+P240	Atividades De Contabilidade
+Q240	6920-6/01
+R240	Atividades De Contabilidade
+S240	69
+T240	SERV
+O241	Costureiro(A) De Roupas, Exceto Sob Medida
+P241	Confecção De Peças De Vestuário, Exceto Roupas Íntimas E As Confeccionadas Sob Medida
+Q241	1412-6/01
+R241	Confecção De Peças De Vestuário, Exceto Roupas Íntimas E As Confeccionadas Sob Medida
+S241	14
+T241	IND
+O242	Costureiro(A) De Roupas, Sob Medida
+P242	Confecção, Sob Medida, De Peças Do Vestuário, Exceto Roupas Íntimas
+Q242	1412-6/02
+R242	Confecção, Sob Medida, De Peças Do Vestuário, Exceto Roupas Íntimas
+S242	14
+T242	IND
+O243	Coveiro
+P243	Serviços De Sepultamento
+Q243	9603-3/03
+R243	Serviços De Sepultamento
+S243	96
+T243	SERV
+O244	Cozinheiro(A) Que Fornece Refeições Prontas E Embaladas Para Consumo
+P244	Fornecimento De Alimentos Preparados Preponderantemente Para Consumo Domiciliar
+Q244	5620-1/04
+R244	Fornecimento De Alimentos Preparados Preponderantemente Para Consumo Domiciliar
+S244	56
+T244	SERV
+O245	Criador(A) De Animais Domésticos
+P245	Criação De Animais De Estimação
+Q245	0159-8/02
+R245	Criação De Animais De Estimação
+S245	1
+T245	IND
+O246	Criador(A) De Peixes Ornamentais Em Água Doce
+P246	Criação De Peixes Ornamentais Em Água Doce
+Q246	0322-1/04
+R246	Criação De Peixes Ornamentais Em Água Doce
+S246	3
+T246	IND
+O247	Criador(A) De Peixes Ornamentais Em Água Salgada
+P247	Criação De Peixes Ornamentais Em Água Salgada E Salobra
+Q247	0321-3/04
+R247	Criação De Peixes Ornamentais Em Água Salgada E Salobra
+S247	3
+T247	IND
+O248	Crocheteiro(A)
+P248	Fabricação De Artigos Do Vestuário, Produzidos Em Malharias E Tricotagens, Exceto Meias
+Q248	1422-3/00
+R248	Fabricação De Artigos Do Vestuário, Produzidos Em Malharias E Tricotagens, Exceto Meias
+S248	14
+T248	IND
+O249	Cuidador(A) De Animais (Pet Sitter) (Incluído Pela Resolução Cgsn Nº 117/2014)
+P249	Higiene E Embelezamento De Animais
+Q249	9609-2/08
+R249	Higiene E Embelezamento De Animais
+S249	96
+T249	SERV
+O250	Cuidador(A) De Idosos E Enfermos
+P250	Atividades De Fornecimento De Infra- Estrutura De Apoio E Assistência A Paciente No Domicílio
+Q250	8712-3/00
+R250	Atividades De Fornecimento De Infra- Estrutura De Apoio E Assistência A Paciente No Domicílio
+S250	87
+T250	SERV
+O251	Cunhador(A) De Moedas E Medalhas
+P251	Cunhagem De Moedas E Medalhas
+Q251	3211-6/03
+R251	Cunhagem De Moedas E Medalhas
+S251	32
+T251	IND
+O252	Curtidor De Couro
+P252	Curtimento E Outras Preparações De Couro
+Q252	1510-6/00
+R252	Curtimento E Outras Preparações De Couro
+S252	15
+T252	IND
+O253	Customizador(A) De Roupas
+P253	Outros Serviços De Acabamento Em Fios, Tecidos, Artefatos Têxteis E Peças Do Vestuário
+Q253	1340-5/99
+R253	Outros Serviços De Acabamento Em Fios, Tecidos, Artefatos Têxteis E Peças Do Vestuário
+S253	13
+T253	IND
+O254	Dedetizador(A)
+P254	Imunização E Controle De Pragas Urbanas
+Q254	8122-2/00
+R254	Imunização E Controle De Pragas Urbanas
+S254	81
+T254	SERV
+O255	Depilador(A)
+P255	Atividades De Estética E Outros Serviços De Cuidados Com A Beleza
+Q255	9602-5/02
+R255	Atividades De Estética E Outros Serviços De Cuidados Com A Beleza
+S255	96
+T255	SERV
+O256	Diarista (Incluído Pela Resolução Cgsn Nº 117/2014)
+P256	Serviços Domésticos
+Q256	9700-5/00
+R256	Serviços Domésticos
+S256	97
+T256	SERV
+O257	Digitador(A)
+P257	Preparação De Documentos E Serviços Especializados De Apoio Administrativo Não Especificados Anteriormente
+Q257	8219-9/99
+R257	Preparação De Documentos E Serviços Especializados De Apoio Administrativo Não Especificados Anteriormente
+S257	82
+T257	SERV
+O258	Disc Jockey (Dj) Ou Video Jockey (Vj)
+P258	Atividades De Sonorização E De Iluminação
+Q258	9001-9/06
+R258	Atividades De Sonorização E De Iluminação
+S258	90
+T258	SERV
+O259	Distribuidor(A) De Água Potável Em Caminhão Pipa
+P259	Distribuição De Água Por Caminhões
+Q259	3600-6/02
+R259	Distribuição De Água Por Caminhões
+S259	36
+T259	SERV
+O260	Doceiro(A)
+P260	Fornecimento De Alimentos Preparados Preponderantemente Para Consumo Domiciliar
+Q260	5620-1/04
+R260	Fornecimento De Alimentos Preparados Preponderantemente Para Consumo Domiciliar
+S260	56
+T260	SERV
+O261	Dublador(A)
+P261	Serviços De Dublagem
+Q261	5912-0/01
+R261	Serviços De Dublagem
+S261	59
+T261	SERV
+O262	Editor(A) De Jornais Diários (Incluído Pela Resolução Cgsn Nº 117/2014)
+P262	Editor De Jornais Diários
+Q262	5812-3/01
+R262	Editor De Jornais Diários
+S262	58
+T262	SERV
+O263	Editor(A) De Jornais Não Diários (Incluído Pela Resolução Cgsn Nº 117/2014)
+P263	Editor De Jornais Não Diários
+Q263	5812-3/02
+R263	Editor De Jornais Não Diários
+S263	58
+T263	SERV
+O264	Editor(A) De Lista De Dados E De Outras Informações
+P264	Edição De Cadastros, Listas E De Outros Produtos Gráficos
+Q264	5819-1/00
+R264	Edição De Cadastros, Listas E De Outros Produtos Gráficos
+S264	58
+T264	SERV
+O265	Editor(A) De Livros
+P265	Edição De Livros
+Q265	5811-5/00
+R265	Edição De Livros
+S265	58
+T265	SERV
+O266	Editor(A) De Revistas
+P266	Edição De Revistas
+Q266	5813-1/00
+R266	Edição De Revistas
+S266	58
+T266	SERV
+O267	Editor(A) De Vídeo
+P267	Atividades De Pós-produção Cinematográfica, De Vídeos E De Programas De Televisão Não Especificadas Anteriormente
+Q267	5912-0/99
+R267	Atividades De Pós-produção Cinematográfica, De Vídeos E De Programas De Televisão Não Especificadas Anteriormente
+S267	59
+T267	SERV
+O268	Eletricista De Automóveis
+P268	Serviços De Manutenção E Reparação Elétrica De Veículos Automotores
+Q268	4520-0/03
+R268	Serviços De Manutenção E Reparação Elétrica De Veículos Automotores
+S268	45
+T268	COM
+O269	Eletricista Em Residências E Estabelecimentos Comerciais
+P269	Instalação E Manutenção Elétrica
+Q269	4321-5/00
+R269	Instalação E Manutenção Elétrica
+S269	43
+T269	SERV
+O270	Encadernador(A)/plastificador(A)
+P270	Serviços De Encadernação E Plastificação
+Q270	1822-9/01
+R270	Serviços De Encadernação E Plastificação
+S270	18
+T270	IND
+O271	Encanador
+P271	Instalações Hidráulicas, Sanitárias E De Gás
+Q271	4322-3/01
+R271	Instalações Hidráulicas, Sanitárias E De Gás
+S271	43
+T271	SERV
+O272	Engraxate
+P272	Outras Atividades De Serviços Pessoais Não Especificadas Anteriormente
+Q272	9609-2/99
+R272	Outras Atividades De Serviços Pessoais Não Especificadas Anteriormente
+S272	96
+T272	SERV
+O273	Entregador De Malotes
+P273	Serviços De Malote Não Realizados Pelo Correio Nacional
+Q273	5320-2/01
+R273	Serviços De Malote Não Realizados Pelo Correio Nacional
+S273	53
+T273	SERV
+O274	Envasador(A) E Empacotador(A)
+P274	Envasamento E Empacotamento Sob Contrato
+Q274	8292-0/00
+R274	Envasamento E Empacotamento Sob Contrato
+S274	82
+T274	SERV
+O275	Estampador(A) De Peças Do Vestuário
+P275	Estamparia E Texturização Em Fios, Tecidos, Artefatos Têxteis E Peças Do Vestuário
+Q275	1340-5/01
+R275	Estamparia E Texturização Em Fios, Tecidos, Artefatos Têxteis E Peças Do Vestuário
+S275	13
+T275	IND
+O276	Esteticista
+P276	Atividades De Estética E Outros Serviços De Cuidados Com A Beleza
+Q276	9602-5/02
+R276	Atividades De Estética E Outros Serviços De Cuidados Com A Beleza
+S276	96
+T276	SERV
+O277	Esteticista De Animais Domésticos (Redação Dada Pela Resolução Cgsn Nº 117/2014)
+P277	Higiene E Embelezamento De Animais Domésticos
+Q277	9609-2/07
+R277	Higiene E Embelezamento De Animais Domésticos
+S277	96
+T277	SERV
+O278	Estofador(A)
+P278	Reparação De Artigos Do Mobiliário
+Q278	9529-1/05
+R278	Reparação De Artigos Do Mobiliário
+S278	95
+T278	SERV
+O279	Fabricante   De   Letreiros,   Placas   E Painéis Não Luminosos, Sob Encomenda Ou Não (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P279	Fabricação De Letras, Letreiros E Placas De Qualquer Material, Exceto Luminosos
+Q279	3299-0/03
+R279	Fabricação De Letras, Letreiros E Placas De Qualquer Material, Exceto Luminosos
+S279	32
+T279	IND
+O280	Fabricante  De  Artefatos  Estampados De Metal, Sob Encomenda Ou Não (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P280	Produção   De   Artefatos   Estampados   De Metal
+Q280	2532-2/01
+R280	Produção   De   Artefatos   Estampados   De Metal
+S280	25
+T280	IND
+O281	Fabricante  De  Esquadrias  Metálicas Sob Encomenda Ou Não (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P281	Fabricação De Esquadrias De Metal
+Q281	2512-8/00
+R281	Fabricação De Esquadrias De Metal
+S281	25
+T281	IND
+O282	Fabricante De Absorventes Higiênicos
+P282	Fabricação De Absorventes Higiênicos
+Q282	1742-7/02
+R282	Fabricação De Absorventes Higiênicos
+S282	17
+T282	IND
+O283	Fabricante De Açúcar Mascavo
+P283	Fabricação De Açúcar Em Bruto
+Q283	1071-6/00
+R283	Fabricação De Açúcar Em Bruto
+S283	10
+T283	IND
+O284	Fabricante De Águas Naturais
+P284	Fabricação De Outras Bebidas Não- Alcoólicas Não Especificadas Anteriormente
+Q284	1122-4/99
+R284	Fabricação De Outras Bebidas Não- Alcoólicas Não Especificadas Anteriormente
+S284	11
+T284	IND
+O285	Fabricante De Alimentos Prontos Congelados
+P285	Fabricação De Alimentos E Pratos Prontos
+Q285	1096-1/00
+R285	Fabricação De Alimentos E Pratos Prontos
+S285	10
+T285	IND
+O286	Fabricante De Amendoim E Castanha De Caju Torrados E Salgados
+P286	Fabricante De Conservas De Frutas
+Q286	1031-7/00
+R286	Fabricante De Conservas De Frutas
+S286	10
+T286	IND
+O287	Fabricante De Amido E Féculas De Vegetais
+P287	Fabricação De Amidos E Féculas De Vegetais
+Q287	1065-1/01
+R287	Fabricação De Amidos E Féculas De Vegetais
+S287	10
+T287	IND
+O288	Fabricante De Artefatos De Funilaria
+P288	Produção De Artefatos Estampados De Metal
+Q288	2532-2/01
+R288	Produção De Artefatos Estampados De Metal
+S288	25
+T288	IND
+O289	Fabricante De Artefatos Para Pesca E Esporte
+P289	Fabricação De Artefatos Para Pesca E Esporte
+Q289	3230-2/00
+R289	Fabricação De Artefatos Para Pesca E Esporte
+S289	32
+T289	IND
+O290	Fabricante De Artefatos Têxteis Para Uso Doméstico
+P290	Fabricação De Artefatos Têxteis Para Uso Doméstico
+Q290	1351-1/00
+R290	Fabricação De Artefatos Têxteis Para Uso Doméstico
+S290	13
+T290	IND
+O291	Fabricante De Artigos De Cutelaria
+P291	Fabricação De Artigos De Cutelaria
+Q291	2541-1/00
+R291	Fabricação De Artigos De Cutelaria
+S291	25
+T291	IND
+O292	Fabricante De Aviamentos Para Costura
+P292	Fabricação De Aviamentos Para Costura
+Q292	3299-0/05
+R292	Fabricação De Aviamentos Para Costura
+S292	32
+T292	IND
+O293	Fabricante De Balas, Confeitos E Frutas Cristalizadas
+P293	Fabricação De Frutas Cristalizadas, Balas E Semelhantes
+Q293	1093-7/02
+R293	Fabricação De Frutas Cristalizadas, Balas E Semelhantes
+S293	10
+T293	IND
+O294	Fabricante De Bolsas/bolseiro
+P294	Fabricação De Artigos Para Viagem, Bolsas E Semelhantes De Qualquer Material
+Q294	1521-1/00
+R294	Fabricação De Artigos Para Viagem, Bolsas E Semelhantes De Qualquer Material
+S294	15
+T294	IND
+O295	Fabricante De Brinquedos Não Eletrônicos
+P295	Fabricação De Outros Brinquedos E Jogos Recreativos Não Especificados Anteriormente
+Q295	3240-0/99
+R295	Fabricação De Outros Brinquedos E Jogos Recreativos Não Especificados Anteriormente
+S295	32
+T295	IND
+O296	Fabricante De Calçados De Borracha, Madeira E Tecidos E Fibras
+P296	Fabricação De Calçados De Materiais Não Especificados Anteriormente
+Q296	1539-4/00
+R296	Fabricação De Calçados De Materiais Não Especificados Anteriormente
+S296	15
+T296	IND
+O297	Fabricante De Calçados De Couro
+P297	Fabricação De Calçados De Couro
+Q297	1531-9/01
+R297	Fabricação De Calçados De Couro
+S297	15
+T297	IND
+O298	Fabricante De Chá
+P298	Fabricação De Produtos Para Infusão (Chá, Mate, Etc.)
+Q298	1099-6/05
+R298	Fabricação De Produtos Para Infusão (Chá, Mate, Etc.)
+S298	10
+T298	IND
+O299	Fabricante De Cintos/cinteiro
+P299	Fabricação De Acessórios Do Vestuário, Exceto Para Segurança E Proteção
+Q299	1414-2/00
+R299	Fabricação De Acessórios Do Vestuário, Exceto Para Segurança E Proteção
+S299	14
+T299	IND
+O300	Fabricante De Conservas De Frutas
+P300	Fabricação De Conservas De Frutas
+Q300	1031-7/00
+R300	Fabricação De Conservas De Frutas
+S300	10
+T300	IND
+O301	Fabricante De Conservas De Legumes E Outros Vegetais
+P301	Fabricação De Conservas De Legumes E Outros Vegetais, Exceto Palmito
+Q301	1032-5/99
+R301	Fabricação De Conservas De Legumes E Outros Vegetais, Exceto Palmito
+S301	10
+T301	IND
+O302	Fabricante De Desinfestantes
+P302	Fabricação De Desinfestantes Domissanitários
+Q302	2052-5/00
+R302	Fabricação De Desinfestantes Domissanitários
+S302	20
+T302	IND
+O303	Fabricante De Embalagens De Cartolina E Papel-cartão
+P303	Fabricação De Embalagens De Cartolina E Papel-cartão
+Q303	1732-0/00
+R303	Fabricação De Embalagens De Cartolina E Papel-cartão
+S303	17
+T303	IND
+O304	Fabricante De Embalagens De Madeira
+P304	Fabricação De Artefatos De Tanoaria E De Embalagens De Madeira
+Q304	1623-4/00
+R304	Fabricação De Artefatos De Tanoaria E De Embalagens De Madeira
+S304	16
+T304	IND
+O305	Fabricante De Embalagens De Papel
+P305	Fabricação De Embalagens De Papel
+Q305	1731-1/00
+R305	Fabricação De Embalagens De Papel
+S305	17
+T305	IND
+O306	Fabricante De Especiarias
+P306	Fabricação De Especiarias, Molhos, Temperos E Condimentos
+Q306	1095-3/00
+R306	Fabricação De Especiarias, Molhos, Temperos E Condimentos
+S306	10
+T306	IND
+O307	Fabricante De Fios De Algodão
+P307	Preparação E Fiação De Fibras De Algodão
+Q307	1311-1/00
+R307	Preparação E Fiação De Fibras De Algodão
+S307	13
+T307	IND
+O308	Fabricante De Fios De Linho, Rami, Juta, Seda E Lã
+P308	Preparação E Fiação De Fibras Têxteis Naturais, Exceto Algodão
+Q308	1312-0/00
+R308	Preparação E Fiação De Fibras Têxteis Naturais, Exceto Algodão
+S308	13
+T308	IND
+O309	Fabricante De Fumo E Derivados Do Fumo
+P309	Fabricação De Outros Produtos Do Fumo, Exceto Cigarros, Cigarrilhas E Charutos
+Q309	1220-4/99
+R309	Fabricação De Outros Produtos Do Fumo, Exceto Cigarros, Cigarrilhas E Charutos
+S309	12
+T309	IND
+O310	Fabricante De Geléia De Mocotó
+P310	Fabricação De Outros Produtos Alimentícios Não Especificados Anteriormente
+Q310	1099-6/99
+R310	Fabricação De Outros Produtos Alimentícios Não Especificados Anteriormente
+S310	10
+T310	IND
+O311	Fabricante De Gelo Comum
+P311	Fabricação De Gelo Comum
+Q311	1099-6/04
+R311	Fabricação De Gelo Comum
+S311	10
+T311	IND
+O312	Fabricante De Guarda-chuvas E Similares
+P312	Fabricação De Guarda-chuvas E Similares
+Q312	3299-0/01
+R312	Fabricação De Guarda-chuvas E Similares
+S312	32
+T312	IND
+O313	Fabricante De Guardanapos E Copos De Papel
+P313	Fabricação De Produtos De Papel Para Uso Doméstico E Higiênico-sanitário Não Especificados Anteriormente
+Q313	1742-7/99
+R313	Fabricação De Produtos De Papel Para Uso Doméstico E Higiênico-sanitário Não Especificados Anteriormente
+S313	17
+T313	IND
+O314	Fabricante De Instrumentos Musicais
+P314	Fabricação De Instrumentos Musicais, Peças E Acessórios
+Q314	3220-5/00
+R314	Fabricação De Instrumentos Musicais, Peças E Acessórios
+S314	32
+T314	IND
+O315	Fabricante De Jogos Recreativos
+P315	Fabricação De Outros Brinquedos E Jogos Recreativos Não Especificados Anteriormente
+Q315	3240-0/99
+R315	Fabricação De Outros Brinquedos E Jogos Recreativos Não Especificados Anteriormente
+S315	32
+T315	IND
+O316	Fabricante De Laticínios
+P316	Fabricação De Laticínios
+Q316	1052-0/00
+R316	Fabricação De Laticínios
+S316	10
+T316	IND
+O317	Fabricante De Luminárias E Outros Equipamentos De Iluminação
+P317	Fabricação De Luminárias E Outros Equipamentos De Iluminação
+Q317	2740-6/02
+R317	Fabricação De Luminárias E Outros Equipamentos De Iluminação
+S317	27
+T317	IND
+O318	Fabricante De Malas
+P318	Fabricação De Artigos Para Viagem, Bolsas E Semelhantes De Qualquer Material
+Q318	1521-1/00
+R318	Fabricação De Artigos Para Viagem, Bolsas E Semelhantes De Qualquer Material
+S318	15
+T318	IND
+O319	Fabricante De Massas Alimentícias
+P319	Fabricação De Massas Alimentícias
+Q319	1094-5/00
+R319	Fabricação De Massas Alimentícias
+S319	10
+T319	IND
+O320	Fabricante De Meias
+P320	Fabricação De Meias
+Q320	1421-5/00
+R320	Fabricação De Meias
+S320	14
+T320	IND
+O321	Fabricante De Mochilas E Carteiras
+P321	Fabricação De Artigos Para Viagem, Bolsas E Semelhantes De Qualquer Material
+Q321	1521-1/00
+R321	Fabricação De Artigos Para Viagem, Bolsas E Semelhantes De Qualquer Material
+S321	15
+T321	IND
+O322	Fabricante De Painéis E Letreiros Luminosos
+P322	Fabricação De Painéis E Letreiros Luminosos
+Q322	3299-0/04
+R322	Fabricação De Painéis E Letreiros Luminosos
+S322	32
+T322	IND
+O323	Fabricante De Pão De Queijo Congelado (Redação Dada Pela Resolução Cgsn Nº 111, De 2013)
+P323	Fabricação De Produtos De Panificação Industrial
+Q323	1091-1/01
+R323	Fabricação De Produtos De Panificação Industrial
+S323	10
+T323	IND
+O324	Fabricante De Papel
+P324	Fabricação De Papel
+Q324	1721-4/00
+R324	Fabricação De Papel
+S324	17
+T324	IND
+O325	Fabricante De Partes De Peças Do Vestuário - Facção
+P325	Facção De Peças Do Vestuário, Exceto Roupas Íntimas
+Q325	1412-6/03
+R325	Facção De Peças Do Vestuário, Exceto Roupas Íntimas
+S325	14
+T325	IND
+O326	Fabricante De Partes De Roupas Íntimas - Facção
+P326	Facção De Roupas Íntimas
+Q326	1411-8/02
+R326	Facção De Roupas Íntimas
+S326	14
+T326	IND
+O327	Fabricante De Partes De Roupas Profissionais - Facção
+P327	Facção De Roupas Profissionais
+Q327	1413-4/03
+R327	Facção De Roupas Profissionais
+S327	14
+T327	IND
+O328	Fabricante De Partes Para Calçados
+P328	Fabricação De Partes Para Calçados, De Qualquer Material
+Q328	1540-8/00
+R328	Fabricação De Partes Para Calçados, De Qualquer Material
+S328	15
+T328	IND
+O329	Fabricante De Polpas De Frutas
+P329	Fabricação De Conservas De Frutas
+Q329	1031-7/00
+R329	Fabricação De Conservas De Frutas
+S329	10
+T329	IND
+O330	Fabricante De Produtos De Limpeza
+P330	Fabricação De Produtos De Limpeza E Polimento
+Q330	2062-2/00
+R330	Fabricação De Produtos De Limpeza E Polimento
+S330	20
+T330	IND
+O331	Fabricante De Produtos De Perfumaria E De Higiene Pessoal
+P331	Fabricação De Cosméticos, Produtos De Perfumaria E De Higiene Pessoal
+Q331	2063-1/00
+R331	Fabricação De Cosméticos, Produtos De Perfumaria E De Higiene Pessoal
+S331	20
+T331	IND
+O332	Fabricante De Produtos De Soja
+P332	Fabricação De Outros Produtos Alimentícios Não Especificados Anteriormente
+Q332	1099-6/99
+R332	Fabricação De Outros Produtos Alimentícios Não Especificados Anteriormente
+S332	10
+T332	IND
+O333	Fabricante De Produtos De Tecido Não Tecido Para Uso Odonto-médico- Hospitalar
+P333	Fabricação De Equipamentos E Acessórios Para Segurança Pessoal E Profissional
+Q333	3292-2/02
+R333	Fabricação De Equipamentos E Acessórios Para Segurança Pessoal E Profissional
+S333	32
+T333	IND
+O334	Fabricante De Produtos Derivados De Carne
+P334	Fabricação De Produtos De Carne
+Q334	1013-9/01
+R334	Fabricação De Produtos De Carne
+S334	10
+T334	IND
+O335	Fabricante De Produtos Derivados Do Arroz
+P335	Fabricação De Produtos Do Arroz
+Q335	1061-9/02
+R335	Fabricação De Produtos Do Arroz
+S335	10
+T335	IND
+O336	Fabricante De Rapadura E Melaço
+P336	Fabricação De Açúcar Em Bruto
+Q336	1071-6/00
+R336	Fabricação De Açúcar Em Bruto
+S336	10
+T336	IND
+O337	Fabricante De Refrescos, Xaropes E Pós Para Refrescos
+P337	Fabricação De Refrescos, Xaropes E Pós Para Refrescos, Exceto Refrescos De Frutas
+Q337	1122-4/03
+R337	Fabricação De Refrescos, Xaropes E Pós Para Refrescos, Exceto Refrescos De Frutas
+S337	11
+T337	IND
+O338	Fabricante De Roupas Íntimas
+P338	Confecção De Roupas Íntimas
+Q338	1411-8/01
+R338	Confecção De Roupas Íntimas
+S338	14
+T338	IND
+O339	Fabricante De Sabões E Detergentes Sintéticos
+P339	Fabricação De Sabões E Detergentes Sintéticos
+Q339	2061-4/00
+R339	Fabricação De Sabões E Detergentes Sintéticos
+S339	20
+T339	IND
+O340	Fabricante De Sucos Concentrados De Frutas, Hortaliças E Legumes
+P340	Fabricação De Sucos Concentrados De Frutas, Hortaliças E Legumes
+Q340	1033-3/01
+R340	Fabricação De Sucos Concentrados De Frutas, Hortaliças E Legumes
+S340	10
+T340	IND
+O341	Fabricante De Sucos De Frutas, Hortaliças E Legumes
+P341	Fabricação De Sucos De Frutas, Hortaliças E Legumes, Exceto Concentrados
+Q341	1033-3/02
+R341	Fabricação De Sucos De Frutas, Hortaliças E Legumes, Exceto Concentrados
+S341	10
+T341	IND
+O342	Fabricante De Velas, Inclusive Decorativas
+P342	Fabricação De Velas, Inclusive Decorativas
+Q342	3299-0/06
+R342	Fabricação De Velas, Inclusive Decorativas
+S342	32
+T342	IND
+O343	Farinheiro De Mandioca
+P343	Fabricação De Farinha De Mandioca E Derivados
+Q343	1063-5/00
+R343	Fabricação De Farinha De Mandioca E Derivados
+S343	10
+T343	IND
+O344	Farinheiro De Milho
+P344	Fabricação De Farinha De Milho E Derivados, Exceto Óleos De Milho
+Q344	1064-3/00
+R344	Fabricação De Farinha De Milho E Derivados, Exceto Óleos De Milho
+S344	10
+T344	IND
+O345	Ferramenteiro(A)
+P345	Fabricação De Ferramentas
+Q345	2543-8/00
+R345	Fabricação De Ferramentas
+S345	25
+T345	IND
+O346	Ferreiro/forjador
+P346	Fabricação De Ferramentas
+Q346	2543-8/00
+R346	Fabricação De Ferramentas
+S346	25
+T346	IND
+O347	Filmador(A)
+P347	Filmagem De Festas E Eventos
+Q347	7420-0/04
+R347	Filmagem De Festas E Eventos
+S347	74
+T347	SERV
+O348	Fornecedor(A) De Alimentos Preparados Para Empresas
+P348	Fornecimento De Alimentos Preparados Preponderantemente Para Empresas
+Q348	5620-1/01
+R348	Fornecimento De Alimentos Preparados Preponderantemente Para Empresas
+S348	56
+T348	SERV
+O349	Fosseiro (Limpador De Fossa)
+P349	Atividades Relacionadas A Esgoto, Exceto A Gestão De Redes
+Q349	3702-9/00
+R349	Atividades Relacionadas A Esgoto, Exceto A Gestão De Redes
+S349	37
+T349	SERV
+O350	Fotocopiador(A)
+P350	Fotocópias
+Q350	8219-9/01
+R350	Fotocópias
+S350	82
+T350	SERV
+O351	Fotógrafo(A)
+P351	Atividades De Produção De Fotografias, Exceto Aérea E Submarina
+Q351	7420-0/01
+R351	Atividades De Produção De Fotografias, Exceto Aérea E Submarina
+S351	74
+T351	SERV
+O352	Fotógrafo(A) Aéreo
+P352	Atividades De Produção De Fotografias Aéreas E Submarinas
+Q352	7420-0/02
+R352	Atividades De Produção De Fotografias Aéreas E Submarinas
+S352	74
+T352	SERV
+O353	Fotógrafo(A) Submarino
+P353	Atividades De Produção De Fotografias Aéreas E Submarinas
+Q353	7420-0/02
+R353	Atividades De Produção De Fotografias Aéreas E Submarinas
+S353	74
+T353	SERV
+O354	Funileiro / Lanterneiro
+P354	Serviços De Lanternagem Ou Funilaria E Pintura De Veículos Automotores
+Q354	4520-0/02
+R354	Serviços De Lanternagem Ou Funilaria E Pintura De Veículos Automotores
+S354	45
+T354	COM
+O355	Galvanizador(A)
+P355	Serviços De Tratamento E Revestimento Em Metais
+Q355	2539-0/02
+R355	Serviços De Tratamento E Revestimento Em Metais
+S355	25
+T355	IND
+O356	Gesseiro(A)
+P356	Obras De Acabamento Em Gesso E Estuque
+Q356	4330-4/03
+R356	Obras De Acabamento Em Gesso E Estuque
+S356	43
+T356	SERV
+O357	Gravador(A) De Carimbos
+P357	Serviços De Gravação De Carimbos, Exceto Confecção
+Q357	8299-7/03
+R357	Serviços De Gravação De Carimbos, Exceto Confecção
+S357	82
+T357	SERV
+O358	Guardador(A) De Móveis
+P358	Guarda-móveis
+Q358	5211-7/02
+R358	Guarda-móveis
+S358	52
+T358	SERV
+O359	Guia De Turismo
+P359	Operadores Turísticos
+Q359	7912-1/00
+R359	Operadores Turísticos
+S359	79
+T359	SERV
+O360	Guincheiro (Reboque De Veículos)
+P360	Serviços De Reboque De Veículos
+Q360	5229-0/02
+R360	Serviços De Reboque De Veículos
+S360	52
+T360	SERV
+O361	Humorista E Contador De Histórias
+P361	Produção Teatral
+Q361	9001-9/01
+R361	Produção Teatral
+S361	90
+T361	SERV
+O362	Instalador(A) De Antenas De Tv
+P362	Instalação E Manutenção Elétrica
+Q362	4321-5/00
+R362	Instalação E Manutenção Elétrica
+S362	43
+T362	SERV
+O363	Instalador(A) De Equipamentos De Segurança Domiciliar E Empresarial, Sem Prestação De Serviços De Vigilância E Segurança
+P363	Instalação E Manutenção Elétrica
+Q363	4321-5/00
+R363	Instalação E Manutenção Elétrica
+S363	43
+T363	SERV
+O364	Instalador(A) De Equipamentos Para Orientação À Navegação Marítima, Fluvial E Lacustre
+P364	Instalação De Equipamentos Para Orientação À Navegação Marítima, Fluvial E Lacustre
+Q364	4329-1/02
+R364	Instalação De Equipamentos Para Orientação À Navegação Marítima, Fluvial E Lacustre
+S364	43
+T364	SERV
+O365	Instalador(A) De Isolantes Acústicos E De Vibração
+P365	Tratamentos Térmicos, Acústicos Ou De Vibração
+Q365	4329-1/05
+R365	Tratamentos Térmicos, Acústicos Ou De Vibração
+S365	43
+T365	SERV
+O366	Instalador(A) De Isolantes Térmicos
+P366	Tratamentos Térmicos, Acústicos Ou De Vibração
+Q366	4329-1/05
+R366	Tratamentos Térmicos, Acústicos Ou De Vibração
+S366	43
+T366	SERV
+O367	Instalador(A) De Máquinas E Equipamentos Industriais
+P367	Instalação De Máquinas E Equipamentos Industriais
+Q367	3321-0/00
+R367	Instalação De Máquinas E Equipamentos Industriais
+S367	33
+T367	IND
+O368	Instalador(A) De Painéis Publicitários
+P368	Instalação De Painéis Publicitários
+Q368	4329-1/01
+R368	Instalação De Painéis Publicitários
+S368	43
+T368	SERV
+O369	Instalador(A) De Rede De Computadores
+P369	Outras Atividades De Telecomunicações Não Especificadas Anteriormente
+Q369	6190-6/99
+R369	Outras Atividades De Telecomunicações Não Especificadas Anteriormente
+S369	61
+T369	SERV
+O370	Instalador(A) De Sistema De Prevenção Contra Incêndio
+P370	Instalações De Sistema De Prevenção Contra Incêndio
+Q370	4322-3/03
+R370	Instalações De Sistema De Prevenção Contra Incêndio
+S370	43
+T370	SERV
+O371	Instalador(A) E Reparador (A) De Acessórios Automotivos
+P371	Serviços De Instalação, Manutenção E Reparação De Acessórios Para Veículos Automotores
+Q371	4520-0/07
+R371	Serviços De Instalação, Manutenção E Reparação De Acessórios Para Veículos Automotores
+S371	45
+T371	COM
+O372	Instalador(A) E Reparador De Cofres, Trancas E Travas De Segurança (Incluído Pela Resolução Cgsn Nº 117/2014)
+P372	Outras Atividades De Serviços De Segurança
+Q372	8020-0/02
+R372	Outras Atividades De Serviços De Segurança
+S372	80
+T372	SERV
+O373	Instalador(A) E Reparador(A) De Elevadores, Escadas E Esteiras Rolantes
+P373	Instalação, Manutenção E Reparação De Elevadores, Escadas E Esteiras Rolantes
+Q373	4329-1/03
+R373	Instalação, Manutenção E Reparação De Elevadores, Escadas E Esteiras Rolantes
+S373	43
+T373	SERV
+O374	Instalador(A) E Reparador(A) De Sistemas Centrais De Ar Condicionado, De Ventilação E Refrigeração
+P374	Instalação E Manutenção De Sistemas Centrais De Ar Condicionado, De Ventilação E Refrigeração
+Q374	4322-3/02
+R374	Instalação E Manutenção De Sistemas Centrais De Ar Condicionado, De Ventilação E Refrigeração
+S374	43
+T374	SERV
+O375	Instrutor(A) De Arte E Cultura Em Geral
+P375	Ensino De Arte E Cultura Não Especificado Anteriormente
+Q375	8592-9/99
+R375	Ensino De Arte E Cultura Não Especificado Anteriormente
+S375	85
+T375	SERV
+O376	Instrutor(A) De Artes Cênicas
+P376	Ensino De Artes Cênicas, Exceto Dança
+Q376	8592-9/02
+R376	Ensino De Artes Cênicas, Exceto Dança
+S376	85
+T376	SERV
+O377	Instrutor(A) De Cursos Gerenciais
+P377	Treinamento Em Desenvolvimento Profissional E Gerencial
+Q377	8599-6/04
+R377	Treinamento Em Desenvolvimento Profissional E Gerencial
+S377	85
+T377	SERV
+O378	Instrutor(A) De Cursos Preparatórios
+P378	Cursos Preparatórios Para Concursos
+Q378	8599-6/05
+R378	Cursos Preparatórios Para Concursos
+S378	85
+T378	SERV
+O379	Instrutor(A) De Idiomas
+P379	Ensino De Idiomas
+Q379	8593-7/00
+R379	Ensino De Idiomas
+S379	85
+T379	SERV
+O380	Instrutor(A) De Informática
+P380	Treinamento Em Informática
+Q380	8599-6/03
+R380	Treinamento Em Informática
+S380	85
+T380	SERV
+O381	Instrutor(A) De Música
+P381	Ensino De Música
+Q381	8592-9/03
+R381	Ensino De Música
+S381	85
+T381	SERV
+O382	Jardineiro(A)
+P382	Atividades Paisagísticas
+Q382	8130-3/00
+R382	Atividades Paisagísticas
+S382	81
+T382	SERV
+O383	Jornaleiro(A)
+P383	Comércio Varejista De Jornais E Revistas
+Q383	4761-0/02
+R383	Comércio Varejista De Jornais E Revistas
+S383	47
+T383	COM
+O384	Lapidador(A)
+P384	Lapidação De Gemas
+Q384	3211-6/01
+R384	Lapidação De Gemas
+S384	32
+T384	IND
+O385	Lavadeiro(A) De Roupas
+P385	Lavanderias
+Q385	9601-7/01
+R385	Lavanderias
+S385	96
+T385	SERV
+O386	Lavadeiro(A) De Roupas Profissionais
+P386	Toalheiros
+Q386	9601-7/03
+R386	Toalheiros
+S386	96
+T386	SERV
+O387	Lavador(A) De Estofado E Sofá
+P387	Outras Atividades De Serviços Pessoais Não Especificadas Anteriormente
+Q387	9609-2/99
+R387	Outras Atividades De Serviços Pessoais Não Especificadas Anteriormente
+S387	96
+T387	SERV
+O388	Lavador(A) E Polidor De Carro
+P388	Serviços De Lavagem, Lubrificação E Polimento De Veículos Automotores
+Q388	4520-0/05
+R388	Serviços De Lavagem, Lubrificação E Polimento De Veículos Automotores
+S388	45
+T388	COM
+O389	Livreiro(A)
+P389	Comércio Varejista De Livros
+Q389	4761-0/01
+R389	Comércio Varejista De Livros
+S389	47
+T389	COM
+O390	Locador De Andaimes
+P390	Aluguel De Andaimes
+Q390	7732-2/02
+R390	Aluguel De Andaimes
+S390	77
+T390	SERV
+O391	Locador(A) De Aparelhos De Jogos Eletrônicos
+P391	Aluguel De Aparelhos De Jogos Eletrônicos
+Q391	7729-2/01
+R391	Aluguel De Aparelhos De Jogos Eletrônicos
+S391	77
+T391	SERV
+O392	Locador(A) De Equipamentos Científicos, Médicos E Hospitalares, Sem Operador
+P392	Aluguel De Equipamentos Científicos, Médicos E Hospitalares, Sem Operador
+Q392	7739-0/02
+R392	Aluguel De Equipamentos Científicos, Médicos E Hospitalares, Sem Operador
+S392	77
+T392	SERV
+O393	Locador(A) De Equipamentos Recreativos E Esportivos
+P393	Aluguel De Equipamentos Recreativos E Esportivos
+Q393	7721-7/00
+R393	Aluguel De Equipamentos Recreativos E Esportivos
+S393	77
+T393	SERV
+O394	Locador(A) De Fitas De Vídeo, Dvds E Similares
+P394	Aluguel De Fitas De Vídeo, Dvds E Similares
+Q394	7722-5/00
+R394	Aluguel De Fitas De Vídeo, Dvds E Similares
+S394	77
+T394	SERV
+O395	Locador(A) De Instrumentos Musicais
+P395	Aluguel De Móveis, Utensílios E Aparelhos De Uso Doméstico E Pessoal; Instrumentos Musicais
+Q395	7729-2/02
+R395	Aluguel De Móveis, Utensílios E Aparelhos De Uso Doméstico E Pessoal; Instrumentos Musicais
+S395	77
+T395	SERV
+O396	Locador(A) De Livros, Revistas, Plantas E Flores
+P396	Aluguel De Outros Objetos Pessoais E Domésticos Não Especificados Anteriormente
+Q396	7729-2/99
+R396	Aluguel De Outros Objetos Pessoais E Domésticos Não Especificados Anteriormente
+S396	77
+T396	SERV
+O397	Locador(A) De Máquinas E Equipamentos Agrícolas Sem Operador
+P397	Aluguel De Máquinas E Equipamentos Agrícolas Sem Operador
+Q397	7731-4/00
+R397	Aluguel De Máquinas E Equipamentos Agrícolas Sem Operador
+S397	77
+T397	SERV
+O398	Locador(A) De Máquinas E Equipamentos Para Construção Sem Operador, Exceto Andaimes
+P398	Aluguel De Máquinas E Equipamentos Para Construção Sem Operador, Exceto Andaimes
+Q398	7732-2/01
+R398	Aluguel De Máquinas E Equipamentos Para Construção Sem Operador, Exceto Andaimes
+S398	77
+T398	SERV
+O399	Locador(A) De Máquinas E Equipamentos Para Escritório
+P399	Aluguel De Máquinas E Equipamentos Para Escritório
+Q399	7733-1/00
+R399	Aluguel De Máquinas E Equipamentos Para Escritório
+S399	77
+T399	SERV
+O400	Locador(A) De Material Médico
+P400	Aluguel De Material Médico
+Q400	7729-2/03
+R400	Aluguel De Material Médico
+S400	77
+T400	SERV
+O401	Locador(A) De Móveis E Utensílios, Inclusive Para Festas
+P401	Aluguel De Móveis, Utensílios E Aparelhos De Uso Doméstico E Pessoal; Instrumentos Musicais
+Q401	7729-2/02
+R401	Aluguel De Móveis, Utensílios E Aparelhos De Uso Doméstico E Pessoal; Instrumentos Musicais
+S401	77
+T401	SERV
+O402	Locador(A) De Objetos Do Vestuário, Jóias E Acessórios
+P402	Aluguel De Objetos Do Vestuário, Jóias E Acessórios
+Q402	7723-3/00
+R402	Aluguel De Objetos Do Vestuário, Jóias E Acessórios
+S402	77
+T402	SERV
+O403	Locador(A) De Outras Máquinas E Equipamentos Comerciais E Industriais Não Especificados Anteriormente, Sem Operador
+P403	Aluguel De Outras Máquinas E Equipamentos Comerciais E Industriais Não Especificados Anteriormente, Sem Operador
+Q403	7739-0/99
+R403	Aluguel De Outras Máquinas E Equipamentos Comerciais E Industriais Não Especificados Anteriormente, Sem Operador
+S403	77
+T403	SERV
+O404	Locador(A) De Palcos, Coberturas E Outras Estruturas De Uso Temporário, Exceto Andaimes
+P404	Aluguel De Palcos, Coberturas E Outras Estruturas De Uso Temporário, Exceto Andaimes
+Q404	7739-0/03
+R404	Aluguel De Palcos, Coberturas E Outras Estruturas De Uso Temporário, Exceto Andaimes
+S404	77
+T404	SERV
+O405	Locutor(A) De Mensagens Fonadas E Ao Vivo
+P405	Outras Atividades De Serviços Pessoais Não Especificadas Anteriormente
+Q405	9609-2/99
+R405	Outras Atividades De Serviços Pessoais Não Especificadas Anteriormente
+S405	96
+T405	SERV
+O406	Mágico(A)
+P406	Outras Atividades De Recreação E Lazer Não Especificadas Anteriormente
+Q406	9329-8/99
+R406	Outras Atividades De Recreação E Lazer Não Especificadas Anteriormente
+S406	93
+T406	SERV
+O407	Manicure/pedicure (Redação Dada Pela Resolução Cgsn Nº 117/2014)
+P407	Cabeleireiros, Manicure E Pedicure
+Q407	9602-5/01
+R407	Cabeleireiros, Manicure E Pedicure
+S407	96
+T407	SERV
+O408	Maquiador(A)
+P408	Atividades De Estética E Outros Serviços De Cuidados Com A Beleza
+Q408	9602-5/02
+R408	Atividades De Estética E Outros Serviços De Cuidados Com A Beleza
+S408	96
+T408	SERV
+O409	Marceneiro (A) Sob Encomenda Ou Não (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P409	Fabricação De Móveis Com Predominância De Madeira
+Q409	3101-2/00
+R409	Fabricação De Móveis Com Predominância De Madeira
+S409	31
+T409	IND
+O410	Marmiteiro(A)
+P410	Fornecimento De Alimentos Preparados Preponderantemente Para Consumo Domiciliar
+Q410	5620-1/04
+R410	Fornecimento De Alimentos Preparados Preponderantemente Para Consumo Domiciliar
+S410	56
+T410	SERV
+O411	Mecânico(A) De Motocicletas E Motonetas
+P411	Manutenção E Reparação De Motocicletas E Motonetas
+Q411	4543-9/00
+R411	Manutenção E Reparação De Motocicletas E Motonetas
+S411	45
+T411	COM
+O412	Mecânico(A) De Veículos
+P412	Serviços De Manutenção E Reparação Mecânica De Veículos Automotores
+Q412	4520-0/01
+R412	Serviços De Manutenção E Reparação Mecânica De Veículos Automotores
+S412	45
+T412	COM
+O413	Merceeiro(A)/vendeiro(A)
+P413	Comércio Varejista De Mercadorias Em Geral, Com Predominância De Produtos Alimentícios - Minimercados, Mercearias E Armazéns
+Q413	4712-1/00
+R413	Comércio Varejista De Mercadorias Em Geral, Com Predominância De Produtos Alimentícios - Minimercados, Mercearias E Armazéns
+S413	47
+T413	COM
+O414	Mergulhador(A) (Escafandrista)
+P414	Escafandria E Mergulho
+Q414	7490-1/02
+R414	Escafandria E Mergulho
+S414	74
+T414	SERV
+O415	Moendeiro(A)
+P415	Moagem E Fabricação De Produtos De Origem Vegetal Não Especificados Anteriormente
+Q415	1069-4/00
+R415	Moagem E Fabricação De Produtos De Origem Vegetal Não Especificados Anteriormente
+S415	10
+T415	IND
+O416	Montador(A) De Móveis
+P416	Serviços De Montagem De Móveis De Qualquer Material
+Q416	3329-5/01
+R416	Serviços De Montagem De Móveis De Qualquer Material
+S416	33
+T416	IND
+O417	Montador(A) E Instalador De Sistemas E Equipamentos De Iluminação E Sinalização Em Vias Públicas, Portos E Aeroportos
+P417	Montagem E Instalação De Sistemas E Equipamentos De Iluminação E Sinalização Em Vias Públicas, Portos E Aeroportos
+Q417	4329-1/04
+R417	Montagem E Instalação De Sistemas E Equipamentos De Iluminação E Sinalização Em Vias Públicas, Portos E Aeroportos
+S417	43
+T417	SERV
+O418	Motoboy
+P418	Serviços De Entrega Rápida
+Q418	5320-2/02
+R418	Serviços De Entrega Rápida
+S418	53
+T418	SERV
+O419	Mototaxista
+P419	Serviço De Táxi
+Q419	4923-0/01
+R419	Serviço De Táxi
+S419	49
+T419	SERV
+O420	Moveleiro(A)
+P420	Fabricação De Móveis De Outros Materiais, Exceto Madeira E Metal
+Q420	3103-9/00
+R420	Fabricação De Móveis De Outros Materiais, Exceto Madeira E Metal
+S420	31
+T420	IND
+O421	Moveleiro(A) De Móveis Metálicos
+P421	Fabricação De Móveis Com Predominância De Metal
+Q421	3102-1/00
+R421	Fabricação De Móveis Com Predominância De Metal
+S421	31
+T421	IND
+O422	Oleiro(A)
+P422	Fabricação De Artefatos De Cerâmica E Barro Cozido Para Uso Na Construção, Exceto Azulejos E Pisos
+Q422	2342-7/02
+R422	Fabricação De Artefatos De Cerâmica E Barro Cozido Para Uso Na Construção, Exceto Azulejos E Pisos
+S422	23
+T422	IND
+O423	Operador(A) De Marketing Direto
+P423	Marketing Direto
+Q423	7319-0/03
+R423	Marketing Direto
+S423	73
+T423	SERV
+O424	Organizador(A) De Excursões Em Veículo Próprio, Municipal
+P424	Organização De Excursões Em Veículos Rodoviários Próprios, Municipal
+Q424	4929-9/03
+R424	Organização De Excursões Em Veículos Rodoviários Próprios, Municipal
+S424	49
+T424	SERV
+O425	Ourives
+P425	Reparação De Jóias
+Q425	9529-1/06
+R425	Reparação De Jóias
+S425	95
+T425	SERV
+O426	Padeiro(A)
+P426	Fabricação De Produtos De Panificação
+Q426	1091-1/01
+R426	Fabricação De Produtos De Panificação
+S426	10
+T426	IND
+O427	Panfleteiro(A)
+P427	Promoção De Vendas
+Q427	7319-0/02
+R427	Promoção De Vendas
+S427	73
+T427	SERV
+O428	Papeleiro(A)
+P428	Comércio Varejista De Artigos De Papelaria
+Q428	4761-0/03
+R428	Comércio Varejista De Artigos De Papelaria
+S428	47
+T428	COM
+O429	Pastilheiro(A)
+P429	Aplicação De Revestimentos E De Resinas Em Interiores E Exteriores
+Q429	4330-4/05
+R429	Aplicação De Revestimentos E De Resinas Em Interiores E Exteriores
+S429	43
+T429	SERV
+O430	Pedreiro
+P430	Obras De Alvenaria
+Q430	4399-1/03
+R430	Obras De Alvenaria
+S430	43
+T430	SERV
+O431	Peixeiro(A)
+P431	Peixaria
+Q431	4722-9/02
+R431	Peixaria
+S431	47
+T431	COM
+O432	Pintor(A) De Automóveis
+P432	Serviços De Lanternagem Ou Funilaria E Pintura De Veículos Automotores
+Q432	4520-0/02
+R432	Serviços De Lanternagem Ou Funilaria E Pintura De Veículos Automotores
+S432	45
+T432	COM
+O433	Pintor(A) De Parede
+P433	Serviços De Pintura De Edifícios Em Geral
+Q433	4330-4/04
+R433	Serviços De Pintura De Edifícios Em Geral
+S433	43
+T433	SERV
+O434	Pipoqueiro(A)
+P434	Serviços Ambulantes De Alimentação
+Q434	5612-1/00
+R434	Serviços Ambulantes De Alimentação
+S434	56
+T434	SERV
+O435	Pirotécnico(A)
+P435	Fabricação De Artigos Pirotécnicos
+Q435	2092-4/02
+R435	Fabricação De Artigos Pirotécnicos
+S435	20
+T435	IND
+O436	Piscineiro(A) (Incluído Pela Resolução Cgsn Nº 117/2014)
+P436	Atividades De Limpeza Não Especificadas Anteriormente
+Q436	8129-0/00
+R436	Atividades De Limpeza Não Especificadas Anteriormente
+S436	81
+T436	SERV
+O437	Pizzaiolo(A) Em Domicílio
+P437	Serviços De Alimentação Para Eventos E Recepções - Bufê
+Q437	5620-1/02
+R437	Serviços De Alimentação Para Eventos E Recepções - Bufê
+S437	56
+T437	SERV
+O438	Poceiro/cisterneiro/cacimbeiro
+P438	Perfuração E Construção De Poços De Água
+Q438	4399-1/05
+R438	Perfuração E Construção De Poços De Água
+S438	43
+T438	SERV
+O439	Produtor De Pedras Para Construção, Não Associada À Extração
+P439	Aparelhamento De Pedras Para Construção, Exceto Associado À Extração
+Q439	2391-5/02
+R439	Aparelhamento De Pedras Para Construção, Exceto Associado À Extração
+S439	23
+T439	IND
+O440	Professor(A) Particular
+P440	Outras Atividades De Ensino Não Especificadas Anteriormente
+Q440	8599-6/99
+R440	Outras Atividades De Ensino Não Especificadas Anteriormente
+S440	85
+T440	SERV
+O441	Promotor(A) De Eventos
+P441	Serviços De Organização De Feiras, Congressos, Exposições E Festas
+Q441	8230-0/01
+R441	Serviços De Organização De Feiras, Congressos, Exposições E Festas
+S441	82
+T441	SERV
+O442	Promotor(A) De Turismo Local
+P442	Serviços De Reservas E Outros Serviços De Turismo Não Especificados Anteriormente
+Q442	7990-2/00
+R442	Serviços De Reservas E Outros Serviços De Turismo Não Especificados Anteriormente
+S442	79
+T442	SERV
+O443	Promotor(A) De Vendas
+P443	Promoção De Vendas
+Q443	7319-0/02
+R443	Promoção De Vendas
+S443	73
+T443	SERV
+O444	Proprietário(A) De Albergue Não Assistencial
+P444	Albergues, Exceto Assistenciais
+Q444	5590-6/01
+R444	Albergues, Exceto Assistenciais
+S444	55
+T444	SERV
+O445	Proprietário(A) De Bar E Congêneres
+P445	Bares E Outros Estabelecimentos Especializados Em Servir Bebidas
+Q445	5611-2/02
+R445	Bares E Outros Estabelecimentos Especializados Em Servir Bebidas
+S445	56
+T445	SERV
+O446	Proprietário(A) De Camping
+P446	Campings
+Q446	5590-6/02
+R446	Campings
+S446	55
+T446	SERV
+O447	Proprietário(A) De Cantinas
+P447	Cantinas - Serviços De Alimentação Privativos
+Q447	5620-1/03
+R447	Cantinas - Serviços De Alimentação Privativos
+S447	56
+T447	SERV
+O448	Proprietário(A) De Carro De Som Para Fins Publicitários
+P448	Outras Atividades De Publicidade Não Especificadas Anteriormente
+Q448	7319-0/99
+R448	Outras Atividades De Publicidade Não Especificadas Anteriormente
+S448	73
+T448	SERV
+O449	Proprietário(A) De Casa De Chá
+P449	Lanchonetes, Casas De Chá, De Sucos E Similares
+Q449	5611-2/03
+R449	Lanchonetes, Casas De Chá, De Sucos E Similares
+S449	56
+T449	SERV
+O450	Proprietário(A) De Casa De Sucos
+P450	Lanchonetes, Casas De Chá, De Sucos E Similares
+Q450	5611-2/03
+R450	Lanchonetes, Casas De Chá, De Sucos E Similares
+S450	56
+T450	SERV
+O451	Proprietário(A) De Casas De Festas E Eventos
+P451	Casas De Festas E Eventos
+Q451	8230-0/02
+R451	Casas De Festas E Eventos
+S451	82
+T451	SERV
+O452	Proprietário(A) De Estacionamento De Veículos
+P452	Estacionamento De Veículos
+Q452	5223-1/00
+R452	Estacionamento De Veículos
+S452	52
+T452	SERV
+O453	Proprietário(A) De Fliperama
+P453	Exploração De Jogos Eletrônicos Recreativos
+Q453	9329-8/04
+R453	Exploração De Jogos Eletrônicos Recreativos
+S453	93
+T453	SERV
+O454	Proprietário(A) De Hospedaria
+P454	Outros Alojamentos Não Especificados Anteriormente
+Q454	5590-6/99
+R454	Outros Alojamentos Não Especificados Anteriormente
+S454	55
+T454	SERV
+O455	Proprietário(A) De Lanchonete
+P455	Lanchonetes, Casas De Chá, De Sucos E Similares
+Q455	5611-2/03
+R455	Lanchonetes, Casas De Chá, De Sucos E Similares
+S455	56
+T455	SERV
+O456	Proprietário(A) De Pensão
+P456	Pensões (Alojamento)
+Q456	5590-6/03
+R456	Pensões (Alojamento)
+S456	55
+T456	SERV
+O457	Proprietário(A) De Restaurante
+P457	Restaurantes E Similares
+Q457	5611-2/01
+R457	Restaurantes E Similares
+S457	56
+T457	SERV
+O458	Proprietário(A) De Sala De Acesso À Internet
+P458	Salas De Acesso À Internet
+Q458	8299-7/07
+R458	Salas De Acesso À Internet
+S458	82
+T458	SERV
+O459	Proprietário(A) De Salão De Jogos De Sinuca E Bilhar
+P459	Exploração De Jogos De Sinuca, Bilhar E Similares
+Q459	9329-8/03
+R459	Exploração De Jogos De Sinuca, Bilhar E Similares
+S459	93
+T459	SERV
+O460	Queijeiro(A)/ Manteigueiro(A)
+P460	Fabricação De Laticínios
+Q460	1052-0/00
+R460	Fabricação De Laticínios
+S460	10
+T460	IND
+O461	Quitandeiro(A)
+P461	Comércio Varejista De Produtos Alimentícios Em Geral Ou Especializado Em Produtos Alimentícios Não Especificados Anteriormente
+Q461	4729-6/99
+R461	Comércio Varejista De Produtos Alimentícios Em Geral Ou Especializado Em Produtos Alimentícios Não Especificados Anteriormente
+S461	47
+T461	COM
+O462	Quitandeiro(A) Ambulante
+P462	Serviços Ambulantes De Alimentação
+Q462	5612-1/00
+R462	Serviços Ambulantes De Alimentação
+S462	56
+T462	SERV
+O463	Recarregador(A) De Cartuchos Para Equipamentos De Informática
+P463	Recarga De Cartuchos Para Equipamentos De Informática
+Q463	4751-2/02
+R463	Recarga De Cartuchos Para Equipamentos De Informática
+S463	47
+T463	COM
+O464	Reciclador (A) De Materiais Metálicos, Exceto Alumínio (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P464	Recuperação De Materiais Metálicos, Exceto Alumínio
+Q464	3831-9/99
+R464	Recuperação De Materiais Metálicos, Exceto Alumínio
+S464	38
+T464	SERV
+O465	Reciclador (A) De Materiais Plásticos (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P465	Recuperação De Materiais Plásticos
+Q465	3832-7/00
+R465	Recuperação De Materiais Plásticos
+S465	38
+T465	SERV
+O466	Reciclador (A) De Sucatas De Alumínio (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P466	Recuperação De Sucatas De Alumínio
+Q466	3831-9/01
+R466	Recuperação De Sucatas De Alumínio
+S466	38
+T466	SERV
+O467	Reciclador(A)  De  Borracha,  Madeira, Papel E Vidro (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P467	Recuperação De Materiais Não Especificados Anteriormente
+Q467	3839-4/99
+R467	Recuperação De Materiais Não Especificados Anteriormente
+S467	38
+T467	SERV
+O468	Redeiro(A)
+P468	Fabricação De Artefatos De Cordoaria
+Q468	1353-7/00
+R468	Fabricação De Artefatos De Cordoaria
+S468	13
+T468	IND
+O469	Relojoeiro(A)
+P469	Reparação De Relógios
+Q469	9529-1/03
+R469	Reparação De Relógios
+S469	95
+T469	SERV
+O470	Removedor E Exumador De Cadáver
+P470	Atividades Funerárias E Serviços Relacionados Não Especificados Anteriormente
+Q470	9603-3/99
+R470	Atividades Funerárias E Serviços Relacionados Não Especificados Anteriormente
+S470	96
+T470	SERV
+O471	Rendeiro(A)
+P471	Fabricação De Outros Produtos Têxteis Não Especificados Anteriormente
+Q471	1359-6/00
+R471	Fabricação De Outros Produtos Têxteis Não Especificados Anteriormente
+S471	13
+T471	IND
+O472	Reparador (A) De Artigos De Tapeçaria (Incluído Pela Resolução Cgsn Nº 104, De 2012)
+P472	Reparação De Artigos Do Mobiliário
+Q472	9529-1/05
+R472	Reparação De Artigos Do Mobiliário
+S472	95
+T472	SERV
+O473	Reparador(A) De Aparelhos E Equipamentos Para Distribuição E Controle De Energia Elétrica
+P473	Manutenção E Reparação De Máquinas, Aparelhos E Materiais Elétricos Não Especificados Anteriormente
+Q473	3313-9/99
+R473	Manutenção E Reparação De Máquinas, Aparelhos E Materiais Elétricos Não Especificados Anteriormente
+S473	33
+T473	IND
+O474	Reparador(A) De Artigos E Acessórios Do Vestuário
+P474	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente
+Q474	9529-1/99
+R474	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente
+S474	95
+T474	SERV
+O475	Reparador(A) De Balanças Industriais E Comerciais
+P475	Manutenção E Reparação De Máquinas E Equipamentos Para Uso Geral Não Especificados Anteriormente
+Q475	3314-7/010
+R475	Manutenção E Reparação De Máquinas E Equipamentos Para Uso Geral Não Especificados Anteriormente
+S475	33
+T475	IND
+O476	Reparador(A) De Baterias E Acumuladores Elétricos, Exceto Para Veículos
+P476	Manutenção E Reparação De Baterias E Acumuladores Elétricos, Exceto Para Veículos
+Q476	3313-9/02
+R476	Manutenção E Reparação De Baterias E Acumuladores Elétricos, Exceto Para Veículos
+S476	33
+T476	IND
+O477	Reparador(A) De Bicicleta
+P477	Reparação De Bicicletas, Triciclos E Outros Veículos Não-motorizados
+Q477	9529-1/04
+R477	Reparação De Bicicletas, Triciclos E Outros Veículos Não-motorizados
+S477	95
+T477	SERV
+O478	Reparador(A) De Brinquedos
+P478	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente
+Q478	9529-1/99
+R478	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente
+S478	95
+T478	SERV
+O479	Reparador(A) De Cordas, Velames E Lonas
+P479	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+Q479	3319-8/00
+R479	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+S479	33
+T479	IND
+O480	Reparador(A) De Embarcações Para Esporte E Lazer
+P480	Manutenção E Reparação De Embarcações Para Esporte E Lazer
+Q480	3317-1/02
+R480	Manutenção E Reparação De Embarcações Para Esporte E Lazer
+S480	33
+T480	IND
+O481	Reparador(A) De Equipamentos Esportivos
+P481	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente
+Q481	9529-1/99
+R481	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente
+S481	95
+T481	SERV
+O482	Reparador(A) De Equipamentos Hidráulicos E Pneumáticos, Exceto Válvulas
+P482	Manutenção E Reparação De Equipamentos Hidráulicos E Pneumáticos, Exceto Válvulas
+Q482	3314-7/02
+R482	Manutenção E Reparação De Equipamentos Hidráulicos E Pneumáticos, Exceto Válvulas
+S482	33
+T482	IND
+O483	Reparador(A) De Equipamentos Médico- Hospitalares Não-eletrônicos
+P483	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+Q483	3319-8/00
+R483	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+S483	33
+T483	IND
+O484	Reparador(A) De Extintor De Incêndio
+P484	Manutenção E Reparação De Máquinas E Equipamentos Para Uso Geral Não Especificados Anteriormente
+Q484	3314-7/010
+R484	Manutenção E Reparação De Máquinas E Equipamentos Para Uso Geral Não Especificados Anteriormente
+S484	33
+T484	IND
+O485	Reparador(A) De Filtros Industriais
+P485	Manutenção E Reparação De Máquinas E Equipamentos Para Uso Geral Não Especificados Anteriormente
+Q485	3314-7/010
+R485	Manutenção E Reparação De Máquinas E Equipamentos Para Uso Geral Não Especificados Anteriormente
+S485	33
+T485	IND
+O486	Reparador(A) De Geradores, Transformadores E Motores Elétricos
+P486	Manutenção E Reparação De Geradores, Transformadores E Motores Elétricos
+Q486	3313-9/01
+R486	Manutenção E Reparação De Geradores, Transformadores E Motores Elétricos
+S486	33
+T486	IND
+O487	Reparador(A) De Guarda Chuva E Sombrinhas Calcular E De Outros Equipamentos Não-eletrônicos Para Escritório De Refrigeração E Ventilação Para Uso Industrial E Comercial Para A Indústria Gráfica
+P487	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente Escrever, Calcular E De Outros Equipamentos Não-eletrônicos Para Escritório Aparelhos De Refrigeração E Ventilação Para Uso Industrial E Comercial Máquinas E Equipamentos Para Usos Industriais Não Especificados Anteriormente
+Q487	9529-1/99
+R487	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente Escrever, Calcular E De Outros Equipamentos Não-eletrônicos Para Escritório Aparelhos De Refrigeração E Ventilação Para Uso Industrial E Comercial Máquinas E Equipamentos Para Usos Industriais Não Especificados Anteriormente
+S487	95
+T487	SERV
+O488	Reparador(A) De Instrumentos Musicais
+P488	Reparação E Manutenção De Outros Objetos
+Q488	9529-1/99
+R488	Reparação E Manutenção De Outros Objetos
+S488	95
+T488	SERV
+O489	Reparador(A) De Máquinas De Escrever, Calcular E De Outros Equipamentos Não-eletrônicos Para Escritório
+P489	Manutenção E Reparação De Máquinas De Escrever, Calcular E De Outros Equipamentos Não Eletrônicos Para Escritório
+Q489	3314-7/09
+R489	Manutenção E Reparação De Máquinas De Escrever, Calcular E De Outros Equipamentos Não Eletrônicos Para Escritório
+S489	33
+T489	IND
+O490	Reparador(A) De Máquinas E Aparelhos De Refrigeração E Ventilação Para Uso Industrial E Comercial
+P490	Manutenção E Reparação De Máquinas E Aparelhos De Refrigeração E Ventilação Para Uso Industrial E Comercial 
+Q490	3314-7/07
+R490	Manutenção E Reparação De Máquinas E Aparelhos De Refrigeração E Ventilação Para Uso Industrial E Comercial 
+S490	33
+T490	IND
+O491	Reparador(A) De Máquinas E Aparelhos Para A Indústria Gráfica
+P491	Manutenção E Reparação De Outras Máquinas E Equipamentos Para Usos Industriais Não Especificados Anteriormente
+Q491	3314-7/99
+R491	Manutenção E Reparação De Outras Máquinas E Equipamentos Para Usos Industriais Não Especificados Anteriormente
+S491	33
+T491	IND
+O492	Reparador(A) De Máquinas E Equipamentos Para A Indústria Da Madeira
+P492	Manutenção E Reparação De Outras Máquinas E Equipamentos Para Usos Industriais Não Especificados Anteriormente
+Q492	3314-7/99
+R492	Manutenção E Reparação De Outras Máquinas E Equipamentos Para Usos Industriais Não Especificados Anteriormente
+S492	33
+T492	IND
+O493	Reparador(A) De Máquinas E Equipamentos Para A Indústria Da Madeira
+P493	Manutenção E Reparação De Outras Máquinas E Equipamentos Para Usos Industriais Não Especificados Anteriormente
+Q493	3314-7/99
+R493	Manutenção E Reparação De Outras Máquinas E Equipamentos Para Usos Industriais Não Especificados Anteriormente
+S493	33
+T493	IND
+O494	Reparador(A) De Máquinas E Equipamentos Para A Indústria Têxtil, Do Vestuário, Do Couro E Calçados
+P494	Manutenção E Reparação De Máquinas E Equipamentos Para A Indústria Têxtil, Do Vestuário, Do Couro E Calçados
+Q494	3314-7/020
+R494	Manutenção E Reparação De Máquinas E Equipamentos Para A Indústria Têxtil, Do Vestuário, Do Couro E Calçados
+S494	33
+T494	IND
+O495	Reparador(A) De Máquinas E Equipamentos Para A Indústria Têxtil, Do Vestuário, Do Couro E Calçados
+P495	Manutenção E Reparação De Máquinas E Equipamentos Para A Indústria Têxtil, Do Vestuário, Do Couro E Calçados
+Q495	3314-7/020
+R495	Manutenção E Reparação De Máquinas E Equipamentos Para A Indústria Têxtil, Do Vestuário, Do Couro E Calçados
+S495	33
+T495	IND
+O496	Reparador(A) De Máquinas E Equipamentos Para Agricultura E Pecuária
+P496	Manutenção E Reparação De Máquinas E Equipamentos Para Agricultura E Pecuária
+Q496	3314-7/011
+R496	Manutenção E Reparação De Máquinas E Equipamentos Para Agricultura E Pecuária
+S496	33
+T496	IND
+O497	Reparador(A) De Máquinas E Equipamentos Para As Indústrias De Alimentos, Bebidas E Fumo
+P497	Manutenção E Reparação De Máquinas E Equipamentos Para As Indústrias De Alimentos, Bebidas E Fumo
+Q497	3314-7/019
+R497	Manutenção E Reparação De Máquinas E Equipamentos Para As Indústrias De Alimentos, Bebidas E Fumo
+S497	33
+T497	IND
+O498	Reparador(A) De Máquinas Motrizes Não-elétricas Lanchonetes
+P498	Manutenção E Reparação De Máquinas Motrizes Não-elétricas Equipamentos Para Uso Geral Não Especificados Anteriormente
+Q498	3314-7/01
+R498	Manutenção E Reparação De Máquinas Motrizes Não-elétricas Equipamentos Para Uso Geral Não Especificados Anteriormente
+S498	33
+T498	IND
+O499	Reparador(A) De Máquinas Para Encadernação Equipamentos Para Instalações Térmicas
+P499	Manutenção E Reparação De Outras Máquinas E Equipamentos Para Usos Industriais Não Especificados Anteriormente Aparelhos E Equipamentos Para Instalações Térmicas
+Q499	3314-7/99
+R499	Manutenção E Reparação De Outras Máquinas E Equipamentos Para Usos Industriais Não Especificados Anteriormente Aparelhos E Equipamentos Para Instalações Térmicas
+S499	33
+T499	IND
+O500	Reparador(A) De Móveis
+P500	Reparação De Artigos Do Mobiliário
+Q500	9529-1/05
+R500	Reparação De Artigos Do Mobiliário
+S500	95
+T500	SERV
+O501	Reparador(A) De Panelas (Paneleiro)
+P501	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente
+Q501	9529-1/99
+R501	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente
+S501	95
+T501	SERV
+O502	Reparador(A) De Tanques, Reservatórios Metálicos E Caldeiras, Exceto Para Veículos
+P502	Manutenção E Reparação De Tanques, Reservatórios Metálicos E Caldeiras, Exceto Para Veículos
+Q502	3311-2/00
+R502	Manutenção E Reparação De Tanques, Reservatórios Metálicos E Caldeiras, Exceto Para Veículos
+S502	33
+T502	IND
+O503	Reparador(A) De Toldos E Persianas
+P503	Reparação De Artigos Do Mobiliário
+Q503	9529-1/05
+R503	Reparação De Artigos Do Mobiliário
+S503	95
+T503	SERV
+O504	Reparador(A) De Tonéis, Barris E Paletes De Madeira
+P504	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+Q504	3319-8/00
+R504	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+S504	33
+T504	IND
+O505	Reparador(A) De Tratores Agrícolas
+P505	Manutenção E Reparação De Tratores Agrícolas
+Q505	3314-7/012
+R505	Manutenção E Reparação De Tratores Agrícolas
+S505	33
+T505	IND
+O506	Reparador(A) De Veículos De Tração Animal
+P506	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+Q506	3319-8/00
+R506	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+S506	33
+T506	IND
+O507	Restaurador(A) De Instrumentos Musicais Históricos
+P507	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+Q507	3319-8/00
+R507	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+S507	33
+T507	IND
+O508	Restaurador(A) De Jogos Acionados Por Moedas
+P508	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+Q508	3319-8/00
+R508	Manutenção E Reparação De Equipamentos E Produtos Não Especificados Anteriormente
+S508	33
+T508	IND
+O509	Restaurador(A) De Livros
+P509	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente
+Q509	9529-1/99
+R509	Reparação E Manutenção De Outros Objetos E Equipamentos Pessoais E Domésticos Não Especificados Anteriormente
+S509	95
+T509	SERV
+O510	Restaurador(A) De Obras De Arte
+P510	Restauração De Obras De Arte
+Q510	9002-7/02
+R510	Restauração De Obras De Arte
+S510	90
+T510	SERV
+O511	Restaurador(A) De Prédios Históricos
+P511	Restauração E Conservação De Lugares E Prédios Históricos
+Q511	9102-3/02
+R511	Restauração E Conservação De Lugares E Prédios Históricos
+S511	91
+T511	SERV
+O512	Retificador(A) De Motores Para Veículos Automotores
+P512	Recondicionamento E Recuperação De Motores Para Veículos Automotores
+Q512	2950-6/00
+R512	Recondicionamento E Recuperação De Motores Para Veículos Automotores
+S512	29
+T512	IND
+O513	Revelador(A) Fotográfico
+P513	Laboratórios Fotográficos
+Q513	7420-0/03
+R513	Laboratórios Fotográficos
+S513	74
+T513	SERV
+O514	Salgadeiro(A)
+P514	Fornecimento De Alimentos Preparados Preponderantemente Para Consumo Domiciliar
+Q514	5620-1/04
+R514	Fornecimento De Alimentos Preparados Preponderantemente Para Consumo Domiciliar
+S514	56
+T514	SERV
+O515	Salineiro/extrator De Sal Marinho
+P515	Extração De Sal Marinho
+Q515	0892-4/01
+R515	Extração De Sal Marinho
+S515	8
+T515	IND
+O516	Salsicheiro(A)/linguiceiro(A)
+P516	Fabricação De Produtos De Carne
+Q516	1013-9/01
+R516	Fabricação De Produtos De Carne
+S516	10
+T516	IND
+O517	Sapateiro(A)
+P517	Reparação De Calçados, De Bolsas E Artigos De Viagem
+Q517	9529-1/01
+R517	Reparação De Calçados, De Bolsas E Artigos De Viagem
+S517	95
+T517	SERV
+O518	Seleiro(A)
+P518	Fabricação De Artefatos De Couro Não Especificados Anteriormente
+Q518	1529-7/00
+R518	Fabricação De Artefatos De Couro Não Especificados Anteriormente
+S518	15
+T518	IND
+O519	Sepultador
+P519	Serviços De Sepultamento
+Q519	9603-3/03
+R519	Serviços De Sepultamento
+S519	96
+T519	SERV
+O520	Serigrafista
+P520	Impressão De Material Para Outros Usos
+Q520	1813-0/99
+R520	Impressão De Material Para Outros Usos
+S520	18
+T520	IND
+O521	Serigrafista Publicitário
+P521	Impressão De Material Para Uso Publicitário
+Q521	1813-0/01
+R521	Impressão De Material Para Uso Publicitário
+S521	18
+T521	IND
+O522	Serralheiro (A), Sob Encomenda Ou Não (Redação Dada Pela Resolução Cgsn Nº 104, De 2012)
+P522	Fabricação   De   Artigos   De   Serralheria, Exceto Esquadrias
+Q522	2542-0/00
+R522	Fabricação   De   Artigos   De   Serralheria, Exceto Esquadrias
+S522	25
+T522	IND
+O523	Sintequeiro(A)
+P523	Aplicação De Revestimentos E De Resinas Em Interiores E Exteriores
+Q523	4330-4/05
+R523	Aplicação De Revestimentos E De Resinas Em Interiores E Exteriores
+S523	43
+T523	SERV
+O524	Soldador(A) / Brasador(A)
+P524	Serviços De Usinagem, Tornearia E Solda
+Q524	2539-0/01
+R524	Serviços De Usinagem, Tornearia E Solda
+S524	25
+T524	IND
+O525	Sorveteiro(A)
+P525	Comércio Varejista De Produtos Alimentícios Em Geral Ou Especializado Em Produtos Alimentícios Não Especificados Anteriormente
+Q525	4729-6/99
+R525	Comércio Varejista De Produtos Alimentícios Em Geral Ou Especializado Em Produtos Alimentícios Não Especificados Anteriormente
+S525	47
+T525	COM
+O526	Sorveteiro(A) Ambulante
+P526	Serviços Ambulantes De Alimentação
+Q526	5612-1/00
+R526	Serviços Ambulantes De Alimentação
+S526	56
+T526	SERV
+O527	Tanoeiro(A)
+P527	Fabricação De Artefatos De Tanoaria E De Embalagens De Madeira
+Q527	1623-4/00
+R527	Fabricação De Artefatos De Tanoaria E De Embalagens De Madeira
+S527	16
+T527	IND
+O528	Tapeceiro(A)
+P528	Fabricação De Artefatos De Tapeçaria
+Q528	1352-9/00
+R528	Fabricação De Artefatos De Tapeçaria
+S528	13
+T528	IND
+O529	Tatuador(A)
+P529	Serviços De Tatuagem E Colocação De Piercing
+Q529	9609-2/06
+R529	Serviços De Tatuagem E Colocação De Piercing
+S529	96
+T529	SERV
+O530	Taxista
+P530	Serviço De Táxi
+Q530	4923-0/01
+R530	Serviço De Táxi
+S530	49
+T530	SERV
+O531	Tecelão(ã)
+P531	Tecelagem De Fios De Fibras Têxteis Naturais, Exceto Algodão
+Q531	1322-7/00
+R531	Tecelagem De Fios De Fibras Têxteis Naturais, Exceto Algodão
+S531	13
+T531	IND
+O532	Tecelão(ã) De Algodão
+P532	Tecelagem De Fios De Algodão
+Q532	1321-9/00
+R532	Tecelagem De Fios De Algodão
+S532	13
+T532	IND
+O533	Técnico(A) De Manutenção De Computador
+P533	Reparação E Manutenção De Computadores E De Equipamentos Periféricos
+Q533	9511-8/00
+R533	Reparação E Manutenção De Computadores E De Equipamentos Periféricos
+S533	95
+T533	SERV
+O534	Técnico(A) De Manutenção De Eletrodomésticos
+P534	Reparação E Manutenção De Equipamentos Eletroeletrônicos De Uso Pessoal E Doméstico
+Q534	9521-5/00
+R534	Reparação E Manutenção De Equipamentos Eletroeletrônicos De Uso Pessoal E Doméstico
+S534	95
+T534	SERV
+O535	Técnico(A) De Manutenção De Telefonia
+P535	Reparação E Manutenção De Equipamentos De Comunicação
+Q535	9512-6/00
+R535	Reparação E Manutenção De Equipamentos De Comunicação
+S535	95
+T535	SERV
+O536	Técnico(A) De Sonorização E De Iluminação
+P536	Atividades De Sonorização E De Iluminação
+Q536	9001-9/06
+R536	Atividades De Sonorização E De Iluminação
+S536	90
+T536	SERV
+O537	Telhador(A)
+P537	Serviços Especializados Para Construção Não Especificados Anteriormente
+Q537	4399-1/99
+R537	Serviços Especializados Para Construção Não Especificados Anteriormente
+S537	43
+T537	SERV
+O538	Tintureiro(A)
+P538	Tinturarias
+Q538	9601-7/02
+R538	Tinturarias
+S538	96
+T538	SERV
+O539	Torneiro(A) Mecânico
+P539	Serviços De Usinagem, Tornearia E Solda
+Q539	2539-0/01
+R539	Serviços De Usinagem, Tornearia E Solda
+S539	25
+T539	IND
+O540	Tosador(A) De Animais Domésticos (Redação Dada Pela Resolução Cgsn Nº 117/2014)
+P540	Higiene E Embelezamento De Animais Domésticos
+Q540	9609-2/07
+R540	Higiene E Embelezamento De Animais Domésticos
+S540	96
+T540	SERV
+O541	Tosquiador(A)
+P541	Serviço De Tosquiamento De Ovinos
+Q541	0162-8/02
+R541	Serviço De Tosquiamento De Ovinos
+S541	1
+T541	IND
+O542	Transportador(A) Aquaviário Para Passeios Turísticos
+P542	Transporte Aquaviário Para Passeios Turísticos
+Q542	5099-8/01
+R542	Transporte Aquaviário Para Passeios Turísticos
+S542	50
+T542	SERV
+O543	Transportador(A) De Mudanças
+P543	Transporte Rodoviário De Mudanças
+Q543	4930-2/04
+R543	Transporte Rodoviário De Mudanças
+S543	49
+T543	SERV
+O544	Transportador(A) Escolar
+P544	Transporte Escolar
+Q544	4924-8/00
+R544	Transporte Escolar
+S544	49
+T544	SERV
+O545	Transportador(A) Intermunicipal De Passageiros Sob Frete Em Região Metropolitana (Incluído Pela Resolução Cgsn Nº 117/2014)
+P545	Transporte Rodoviário Coletivo De Passageiros, Sob Regime De Fretamento, Intermunicipal, Interestadual E Internacional
+Q545	4929-9/02
+R545	Transporte Rodoviário Coletivo De Passageiros, Sob Regime De Fretamento, Intermunicipal, Interestadual E Internacional
+S545	49
+T545	SERV
+O546	Transportador(A) Intermunicipal E Interestadual De Travessia Por Navegação Fluvial (Incluído Pela Resolução Cgsn Nº 117/2014)
+P546	Transporte Por Navegação De Travessia, Intermunicipal, Interestadual E Internacional
+Q546	5091-2/02
+R546	Transporte Por Navegação De Travessia, Intermunicipal, Interestadual E Internacional
+S546	50
+T546	SERV
+O547	Transportador(A) Marítimo De Carga
+P547	Transporte Marítimo De Cabotagem - Carga
+Q547	5011-4/01
+R547	Transporte Marítimo De Cabotagem - Carga
+S547	50
+T547	SERV
+O548	Transportador(A) Municipal De Cargas Não Perigosas(Carreto)
+P548	Transporte Rodoviário De Carga, Exceto Produtos Perigosos E Mudanças, Municipal
+Q548	4930-2/01
+R548	Transporte Rodoviário De Carga, Exceto Produtos Perigosos E Mudanças, Municipal
+S548	49
+T548	SERV
+O549	Transportador(A) Municipal De Passageiros Sob Frete
+P549	Transporte Rodoviário Coletivo De Passageiros, Sob Regime De Fretamento, Municipal
+Q549	4929-9/01
+R549	Transporte Rodoviário Coletivo De Passageiros, Sob Regime De Fretamento, Municipal
+S549	49
+T549	SERV
+O550	Transportador(A) Municipal De Travessia Por Navegação
+P550	Transporte Por Navegação De Travessia, Municipal
+Q550	5091-2/01
+R550	Transporte Por Navegação De Travessia, Municipal
+S550	50
+T550	SERV
+O551	Transportador(A) Municipal Hidroviário De Cargas
+P551	Transporte Por Navegação Interior De Carga, Municipal, Exceto Travessia
+Q551	5021-1/01
+R551	Transporte Por Navegação Interior De Carga, Municipal, Exceto Travessia
+S551	50
+T551	SERV
+O552	Tricoteiro(A)
+P552	Fabricação De Artigos Do Vestuário, Produzidos Em Malharias E Tricotagens, Exceto Meias
+Q552	1422-3/00
+R552	Fabricação De Artigos Do Vestuário, Produzidos Em Malharias E Tricotagens, Exceto Meias
+S552	14
+T552	IND
+O553	Vassoureiro(A)
+P553	Fabricação De Escovas, Pincéis E Vassouras
+Q553	3291-4/00
+R553	Fabricação De Escovas, Pincéis E Vassouras
+S553	32
+T553	IND
+O554	Vendedor(A) Ambulante De Produtos Alimentícios
+P554	Serviços Ambulantes De Alimentação
+Q554	5612-1/00
+R554	Serviços Ambulantes De Alimentação
+S554	56
+T554	SERV
+O555	Vendedor(A) De Aves Vivas, Coelhos E Outros Pequenos Animais Para Alimentação
+P555	Comércio Varejista De Hortifrutigranjeiros
+Q555	4724-5/00
+R555	Comércio Varejista De Hortifrutigranjeiros
+S555	47
+T555	COM
+O556	Verdureiro
+P556	Comércio Varejista De Hortifrutigranjeiros
+Q556	4724-5/00
+R556	Comércio Varejista De Hortifrutigranjeiros
+S556	47
+T556	COM
+O557	Vidraceiro De Automóveis
+P557	Serviços De Manutenção E Reparação Mecânica De Veículos Automotores
+Q557	4520-0/01
+R557	Serviços De Manutenção E Reparação Mecânica De Veículos Automotores
+S557	45
+T557	COM
+O558	Vidraceiro De Edificações
+P558	Outras Obras De Acabamento Da Construção
+Q558	4330-4/99
+R558	Outras Obras De Acabamento Da Construção
+S558	43
+T558	SERV
+O559	Vinagreiro
+P559	Fabricação De Vinagres
+Q559	1099-6/01
+R559	Fabricação De Vinagres
+S559	10
+T559	IND
+O560	EMPRESA VETADA AO EI

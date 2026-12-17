@@ -1,0 +1,44 @@
+# aba=Previsão ProLabore dims=B6:E119 estado=visible
+B6	ORÇAMENTO FAMILIAR DO MÊS
+B9	Despesas
+C9	R$
+B10	Água
+B11	Telefone
+B12	Energia Elétrica
+B13	Supermercado
+B14	Padaria
+B15	Aluguel
+B16	Combustível
+B17	Taxas/Juros Bancários
+B18	Financiamento Casa
+B19	Financiamento Veículo
+B20	Consórcio / Título
+B21	Vestuário / Presentes
+B22	Lazer / Passeios
+B23	Reformas/Consertos
+B24	Empregada
+B25	Escola
+B26	Cursinhos / Palestras
+B27	Internet
+B28	Plano de Saúde
+B29	Dentista
+B30	Farmácia / Hospital
+B31	Vigilância Residencial
+B32	Seguro Residencial
+B33	Seguro Veículo
+B34	IPVA
+B35	IPTU
+B36	Cartão de Crédito
+B37	Clube / Acadêmia
+B38	Outros
+B39	Total Despesas / Saídas
+C39	=SUM(C10:C38)
+B42	Ganho próprio / Salário
+B43	Ganho com Aposentadoria
+B44	Ganho com juros Financeiros
+B45	Ganho com Alugueis
+B46	Outros
+B47	Ganhos /  Receitas
+C47	=SUM(C42:C46)
+B51	Necessidade de Retirada de Pró-labore
+D51	=C39-C47

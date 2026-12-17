@@ -1,0 +1,16 @@
+# aba=Estratégia de Comunicação dims=A1:J159 estado=visible
+B6	COMUNICAÇÃO
+B7	Como o cliente saberá da sua oferta?
+B8	Qual o objetivo da mensagem?
+C8	Informações que lembre os clientes a existência dos produtos ou serviços e de suas vantagens.
+B10	Para quem se destina a mensagem?
+C10	Pessoas físicas ou Pessoas Jurídicas, sejam elas: consumidoras, representantes, distribuidoras ou revendedoras.
+B12	Que veículo de mídia utilizar?
+C12	Anúncio no rádio, na TV, no jornal, na internet, Folders, plafletos, Mala direta, ou até mesmo em todos esses veículos, que o cliente que perceba sua mensagem.
+B14	PANFLETOS, FOLDERS
+B16	INTERNET E EMAIL MARKETING
+B18	CATÁLOGOS, MALA DIRETA E CADASTRO
+B20	RÁDIO E TELEVISÃO
+B22	OUTDOOR, BANNER, FAIXA
+B24	REVISTA, JORNAL
+B26	OUTROS

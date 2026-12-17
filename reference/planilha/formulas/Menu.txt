@@ -1,0 +1,2 @@
+# aba=Menu dims=B6:K23 estado=visible
+B6	MENU INICIAL

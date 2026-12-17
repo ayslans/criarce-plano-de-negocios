@@ -1,0 +1,41 @@
+# aba=InvestFixo dims=A1:F62 estado=visible
+C6	INVESTIMENTO FIXO
+C8	DISCRIMINAÇÃO
+D8	VALOR R$
+E8	%*
+C9	Construções
+D9	=SUM(D10)
+E9	0.04
+C11	Máquinas e Equipamentos
+D11	=SUM(D12:D21)
+E11	0.1
+C22	Móveis e Utensílios
+D22	=SUM(D23:D32)
+E22	0.1
+C33	Computadores
+D33	=SUM(D34:D43)
+E33	0.2
+C44	Taxa de Franquia
+D44	=D45
+E44	0
+C46	Veículos
+D46	=SUM(D47:D49)
+E46	0.2
+C50	Outros
+D50	=SUM(D51:D60)
+E50	=IF(F50=0,0,F50/D50)
+F50	=SUM(F51:F60)
+F51	=D51*E51
+F52	=D52*E52
+F53	=D53*E53
+F54	=D54*E54
+F55	=D55*E55
+F56	=D56*E56
+F57	=D57*E57
+F58	=D58*E58
+F59	=D59*E59
+F60	=D60*E60
+C61	Total Investimento Fixo
+D61	=D9+D11+D22+D33+D44+D46+D50
+E61	=((D9*E9)+(D11*E11)+(D22*E22)+(D33*E33)+(D44*E44)+(D46*E46)+(F50))/12
+C62	* - Percentual de depreciação por grupo.

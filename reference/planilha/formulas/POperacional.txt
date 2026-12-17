@@ -1,0 +1,7 @@
+# aba=POperacional dims=A6:E38 estado=visible
+B6	PROCESSO OPERACIONAL
+B8	1 - Qual será a capacidade máxima de produção ou atendimento?
+B16	2 - Qual será o volume de produção/atendimento inicial?
+B24	3- Quais serão os estoques iniciais de matéria-prima? Como serão armazenados?
+B32	4 - Quais serão as funções e quem as desempenhará na empresa?
+# validacao B14:D14 B22:D22 B30:D30 B38:D38 tipo=list op=None f1=OFFSET(Mensagem,0,0,3,1) f2=None

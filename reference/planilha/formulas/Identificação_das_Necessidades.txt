@@ -1,0 +1,14 @@
+# aba=Identificação das Necessidades dims=B7:I28 estado=visible
+B7	IDENTIFICAÇÃO DAS NECESSIDADES
+B8	O que seu produto atenderá?
+B9	1. Descrição da NECESSIDADE e/ou DESEJOS de seus Clientes
+B11	2. Descrição do PRODUTO e/ou SERVIÇO oferecido
+B13	CICLO DE VIDA DO PRODUTO  - Escolha em que estágio está o produto que você quer vender (marque com X a sua escolha)
+B14	INTRODUÇÃO
+D14	CRESCIMENTO
+F14	MATURIDADE
+H14	DECLÍNIO
+B15	Momento em que o produto está sendo conhecido por todos, ritmo lento de vendas e magens altas
+D15	Nesse momento o produto começa a ser popularmente consumido, havendo um grande aumento nas vendas
+F15	As vendas neste mercado se estabilizam e o esforço    é direcionado para manter a marca e reduzir custos
+H15	As vendas e os lucros estão diminuindo neste mercado e o produto necessita ser recriado para um novo ciclo de vida

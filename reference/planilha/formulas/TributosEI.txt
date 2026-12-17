@@ -1,0 +1,8 @@
+# aba=TributosEI dims=A6:E19 estado=visible
+B6	SIMULADOR TRIBUTÁRIO - ETAPA 2
+B8	Receita Bruta Anual
+C8	=Rbruta
+B10	ATIVIDADES PERMITIDAS NO MEI
+B14	ATIVIDADE COMBINADA
+B16	=IF(C8<=LimiteEI,"(*) Pelo seu faturamento Bruto anual de sua empresa, você poderá ser enquadrada no MEI, verifique na lista de atividades acima, se a sua empresa poderá ser enquadrada.","(*) Pelo Faturamento Bruto anual de sua empresa, o valor excede o valor maximo permitido pelo MEI")
+# validacao B12:E12 tipo=list op=None f1=OFFSET(EI.ATIVIDADES,0,0,ROWS(EI.ATIVIDADES),1) f2=None

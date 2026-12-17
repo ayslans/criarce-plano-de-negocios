@@ -1,0 +1,8 @@
+# aba=Concorrentes dims=B6:F18 estado=visible
+B6	CONCORRENTES
+B8	NOME
+C8	DIRETO / INDIRETO
+D8	PRODUTOS / SERVIÇOS
+E8	PONTOS FORTES
+F8	PONTOS FRACOS
+# validacao C9:C18 tipo=list op=None f1="DIRETO, INDIRETO" f2=None

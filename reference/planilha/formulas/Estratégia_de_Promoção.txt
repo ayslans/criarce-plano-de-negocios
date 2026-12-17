@@ -1,0 +1,17 @@
+# aba=Estratégia de Promoção dims=A1:J167 estado=visible
+B6	ESTRATÉGIA DE PROMOÇÃO
+B7	As ofertas que irão atrair seus clientes?
+B8	Concursos e Premiações
+C8	Preenchimento de Cupons para concorrer a prêmios, podendo ser produtos ou serviços.
+B10	Liquidações e Descontos
+C10	Pague 2 leve 3, semana com 50% de desconto em todas as peças, descontos por compra em atacado, etc.
+B12	Cartões
+C12	Cartões de Desconto, quem possui o cartão recebe benefícios quando compra.
+B14	Brindes e Presentes
+C14	Na compra de qualquer produto, o cliente ganha um outro produto, ou um brinde.
+B16	Eventos                   (Almoço de Negócios, coquetéis e Demonstrações)
+C16	A empresa oferece a clientes especiais eventos para estreitar o relacionamento com os mesmos.
+B18	Parcerias
+C18	A empresa utiliza de parceiras para estabelecer estratégias de promoção
+B20	Outros
+C20	Outras opções de promoções não listadas acima

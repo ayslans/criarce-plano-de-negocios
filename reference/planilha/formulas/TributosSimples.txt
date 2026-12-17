@@ -1,0 +1,29 @@
+# aba=TributosSimples dims=A6:F36 estado=visible
+B6	SIMULADOR TRIBUTÁRIO - ETAPA 1
+B8	Receita Bruta Anual
+C8	=C9*12
+B9	Faturamento Mensal
+C9	=Faturamento
+B11	Atividade
+E11	Receita Bruta Mensal (*)
+A12	=IF(B12="","",VLOOKUP(B12,Atividades,2,0))
+A13	=IF(B13="","",VLOOKUP(B13,Atividades,2,0))
+A14	=IF(B14="","",VLOOKUP(B14,Atividades,2,0))
+A15	=IF(B15="","",VLOOKUP(B15,Atividades,2,0))
+A16	=IF(B16="","",VLOOKUP(B16,Atividades,2,0))
+A17	=IF(B17="","",VLOOKUP(B17,Atividades,2,0))
+A18	=IF(B18="","",VLOOKUP(B18,Atividades,2,0))
+A19	=IF(B19="","",VLOOKUP(B19,Atividades,2,0))
+A20	=IF(B20="","",VLOOKUP(B20,Atividades,2,0))
+A21	=IF(B21="","",VLOOKUP(B21,Atividades,2,0))
+A22	=IF(B22="","",VLOOKUP(B22,Atividades,2,0))
+A23	=IF(B23="","",VLOOKUP(B23,Atividades,2,0))
+B24	Total
+E24	=SUM(E12:E23)
+B26	(*) Ao realizar este passo deve-se atentar para atividade desenvolvida pelo o empreendedor.
+B27	Na sequência escolha a atividade pretendida, separando a receita correspondente de cada uma.
+B28	A separação das receitas será útil, de maneira a utilizar a alíquota correta de acordo com a
+B29	tributação vigente para cada atividade mercantil.
+B32	sem senha! 
+B33	=IF(E24<>C9,"O Valor Total da Receita Bruta Mensal difere do Valor do Faturamento Mensal, isto poderá resultar em erro de cálculo dos Tributos. Sugere-se ajustar os valores da Receita Bruta Mensal de acordo com o Faturamento Mensal","")
+# validacao B12:B23 C13:D23 tipo=list op=None f1=OFFSET(Atividades.Nome,0,0,ROWS(Atividades.Nome),1) f2=None

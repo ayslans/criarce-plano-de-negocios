@@ -1,0 +1,54 @@
+# aba=TributosPres dims=A6:H38 estado=visible
+B6	SIMULADOR TRIBUTÁRIO - ETAPA 3
+B9	DEBITO ICMS
+B10	Destino Produto/UF 
+C10	Vendas
+D10	Alíquota
+E10	Valor do Débito
+B11	Paraná
+C11	=Faturamento!F9
+D11	0.18
+E11	=C11*D11
+B12	Sul / Sudeste
+D12	0.12
+E12	=C12*D12
+B13	Norte / Nordeste / MT / MS
+D13	0.07
+E13	=C13*D13
+B14	TOTAL
+E14	=SUM(E11:E13)
+B16	Crédito de ICMS
+B17	Destino Produto/UF 
+C17	Compras
+D17	Alíquota
+E17	Valor do Crédito
+B18	Paraná
+C18	=CMV
+D18	0.12
+E18	=C18*D18
+B19	Sul / Sudeste
+D19	0.12
+E19	=C19*D19
+B20	Norte / Nordeste / MT / MS
+D20	0.17
+E20	=C20*D20
+B21	TOTAL
+E21	=SUM(E18:E20)
+B23	ICMS DEVIDO
+E23	=E14-E21
+B27	DEBITO IPI
+D27	Aliquota
+B28	Valor do Débito
+C28	=Faturamento!F9
+D28	0.08
+E28	=C28*D28
+B30	CREDITO IPI
+D30	Aliquota
+B31	Valor do Crédito
+C31	=CMV
+D31	0.08
+E31	=C31*D31
+B33	IPI DEVIDO
+E33	=E28-E31
+B37	Alíquota de ISS do Município
+B38	0.05

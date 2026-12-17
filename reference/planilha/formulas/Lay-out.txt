@@ -1,0 +1,10 @@
+# aba=Lay-out dims=B6:K45 estado=visible
+B6	LAY-OUT
+B38	Por onde ocorrerão os fluxos de fabricação ou de tramitação de processos?
+B39	Qual o espaço útil disponível?
+B40	Qual será a disposição física dos postos de trabalho?
+B41	Qual será a movimentação de pessoas, produtos, materiais e documentos dentro da empresa?
+B42	O ambiente será  favorável para o trabalho e o aumento da produtividade?
+B43	Haverá uma situação confortável a clientes e visitantes?
+B44	Quais serão as áreas de acesso restrito?
+B45	Lembre-se: não esqueça das necessidades especiais dos portadores de deficiências físicas!

@@ -1,0 +1,152 @@
+ALIQUOTAMO	'Calculo Encargos'!$C$118
+AliquotaMOIV	'Calculo Encargos'!$C$112
+AliquotaMOPres	'Calculo Encargos'!$C$39
+AliquotaMOSimples	'Calculo Encargos'!$C$75
+Atividades	Aliquotas!$O$2:$R$34
+Atividades.Anexo	TributosSimples!$A$12:$A$23
+Atividades.Nome	Aliquotas!$O$3:$O$34
+CDS	Faturamento!$D$192
+CDT	Faturamento!$E$11
+CMV	Faturamento!$D$120
+CalcR	Aliquotas!$O$45
+Carencia	Financiamento!$C$11
+Comissões.Total	OutrosCVs!$E$22
+Despesas	Aliquotas!$P$50
+DiasUteis	Indicadores!$C$33
+EEI	Aliquotas!$O$47
+EI	Aliquotas!$O$79:$T$559
+EI.ATIVIDADES	Aliquotas!$O$80:$O$560
+EI.Valores	Aliquotas!$O$64:$P$67
+EVETADO	Aliquotas!$O$46
+Eanexo3	Aliquotas!$O$39
+Eanexo4	Aliquotas!$O$38
+Eanexo5	Aliquotas!$O$37
+Ecom	Aliquotas!$O$41
+Eind	Aliquotas!$O$40
+Encargos	Aliquotas!$P$56
+Epresumido	Aliquotas!$O$43
+Ereal	Aliquotas!$O$44
+Esimples	Aliquotas!$O$42
+Faturamento	Faturamento!$F$11
+Fin2.Parcela	Financiamento!$C$90
+Fin2.Prazo	Financiamento!$C$86
+Fin3.Parcela	Financiamento!$C$101
+Fin3.Prazo	Financiamento!$C$97
+Fin4.Parcela	Financiamento!$C$109
+FinPrazo1	Financiamento!$C$86
+Financ	Plan1!$B$3:$BI$8
+Financ.Parcela	Financiamento!$C$115
+Financ.total	Financiamento!$C$113
+Folha	MaodeObra!$D$21
+ISS	TributosPres!$B$38
+InvestimentoTotal	Indicadores!$C$11
+LimiteEI	Aliquotas!$P$70
+LimiteSimples	Aliquotas!$P$71
+Mensagem	Plan1!$Q$33:$Q$35
+ProLabore	CustoFixo!$D$10
+Rbruta	TributosSimples!$C$8
+Tab1Com	Aliquotas!$B$3:$J$23
+Tab2Ind	Aliquotas!$B$25:$K$45
+Tab3Loc	Aliquotas!$B$47:$I$67
+Tab3Serv	Aliquotas!$B$70:$J$90
+Tab4Serv	Aliquotas!$B$92:$J$112
+TabEncargos	Aliquotas!$B$203:$C$211
+TabPres	Aliquotas!$B$214:$F$217
+TabReal	Aliquotas!$B$219:$F$221
+Valida	Plan1!$Q$33:$Q$35
+_TAb5040	Aliquotas!$B$114:$M$134
+_Tab5030	Aliquotas!$B$180:$M$200
+_Tab503035	Aliquotas!$B$158:$M$178
+_Tab535040	Aliquotas!$B$136:$M$156
+ecombinado	TributosEI!$C$14
+mc	DRE!$F$24
+prazo	Financiamento!$C$12
+InvestFixo!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Cols	InvestFixo!$G:$IV  [escopo local]
+InvestFixo!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	InvestFixo!$A$8:$F$61  [escopo local]
+InvestFixo!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Rows	InvestFixo!$62:$65536,InvestFixo!#REF!  [escopo local]
+InvestFixo!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	InvestFixo!$G:$IV  [escopo local]
+InvestFixo!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	InvestFixo!$A$8:$F$61  [escopo local]
+InvestFixo!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	InvestFixo!$62:$65536,InvestFixo!#REF!  [escopo local]
+PrazosEstoques!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Cols	PrazosEstoques!$E:$IV  [escopo local]
+PrazosEstoques!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.PrintArea	PrazosEstoques!$B$7:$D$31  [escopo local]
+PrazosEstoques!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Rows	PrazosEstoques!$32:$65536,PrazosEstoques!$11:$11,PrazosEstoques!#REF!,PrazosEstoques!$17:$17,PrazosEstoques!$31:$31  [escopo local]
+PrazosEstoques!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Cols	PrazosEstoques!$E:$IV  [escopo local]
+PrazosEstoques!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	PrazosEstoques!$A$7:$D$31  [escopo local]
+PrazosEstoques!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Rows	PrazosEstoques!$48:$65536,PrazosEstoques!$31:$40  [escopo local]
+PrazosEstoques!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	PrazosEstoques!$E:$IV  [escopo local]
+PrazosEstoques!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	PrazosEstoques!$A$7:$D$31  [escopo local]
+PrazosEstoques!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	PrazosEstoques!$48:$65536,PrazosEstoques!$29:$47  [escopo local]
+Faturamento!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	Faturamento!$B$16:$F$192  [escopo local]
+Faturamento!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	Faturamento!#REF!,Faturamento!$G:$IV  [escopo local]
+Faturamento!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	Faturamento!$B$16:$F$192  [escopo local]
+Faturamento!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	Faturamento!$374:$65536,Faturamento!$194:$373  [escopo local]
+MaodeObra!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Cols	MaodeObra!$I:$IV  [escopo local]
+MaodeObra!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.PrintArea	MaodeObra!$B$7:$F$22  [escopo local]
+MaodeObra!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Rows	MaodeObra!$23:$65536,MaodeObra!#REF!  [escopo local]
+MaodeObra!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Cols	MaodeObra!$I:$IV  [escopo local]
+MaodeObra!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	MaodeObra!$A$7:$I$22  [escopo local]
+MaodeObra!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Rows	MaodeObra!$23:$65536  [escopo local]
+MaodeObra!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	MaodeObra!$I:$IV  [escopo local]
+MaodeObra!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	MaodeObra!$A$7:$I$22  [escopo local]
+MaodeObra!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	MaodeObra!$23:$65536  [escopo local]
+Previsão ProLabore!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Cols	'Previsão ProLabore'!$C:$IV  [escopo local]
+Previsão ProLabore!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.PrintArea	'Previsão ProLabore'!$A$7:$B$9  [escopo local]
+Previsão ProLabore!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Rows	'Previsão ProLabore'!#REF!  [escopo local]
+Previsão ProLabore!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Cols	'Previsão ProLabore'!$G:$IV  [escopo local]
+Previsão ProLabore!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	'Previsão ProLabore'!$A$7:$F$9  [escopo local]
+Previsão ProLabore!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Rows	'Previsão ProLabore'!#REF!,'Previsão ProLabore'!#REF!  [escopo local]
+Previsão ProLabore!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	'Previsão ProLabore'!$G:$IV  [escopo local]
+Previsão ProLabore!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	'Previsão ProLabore'!$A$7:$F$9  [escopo local]
+Previsão ProLabore!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	'Previsão ProLabore'!#REF!,'Previsão ProLabore'!#REF!  [escopo local]
+Calculo Encargos!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Cols	'Calculo Encargos'!$C:$IV  [escopo local]
+Calculo Encargos!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.PrintArea	'Calculo Encargos'!$A$7:$B$9  [escopo local]
+Calculo Encargos!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Rows	'Calculo Encargos'!#REF!  [escopo local]
+Calculo Encargos!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Cols	'Calculo Encargos'!$G:$IV  [escopo local]
+Calculo Encargos!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	'Calculo Encargos'!$A$7:$F$9  [escopo local]
+Calculo Encargos!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Rows	'Calculo Encargos'!#REF!,'Calculo Encargos'!#REF!  [escopo local]
+Calculo Encargos!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	'Calculo Encargos'!$G:$IV  [escopo local]
+Calculo Encargos!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	'Calculo Encargos'!$A$7:$F$9  [escopo local]
+Calculo Encargos!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	'Calculo Encargos'!#REF!,'Calculo Encargos'!#REF!  [escopo local]
+CustoFixo!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Cols	CustoFixo!$C:$IV  [escopo local]
+CustoFixo!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.PrintArea	CustoFixo!$A$7:$B$63  [escopo local]
+CustoFixo!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Rows	CustoFixo!$65:$65536  [escopo local]
+CustoFixo!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Cols	CustoFixo!$G:$IV  [escopo local]
+CustoFixo!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	CustoFixo!$A$7:$F$88  [escopo local]
+CustoFixo!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Rows	CustoFixo!$99:$65536,CustoFixo!$87:$87  [escopo local]
+CustoFixo!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	CustoFixo!$G:$IV  [escopo local]
+CustoFixo!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	CustoFixo!$A$7:$F$88  [escopo local]
+CustoFixo!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	CustoFixo!$99:$65536,CustoFixo!$87:$87  [escopo local]
+TributosEI!Atividades.Anexo	TributosEI!$A$12:$A$15  [escopo local]
+OutrosCVs!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Cols	OutrosCVs!$C:$IV  [escopo local]
+OutrosCVs!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.PrintArea	OutrosCVs!$A$7:$B$21  [escopo local]
+OutrosCVs!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Rows	OutrosCVs!$22:$65536  [escopo local]
+OutrosCVs!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Cols	OutrosCVs!$G:$IV  [escopo local]
+OutrosCVs!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	OutrosCVs!$A$7:$F$52  [escopo local]
+OutrosCVs!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Rows	OutrosCVs!$64:$65536,OutrosCVs!$51:$51  [escopo local]
+OutrosCVs!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	OutrosCVs!$G:$IV  [escopo local]
+OutrosCVs!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	OutrosCVs!$A$7:$F$52  [escopo local]
+OutrosCVs!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	OutrosCVs!$64:$65536,OutrosCVs!$51:$51  [escopo local]
+DRE!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Cols	DRE!$J:$IV  [escopo local]
+DRE!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Rows	DRE!$54:$65536  [escopo local]
+DRE!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Cols	DRE!$I:$IV  [escopo local]
+DRE!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	DRE!$B$7:$F$49  [escopo local]
+DRE!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Rows	DRE!$66:$65536,DRE!$52:$54  [escopo local]
+DRE!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	DRE!$G:$IV  [escopo local]
+DRE!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	DRE!$B$7:$F$49  [escopo local]
+DRE!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	DRE!$66:$65536,DRE!$50:$65  [escopo local]
+Indicadores!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Cols	Indicadores!#REF!  [escopo local]
+Indicadores!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Rows	Indicadores!#REF!,Indicadores!#REF!  [escopo local]
+Indicadores!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Cols	Indicadores!#REF!  [escopo local]
+Indicadores!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	Indicadores!#REF!  [escopo local]
+Indicadores!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Rows	Indicadores!#REF!  [escopo local]
+Indicadores!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	Indicadores!#REF!  [escopo local]
+Indicadores!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	Indicadores!#REF!  [escopo local]
+Indicadores!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	Indicadores!#REF!,Indicadores!#REF!  [escopo local]
+Parecer!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Cols	Parecer!#REF!  [escopo local]
+Parecer!Z_15BA1CA5_A5B1_11D4_A362_00A024CCE9E5_.wvu.Rows	Parecer!#REF!,Parecer!#REF!  [escopo local]
+Parecer!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Cols	Parecer!#REF!  [escopo local]
+Parecer!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.PrintArea	Parecer!#REF!  [escopo local]
+Parecer!Z_39906DF1_E2C9_44B5_A64B_36CDD0838C0E_.wvu.Rows	Parecer!#REF!  [escopo local]
+Parecer!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Cols	Parecer!#REF!  [escopo local]
+Parecer!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.PrintArea	Parecer!#REF!  [escopo local]
+Parecer!Z_B0611B1C_0994_4E6F_B7BA_337C2A988B56_.wvu.Rows	Parecer!#REF!,Parecer!#REF!  [escopo local]

@@ -1,0 +1,2 @@
+# aba=ProcessoOperacional dims=B2:K9 estado=visible
+D6	PROCESSO OPERACIONAL

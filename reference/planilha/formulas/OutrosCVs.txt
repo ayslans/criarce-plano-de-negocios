@@ -1,0 +1,39 @@
+# aba=OutrosCVs dims=B6:F55 estado=visible
+B6	COMISSÕES E OUTROS CUSTOS VARIÁVEIS
+B9	COMISSÕES
+B11	Descrição das Comissões
+C11	% do Faturamento
+D11	% da Comissão
+E11	Valor
+E12	=C12*Faturamento*D12
+E13	=C13*Faturamento*D13
+E14	=C14*Faturamento*D14
+E15	=C15*Faturamento*D15
+E16	=C16*Faturamento*D16
+E17	=C17*Faturamento*D17
+E18	=C18*Faturamento*D18
+E19	=C19*Faturamento*D19
+E20	=C20*Faturamento*D20
+E21	=C21*Faturamento*D21
+E22	=SUM(E12:E21)
+B24	CARTÃO DE CRÉDITO E DÉBITO
+B26	Descrição
+C26	% do Faturamento
+D26	% da Comissão
+E26	Valor
+E27	=C27*Faturamento*D27
+E28	=C28*Faturamento*D28
+E29	=C29*Faturamento*D29
+E30	=C30*Faturamento*D30
+E31	=C31*Faturamento*D31
+E32	=C32*Faturamento*D32
+E33	=C33*Faturamento*D33
+E34	=C34*Faturamento*D34
+E35	=SUM(E27:E34)
+B37	PREVISÃO DE INADIMPLÊNCIA
+B38	0.015
+B41	OUTROS CUSTOS VARIÁVEIS
+B43	Descrição
+C43	Valor
+C54	=SUM(C44:C53)
+# validacao B38 C12:D21 C27:D35 tipo=decimal op=None f1=0 f2=1

@@ -1,0 +1,98 @@
+# aba=Tributos dims=B6:J40 estado=visible
+B6	SIMULADOR TRIBUTÁRIO -- TOTAL
+B8	Faturamento Mensal
+C8	=Faturamento
+B10	IMPOSTOS
+C10	MEI
+E10	SIMPLES
+G10	LUCRO PRESUMIDO
+I10	LUCRO REAL
+B11	IR - Imposto de Renda
+C11	=IF(Rbruta>LimiteEI,"FATURAMENTO EXCEDE O PERMITIDO              R$ 81.000,00 AO ANO",ImpostoDetalhado!C38)
+E11	=IF(TributosSimples!C8>LimiteSimples,"FATURAMENTO EXCEDE O PERMITIDO              R$ 4.800.000,00 AO ANO",IF(EVETADO="V","Atividade Vetada",ImpostoDetalhado!F16))
+G11	=ImpostoDetalhado!H16
+I11	=IF(ImpostoDetalhado!$F$26=ImpostoDetalhado!$F$27,ImpostoDetalhado!H23,IF(ImpostoDetalhado!$F$26>ImpostoDetalhado!$F$31,ImpostoDetalhado!H24,ImpostoDetalhado!H23))
+B12	CSLL - Contribuição Social 
+G12	=ImpostoDetalhado!I16
+I12	=IF(ImpostoDetalhado!$F$26=ImpostoDetalhado!$F$27,ImpostoDetalhado!I23,IF(ImpostoDetalhado!$F$26>ImpostoDetalhado!$F$31,ImpostoDetalhado!I24,ImpostoDetalhado!I23))
+B13	COFINS - Contribuição Financeira Social
+G13	=ImpostoDetalhado!J16
+I13	=ImpostoDetalhado!J23
+B14	PIS - Programa de Integração Social
+G14	=ImpostoDetalhado!K16
+I14	=ImpostoDetalhado!K23
+B15	IPI - Imposto sobre Produtos Industrializados
+G15	=IF(Eind="f",0,IF(TributosPres!E33<0,0,TributosPres!E33))
+I15	=G15
+B16	ICMS - Imposto de Circulação de Mercadorias e Serviços
+G16	=IF(TributosPres!E23<0,0,TributosPres!E23)
+I16	=G16
+B17	ISS - Imposto sobre Serviços
+G17	=ImpostoDetalhado!L16
+I17	=G17
+B19	TOTAL DE IMPOSTOS
+C19	=SUM(C11:C17)
+E19	=SUM(E11:E17)
+G19	=SUM(G11:G17)
+I19	=SUM(I11:I17)
+B20	RELAÇÃO PERCENTUAL DE IMPOSTOS
+C20	=C19/$C$8
+E20	=E19/$C$8
+G20	=G19/$C$8
+I20	=I19/$C$8
+B22	ENCARGOS
+B23	INSS
+C23	0
+E23	=IF(OR(Eanexo4="V",Eanexo5="V"),(Folha+ProLabore)*Aliquotas!C204,0)
+G23	=(Folha+ProLabore)*Aliquotas!C204
+I23	=(Folha+ProLabore)*Aliquotas!C204
+B24	SESI, SESC OU SEST
+C24	0
+E24	0
+G24	=Folha*Aliquotas!C205
+I24	=Folha*Aliquotas!C205
+B25	SENAI,SENAC OU SENAT
+C25	0
+E25	0
+G25	=Folha*Aliquotas!C206
+I25	=Folha*Aliquotas!C206
+B26	SEBRAE
+C26	0
+E26	0
+G26	=Folha*Aliquotas!C207
+I26	=Folha*Aliquotas!C207
+B27	INCRA
+C27	0
+E27	0
+G27	=Folha*Aliquotas!C208
+I27	=Folha*Aliquotas!C208
+B28	FGTS
+C28	=IF(EVETADO="V",0,Folha*Aliquotas!A209)
+E28	=IF(EVETADO="V",0,Folha*Aliquotas!C209)
+G28	=Folha*Aliquotas!C209
+I28	=Folha*Aliquotas!C209
+B29	Acidente de Trabalho
+C29	=IF(OR(Eanexo4="V",Eanexo5="V"),(Folha+ProLabore)*Aliquotas!A210,0)
+E29	=IF(OR(Eanexo4="V",Eanexo5="V"),Folha*Aliquotas!C210,0)
+G29	=Folha*Aliquotas!C210
+I29	=Folha*Aliquotas!C210
+B30	Salário Educação
+C30	0
+E30	0
+G30	=Folha*Aliquotas!C211
+I30	=Folha*Aliquotas!C211
+B31	TOTAL DE ENCARGOS
+C31	=SUM(C23:C30)
+E31	=SUM(E23:E30)
+G31	=SUM(G23:G30)
+I31	=SUM(I23:I30)
+B33	TOTAL GERAL DA TRIBUTAÇÃO
+C33	=SUM(C11)
+E33	=SUM(E19,E31)
+G33	=SUM(G19,G31)
+I33	=SUM(I19,I31)
+B36	OPTAREI PELO REGIME:
+B37	=IF(ISNUMBER(C11),"EI","EI --- VETADO")
+B38	=IF(ISNUMBER(E11),"SIMPLES","SIMPLES --- VETADO")
+B39	LUCRO PRESUMIDO
+B40	LUCRO REAL

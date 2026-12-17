@@ -1,0 +1,17 @@
+# aba=Estratégia de Preço dims=B6:H18 estado=visible
+B6	ESTRATÉGIA DE PREÇOS
+B7	Escreva abaixo em qual estratégia de posicionamento de Preço estará seu produto ou serviço
+B8	(Menor  -  QUALIDADE  -  Maior)
+C8	 (Maior   - PREÇO -  Menor)
+C9	Preço Prêmium                (Alta Qualidade e Alto Preço)
+E9	Alto Valor                            (Alta Qualidade e Médio Preço)
+G9	Super Valor                         (Alta Qualidade e Baixo Preço)
+C10	Preço Excessivo                  (Média Qualidade e Alto Preço)
+E10	Preço Médio                   (Media Qualidade e Médio Preço)
+G10	Valor Bom                           (Média Qualidade e Baixo Preço)
+C11	Assalto ao Cliente                (Baixa Qualidade e Alto Preço)
+E11	Falsa Economia                  (Baixa Qualidade e Médio Preço)
+G11	Economia                            (Baixa Qualidade e Baixo Preço)
+B13	CONDIÇÕES DE PAGAMENTO (Cartão de Débito, Cheque, Cartão de Crédito, Fatura, etc.)
+B15	PRAZOS DE PAGAMENTO (A vista, 30 dias, 30 e 60, 1+4, 5 x sem entrada, etc.)
+B17	DADOS CADASTRAIS NECESSÁRIOS PARA APROVAÇÃO DE CRÉDITO (nome, telefone, tempo de residência, SPC negativo)

@@ -1,0 +1,13 @@
+# aba=Sumário Executivo dims=B1:J22 estado=visible
+B6	SUMÁRIO EXECUTIVO 
+B7	As principais definições do seu Negócio
+B9	Resumo do Negócio
+C9	Qual o negócio da empresa? (Resumo dos produtos e serviços prestados, clientes, concorrentes, fornecedores, etc).
+B11	Dados dos Futuros Empresários
+C11	Quantidade de Sócios, formação, experiência profissional, habilidades em destaque e pontos de melhoria.
+B13	Setor que a Empresa Atuará
+C13	Indústria (bens duráveis ou de Consumo), Comércio (varejo x atacado, serviços, etc.)
+B15	Forma Jurídica
+C15	Será um empresário individual ? Sociedade Limitada ? Quantos Sócios ? Como será a divisão da sociedade ? Que regime tributário pretende participar ?
+B17	Fontes de Recursos
+C17	A empresa utizará capital próprio dos empresários ? Terá outros investidores ? Buscará financiamento em bancos ?

@@ -1,0 +1,35 @@
+# aba=PrazosEstoques dims=B6:D30 estado=visible
+B6	PRAZOS E ESTOQUES
+B8	POLÍTICA DE VENDA
+B9	Prazo médio de venda das mercadorias
+C9	%
+D9	Dias
+B10	Venda à Vista
+C10	=100-C11
+D10	-
+B11	Venda a Prazo
+B12	 Este quadro apresenta a divisão das vendas à vista e a prazo
+C12	Prazo Médio
+D12	=D11*C11/100
+B13	em relação às vendas totais.
+B14	POLÍTICA DE COMPRA
+B15	Prazo médio de compras
+C15	%
+D15	Dias
+B16	À Vista
+C16	=100-C17
+D16	-
+B17	A Prazo
+B18	 Este quadro apresenta a divisão das compras à vista e a prazo
+C18	Prazo Médio
+D18	=D17*C17/100
+B19	em relação às compras totais.
+B20	POLÍTICA DE ESTOQUE
+C20	Dias
+B21	Necessidade média de estoques
+B22	 Este quadro define qual deve ser o estoque mínimo necessário
+B23	em dias.
+B24	ESTIMATIVA DE ESTOQUE INICIAL
+C24	R$
+B25	Estoque Inicial
+B26	Este quadro define o valor do estoque inicial

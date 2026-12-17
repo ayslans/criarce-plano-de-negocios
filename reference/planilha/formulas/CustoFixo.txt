@@ -1,0 +1,31 @@
+# aba=CustoFixo dims=B6:F92 estado=visible
+B6	CUSTOS FIXOS
+C8	Discriminação
+D8	Valor R$
+C9	Mão-de-Obra + Encargos
+D9	=MaodeObra!G21
+C10	Retirada dos Sócios (Pró-Labore)
+D10	=MaodeObra!C25*(1+MaodeObra!C26)
+C11	Água
+C12	Luz
+C13	Telefone
+C14	Contador
+C15	Despesas com Veículos
+C16	Material de Expediente e Consumo
+C17	Aluguel
+C18	Seguros
+C19	Propaganda e Publicidade
+C20	Depreciação Mensal
+D20	=((InvestFixo!D9*InvestFixo!E9)+(InvestFixo!D11*InvestFixo!E11)+(InvestFixo!D22*InvestFixo!E22)+(InvestFixo!D33*InvestFixo!E33)+(InvestFixo!D46*InvestFixo!E46)+(InvestFixo!D50*InvestFixo!E50))/12
+C21	Manutenção
+C22	Condomínio
+C23	Despesas de Viagem
+C24	Serviços de Terceiros
+C25	Ônibus, Táxis e Selos
+C26	Outros
+D26	=SUM(D27:D61)
+C62	TOTAL
+D62	=SUM(D9:D26)
+E90	'Capa - ÍNDICE'!A29
+E91	'02'!A1
+E92	'04'!A1

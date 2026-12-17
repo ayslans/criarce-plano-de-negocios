@@ -1,0 +1,12 @@
+# aba=Força de Vendas dims=B6:H138 estado=visible
+B6	FORÇA DE VENDAS 
+B8	Perfil dos vendedores
+C8	Serão especializados no produto ? Terão curso de vendas ? Deverão possuir experiência anterior em vendas ? Etc.
+B10	Organização da equipe
+C10	Quantos Vendedores ? Quantos Supervisores ? Háverá divisão entre vendedores juniores e plenos ? Etc.
+B12	Remuneração da equipe
+C12	Serão comissionados ? Possuem metas a cumprir ? Existe uma premiação por resultado coletivo ? Que tipo de remuneraçao receberão ? Etc.
+B14	Treinamentos
+C14	Quais os conhecimentos sobre o produto e sobre vendas que sua equipe deverá adquirir ?
+B16	Aptidões
+C16	Quais as aptidões e habilidades que sua equipe deverá adquirir ?

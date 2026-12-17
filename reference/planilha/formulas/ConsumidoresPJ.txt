@@ -1,0 +1,15 @@
+# aba=ConsumidoresPJ dims=A6:E79 estado=visible
+B6	CONSUMIDORES - PESSOA JURÍDICA
+B8	1 - Perfil do consumidor:
+B9	A - Tamanho da empresa
+B14	B - Posição no mercado e perspectivas
+B19	C - Situação financeira e perspectivas
+B24	2 - Comportamento de consumo
+B25	A - Com que frequência compra
+B33	B - Tomador de decisões de compra e quem as influencia
+B41	C - Principais benefícios que procuram no produto
+B49	D - Critérios aplicados para tomar suas decisões de compra
+B57	E - Importância atribuída a suporte técnico, serviços de apoio e formas de pagamento e financimento
+B65	F - Sazonalidade e Gasto Médio
+B73	G - Canal de Atendimento (Telefone, internet, email, etc)
+# validacao B12:D12 B17:D17 B22:D22 B31:D31 B39:D39 B47:D47 B55:D55 B63:D63 B71:D71 B79:D79 tipo=list op=None f1=OFFSET(Mensagem,0,0,3,1) f2=None

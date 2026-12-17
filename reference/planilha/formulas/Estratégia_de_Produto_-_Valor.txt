@@ -1,0 +1,21 @@
+# aba=Estratégia de Produto - Valor dims=B1:K25 estado=visible
+B6	ESTRATÉGIA DE PRODUTO
+I6	Concorrência
+B7	Valor ao Cliente
+I7	Inferior
+J7	Igual
+K7	Superior
+B8	1. QUALIDADE (durabilidade, resistência, confiabilidade)
+B10	2. IMAGEM (embalagem, logomarca, status associados, etc)
+B12	3. INOVAÇÃO (o que seu produto ou serviço possui de novo no mercado)
+B14	4. INFORMAÇÃO (que informações facilitarão a compra do seu cliente ?)
+B16	5. GARANTIA (como o cliente terá menos risco ao comprar seu produto)
+B18	6. CONVENIÊNCIA ( como você economizará tempo e esforço do cliente)
+B20	7. SERVIÇOS (que serviços estarão associados ao seu produto ?)
+B22	8. OUTROS ASPECTOS DE VALOR AO CLIENTE
+B24	TOTAL DE PONTOS
+I24	=COUNTIF(I8:I22,"X")
+J24	=COUNTIF(J8:J22,"X")
+K24	=COUNTIF(K8:K22,"X")
+# validacao I8:K8 I10:K10 I12:K12 I14:K14 I16:K16 I18:K18 I20:K20 I22:K22 tipo=list op=None f1="X" f2=None
+# validacao I24:K24 tipo=None op=None f1=None f2=None

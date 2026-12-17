@@ -1,0 +1,217 @@
+# aba=Indicadores dims=A6:M90 estado=visible
+B6	INDICADORES FINANCEIROS
+B9	Investimento
+C9	=InvestFixo!D61+PrazosEstoques!C25
+E9	Faturamento
+F9	=DRE!E10
+B10	Capital de Giro
+C10	=IF(G40="X",F40,F41)
+E10	Custos Variáveis
+F10	=DRE!E14
+G10	=F10/$F$9
+B11	Total
+C11	=SUM(C9:C10)
+E11	Custos Fixos
+F11	=DRE!E26
+G11	=F11/$F$9
+E12	Resultado Operacional
+F12	=DRE!E46
+G12	=F12/$F$9
+B13	Financiamento
+C13	=Financiamento!C10
+E13	Investimentos
+F13	=DRE!E48
+G13	=F13/$F$9
+B14	Capital Próprio
+C14	=SUM(C9:C10)-C13
+E14	Resultado
+F14	=DRE!E55
+G14	=F14/$F$9
+C19	Operacional
+I19	Realização do Previsto
+J19	0.05
+K19	0.5
+L19	1
+M19	1.5
+B20	Mensal
+C20	=(F11)/(C$46/100%)
+I20	Receita
+J20	=DRE!$E$10*J19
+K20	=DRE!$E$10*K19
+L20	=DRE!$E$10*L19
+M20	=DRE!$E$10*M19
+B21	Diário
+C21	=C20/C33
+I21	Custo Variável
+J21	=J20*DRE!$F$14
+K21	=K20*DRE!$F$14
+L21	=L20*DRE!$F$14
+M21	=M20*DRE!$F$14
+I22	Custo Fixo
+J22	=DRE!$E$26
+K22	=DRE!$E$26
+L22	=DRE!$E$26
+M22	=DRE!$E$26
+C23	Financeiro
+I23	Custo Total
+J23	=SUM(J21:J22)+SUM(J25:J25)
+K23	=SUM(K21:K22)+SUM(K25:K25)
+L23	=SUM(L21:L22)+SUM(L25:L25)
+M23	=SUM(M21:M22)+SUM(M25:M25)
+B24	Mensal
+C24	=(F11+F13)/(C$46/100%)
+I24	Resultado Operacional
+J24	=J20-J21-J22
+K24	=K20-K21-K22
+L24	=L20-L21-L22
+M24	=M20-M21-M22
+B25	Diário
+C25	=C24/C33
+I25	Investimento
+J25	=DRE!$E$48
+K25	=DRE!$E$48
+L25	=DRE!$E$48
+M25	=DRE!$E$48
+I26	Resultado
+J26	=J20-J21-J22-J25
+K26	=K20-K21-K22-K25
+L26	=L20-L21-L22-L25
+M26	=M20-M21-M22-M25
+C27	Econômico
+I27	Lucratividade
+J27	=J26/J20
+K27	=K26/K20
+L27	=L26/L20
+M27	=M26/M20
+B28	Lucro Desejado
+C28	0
+D28	=C28/DRE!E10
+I28	Rentabilidade
+J28	0
+K28	=K26/InvestFixo!$D$61
+L28	=L26/InvestFixo!$D$61
+M28	=M26/InvestFixo!$D$61
+B29	Mensal
+C29	=(F11+F13+C28)/(C$46/100%)
+B30	Diário
+C30	=C29/C33
+B33	Dias Úteis
+C33	25
+B39	Prazo Médio de Recebimento
+C39	=PrazosEstoques!D12
+E39	Necessidade de Capital de Giro
+E40	Ciclo Financeiro
+F40	=IF((DRE!$E$10/DiasUteis)*(PrazosEstoques!$D$12+PrazosEstoques!$C$21-PrazosEstoques!$D$18)<0,0,(DRE!$E$10/DiasUteis)*(PrazosEstoques!$D$12+PrazosEstoques!$C$21-PrazosEstoques!$D$18))
+G40	X
+B41	Rotação do Estoque
+C41	=PrazosEstoques!C25/(DRE!E10/Indicadores!C33)
+E41	Saldo das contas do Balanço
+F41	=IF(DRE!E12+PrazosEstoques!C25-((DRE!E14+DRE!E26)*(PrazosEstoques!C17/100))<0,0,DRE!E12+PrazosEstoques!C25-((DRE!E14+DRE!E26)*(PrazosEstoques!C17/100)))
+B46	Margem de Contribuição
+C46	=mc
+E46	Lucratividade
+E47	Média Mensal
+F47	=AVERAGE(Sazonalidade!C20:N20,Sazonalidade2!C21:N21,Sazonalidade3!C21:N21,Sazonalidade4!C21:N21,Sazonalidade5!C21:N21)
+B50	Rentabilidade
+E50	Prazo de Retorno do Investimento
+B51	Média Mensal
+C51	=AVERAGE(Sazonalidade!C21:N21,Sazonalidade2!C22:N22,Sazonalidade3!C22:N22,Sazonalidade4!C22:N22,Sazonalidade5!C22:N22)
+E51	Resultado Operacional
+F51	=IF(HLOOKUP(C11,Plan1!B1:BI3,3,1)+1>60,"Superior a 60 meses",HLOOKUP(C11,Plan1!B1:BI3,3,1)+1)
+B52	Período de 60 meses
+C52	=Plan1!B10
+E52	Resultado Final
+F52	=IF(HLOOKUP(C11,Plan1!B2:BI3,2,1)+1>60,"Superior a 60 meses",HLOOKUP(C11,Plan1!B2:BI3,2,1)+1)
+B54	Endividamento Geral
+E54	Taxa de Retorno
+B55	Grau de Endividamento
+C55	=Financ.total/C11
+E55	TMA - Taxa Mínima de Atratividade
+F55	0.1135
+E56	TIR - Taxa Interna de Retorno
+F56	=IF(ISERR(IRR(Plan1!A15:F15,F55)),"Inferior a zero",IRR(Plan1!A15:F15,F55))
+E57	VPL - Valor Presente Líquido
+F57	=NPV(F55,Plan1!A15:F15)
+J61	Resultado
+B62	Acréscimo no Preço
+C62	0.1
+E62	Acréscimo nas Vendas
+F62	=C62
+I62	Resultado Atual
+J62	=F14
+B63	Receita
+C63	=DRE!$E$10*(1+C62)
+E63	Receita
+F63	=DRE!$E$10*(1+F62)
+I63	=B62
+J63	=C68
+B64	Custo Variável
+C64	=DRE!E14
+E64	Custo Variável
+F64	=F63*DRE!$F$14
+I64	=E62
+J64	=F68
+B65	Custo Fixo
+C65	=DRE!$E$26
+E65	Custo Fixo
+F65	=DRE!$E$26
+I65	=B71
+J65	=C77
+B66	Resultado Operacional
+C66	=C63-C64-C65
+E66	Resultado Operacional
+F66	=F63-F64-F65
+I66	=E71
+J66	=F77
+B67	Investimentos
+C67	=DRE!$E$48
+E67	Investimentos
+F67	=DRE!$E$48
+I67	=B80
+J67	=C86
+B68	Resultado Final
+C68	=C66-C67-DRE!$E$51
+E68	Resultado Final
+F68	=F66-F67-DRE!$E$51
+B71	Redução no Custo da Mercadoria
+C71	=C62
+E71	Redução no Custo Fixo
+F71	=C62
+B72	Receita
+C72	=DRE!$E$10
+E72	Receita
+F72	=DRE!$E$10
+B73	Custo Variável
+C73	=(C72*(DRE!$F$14-DRE!$F$15))+(DRE!E15*(1-C71))
+E73	Custo Variável
+F73	=F72*DRE!$F$14
+B74	Custo Fixo
+C74	=DRE!$E$26
+E74	Custo Fixo
+F74	=DRE!$E$26*(1-F71)
+B75	Resultado Operacional
+C75	=C72-C73-C74
+E75	Resultado Operacional
+F75	=F72-F73-F74
+B76	Investimentos
+C76	=DRE!$E$48
+E76	Investimentos
+F76	=DRE!$E$48
+B77	Resultado Final
+C77	=C75-C76-DRE!$E$51
+E77	Resultado Final
+F77	=F75-F76-DRE!$E$51
+B80	Política de Descontos
+C80	0.1
+B81	Receita
+C81	=DRE!$E$10*(1-C80)
+B82	Custo Variável
+C82	=DRE!$E$14
+B83	Custo Fixo
+C83	=DRE!$E$26
+B84	Resultado Operacional
+C84	=C81-C82-C83
+B85	Investimentos
+C85	=DRE!$E$48
+B86	Resultado
+C86	=C84-C85-DRE!$E$51

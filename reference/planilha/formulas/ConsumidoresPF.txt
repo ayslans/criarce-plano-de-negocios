@@ -1,0 +1,22 @@
+# aba=ConsumidoresPF dims=A6:E162 estado=visible
+B6	CONSUMIDORES - PESSOA FÍSICA
+B8	1 - Perfil do consumidor:
+B9	A - Idade
+B14	B - Perfil Familiar
+B19	C - Posição Profissional
+B24	D - Poder Aquisitivo
+B29	E - Local de residência ou trabalho
+B33	2 - Comportamento de consumo
+B34	A - Como costuma se informar sobre este tipo de produto
+B42	B - Local que costumam comprar este tipo de produto
+B50	C - Qual a importância atribuída à conveniência
+B58	D - Principais benefícios que procuram no produto
+B83	3.7 - Preços praticados, de acordo com padrões diferentes dos pontos de venda
+B91	3.8 - Estratégias de comunicação, propaganda, promoção usadas
+B108	E - Critérios aplicados para tomar suas decisões de compra
+B116	F - Quem toma a decisão de compra
+B124	G - Regularidade de compra
+B139	3.7 - Preços praticados, de acordo com padrões diferentes dos pontos de venda
+B147	3.8 - Estratégias de comunicação, propaganda, promoção usadas
+B156	H - Qual a média de gasto por compra
+# validacao B12:D12 B17:D17 B22:D22 B27:D27 B32:D32 B40:D40 B48:D48 B56:D56 B81:D81 B89:D89 B97:D97 B106:D106 B114:D114 B122:D122 B130:D130 B137:D137 B145:D145 B153:D153 B162:D162 tipo=list op=None f1=OFFSET(Mensagem,0,0,3,1) f2=None

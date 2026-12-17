@@ -1,0 +1,2 @@
+# aba=InfoMercado dims=A6:L18 estado=visible
+B6	ANÁLISE DE MERCADO

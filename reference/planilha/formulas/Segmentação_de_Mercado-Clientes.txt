@@ -1,0 +1,9 @@
+# aba=Segmentação de Mercado-Clientes dims=A6:E49 estado=visible
+B6	SEGMENTAÇÃO DO MERCADO
+B7	Quem será o nosso cliente?
+B9	1 - GEOGRÁFICA (Países, Regiões, Cidades, Exemplo: Moradores do Centro)
+B17	2 - DEMOGRÁFICA (Sexo, idade, renda, educação - Exemplo: Público de 18 a 24 anos da Classe A e B)
+B25	3 - CULTURAL (Valores, crenças, hábitos, tradições - Exemplo: torcedores do Flamengo, católicos, etc.)
+B33	4 - PSICOGRÁFICA (Atitudes, medos, estilo de vida. Exemplo: pessoas preocupadas com a saúde e com alimentação).
+B41	5 - CARACTERÍSCTICAS ORGANIZACIONAIS (caso seu cliente seja uma outra empresa que mercado atendem, de que cadeia de produção fazem parte, são pequenas ou grandes empresas, atacado ou varejo, etc.)
+# validacao B15:D15 B23:D23 B31:D31 B39:D39 B47:D47 tipo=list op=None f1=OFFSET(Mensagem,0,0,3,1) f2=None

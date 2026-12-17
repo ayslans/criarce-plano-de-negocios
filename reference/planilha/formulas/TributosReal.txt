@@ -1,0 +1,30 @@
+# aba=TributosReal dims=B6:F25 estado=visible
+B6	SIMULADOR TRIBUTÁRIO - ETAPA 4
+B9	A. DEBITO PIS
+D9	Aliquota
+B10	Valor do Débito
+C10	=Faturamento
+D10	0.0165
+E10	=C10*D10
+B12	B. CREDITO PIS
+D12	Alíquota
+B13	Valor do Crédito
+C13	=Despesas+CDT+TributosPres!E23+TributosPres!E33
+D13	0.0165
+E13	=C13*D13
+B15	PIS DEVIDO
+E15	=IF((E10-E13)<0,0,E10-E13)
+B19	DEBITO COFINS
+D19	Aliquota
+B20	Valor do Débito
+C20	=Faturamento
+D20	0.076
+E20	=C20*D20
+B22	CREDITO COFINS
+D22	Aliquota
+B23	Valor do Crédito
+C23	=Despesas+CDT+TributosPres!E23+TributosPres!E33
+D23	0.076
+E23	=C23*D23
+B25	COFINS DEVIDO
+E25	=IF((E20-E23)<0,0,E20-E23)
