@@ -53,6 +53,11 @@ describe("tokens CriarCE", () => {
     )
   })
 
+  it.each(["claro", "escuro"] as const)("borda tem contraste de componente (3:1) sobre a superfície no tema %s", (tema) => {
+    const t = tokens.semanticos[tema]
+    expect(contraste(t.borda, t.superficie)).toBeGreaterThanOrEqual(3)
+  })
+
   it.each([
     [":root", "claro"],
     [".dark", "escuro"],

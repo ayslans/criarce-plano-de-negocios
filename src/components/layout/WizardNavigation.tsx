@@ -1,0 +1,35 @@
+"use client"
+
+import { ArrowLeft, ArrowRight } from "@phosphor-icons/react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { proximaTela, telaAnterior } from "@/lib/etapas"
+
+type Props = { slug: string; planId: string; aoSalvar?: () => Promise<void> | void }
+
+export function WizardNavigation({ slug, planId, aoSalvar }: Props) {
+  const router = useRouter()
+  const anterior = telaAnterior(slug)
+  const proxima = proximaTela(slug)
+
+  const salvarEContinuar = async () => {
+    await aoSalvar?.()
+    if (proxima) router.push(`/planos/${planId}/${proxima.tela.slug}`)
+  }
+
+  return (
+    <div className="flex justify-end gap-2 px-6 py-4">
+      {anterior && (
+        <Link href={`/planos/${planId}/${anterior.tela.slug}`} className={buttonVariants({ variant: "outline" })}>
+          <ArrowLeft size={16} aria-hidden />
+          Voltar
+        </Link>
+      )}
+      <Button onClick={salvarEContinuar}>
+        Salvar e continuar
+        <ArrowRight size={16} aria-hidden />
+      </Button>
+    </div>
+  )
+}
