@@ -31,6 +31,21 @@ const CUSTOS_FIXOS = {
   seguros: 18, propaganda: 19, manutencao: 21, condominio: 22, viagem: 23, servicosTerceiros: 24, onibusTaxisSelos: 25,
 }
 
+const COLUNAS_MES = ["C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"]
+
+/**
+ * Sazonalidade!C23:N25. Nos anos 2 a 5 a planilha só tem fórmulas que seguem o ano 1 (estágio, índice) ou a própria
+ * célula C25; o domínio guarda os 5 anos, então o ano 1 é copiado para todos (docs/calculos.md, C-SAZ-02).
+ */
+function sazonalidade(e: Entradas) {
+  const mensal = (linha: number) => {
+    const valores = COLUNAS_MES.map((c) => e[`Sazonalidade!${c}${linha}`])
+    return valores.every((v) => v !== undefined) ? valores : undefined
+  }
+  const ano = { estagio: mensal(23), indice: mensal(24), variacaoCustoFixo: e["Sazonalidade!C25"] }
+  return { anos: Array.from({ length: 5 }, () => ({ ...ano })) }
+}
+
 /**
  * Monta um `Financeiro` completo a partir das ENTRADAS da fixture (células de entrada da planilha),
  * seguindo a tabela célula -> caminho do relatório da Task 5. Células ausentes ficam com o padrão do schema.
@@ -100,6 +115,7 @@ export function financeiroDeCelulas({ entradas: e }: Fixture): Financeiro {
       }),
       outros: comValor({ valor: e["Financiamento!C107"], parcela: e["Financiamento!C109"] }),
     },
+    sazonalidade: sazonalidade(e),
     regimeTributario: {
       tipo: tipoRegime(e),
       atividades: linhas(e, "TributosSimples", 12, 23, { atividade: "B", receitaMensal: "E" }),

@@ -140,8 +140,25 @@ Implementação em `src/engine/dre.ts` (`calcularDre`). Coluna F de cada linha =
 
 ## Sazonalidade e projeção de 5 anos
 
-A preencher na task do módulo.
+Implementação em `src/engine/sazonalidade.ts` (`calcularSazonalidade`). Abas `Sazonalidade` (ano 1, linhas 9 a 21) e `Sazonalidade2` a `Sazonalidade5` (linhas 9 a 22: a linha 20 extra é o acumulado desde o início, o que desloca lucratividade e rentabilidade para 21 e 22).
+
+| Id | Origem | Regra |
+| --- | --- | --- |
+| C-SAZ-01 | `Sazonalidade!C10` | Receita do mês = `DRE!E10 x índice x estágio`; estágio `"NA"` zera a receita. |
+| C-SAZ-02 | `Sazonalidade2..5!C10`, `C24`, `C25` | Na planilha, os anos 2 a 5 não têm estágio e o índice é fórmula que segue o ano 1 (`Sazonalidade2!C24 = Sazonalidade!C24`); a variação do custo fixo é digitada em cada aba. O domínio guarda os 5 anos e o motor usa o estágio, o índice e a variação de cada ano. O adaptador de testes copia o ano 1 para os anos 2 a 5, e por isso os valores de ouro coincidem. |
+| C-SAZ-03 | `Sazonalidade!C11` | Custos variáveis = receita x `DRE!F14` (0 se `F14` é nulo, pois a receita também é 0). |
+| C-SAZ-04 | `Sazonalidade!C12`, `C14` | Margem = receita - custos variáveis; resultado operacional = margem - custos fixos. |
+| C-SAZ-05 | `Sazonalidade!C13` | Custos fixos = `DRE!E26 x (1 + variação)`; 0 quando o estágio é `"NA"`. |
+| C-SAZ-06 | `Sazonalidade!C15`, nome `Financ`, `Plan1!B3:BI8` | Investimentos do mês = `HLOOKUP(mês, Financ, 6, 0)`, a linha 8 de `Plan1` (parcela total dos financiamentos no mês 1 a 60; anos 2 a 5 usam os meses 13 a 60). |
+| C-SAZ-07 | `Sazonalidade!C16`, `C18` | Outros investimentos = 0 (célula vazia). Aporte de capital = 0 no MVP (fomento adiado); o campo existe no resultado. |
+| C-SAZ-08 | `Sazonalidade!C17`, `C19`, `Sazonalidade2!C20` | Resultado líquido = operacional - investimentos - outros. Acumulado no ano soma o líquido e o aporte dentro do ano; o acumulado desde o início segue pelos 5 anos. |
+| C-SAZ-09 | `Sazonalidade!C20`, `C21`, `Sazonalidade2!C21`, `C22` | Lucratividade = líquido / receita; rentabilidade = líquido / `InvestimentoTotal` (`Indicadores!C11`). Divisor zero vira `null` (o Excel dá `#DIV/0!`). |
+| C-SAZ-10 | `Sazonalidade!C9:N9` e as abas 2 a 5 | Datas: o mês 1 é `Capa!I28`; os demais somam dias fixos, não meses de calendário (quirk reproduzido). Ano 1 e ano 3: +31; ano 2 e ano 4: +30 (inclusive o salto do ano anterior); ano 5: 30, 30, 30, 30, 30, 31, 30, 31, 31, 31, 30, 30, digitado célula a célula. O motor soma em UTC para o horário de verão não deslocar o dia. |
+| C-SAZ-11 | `Plan1!B1:BI2` | Acumulado operacional (linha 1) e líquido (linha 2) mês a mês nos 60 meses; o líquido não inclui aporte. |
+| C-SAZ-12 | `Sazonalidade!M29` | Necessidade de capital de giro do primeiro ano = `-N19` se o acumulado final do ano 1 é <= 0, senão 0 (a planilha devolve o texto `"0"` no caso positivo; o motor devolve o número 0). |
+| C-SAZ-13 | `Sazonalidade!K31` | Lucratividade do ano 1 = soma do líquido / soma da receita; `null` com receita 0. |
 
 ## Indicadores
 
 A preencher na task do módulo.
+

@@ -2,43 +2,12 @@
 import { describe, expect, it } from "vitest"
 import { financeiroSchema } from "@/features/financeiro/schema"
 import type { Financeiro } from "@/types/business-plan"
-import { calcularCustosFixos, calcularOutrosCustosVariaveis } from "../custos"
-import { calcularDre, type LinhaDre } from "../dre"
-import { calcularPessoal } from "../encargos"
-import { calcularFaturamento } from "../faturamento"
-import { calcularFinanciamento } from "../financiamento"
-import { calcularInvestimento } from "../investimento"
-import { calcularTributos } from "../tributos"
+import type { LinhaDre } from "../dre"
+import { calcularCadeia } from "./helpers/cadeia"
 import { CENARIOS, carregarFixture, celulas } from "./helpers/celulas"
 import { financeiroDeCelulas } from "./helpers/financeiro-de-celulas"
 
-/** Encadeia os módulos do motor como a planilha encadeia as abas. */
-function dreDe(f: Financeiro) {
-  const fat = calcularFaturamento(f)
-  const pessoal = calcularPessoal(f)
-  const custosFixos = calcularCustosFixos(f, pessoal, calcularInvestimento(f))
-  const { parcelaDre } = calcularFinanciamento(f)
-  const tributos = calcularTributos(f, {
-    faturamento: fat.faturamento,
-    vendasProdutos: fat.produtos,
-    cmv: fat.cmv,
-    cds: fat.cds,
-    folha: pessoal.folha,
-    proLabore: pessoal.proLaboreComInss,
-    custosFixos: custosFixos.total,
-    parcelaFinanciamento: parcelaDre,
-  })
-  return calcularDre({
-    faturamento: fat.faturamento,
-    cmv: fat.cmv,
-    cds: fat.cds,
-    prazos: f.prazosEstoques,
-    tributos,
-    outrosCV: calcularOutrosCustosVariaveis(f, fat.faturamento),
-    custosFixos,
-    parcelaFinanciamento: parcelaDre,
-  })
-}
+const dreDe = (f: Financeiro) => calcularCadeia(f).dre
 
 const achatar = (linhas: LinhaDre[]): LinhaDre[] => linhas.flatMap((l) => [l, ...achatar(l.filhos ?? [])])
 
@@ -100,3 +69,4 @@ describe("DRE com faturamento zero", () => {
     expect(Number.isFinite(dre.resultadoLiquido)).toBe(true)
   })
 })
+
