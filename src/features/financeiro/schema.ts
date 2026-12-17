@@ -101,12 +101,45 @@ export const outrosCustosVariaveisSchema = z
   })
   .prefault({})
 
-export const ANEXOS_SIMPLES = ["I", "II", "III", "IV", "V"] as const
+/** Nomes exatos de Aliquotas!O3:O34 (lookup de Atividades). O motor deriva anexo e flags daqui. */
+export const ATIVIDADES_SIMPLES = [
+  "Comércio",
+  "Indústria",
+  "Locação de bens Móveis",
+  "creche, pré-escola e estabelecimento de ensino fundamental",
+  "agência terceirizada de correios",
+  "agência de viagem e turismo",
+  "centro de formação de condutores de veículos automotores de transporte terrestre de passageiros e de carga",
+  "agência lotérica",
+  "serviços de manutenção e reparação de automóveis, caminhões, ônibus, outros veículos pesados, tratores, máquinas e equipamentos agrícolas",
+  "serviços de instalação, manutenção e reparação de acessórios para veículos automotores",
+  "serviços de manutenção e reparação de motocicletas, motonetas e bicicletas",
+  "serviços de instalação, manutenção e reparação de máquinas de escritório e de informática",
+  "serviços de reparos hidráulicos, elétricos, pintura e carpintaria em residências ou estabelecimentos civis ou empresariais, bem como manutenção e reparação de aparelhos eletrodomésticos",
+  "serviços de instalação e manutenção de aparelhos e sistemas de ar condicionado, refrigeração, ventilação, aquecimento e tratamento de ar em ambientes controlados",
+  "veículos de comunicação, de radiodifusão sonora e de sons e imagens, e mídia externa",
+  "construção de imóveis e obras de engenharia em geral, inclusive sob a forma de subempreitada",
+  "transporte municipal de passageiros",
+  "empresas montadoras de estandes para feiras",
+  "escolas livres, de línguas estrangeiras, artes, cursos técnicos e gerenciais",
+  "produção cultural e artística",
+  "produção cinematográfica e de artes cênicas",
+  "cumulativamente administração e locação de imóveis de terceiros",
+  "academias de dança, de capoeira, de ioga e de artes marciais",
+  "academias de atividades físicas, desportivas, de natação e escolas de esportes",
+  "elaboração de programas de computadores, inclusive jogos eletrônicos, desde que desenvolvidos em estabelecimento do optante",
+  "licenciamento ou cessão de direito de uso de programas de computação",
+  "planejamento, confecção, manutenção e atualização de páginas eletrônicas, desde que realizados em estabelecimento do optante",
+  "escritórios de serviços contábeis",
+  "serviço de vigilância, limpeza ou conservação",
+  "Transporte intermunicipal e interestadual de carga",
+  "Outros Serviços - Não Vetados",
+  "Ramo Vetado ao SuperSimples",
+] as const
 
-const atividade = z.object({ atividade: texto, receitaMensal: dinheiro })
+const atividade = z.object({ atividade: z.enum(ATIVIDADES_SIMPLES), receitaMensal: dinheiro })
 
 const baseRegime = {
-  industria: z.boolean().default(false),
   atividades: z.array(atividade).max(12).default([]),
 }
 
@@ -121,7 +154,7 @@ const presumidoReal = {
 
 export const regimeTributarioSchema = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("MEI"), ocupacao: texto, ...baseRegime }),
-  z.object({ tipo: z.literal("SIMPLES"), anexo: z.enum(ANEXOS_SIMPLES), ...baseRegime }),
+  z.object({ tipo: z.literal("SIMPLES"), ...baseRegime }),
   z.object({ tipo: z.literal("PRESUMIDO"), ...presumidoReal }),
   z.object({ tipo: z.literal("REAL"), ...presumidoReal }),
 ])
@@ -176,7 +209,11 @@ export const indicadoresSchema = z
   .prefault({})
 
 const dataIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use o formato aaaa-mm-dd")
-const hoje = () => new Date().toISOString().slice(0, 10)
+const doisDigitos = (n: number) => String(n).padStart(2, "0")
+const hoje = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`
+}
 
 export const financeiroSchema = z
   .object({
@@ -187,9 +224,10 @@ export const financeiroSchema = z
     maoDeObra: maoDeObraSchema,
     custosFixos: custosFixosSchema,
     outrosCustosVariaveis: outrosCustosVariaveisSchema,
-    regimeTributario: regimeTributarioSchema.default({ tipo: "SIMPLES", anexo: "I", industria: false, atividades: [] }),
+    regimeTributario: regimeTributarioSchema.default({ tipo: "SIMPLES", atividades: [] }),
     financiamentos: financiamentosSchema,
     sazonalidade: sazonalidadeSchema,
     indicadores: indicadoresSchema,
   })
   .prefault({})
+

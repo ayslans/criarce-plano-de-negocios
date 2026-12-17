@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { ATIVIDADES_SIMPLES } from "@/features/financeiro/schema"
 import { businessPlanSchema, planoPadrao, secaoSchemas } from "../schema"
 
 describe("planoPadrao", () => {
@@ -46,11 +47,32 @@ describe("planoPadrao", () => {
 describe("financeiroSchema", () => {
   const financeiro = () => planoPadrao("X").financeiro
 
-  it("rejeita SIMPLES sem anexo", () => {
-    const r = businessPlanSchema.safeParse({ ...planoPadrao("X"), financeiro: { ...financeiro(), regimeTributario: { tipo: "SIMPLES" } } })
-    expect(r.success).toBe(false)
+  it("rejeita atividade fora da lista da planilha", () => {
+    const regimeTributario = { tipo: "SIMPLES", atividades: [{ atividade: "Padaria artesanal", receitaMensal: 100 }] }
+    expect(businessPlanSchema.safeParse({ ...planoPadrao("X"), financeiro: { ...financeiro(), regimeTributario } }).success).toBe(false)
   })
 
+  it("aceita SIMPLES com atividades de anexos diferentes", () => {
+    const regimeTributario = {
+      tipo: "SIMPLES",
+      atividades: [
+        { atividade: ATIVIDADES_SIMPLES[0], receitaMensal: 59400 },
+        { atividade: "serviços de instalação, manutenção e reparação de máquinas de escritório e de informática", receitaMensal: 20240 },
+      ],
+    }
+    expect(businessPlanSchema.safeParse({ ...planoPadrao("X"), financeiro: { ...financeiro(), regimeTributario } }).success).toBe(true)
+  })
+
+  it("lista de atividades tem as 32 entradas de Aliquotas!O3:O34", () => {
+    expect(ATIVIDADES_SIMPLES).toHaveLength(32)
+    expect(ATIVIDADES_SIMPLES).toContain("Ramo Vetado ao SuperSimples")
+  })
+
+  it("usa a data local em dataInicio", () => {
+    const d = new Date()
+    const esperado = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    expect(planoPadrao("X").financeiro.dataInicio).toBe(esperado)
+  })
   it.each(["MEI", "PRESUMIDO", "REAL"] as const)("aceita regime %s sem anexo", (tipo) => {
     const r = businessPlanSchema.safeParse({ ...planoPadrao("X"), financeiro: { ...financeiro(), regimeTributario: { tipo } } })
     expect(r.success).toBe(true)
@@ -119,4 +141,5 @@ describe("secaoSchemas", () => {
     }
   })
 })
+
 
