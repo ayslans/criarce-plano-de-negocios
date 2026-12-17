@@ -41,6 +41,16 @@ describe("tokens CriarCE", () => {
     const t = tokens.semanticos[tema]
     expect(contraste(t.texto, t.fundo)).toBeGreaterThanOrEqual(4.5)
     expect(contraste(t["acao-texto"], t.acao)).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(t["acao-texto"], t["acao-hover"])).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it.each(["claro", "escuro"] as const)("positivo e negativo legíveis sobre fundo e superfície no tema %s", (tema) => {
+    const t = tokens.semanticos[tema]
+    ;["positivo", "negativo"].forEach((papel) =>
+      ["fundo", "superficie"].forEach((base) =>
+        expect(contraste(t[papel], t[base])).toBeGreaterThanOrEqual(4.5),
+      ),
+    )
   })
 
   it.each([
@@ -53,3 +63,4 @@ describe("tokens CriarCE", () => {
     })
   })
 })
+
