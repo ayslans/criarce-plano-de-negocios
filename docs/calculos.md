@@ -75,11 +75,31 @@ Código: `src/engine/encargos.ts` (pessoal e encargos), `src/engine/custos.ts`, 
 | C-CV-02 | `OutrosCVs!E27:E34`, `E35` | Cartões: mesma regra de C-CV-01. |
 | C-CV-03 | `OutrosCVs!B38`, `DRE!E19` | Inadimplência: `B38 x faturamento` (receita do `DRE!E10`). |
 | C-CV-04 | `OutrosCVs!C44:C53`, `C54` | Outros custos variáveis: soma dos valores informados. |
-| C-REG-01 | `Aliquotas!O36:O47`, `O3:P34` | Flags do regime: `esimples`, `eei`, `epresumido`, `ereal` vêm do tipo escolhido; `eanexo3`, `eanexo4`, `eanexo5`, `eind` (anexo 2), `ecom` (anexo 1), `evetado` vêm das atividades de `TributosSimples!B12:B23`, em qualquer regime. `Eanexo5` também testa o anexo 6 na planilha, que nenhuma atividade usa. |
+| C-REG-01 | `Aliquotas!O37:O44`, `O46`, `O47`, `O3:P34` | Flags do regime: `esimples`, `eei`, `epresumido`, `ereal` vêm do tipo escolhido; `eanexo3`, `eanexo4`, `eanexo5`, `eind` (anexo 2), `ecom` (anexo 1), `evetado` vêm das atividades de `TributosSimples!B12:B23`, em qualquer regime. `Eanexo5` também testa o anexo 6 na planilha, que nenhuma atividade usa. `O45` é `CalcR`; `O36` ("indústria e comércio") não é lido por nenhuma fórmula portada. |
 
 ## Tributos
 
-A preencher na task do módulo.
+Código: `src/engine/tributos.ts` (`calcularTributos`), tabelas em `src/engine/tabelas/aliquotas.ts` (`TABELAS_ALIQUOTAS`), `src/engine/tabelas/atividades.ts` (colunas `Tabela` e `Coluna` de `Atividades`) e `src/engine/tabelas/ocupacoes-mei.ts` (tabela `EI`, gerada por `node scripts/gerar-ocupacoes-mei.mjs`).
+
+Base (`BaseTributos`): `Faturamento`, `Faturamento!F9` (vendas de produtos), `CMV`, `CDS`, `Folha`, `ProLabore` (`CustoFixo!D10`, já com INSS), `CustoFixo!D62` e `Financ.Parcela`. `Rbruta = Faturamento x 12`.
+
+Coluna vetada: quando `Tributos!x11` mostra texto (veto ou erro do Excel), a coluna inteira vira `{ vetado: true, motivo }` com o texto exato. Na planilha as linhas 19, 20 e 33 dessa coluna ignoram o texto (`SUM`) e a linha 31 continua calculada; o motor não expõe esses números.
+
+| Id | Origem | Regra |
+| --- | --- | --- |
+| C-TRB-01 | `Tributos!C11`, `ImpostoDetalhado!C38`, `Aliquotas!O64:P70`, `O79:T559` | MEI: `Rbruta > LimiteEI` (R$ 81.000, limite antigo) dá o texto "FATURAMENTO EXCEDE O PERMITIDO ... R$ 81.000,00 AO ANO". Senão, DAS = `EI.Valores` da classe da ocupação (`COM` 48,70, `IND` 48,70, `SERV` 52,70), com busca exata sem distinção de maiúsculas. Ocupação fora de `EI` (inclusive "EMPRESA VETADA AO EI", linha 560, fora do intervalo) dá "Atividade Vetada". `ecombinado` (`TributosEI!C14`, valor 53,70) não está no modelo de domínio e nunca é aplicado. |
+| C-TRB-02 | `Tributos!C23:C33`, `Aliquotas!A209`, `A210` | Encargos do MEI leem `A209`/`A210`, células vazias: todos 0. `C33 = SUM(C11)`: total geral é só o DAS. |
+| C-TRB-03 | `Tributos!E11`, `ImpostoDetalhado!E4:F16` | Simples: `Rbruta > LimiteSimples` dá "FATURAMENTO EXCEDE O PERMITIDO ... R$ 4.800.000,00 AO ANO"; depois, `EVETADO` dá "Atividade Vetada"; senão, DAS = soma por atividade de `receita x alíquota - dedução / 12`, com a faixa de `Rbruta` (`VLOOKUP` aproximado) na tabela do anexo. A dedução inteira é subtraída em cada atividade, não rateada. |
+| C-TRB-04 | `Aliquotas!Q20:Q32`, `O45` (`CalcR`) | Anexo V: o `INDIRECT` recebe "Tab5030", "Tab5040", "Tab5030035" ou "Tab5035040", que não são nomes definidos (os nomes são `_Tab5030`, `_TAb5040`, `_Tab503035`, `_Tab535040`); "Tab5030" vira a célula única `TAB5030` e o `VLOOKUP` de coluna 2 dá `#REF!`. O motor marca a coluna Simples `vetado` com `motivo: "#REF!"` (`"#DIV/0!"` quando `Rbruta = 0`, pois `CalcR` divide por ela antes). No Excel o erro se propaga ao DRE; no motor `dre.federais` fica 0 (ver C-TRB-12). |
+| C-TRB-05 | `Tributos!E23:E31` | Encargos do Simples: INSS `(Folha + ProLabore) x 20%` e acidente `Folha x 3%` só com anexo IV ou V; FGTS `Folha x 8%` (0 se vetado); demais 0. |
+| C-TRB-06 | `ImpostoDetalhado!H4:K16`, `TabPres`, `Aliquotas!R3:R34` | Presumido: IRPJ, CSLL, COFINS e PIS = soma de `receita da atividade x TabPres[coluna]`. Coluna 2 para anexos I e II e transporte intermunicipal; 3 (coluna `D` vazia, alíquota 0) para o anexo III; 4 para anexos IV, V e vetado; 5 para montadoras de estandes. |
+| C-TRB-07 | `ImpostoDetalhado!L4:L16`, `TributosPres!B38` | ISS: `receita x ISS` (padrão 5%) para toda atividade exceto Comércio, Indústria, Locação de bens móveis e Transporte intermunicipal. Fora de Presumido/Real o modelo não guarda a alíquota e usa 5%. |
+| C-TRB-08 | `TributosPres!E11:E23`, `Tributos!G16` | ICMS do Paraná: débito 18% sobre `Faturamento!F9` (mais 12% Sul/Sudeste e 7% Norte/Nordeste informados), crédito 12% sobre o CMV (mais 12% e 17% das compras informadas). `G16 = max(0, E23)`. |
+| C-TRB-09 | `TributosPres!E28:E33`, `Tributos!G15` | IPI: `8% x F9 - 8% x CMV`, com piso 0, só quando há atividade de indústria (`Eind`). |
+| C-TRB-10 | `Tributos!G23:G31`, `I23:I31`, `Aliquotas!C204:C211` | Encargos de Presumido e Real: INSS `(Folha + ProLabore) x 20%`; SESI 1,5%, SENAI 1%, SEBRAE 0,6%, INCRA 0,2%, FGTS 8%, acidente 3% e salário-educação 2,5% sobre a `Folha`. |
+| C-TRB-11 | `ImpostoDetalhado!F23:F31`, `H23:I24`, `TributosReal!E10:E25`, `Tributos!I11:I17` | Lucro Real: base `F26 = soma das receitas das atividades - (CustoFixo!D62 + CDT + Financ.Parcela + PIS e COFINS não cumulativos + ICMS e IPI devidos sem piso)`. PIS/COFINS não cumulativos: `max(0, (Faturamento - (D62 + CDT + ICMS + IPI)) x 1,65% / 7,6%)`. Faixa de R$ 240 mil (anual na lei) comparada com a base mensal: acima de 240.001, IRPJ 25% e CSLL 19% só sobre o excedente; até ela, 15% e 9% sobre a base; base negativa dá `""` no Excel e 0 no motor. COFINS (7,6%) e PIS (1,65%) da coluna incidem sobre a soma das receitas das atividades, sem crédito. IPI, ICMS e ISS iguais aos do Presumido. |
+| C-TRB-12 | `DRE!E16`, `E17`, `E18`, `E52`, `E53` | `dre.federais`: MEI `C11`, Simples `E19`, Presumido `G13:G15`, Real `I13:I15`. `icms`/`iss`: `G16`/`G17` fora de MEI e Simples. `irpj`/`csll`: 0 em MEI e Simples, `G11`/`G12` no Presumido, `I11`/`I12` no Real. Regime escolhido vetado vale 0 (no Excel, texto ignorado pelo `SUM` do `E14`; erro `#REF!` do anexo V se propagaria). `DRE!D16:D18` (percentual manual) não está no modelo. |
+| C-TRB-13 | `Tributos!x19`, `x20`, `x31`, `x33` | Totais: impostos `SUM(x11:x17)`; percentual `x19 / Faturamento` (`null` com faturamento 0); encargos `SUM(x23:x30)`; total geral `x19 + x31` (MEI: só `C11`). |
 
 ## Financiamento
 

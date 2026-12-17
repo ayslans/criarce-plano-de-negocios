@@ -81,6 +81,15 @@ export function financeiroDeCelulas({ entradas: e }: Fixture): Financeiro {
     regimeTributario: {
       tipo: tipoRegime(e),
       atividades: linhas(e, "TributosSimples", 12, 23, { atividade: "B", receitaMensal: "E" }),
+      // Campos de outras variantes são descartados pelo schema (MEI usa `ocupacao`; Presumido e Real, ISS e ICMS).
+      ...comValor({
+        ocupacao: e["TributosEI!B12"],
+        aliquotaIss: e["TributosPres!B38"],
+        icmsVendasSulSudeste: e["TributosPres!C12"],
+        icmsVendasNorteNordeste: e["TributosPres!C13"],
+        icmsComprasSulSudeste: e["TributosPres!C19"],
+        icmsComprasNorteNordeste: e["TributosPres!C20"],
+      }),
     },
   })
 }

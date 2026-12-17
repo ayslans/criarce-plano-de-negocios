@@ -1,5 +1,6 @@
 import type { ATIVIDADES_SIMPLES } from "@/features/financeiro/schema"
 import type { Financeiro } from "@/types/business-plan"
+import type { ColunaPresumido, TabelaSimples } from "./aliquotas"
 
 export type Anexo = 1 | 2 | 3 | 4 | 5 | "VETADO"
 export type AtividadeSimples = (typeof ATIVIDADES_SIMPLES)[number]
@@ -53,7 +54,53 @@ export interface FlagsRegime {
   evetado: boolean
 }
 
-/** Aliquotas!O37:O47. As flags de anexo valem para qualquer regime, pois TributosSimples!B12:B23 alimenta todos. */
+/** Coluna `Tabela` (Aliquotas!Q3:Q34) por anexo. Anexo V é `null`: ver `tabelaSimples`. */
+const TABELA_POR_ANEXO = { 1: "Tab1Com", 2: "Tab2Ind", 3: "Tab3Serv", 4: "Tab4Serv" } as const satisfies Record<
+  Exclude<Anexo, 5 | "VETADO">,
+  TabelaSimples
+>
+
+/**
+ * Tabela do Simples lida por `INDIRECT` em ImpostoDetalhado!E4:E15. Anexo V devolve `null`: Aliquotas!Q20:Q32 gera
+ * "Tab5030", "Tab5040", "Tab5030035" ou "Tab5035040", que não são nomes definidos (os nomes são `_Tab5030` etc.),
+ * e o `VLOOKUP` dá erro no Excel. Atividade vetada (TabPres) também devolve `null`; nunca é lida, pois o veto vem antes.
+ */
+export function tabelaSimples(atividade: AtividadeSimples): TabelaSimples | null {
+  const anexo = ANEXO_POR_ATIVIDADE[atividade]
+  return anexo === 5 || anexo === "VETADO" ? null : TABELA_POR_ANEXO[anexo]
+}
+
+/** Exceções da coluna `Coluna` (Aliquotas!R20 e R32) à regra por anexo de `colunaPresumido`. */
+const COLUNA_PRESUMIDO_EXCECOES: Partial<Record<AtividadeSimples, ColunaPresumido>> = {
+  "empresas montadoras de estandes para feiras": 5,
+  "Transporte intermunicipal e interestadual de carga": 2,
+}
+
+/**
+ * Aliquotas!R3:R34: coluna de TabPres usada pelo Lucro Presumido (ImpostoDetalhado!H4:K15).
+ * Anexos I e II usam 2, anexo III usa 3 (coluna D vazia, alíquota 0), anexos IV, V e vetado usam 4, com as exceções acima.
+ */
+export function colunaPresumido(atividade: AtividadeSimples): ColunaPresumido {
+  const excecao = COLUNA_PRESUMIDO_EXCECOES[atividade]
+  if (excecao) return excecao
+  const anexo = ANEXO_POR_ATIVIDADE[atividade]
+  if (anexo === 1 || anexo === 2) return 2
+  return anexo === 3 ? 3 : 4
+}
+
+/** ImpostoDetalhado!L4:L15: sem ISS para Aliquotas!O3, O4, O5 e O32. */
+const SEM_ISS: readonly AtividadeSimples[] = [
+  "Comércio",
+  "Indústria",
+  "Locação de bens Móveis",
+  "Transporte intermunicipal e interestadual de carga",
+]
+export const pagaIss = (atividade: AtividadeSimples) => !SEM_ISS.includes(atividade)
+
+/**
+ * Aliquotas!O37:O44, O46 e O47 (O45 é `CalcR`; O36, "indústria e comércio", não é lido por nenhuma fórmula portada).
+ * As flags de anexo valem para qualquer regime, pois TributosSimples!B12:B23 alimenta todos.
+ */
 export function flagsRegime(f: Financeiro): FlagsRegime {
   const { tipo, atividades } = f.regimeTributario
   const anexos = atividades.map((a) => ANEXO_POR_ATIVIDADE[a.atividade])
