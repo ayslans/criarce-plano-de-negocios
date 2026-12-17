@@ -1,0 +1,25 @@
+const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
+const dataBR = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })
+
+export const formatarMoeda = (v: number | null) => (v === null ? "n/d" : moeda.format(v))
+
+export const formatarPercentual = (v: number | null, casas = 2) =>
+  v === null
+    ? "n/d"
+    : new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: casas, maximumFractionDigits: casas }).format(v)
+
+export const formatarData = (d: Date | string) => {
+  const iso = typeof d === "string" ? /^(\d{4})-(\d{2})-(\d{2})/.exec(d) : null
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`
+  return dataBR.format(typeof d === "string" ? new Date(d) : d)
+}
+
+const FORMATO_BR = /^-?[\d.]*(,\d+)?$/
+
+/** Converte texto em formato brasileiro ("R$ 1.234,56", "12,5%", "-300") em número; inválido vira null. */
+export const parseNumeroBR = (texto: string): number | null => {
+  const limpo = texto.replace(/R\$|%|[\s\u00a0\u202f]/g, "")
+  if (!/\d/.test(limpo) || !FORMATO_BR.test(limpo)) return null
+  const numero = Number(limpo.replace(/\./g, "").replace(",", "."))
+  return Number.isFinite(numero) ? numero : null
+}

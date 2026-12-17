@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest"
+import { formatarData, formatarMoeda, formatarPercentual, parseNumeroBR } from "../formatters"
+
+const normalizar = (s: string) => s.replace(/[\u00a0\u202f]/g, " ")
+
+describe("formatarMoeda", () => {
+  it("formata em reais", () => expect(normalizar(formatarMoeda(1234.56))).toBe("R$ 1.234,56"))
+  it("formata negativo com sinal na frente", () => expect(normalizar(formatarMoeda(-300))).toBe("-R$ 300,00"))
+  it("null vira n/d", () => expect(formatarMoeda(null)).toBe("n/d"))
+})
+
+describe("formatarPercentual", () => {
+  it("recebe fração", () => expect(normalizar(formatarPercentual(0.125))).toBe("12,50%"))
+  it("respeita casas", () => expect(normalizar(formatarPercentual(0.125, 0))).toBe("13%"))
+  it("null vira n/d", () => expect(formatarPercentual(null)).toBe("n/d"))
+})
+
+describe("formatarData", () => {
+  it("formata Date", () => expect(formatarData(new Date(2026, 11, 17))).toBe("17/12/2026"))
+  it("formata ISO sem deslocar fuso", () => expect(formatarData("2026-12-17")).toBe("17/12/2026"))
+})
+
+describe("parseNumeroBR", () => {
+  it.each([
+    ["1.234,56", 1234.56],
+    ["R$ 10,5", 10.5],
+    ["-300", -300],
+    ["12,5%", 12.5],
+    ["1.234", 1234],
+    ["-R$ 1.000,00", -1000],
+  ])("converte %s", (texto, esperado) => expect(parseNumeroBR(texto)).toBe(esperado))
+
+  it.each(["abc", "", "  ", "1,2,3", "12abc"])("rejeita %j", (texto) => expect(parseNumeroBR(texto)).toBeNull())
+})
