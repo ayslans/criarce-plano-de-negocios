@@ -1,12 +1,15 @@
 import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { SaveStatus } from "@/components/shared/SaveStatus"
+import { WizardNavigation } from "@/components/layout/WizardNavigation"
 import { ETAPAS, proximaTela, telaAnterior, telaPorSlug } from "@/lib/etapas"
 
+const push = vi.hoisted(() => vi.fn())
 vi.mock("next/navigation", () => ({
   usePathname: () => "/planos/p1/financeiro/dre-indicadores",
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
 }))
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }))
 
@@ -32,7 +35,7 @@ describe("shell da aplicação", () => {
 
   it("mostra o rodapé institucional", () => {
     renderizar()
-    expect(screen.getByText("IMPULSIONA")).toHaveClass("text-verde-ceara")
+    expect(screen.getByText("IMPULSIONA")).toHaveClass("text-verde-texto")
     expect(screen.getByText(/SEU PLANO QUE/)).toBeInTheDocument()
     expect(screen.getByText("Governo do Ceará · Secitece")).toBeInTheDocument()
   })
@@ -47,6 +50,17 @@ describe("shell da aplicação", () => {
     expect(screen.getByText("conteudo")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute("href", "/planos/p1/financeiro/sazonalidade")
     expect(screen.getByRole("button", { name: "Salvar e continuar" })).toBeInTheDocument()
+  })
+})
+
+describe("WizardNavigation", () => {
+  it("na última tela o botão principal vira Salvar e não navega", async () => {
+    const aoSalvar = vi.fn()
+    render(<WizardNavigation slug="relatorio" planId="p1" aoSalvar={aoSalvar} />)
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }))
+    expect(aoSalvar).toHaveBeenCalledOnce()
+    expect(push).not.toHaveBeenCalled()
+    expect(screen.queryByRole("button", { name: "Salvar e continuar" })).not.toBeInTheDocument()
   })
 })
 

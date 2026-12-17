@@ -27,8 +27,8 @@ export function WizardNavigation({ slug, planId, aoSalvar }: Props) {
         </Link>
       )}
       <Button onClick={salvarEContinuar}>
-        Salvar e continuar
-        <ArrowRight size={16} aria-hidden />
+        {proxima ? "Salvar e continuar" : "Salvar"}
+        {proxima && <ArrowRight size={16} aria-hidden />}
       </Button>
     </div>
   )

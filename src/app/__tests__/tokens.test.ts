@@ -28,7 +28,7 @@ const bloco = (seletor: string) => {
 
 const papeis = [
   "fundo", "superficie", "superficie-elevada", "borda", "texto", "texto-suave",
-  "acao", "acao-texto", "acao-hover", "foco", "positivo", "negativo", "alerta", "info", "destaque",
+  "acao", "acao-texto", "acao-hover", "foco", "positivo", "negativo", "alerta", "info", "destaque", "verde-texto",
 ]
 
 describe("tokens CriarCE", () => {
@@ -50,6 +50,13 @@ describe("tokens CriarCE", () => {
       ["fundo", "superficie"].forEach((base) =>
         expect(contraste(t[papel], t[base])).toBeGreaterThanOrEqual(4.5),
       ),
+    )
+  })
+
+  it.each(["claro", "escuro"] as const)("verde-texto legível (4,5:1) sobre fundo e superfície no tema %s", (tema) => {
+    const t = tokens.semanticos[tema]
+    ;["fundo", "superficie"].forEach((base) =>
+      expect(contraste(t["verde-texto"], t[base])).toBeGreaterThanOrEqual(4.5),
     )
   })
 
