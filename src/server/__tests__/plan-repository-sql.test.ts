@@ -2,7 +2,7 @@
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { and, eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { planoPadrao } from "@/features/plano/schema"
 import { criarDbTeste, type Db } from "@/server/db/cliente"
@@ -35,6 +35,16 @@ describe("repositório de planos em SQL", () => {
     const maior = [comCapa.atualizadoEm, comSumario.atualizadoEm].sort().at(-1)
     expect(lido?.atualizadoEm).toBe(maior)
     expect((await repo.listar())[0]).toEqual({ id: criado.id, nome: "Empresa", atualizadoEm: maior })
+  })
+
+  it("grava a seção como objeto jsonb, não como texto", async () => {
+    const criado = await repo.criar("Json")
+    await repo.salvarSecao(criado.id, "capa", { ...criado.capa, empresa: "Empresa" })
+    const [linha] = await db
+      .select({ tipo: sql<string>`jsonb_typeof(${planoSecoes.dados})` })
+      .from(planoSecoes)
+      .where(and(eq(planoSecoes.planoId, criado.id), eq(planoSecoes.secao, "capa")))
+    expect(linha?.tipo).toBe("object")
   })
 
   it("plano antigo sem a seção marketing gravada recebe os padrões do schema", async () => {

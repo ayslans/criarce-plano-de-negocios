@@ -28,6 +28,7 @@
 - [Visão geral](#visão-geral)
 - [Funcionalidades](#funcionalidades)
 - [Começando](#começando)
+- [Banco de dados](#banco-de-dados)
 - [Comandos](#comandos)
 - [Arquitetura](#arquitetura)
 - [Motor de cálculo](#motor-de-cálculo)
@@ -78,6 +79,30 @@ node scripts/criar-plano-exemplo.mjs
 
 **Demonstração online.** Uma versão estática roda no GitHub Pages: <https://ayslans.github.io/criarce-plano-de-negocios/>. Sem servidor, os planos ficam salvos no navegador de quem usa (até 12 por navegador). A publicação acontece a cada push na `main` pelo workflow `.github/workflows/pages.yml`; para gerar localmente, rode `npx next build` com `GITHUB_PAGES=1` e veja a pasta `out/`.
 
+## Banco de dados
+
+**Quando usar cada um.** Sem `DATABASE_URL`, o app grava arquivos JSON em `data/plans`: é o caminho mais simples para desenvolver e para um único servidor. Com `DATABASE_URL`, os planos ficam em PostgreSQL, indicado para mais de uma instância ou para quem precisa de backup e consulta em SQL. O contrato `PlanRepository` é o mesmo nos dois casos.
+
+**Usando PostgreSQL localmente**
+
+```powershell
+Copy-Item .env.example .env.local
+docker compose up -d
+$env:DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce"
+npm run db:migrar
+npm run dev
+```
+
+O `.env.example` já aponta para o banco do `docker-compose.yml`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
+
+**Migrando os planos existentes.** Com `DATABASE_URL` definida, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco.
+
+**Modelo híbrido.** Três tabelas:
+- `planos` guarda identificação, empresa, datas e a versão do schema, para listar sem abrir documentos.
+- `plano_secoes` guarda cada seção do plano como `jsonb`, validada por Zod antes de gravar.
+- `plano_avaliacoes` guarda a nota de cada bloco, uma linha por bloco.
+
+**Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. No CI, o job `contrato-postgres` roda o mesmo contrato num PostgreSQL 17 real: defina `TEST_DATABASE_URL` e execute `npx vitest run src/server --no-file-parallelism`. Cada teste esvazia as tabelas, por isso os arquivos precisam rodar em série. Use um banco descartável.
 ## Comandos
 
 | Comando | Função |
@@ -88,6 +113,10 @@ node scripts/criar-plano-exemplo.mjs
 | `npm run test` | Testes unitários, de componentes e golden (Vitest) |
 | `npm run lint` | Análise estática (ESLint) |
 | `npm run typecheck` | Verificação de tipos (TypeScript) |
+| `docker compose up -d` | Sobe o PostgreSQL local (porta 5432) |
+| `npm run db:gerar` | Gera a migração SQL após mudar `src/server/db/schema.ts` |
+| `npm run db:migrar` | Aplica as migrações em `DATABASE_URL` |
+| `npm run db:importar` | Importa os planos de `PLANS_DIR` para o banco |
 | `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API |
 | `pwsh scripts/gerar-golden.ps1 -Cenario <nome>` | Recalcula um cenário no Excel e grava a fixture |
 | `python scripts/dump-formulas.py <xlsx> <pasta>` | Exporta as fórmulas da planilha por aba |
@@ -103,7 +132,9 @@ flowchart LR
   Engine -->|ResultadoPlano| Store
   Store -->|autosave 800 ms| Query["TanStack Query"]
   Query -->|PATCH /api/plans/:id/sections/:secao| API["Route Handlers"]
-  API --> Repo["PlanRepository<br/>arquivos JSON"]
+  API --> Repo["PlanRepository"]
+  Repo -->|sem DATABASE_URL| Arq["Arquivos JSON<br/>data/plans"]
+  Repo -->|com DATABASE_URL| Pg[("PostgreSQL<br/>Drizzle")]
 ```
 
 ```
@@ -115,7 +146,7 @@ src/
 │   └── ui/              componentes base (shadcn/ui sobre Base UI)
 ├── engine/              motor de cálculo puro, tabelas da planilha e testes golden
 ├── features/            domínios: entrada, estratégico, mercado, financeiro, plano
-├── server/              PlanRepository (gravação atômica em arquivo)
+├── server/              PlanRepository: arquivo (gravação atômica) e PostgreSQL (db/, Drizzle)
 ├── stores/              estado do plano em edição (Zustand)
 └── lib/                 etapas, formatadores pt-BR, utilitários
 reference/               planilha original, fórmulas exportadas e cenários golden
@@ -125,7 +156,7 @@ docs/                    cálculos, tokens, guia, design e planos
 **Decisões que sustentam a arquitetura**
 
 - **Uma fonte para os números.** Telas nunca recalculam; leem `resultado` do store, produzido por `calcularPlano`.
-- **Persistência trocável.** As rotas falam com a interface `PlanRepository`; trocar arquivo por banco não toca nas telas. No navegador, `ClientePlanos` escolhe entre a API e o `localStorage` (demonstração estática).
+- **Persistência trocável.** As rotas falam com a interface `PlanRepository`; arquivo e PostgreSQL implementam o mesmo contrato e a escolha vem de `DATABASE_URL`, sem tocar nas telas. No navegador, `ClientePlanos` escolhe entre a API e o `localStorage` (demonstração estática).
 - **Validação nas duas pontas.** Os mesmos schemas Zod validam formulários e o corpo das requisições.
 - **Escrita segura.** Gravação atômica (arquivo temporário e `rename`), fila por plano e ids validados contra path traversal.
 
@@ -185,7 +216,7 @@ docs/                    cálculos, tokens, guia, design e planos
 ## Limitações conhecidas
 
 - **Sem autenticação real:** a entrada é de demonstração; contas, papéis e envio ao consultor ficam para uma próxima etapa.
-- **Persistência local:** planos em arquivos JSON, adequados a um único servidor.
+- **Persistência:** sem `DATABASE_URL`, os planos ficam em arquivos JSON, adequados a um único servidor; para mais de uma instância, use PostgreSQL.
 - **Legislação da planilha:** regras tributárias desatualizadas são mantidas por fidelidade e listadas em `docs/calculos.md`.
 
 ---
