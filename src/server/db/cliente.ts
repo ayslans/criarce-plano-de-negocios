@@ -22,16 +22,29 @@ export function criarDb(url: string): Db {
 // as tabelas a cada chamada. Os arquivos de teste precisam rodar em série (--no-file-parallelism).
 let dbReal: ReturnType<typeof drizzle<typeof schema>> | undefined
 
+// Os testes esvaziam as tabelas: só aceita banco cujo nome termina em `_test` e que não seja o DATABASE_URL.
+export function validarUrlTeste(url: string, urlApp = process.env.DATABASE_URL) {
+  const nome = new URL(url).pathname.slice(1)
+  if (!nome.endsWith("_test") || url === urlApp)
+    throw new Error(
+      "TEST_DATABASE_URL recusada: os testes esvaziam as tabelas, então o nome do banco deve terminar em _test e ser diferente de DATABASE_URL (ex.: criarce_test).",
+    )
+}
+
 async function criarDbTesteReal(url: string): Promise<Db> {
-  const [{ drizzle: drizzlePg }, { migrate }, { sql }] = await Promise.all([
+  validarUrlTeste(url)
+  const [{ drizzle: drizzlePg }, { migrate }, { sql, is, getTableName }, { PgTable }] = await Promise.all([
     import("drizzle-orm/postgres-js"),
     import("drizzle-orm/postgres-js/migrator"),
     import("drizzle-orm"),
+    import("drizzle-orm/pg-core"),
   ])
   // Uma conexão por processo de teste: criar cliente a cada teste esgotaria max_connections.
   const db = (dbReal ??= drizzlePg(postgres(url, { max: 5 }), { schema }))
   await migrate(db, { migrationsFolder: "./drizzle" })
-  await db.execute(sql`truncate table planos, plano_secoes, plano_avaliacoes cascade`)
+  // Tabelas vêm do schema: tabela nova entra na limpeza sozinha.
+  const tabelas = Object.values(schema).filter((t) => is(t, PgTable)).map((t) => sql.identifier(getTableName(t)))
+  await db.execute(sql`truncate table ${sql.join(tabelas, sql`, `)} cascade`)
   return db
 }
 

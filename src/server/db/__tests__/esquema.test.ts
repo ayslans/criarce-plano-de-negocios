@@ -3,8 +3,11 @@ import { sql } from "drizzle-orm"
 import { beforeEach, describe, expect, it } from "vitest"
 import { criarDbTeste, type Db } from "../cliente"
 
-// Db é genérico (pglite e postgres-js); no teste o resultado é do PGlite, com { rows }.
-const linhas = async <T>(db: Db, consulta: ReturnType<typeof sql>) => ((await db.execute(consulta)) as { rows: T[] }).rows
+// PGlite devolve { rows }; postgres-js devolve o array direto.
+const linhas = async <T>(db: Db, consulta: ReturnType<typeof sql>): Promise<T[]> => {
+  const r: unknown = await db.execute(consulta)
+  return Array.isArray(r) ? r : (r as { rows: T[] }).rows
+}
 
 const colunas = async (db: Db, tabela: string) => {
   const rows = await linhas<{ column_name: string; data_type: string; is_nullable: string }>(db,

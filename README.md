@@ -102,7 +102,18 @@ O `.env.example` já aponta para o banco do `docker-compose.yml`. O Next.js lê 
 - `plano_secoes` guarda cada seção do plano como `jsonb`, validada por Zod antes de gravar.
 - `plano_avaliacoes` guarda a nota de cada bloco, uma linha por bloco.
 
-**Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. No CI, o job `contrato-postgres` roda o mesmo contrato num PostgreSQL 17 real: defina `TEST_DATABASE_URL` e execute `npx vitest run src/server --no-file-parallelism`. Cada teste esvazia as tabelas, por isso os arquivos precisam rodar em série. Use um banco descartável.
+**Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. No CI, o job `contrato-postgres` roda o mesmo contrato num PostgreSQL 17 real, com `TEST_DATABASE_URL` e `npx vitest run src/server --no-file-parallelism`.
+
+Atenção: com `TEST_DATABASE_URL`, os testes esvaziam todas as tabelas a cada execução. Por segurança, o nome do banco precisa terminar em `_test` e a URL deve ser diferente de `DATABASE_URL`; caso contrário os testes se recusam a rodar. Para testar localmente, crie um banco separado no Postgres do `docker-compose.yml`:
+
+```powershell
+docker compose exec postgres psql -U criarce -c "create database criarce_test"
+$env:TEST_DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce_test"
+npx vitest run src/server --no-file-parallelism
+```
+
+Os arquivos rodam em série porque cada teste limpa as tabelas.
+
 ## Comandos
 
 | Comando | Função |
