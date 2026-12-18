@@ -119,6 +119,16 @@
     font-weight: 800;
     text-transform: uppercase;
   }
+  /* Carrossel do portfólio na entrada: a lista vem duplicada, então -50% fecha o ciclo sem salto. */
+  .carrossel-vertical {
+    animation: rolagem-vertical 40s linear infinite;
+  }
+}
+
+@keyframes rolagem-vertical {
+  to {
+    transform: translateY(calc(-50% - 0.5rem));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
