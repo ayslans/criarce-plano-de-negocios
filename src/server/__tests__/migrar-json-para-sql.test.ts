@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { criarDbTeste, type Db } from "@/server/db/cliente"
+import type { Db } from "@/server/db/cliente"
+import { criarDbTeste } from "@/server/db/teste"
 import { idsDoDiretorio, migrarPlanos } from "@/server/migrar-planos"
 import { criarRepositorioArquivo, type PlanRepository } from "@/server/plan-repository"
 import { criarRepositorioSql } from "@/server/plan-repository-sql"
@@ -73,5 +74,9 @@ describe("migração dos planos em arquivo para o banco", () => {
     expect(await destino.listar()).toHaveLength(2)
     expect(await destino.obter(id)).toEqual(await origem.obter(id))
     expect(await destino.obter("quebrado")).toBeNull()
+  })
+
+  it("diretório inexistente lança erro claro em vez de contagem zero", async () => {
+    await expect(idsDoDiretorio(join(dir, "nao-existe"))).rejects.toThrow(/Diretório de planos não encontrado/)
   })
 })

@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { sql } from "drizzle-orm"
 import { beforeEach, describe, expect, it } from "vitest"
-import { criarDbTeste, type Db } from "../cliente"
+import type { Db } from "../cliente"
+import { criarDbTeste } from "../teste"
 
 // PGlite devolve { rows }; postgres-js devolve o array direto.
 const linhas = async <T>(db: Db, consulta: ReturnType<typeof sql>): Promise<T[]> => {

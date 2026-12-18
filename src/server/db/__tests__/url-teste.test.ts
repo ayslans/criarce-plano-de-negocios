@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { validarUrlTeste } from "../cliente"
+import { validarUrlTeste } from "../teste"
 
 const app = "postgres://criarce:criarce@localhost:5432/criarce"
 

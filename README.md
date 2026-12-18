@@ -93,6 +93,8 @@ npm run db:migrar
 npm run dev
 ```
 
+Em um banco novo, rode `npm run db:migrar` antes de `npm run start`; sem as tabelas o app responde 500. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
+
 O `.env.example` já aponta para o banco do `docker-compose.yml`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
 
 **Migrando os planos existentes.** Com `DATABASE_URL` definida, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco.

@@ -13,8 +13,11 @@ export type ResultadoMigracao = {
 }
 
 // Ids de todos os planos .json do diretório, inclusive os corrompidos (que `listar` esconderia).
+// Diretório ausente ou ilegível lança: contagem zero não pode passar por migração bem-sucedida.
 export async function idsDoDiretorio(dir: string): Promise<string[]> {
-  const arquivos = await readdir(dir).catch(() => [] as string[])
+  const arquivos = await readdir(dir).catch((erro: unknown) => {
+    throw new Error(`Diretório de planos não encontrado ou ilegível: ${dir}`, { cause: erro })
+  })
   return arquivos.filter((a) => a.endsWith(".json")).map((a) => a.slice(0, -5))
 }
 

@@ -107,7 +107,7 @@ describe("banco indisponível", () => {
     }
     expect(await readdir(dir)).toEqual([])
     expect(log).toHaveBeenCalledTimes(4)
-    expect(log).toHaveBeenCalledWith("Banco de dados indisponível", expect.objectContaining({ code: "ECONNREFUSED" }))
+    expect(log).toHaveBeenCalledWith("Banco de dados indisponível", { code: "ECONNREFUSED", message: expect.any(String) })
     log.mockRestore()
   })
 })
