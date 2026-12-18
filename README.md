@@ -29,6 +29,7 @@
 - [Funcionalidades](#funcionalidades)
 - [Começando](#começando)
 - [Banco de dados](#banco-de-dados)
+- [Containers](#containers)
 - [Comandos](#comandos)
 - [Arquitetura](#arquitetura)
 - [Motor de cálculo](#motor-de-cálculo)
@@ -87,7 +88,7 @@ node scripts/criar-plano-exemplo.mjs
 
 ```powershell
 Copy-Item .env.example .env.local
-docker compose up -d
+docker compose up -d postgres
 $env:DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce"
 npm run db:migrar
 npm run dev
@@ -117,6 +118,37 @@ npx vitest run src/server --no-file-parallelism
 
 Os arquivos rodam em série porque cada teste limpa as tabelas.
 
+## Containers
+
+```
+            navegador
+                |
+        Nginx (127.0.0.1:8080)      pgAdmin (127.0.0.1:5050)
+       least_conn, repassa Host           |
+        /        |        \               |
+    app #1    app #2    app #3            |
+        \        |        /               |
+     PostgreSQL + pgvector (127.0.0.1:5432)
+```
+
+O `migrar` roda uma vez e aplica as migrações; o `app` só inicia depois do banco saudável e da migração concluída. As réplicas não publicam porta: todo o tráfego passa pelo Nginx, que reparte as requisições pela réplica com menos conexões e limita o corpo a 2 MB.
+
+**Subindo no WSL** (Docker instalado na distribuição, sem Docker Desktop):
+
+```bash
+cp .env.example .env   # opcional: troque as senhas padrão de desenvolvimento
+docker compose up -d --build --wait
+bash scripts/smoke-stack.sh
+```
+
+- App: http://localhost:8080
+- pgAdmin: http://localhost:5050 (login `admin@criarce.local`; o servidor "CriarCE" já vem cadastrado)
+- Escalar: `docker compose up -d --scale app=5`
+- Parar: `docker compose down` (mantém os dados; `-v` apaga o volume `criarce_criarce-pgdata`)
+
+A extensão `vector` é criada por um script de inicialização, que só roda em volume vazio. Em um volume já existente, crie a extensão manualmente com `create extension vector`.
+
+Para desenvolver com `npm run dev`, suba só o banco com `docker compose up -d postgres`; o `docker compose up -d` sem argumentos constrói e sobe a stack inteira.
 ## Comandos
 
 | Comando | Função |
@@ -127,7 +159,9 @@ Os arquivos rodam em série porque cada teste limpa as tabelas.
 | `npm run test` | Testes unitários, de componentes e golden (Vitest) |
 | `npm run lint` | Análise estática (ESLint) |
 | `npm run typecheck` | Verificação de tipos (TypeScript) |
-| `docker compose up -d` | Sobe o PostgreSQL local (porta 5432) |
+| `docker compose up -d postgres` | Sobe só o PostgreSQL local (porta 5432), para o `npm run dev` |
+| `docker compose up -d --build --wait` | Sobe a stack completa: Nginx, 3 réplicas, PostgreSQL com pgvector e pgAdmin |
+| `bash scripts/smoke-stack.sh` | Teste de fumaça da stack em containers |
 | `npm run db:gerar` | Gera a migração SQL após mudar `src/server/db/schema.ts` |
 | `npm run db:migrar` | Aplica as migrações em `DATABASE_URL` |
 | `npm run db:importar` | Importa os planos de `PLANS_DIR` e o portfólio da tela de entrada para o banco |
