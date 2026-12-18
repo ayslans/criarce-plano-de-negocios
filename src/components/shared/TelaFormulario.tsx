@@ -21,7 +21,7 @@ export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="font-heading text-2xl font-bold text-texto">{titulo}</h1>
+        <h1 className="titulo-destaque text-2xl text-texto sm:text-3xl">{titulo}</h1>
         <p className="text-texto-suave">{introducao}</p>
       </header>
       <FormProvider {...form}>

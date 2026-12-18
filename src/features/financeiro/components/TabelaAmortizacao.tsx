@@ -15,7 +15,7 @@ export function TabelaAmortizacao() {
 
   return (
     <CartaoSecao titulo="Tabela de amortização" descricao="Evolução mensal do financiamento principal, com a carência já considerada.">
-      <div className="max-h-96 overflow-auto">
+      <div className="tabela-coluna-fixa max-h-96 overflow-auto">
         <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
           <caption className="sr-only">Amortização do financiamento principal</caption>
           <thead>

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { TelaEntrada } from "@/features/entrada/components/TelaEntrada"
 import { validarEntrada } from "@/features/entrada/components/FormularioEntrada"
-import { STARTUPS_EXEMPLO } from "@/features/entrada/startups-exemplo"
+import { STARTUPS_PORTFOLIO } from "@/features/entrada/startups-portfolio"
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
@@ -23,16 +23,17 @@ describe("TelaEntrada", () => {
 
   it("mostra marca, lema e assinatura institucional", () => {
     render(<TelaEntrada />)
-    expect(screen.getByRole("heading", { level: 1, name: "Entrar" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { level: 1, name: /seu plano que impulsiona o ceará/i })).toBeInTheDocument()
     expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
-    expect(screen.getByText("IMPULSIONA")).toHaveClass("text-verde-texto")
-    expect(screen.getByText("Governo do Ceará · Secitece")).toBeInTheDocument()
+    expect(screen.getByText("Ceará")).toHaveClass("text-verde-ceara")
+    expect(screen.getByAltText(/governo do estado do ceará/i)).toBeInTheDocument()
   })
 
-  it("lista cada startup fictícia uma vez para leitores de tela", () => {
+  it("lista cada startup real uma vez para leitores de tela, com foto", () => {
     render(<TelaEntrada />)
     const carrossel = screen.getByRole("region", { name: /startups do portfólio/i })
-    expect(within(carrossel).getAllByRole("listitem")).toHaveLength(STARTUPS_EXEMPLO.length)
+    expect(within(carrossel).getAllByRole("listitem")).toHaveLength(STARTUPS_PORTFOLIO.length)
+    expect(within(carrossel).getAllByRole("img", { name: "Foto da Safenest" })).toHaveLength(1)
   })
 
   it("não avança com campos inválidos e anuncia os erros", async () => {

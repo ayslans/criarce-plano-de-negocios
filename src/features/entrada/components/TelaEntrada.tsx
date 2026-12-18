@@ -1,45 +1,44 @@
 import Image from "next/image"
-import { ThemeToggle } from "@/components/layout/ThemeToggle"
 import { CarrosselPortfolio } from "@/features/entrada/components/CarrosselPortfolio"
 import { FormularioEntrada } from "@/features/entrada/components/FormularioEntrada"
 
-/** T0.01: entrada com marca no canto superior direito e o lema no inferior esquerdo. */
+/**
+ * T0.01 no estilo do portfólio criarce.info: fundo preto fixo, independente do tema do app.
+ * Mobile em coluna única com fotos em faixa horizontal; desktop em duas colunas com carrossel vertical.
+ */
 export function TelaEntrada() {
   return (
-    <div className="flex min-h-screen flex-col bg-fundo">
-      <header className="flex items-center gap-4 px-6 py-4">
-        <ThemeToggle />
-        <div className="ml-auto flex items-center gap-2">
-          <span className="font-heading text-sm font-bold">Plano de Negócios</span>
-          <Image src="/logo-criarce.webp" alt="CriarCE" width={40} height={40} className="h-10 w-auto" priority />
-        </div>
+    <div className="dark flex min-h-dvh flex-col bg-black text-white">
+      <header className="flex items-center justify-end gap-3 px-6 pt-6 lg:px-12">
+        <span className="text-sm font-bold">Plano de Negócios</span>
+        <Image src="/logo-criarce.webp" alt="CriarCE" width={56} height={56} className="h-12 w-auto lg:h-14" priority />
       </header>
 
-      <main className="grid flex-1 gap-8 px-6 pb-6 lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-12 lg:px-12">
-        <section aria-labelledby="entrada-titulo" className="flex flex-col justify-center gap-6">
-          <div>
-            <h1 id="entrada-titulo" className="titulo-destaque text-3xl text-texto">
-              Entrar
-            </h1>
-            <p className="mt-2 text-texto-suave">
-              Acesse o plano de negócios da sua startup e acompanhe cada etapa com a equipe do CriarCE.
-            </p>
-          </div>
-          <div className="rounded-xl border border-borda bg-superficie p-6">
+      <main className="grid flex-1 gap-10 px-6 py-8 lg:grid-cols-[minmax(0,30rem)_1fr] lg:gap-16 lg:px-12">
+        <section aria-labelledby="entrada-titulo" className="flex flex-col justify-center gap-8">
+          <h1
+            id="entrada-titulo"
+            className="entrar-cascata text-4xl leading-[1.05] font-extrabold uppercase sm:text-5xl"
+            style={{ animationDelay: "0ms" }}
+          >
+            Seu plano que impulsiona o <span className="text-verde-ceara">Ceará</span>
+          </h1>
+          <p className="entrar-cascata max-w-md text-base text-white/75" style={{ animationDelay: "80ms" }}>
+            Acesse o plano de negócios da sua startup e acompanhe cada etapa com a equipe do CriarCE.
+          </p>
+          <div className="entrar-cascata rounded-2xl border border-white/15 bg-white/5 p-6" style={{ animationDelay: "160ms" }}>
             <FormularioEntrada />
           </div>
         </section>
 
-        <aside className="hidden h-[34rem] rounded-xl border border-borda bg-superficie p-4 lg:block">
+        <aside className="entrar-cascata min-w-0 lg:relative lg:h-[calc(100dvh-14rem)] lg:min-h-[32rem]" style={{ animationDelay: "240ms" }}>
           <CarrosselPortfolio />
         </aside>
       </main>
 
-      <footer className="flex items-end gap-4 border-t border-borda px-6 py-4">
-        <p className="titulo-destaque max-w-[60%] text-sm leading-tight">
-          SEU PLANO QUE <span className="text-verde-texto">IMPULSIONA</span> O CEARÁ
-        </p>
-        <p className="ml-auto text-right text-xs text-texto-suave">Governo do Ceará · Secitece</p>
+      <footer className="flex flex-wrap items-center gap-4 border-t border-white/10 px-6 py-5 lg:px-12">
+        <Image src="/portfolio/gov-ceara.webp" alt="Governo do Estado do Ceará, Secitece" width={180} height={77} className="h-10 w-auto" />
+        <p className="ml-auto text-xs text-white/60">Secretaria da Ciência, Tecnologia e Educação Superior</p>
       </footer>
     </div>
   )

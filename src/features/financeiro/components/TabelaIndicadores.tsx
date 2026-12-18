@@ -53,7 +53,7 @@ export function TabelaIndicadores({ indicadores }: { indicadores: ResultadoIndic
   return (
     <>
       <CartaoSecao titulo="Indicadores de viabilidade" descricao="Retorno, ponto de equilíbrio e estrutura de capital calculados pelo motor.">
-        <div className="overflow-x-auto">
+        <div className="tabela-coluna-fixa overflow-x-auto">
           <table aria-label="Indicadores de viabilidade" className="w-full text-sm">
             <thead>
               <tr className="text-left text-texto-suave">
@@ -73,7 +73,7 @@ export function TabelaIndicadores({ indicadores }: { indicadores: ResultadoIndic
         </div>
       </CartaoSecao>
       <CartaoSecao titulo="Realização do previsto" descricao="Resultado mensal se a receita realizada for uma fração da prevista.">
-        <div className="overflow-x-auto">
+        <div className="tabela-coluna-fixa overflow-x-auto">
           <table aria-label="Realização do previsto" className="w-full text-sm">
             <thead>
               <tr className="text-left text-texto-suave">

@@ -17,12 +17,15 @@ export function validarEntrada(email: string, senha: string): Erros {
   return erros
 }
 
+// A entrada é sempre preta (estilo do portfólio). TelaEntrada força os tokens do tema escuro com a classe "dark".
 const estiloCampo = cn(
-  "w-full rounded-md border border-borda bg-superficie-elevada px-3 py-2 text-texto",
-  "transition-colors duration-150 ease-padrao",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco",
+  "min-h-11 w-full rounded-xl border border-white/20 bg-black px-4 py-2.5 text-base text-white",
+  "transition-colors duration-150 ease-padrao hover:border-white/40",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque",
   "aria-invalid:border-negativo",
 )
+const estiloRotulo = "text-sm font-semibold text-white"
+const estiloErro = "text-sm text-negativo"
 
 /** Tela de demonstração: valida o formato e segue para os planos, sem contas reais. */
 export function FormularioEntrada() {
@@ -41,7 +44,7 @@ export function FormularioEntrada() {
   return (
     <form onSubmit={entrar} noValidate className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="email" className="text-sm font-medium text-texto">
+        <label htmlFor="email" className={estiloRotulo}>
           E-mail
         </label>
         <input
@@ -54,13 +57,13 @@ export function FormularioEntrada() {
           aria-describedby={erros.email ? "email-erro" : undefined}
         />
         {erros.email && (
-          <p id="email-erro" role="alert" className="text-sm text-negativo">
+          <p id="email-erro" role="alert" className={estiloErro}>
             {erros.email}
           </p>
         )}
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="senha" className="text-sm font-medium text-texto">
+        <label htmlFor="senha" className={estiloRotulo}>
           Senha
         </label>
         <input
@@ -73,16 +76,16 @@ export function FormularioEntrada() {
           aria-describedby={erros.senha ? "senha-erro" : undefined}
         />
         {erros.senha && (
-          <p id="senha-erro" role="alert" className="text-sm text-negativo">
+          <p id="senha-erro" role="alert" className={estiloErro}>
             {erros.senha}
           </p>
         )}
       </div>
-      <Button type="submit" size="lg" className="mt-2 w-full">
+      <Button type="submit" size="lg" variant="outline" className="mt-2 min-h-12 w-full border-white/70 text-white hover:border-acao-hover hover:bg-acao-hover hover:text-black">
         <SignIn weight="bold" aria-hidden="true" />
         Entrar
       </Button>
-      <p className="text-xs text-texto-suave">
+      <p className="text-xs leading-relaxed text-white/60">
         Versão de demonstração. O acesso individual de startups e consultores chega em uma próxima etapa.
       </p>
     </form>

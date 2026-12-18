@@ -52,7 +52,7 @@ export function TabelaTributos() {
       titulo="Comparação dos regimes"
       descricao="Impostos e encargos mensais em cada regime, com o faturamento e a equipe informados. O regime escolhido aparece destacado."
     >
-      <div className="overflow-x-auto">
+      <div className="tabela-coluna-fixa overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
           <thead>
             <tr>
