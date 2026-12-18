@@ -130,3 +130,31 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  /* Relatório sempre em tema claro, independentemente do tema escolhido na tela. */
+  :root, .dark {
+    --fundo: #FFFFFF;
+    --superficie: #FFFFFF;
+    --superficie-elevada: #FFFFFF;
+    --borda: #7A828E;
+    --texto: #1A1D21;
+    --texto-suave: #4B5563;
+    --acao: #1679AC;
+    --positivo: #0B7A3F;
+    --negativo: #C9272D;
+    --info: #1679AC;
+    --verde-texto: #0B7A3F;
+  }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  tr, figure, svg {
+    break-inside: avoid;
+  }
+  @page {
+    margin: 14mm;
+  }
+}
+

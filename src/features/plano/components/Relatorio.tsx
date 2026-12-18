@@ -1,0 +1,72 @@
+"use client"
+
+import { Printer } from "@phosphor-icons/react"
+import { Button } from "@/components/ui/button"
+import { GraficoComposicaoCustos } from "@/features/financeiro/components/GraficoComposicaoCustos"
+import { GraficoReceitaLucro } from "@/features/financeiro/components/GraficoReceitaLucro"
+import { Cenarios } from "@/features/financeiro/components/Cenarios"
+import { KpisPlano } from "@/features/financeiro/components/KpisPlano"
+import { TabelaDre } from "@/features/financeiro/components/TabelaDre"
+import { usePlanStore } from "@/stores/usePlanStore"
+import { AvaliacoesEtapa } from "./AvaliacoesEtapa"
+import { BlocoTexto } from "./BlocoTexto"
+import { CapaRelatorio } from "./CapaRelatorio"
+import { EtapaRelatorio } from "./EtapaRelatorio"
+
+const imprimir = () => window.print()
+
+export function Relatorio() {
+  const plano = usePlanStore((s) => s.plano)
+  const resultado = usePlanStore((s) => s.resultado)
+  if (!plano) return null
+  const { avaliacoes } = plano
+
+  return (
+    <article className="mx-auto flex max-w-5xl flex-col gap-8">
+      <div className="flex justify-end print:hidden">
+        <Button onClick={imprimir}>
+          <Printer size={16} aria-hidden />
+          Imprimir ou salvar PDF
+        </Button>
+      </div>
+      <CapaRelatorio plano={plano} />
+      <EtapaRelatorio numero={1} nome="Identificação" primeira>
+        <BlocoTexto valor={plano.sumario} />
+        <AvaliacoesEtapa numero={1} avaliacoes={avaliacoes} />
+      </EtapaRelatorio>
+      <EtapaRelatorio numero={2} nome="Mercado">
+        <BlocoTexto valor={plano.mercado} />
+        <AvaliacoesEtapa numero={2} avaliacoes={avaliacoes} />
+      </EtapaRelatorio>
+      <EtapaRelatorio numero={3} nome="Marketing">
+        <BlocoTexto valor={{ fofa: plano.fofa, marketing: plano.marketing }} />
+        <AvaliacoesEtapa numero={3} avaliacoes={avaliacoes} />
+      </EtapaRelatorio>
+      <EtapaRelatorio numero={4} nome="Operacional">
+        <BlocoTexto valor={plano.operacional} />
+        <AvaliacoesEtapa numero={4} avaliacoes={avaliacoes} />
+      </EtapaRelatorio>
+      <EtapaRelatorio numero={5} nome="Financeiro">
+        {resultado && (
+          // Largura fixa na impressão: sem ela o ResponsiveContainer mede o contêiner em reflow e o gráfico colapsa.
+          <div className="flex flex-col gap-6 print:w-[680px]">
+            <KpisPlano resultado={resultado} />
+            <TabelaDre linhas={resultado.dre.linhas} />
+            <div className="print:break-inside-avoid"><GraficoReceitaLucro resultado={resultado} /></div>
+            <div className="print:break-inside-avoid"><GraficoComposicaoCustos resultado={resultado} /></div>
+            <Cenarios cenarios={resultado.indicadores.cenarios} />
+          </div>
+        )}
+        <AvaliacoesEtapa numero={5} avaliacoes={avaliacoes} />
+      </EtapaRelatorio>
+      <EtapaRelatorio numero={6} nome="Parecer">
+        {plano.parecer.texto.trim() === "" ? (
+          <p className="text-texto-suave">Sem parecer registrado.</p>
+        ) : (
+          <p className="whitespace-pre-line text-texto">{plano.parecer.texto}</p>
+        )}
+      </EtapaRelatorio>
+    </article>
+  )
+}
+

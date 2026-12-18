@@ -20,7 +20,7 @@ export function WizardNavigation({ slug, planId, aoSalvar }: Props) {
   }
 
   return (
-    <div className="flex justify-end gap-2 px-6 py-4">
+    <div className="flex justify-end gap-2 px-6 py-4 print:hidden">
       {anterior && (
         <Link href={`/planos/${planId}/${anterior.tela.slug}`} className={buttonVariants({ variant: "outline" })}>
           <ArrowLeft size={16} aria-hidden />
@@ -34,3 +34,4 @@ export function WizardNavigation({ slug, planId, aoSalvar }: Props) {
     </div>
   )
 }
+
