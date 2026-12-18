@@ -17,6 +17,8 @@ const turbopack: NextConfig["turbopack"] = {
 };
 
 const servidor: NextConfig = {
+  // O Dockerfile define NEXT_OUTPUT=standalone; fora dele o app segue com `next start`.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   // Esconde o indicador "N" do Next em desenvolvimento; erros continuam aparecendo.
   devIndicators: false,
   // A raiz não tem conteúdo próprio: a tela de entrada (T0.01) é a porta do app.

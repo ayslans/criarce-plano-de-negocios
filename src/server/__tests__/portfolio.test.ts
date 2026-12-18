@@ -1,10 +1,12 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { PORTFOLIO_PADRAO, STARTUPS_PORTFOLIO } from "@/features/entrada/startups-portfolio"
 import type { Db } from "@/server/db/cliente"
 import { startupsPortfolio } from "@/server/db/schema"
 import { criarDbTeste } from "@/server/db/teste"
 import { listarPortfolio, portfolioDaEntrada, semearPortfolio } from "@/server/portfolio"
+
+vi.mock("next/server", () => ({ connection: async () => {} }))
 
 describe("portfólio no banco", () => {
   let db: Db

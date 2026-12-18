@@ -43,9 +43,10 @@ export async function semearPortfolio(db: Db, linhas: readonly LinhaPortfolio[] 
 
 /** Startups da tela de entrada: do banco quando há DATABASE_URL; a lista padrão sem banco, com a tabela vazia ou fora do ar. */
 export async function portfolioDaEntrada(): Promise<readonly StartupPortfolio[]> {
+  // Sem connection() a página seria prerenderizada no build e ignoraria o DATABASE_URL do runtime; a demo estática não pode chamá-la.
+  if (process.env.NEXT_PUBLIC_MODO_DEMO !== "1") await connection()
   const url = process.env.DATABASE_URL
   if (!url) return STARTUPS_PORTFOLIO
-  await connection()
   const linhas = await listarPortfolio(criarDb(url)).catch((erro: { code?: string; message?: string }) => {
     console.error("Portfólio indisponível no banco; usando a lista padrão", { code: erro.code, message: erro.message })
     return []

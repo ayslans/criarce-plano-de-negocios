@@ -1,0 +1,15 @@
+.git
+node_modules
+.next
+out
+data
+.env*
+!.env.example
+.superpowers
+coverage
+reference
+.claude
+.vscode
+*.tsbuildinfo
+Dockerfile
+docker-compose.yml
