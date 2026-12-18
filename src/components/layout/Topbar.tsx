@@ -1,4 +1,7 @@
+import { SignOut } from "@phosphor-icons/react"
 import Image from "next/image"
+import Link from "next/link"
+import { buttonVariants } from "@/components/ui/button"
 import { caminhoPublico } from "@/lib/caminho-publico"
 import type { ReactNode } from "react"
 import { telaPorSlug } from "@/lib/etapas"
@@ -21,6 +24,11 @@ export function Topbar({ slug, menu }: { slug: string; menu?: ReactNode }) {
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <span className="hidden text-sm font-bold sm:inline">Plano de Negócios</span>
         <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={40} height={40} className="h-9 w-auto sm:h-10" priority />
+        {/* A entrada é de demonstração (sem sessão): sair só volta para a tela de entrada. */}
+        <Link href="/entrar" aria-label="Sair" className={buttonVariants({ variant: "outline", className: "size-11 px-0 sm:size-auto sm:min-h-10 sm:px-4" })}>
+          <SignOut size={18} aria-hidden />
+          <span className="hidden sm:inline">Sair</span>
+        </Link>
       </div>
     </header>
   )

@@ -41,6 +41,11 @@ describe("shell da aplicação", () => {
     expect(screen.getByText("Governo do Ceará · Secitece")).toBeInTheDocument()
   })
 
+  it("oferece o botão de sair, que volta para a entrada", () => {
+    renderizar()
+    expect(screen.getByRole("link", { name: "Sair" })).toHaveAttribute("href", "/entrar")
+  })
+
   it("oferece o alternador de tema", () => {
     renderizar()
     expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
