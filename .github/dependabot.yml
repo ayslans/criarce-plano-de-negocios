@@ -11,6 +11,10 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     labels: [dependencias]
+    ignore:
+      # typescript-eslint ainda não suporta TypeScript 7 (o lint quebra); reavaliar quando houver suporte.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     groups:
       # Atualizações menores e de correção chegam juntas em um único PR por semana.
       menores-e-correcoes:
