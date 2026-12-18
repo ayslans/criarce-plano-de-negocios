@@ -2,6 +2,8 @@ import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { businessPlanSchema, planoPadrao } from "@/features/plano/schema"
 import { idValido, resumoDoPlano, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
+import { criarDb } from "@/server/db/cliente"
+import { criarRepositorioSql } from "@/server/plan-repository-sql"
 import type { BusinessPlan } from "@/types/business-plan"
 
 export { idValido, schemasSalvaveis, secaoSalvavel, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
@@ -19,6 +21,11 @@ export class PlanoNaoEncontradoError extends Error {
   }
 }
 
+export class BancoIndisponivelError extends Error {
+  constructor(causa: unknown) {
+    super("Banco de dados indisponível", { cause: causa })
+  }
+}
 
 export function criarRepositorioArquivo(dir = "data/plans"): PlanRepository {
   const caminho = (id: string) => join(dir, `${id}.json`)
@@ -80,14 +87,50 @@ export function criarRepositorioArquivo(dir = "data/plans"): PlanRepository {
   }
 }
 
-// Uma instância por diretório: a fila de escrita precisa ser compartilhada entre requisições.
+// Falhas de conexão (rede, timeout, credenciais, banco inexistente ou em partida) do postgres.js e do Node.
+const CODIGOS_CONEXAO = new Set([
+  "ECONNREFUSED", "ENOTFOUND", "ECONNRESET", "ETIMEDOUT", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH",
+  "CONNECT_TIMEOUT", "CONNECTION_CLOSED", "CONNECTION_DESTROYED", "CONNECTION_ENDED",
+  "28000", "28P01", "3D000", "57P01", "57P02", "57P03", "53300",
+])
+
+// SQLSTATE classe 08: connection exceptions (08000, 08003, 08006, ...).
+const codigoDeConexao = (code: string) => CODIGOS_CONEXAO.has(code) || code.startsWith("08")
+
+// Percorre `cause` e `errors` (AggregateError, DrizzleQueryError) procurando um código de conexão.
+export function falhaDeConexao(erro: unknown, profundidade = 0): boolean {
+  if (!(erro instanceof Error) || profundidade > 5) return false
+  const { code, cause, errors } = erro as Error & { code?: unknown; errors?: unknown[] }
+  if (typeof code === "string" && codigoDeConexao(code)) return true
+  return falhaDeConexao(cause, profundidade + 1) || (errors ?? []).some((e) => falhaDeConexao(e, profundidade + 1))
+}
+
+// Traduz falhas de conexão em BancoIndisponivelError; qualquer outro erro passa intacto.
+function protegerConexao(repo: PlanRepository): PlanRepository {
+  const traduzir = async <T>(tarefa: Promise<T>): Promise<T> => {
+    try {
+      return await tarefa
+    } catch (erro) {
+      throw falhaDeConexao(erro) ? new BancoIndisponivelError(erro) : erro
+    }
+  }
+  return {
+    listar: () => traduzir(repo.listar()),
+    obter: (id) => traduzir(repo.obter(id)),
+    criar: (nome) => traduzir(repo.criar(nome)),
+    salvarSecao: (id, secao, dados) => traduzir(repo.salvarSecao(id, secao, dados)),
+  }
+}
+
+// Uma instância por destino (URL do banco ou diretório): a fila/conexão precisa ser compartilhada entre requisições.
 const instancias = new Map<string, PlanRepository>()
 
 export function repositorioPadrao(): PlanRepository {
-  const dir = process.env.PLANS_DIR ?? "data/plans"
-  const existente = instancias.get(dir)
+  const url = process.env.DATABASE_URL
+  const chave = url ? `sql:${url}` : `arquivo:${process.env.PLANS_DIR ?? "data/plans"}`
+  const existente = instancias.get(chave)
   if (existente) return existente
-  const novo = criarRepositorioArquivo(dir)
-  instancias.set(dir, novo)
+  const novo = url ? protegerConexao(criarRepositorioSql(criarDb(url))) : criarRepositorioArquivo(process.env.PLANS_DIR ?? "data/plans")
+  instancias.set(chave, novo)
   return novo
 }

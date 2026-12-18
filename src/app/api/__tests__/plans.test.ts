@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises"
+import { mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -80,5 +80,34 @@ describe("rotas de planos", () => {
     const res = await secao.PATCH(json({ mercado: "Bom" }, "PATCH"), ctx(plano.id, "avaliacoes"))
     expect(res.status).toBe(200)
     expect((await res.json()).avaliacoes).toEqual({ mercado: "Bom" })
+  })
+})
+
+describe("banco indisponível", () => {
+  const urlAnterior = process.env.DATABASE_URL
+  afterEach(() => {
+    if (urlAnterior === undefined) delete process.env.DATABASE_URL
+    else process.env.DATABASE_URL = urlAnterior
+  })
+
+  it("responde 503 com mensagem clara nas três rotas", async () => {
+    process.env.DATABASE_URL = "postgres://x:y@127.0.0.1:1/x?connect_timeout=1"
+    const { colecao, item, secao } = await rotas()
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    const esperado = { erro: "Banco de dados indisponível. Tente novamente em instantes." }
+    const respostas = [
+      await colecao.GET(),
+      await colecao.POST(json({ nome: "A" })),
+      await item.GET(new Request("http://x"), ctx("abc")),
+      await secao.PATCH(json({ empresa: "X" }, "PATCH"), ctx("abc", "capa")),
+    ]
+    for (const res of respostas) {
+      expect(res.status).toBe(503)
+      expect(await res.json()).toEqual(esperado)
+    }
+    expect(await readdir(dir)).toEqual([])
+    expect(log).toHaveBeenCalledTimes(4)
+    expect(log).toHaveBeenCalledWith("Banco de dados indisponível", { code: "ECONNREFUSED", message: expect.any(String) })
+    log.mockRestore()
   })
 })
