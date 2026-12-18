@@ -1,4 +1,5 @@
 import Image from "next/image"
+import { caminhoPublico } from "@/lib/caminho-publico"
 import { CarrosselPortfolio } from "@/features/entrada/components/CarrosselPortfolio"
 import { FormularioEntrada } from "@/features/entrada/components/FormularioEntrada"
 
@@ -11,7 +12,7 @@ export function TelaEntrada() {
     <div className="dark flex min-h-dvh flex-col bg-black text-white">
       <header className="flex items-center justify-end gap-3 px-6 pt-6 lg:px-12">
         <span className="text-sm font-bold">Plano de Negócios</span>
-        <Image src="/logo-criarce.webp" alt="CriarCE" width={56} height={56} className="h-12 w-auto lg:h-14" priority />
+        <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={56} height={56} className="h-12 w-auto lg:h-14" priority />
       </header>
 
       <main className="grid flex-1 gap-10 px-6 py-8 lg:grid-cols-[minmax(0,30rem)_1fr] lg:gap-16 lg:px-12">
@@ -37,7 +38,7 @@ export function TelaEntrada() {
       </main>
 
       <footer className="flex flex-wrap items-center gap-4 border-t border-white/10 px-6 py-5 lg:px-12">
-        <Image src="/portfolio/gov-ceara.webp" alt="Governo do Estado do Ceará, Secitece" width={180} height={77} className="h-10 w-auto" />
+        <Image src={caminhoPublico("/portfolio/gov-ceara.webp")} alt="Governo do Estado do Ceará, Secitece" width={180} height={77} className="h-10 w-auto" />
         <p className="ml-auto text-xs text-white/60">Secretaria da Ciência, Tecnologia e Educação Superior</p>
       </footer>
     </div>

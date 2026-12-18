@@ -76,6 +76,8 @@ node scripts/criar-plano-exemplo.mjs
 
 **Onde ficam os dados.** Cada plano é um arquivo JSON em `data/plans` (fora do Git). Para usar outra pasta, defina `PLANS_DIR` antes de iniciar o servidor.
 
+**Demonstração online.** Uma versão estática roda no GitHub Pages: <https://ayslans.github.io/criarce-plano-de-negocios/>. Sem servidor, os planos ficam salvos no navegador de quem usa (até 12 por navegador). A publicação acontece a cada push na `main` pelo workflow `.github/workflows/pages.yml`; para gerar localmente, rode `npx next build` com `GITHUB_PAGES=1` e veja a pasta `out/`.
+
 ## Comandos
 
 | Comando | Função |
@@ -123,7 +125,7 @@ docs/                    cálculos, tokens, guia, design e planos
 **Decisões que sustentam a arquitetura**
 
 - **Uma fonte para os números.** Telas nunca recalculam; leem `resultado` do store, produzido por `calcularPlano`.
-- **Persistência trocável.** As rotas falam com a interface `PlanRepository`; trocar arquivo por banco não toca nas telas.
+- **Persistência trocável.** As rotas falam com a interface `PlanRepository`; trocar arquivo por banco não toca nas telas. No navegador, `ClientePlanos` escolhe entre a API e o `localStorage` (demonstração estática).
 - **Validação nas duas pontas.** Os mesmos schemas Zod validam formulários e o corpo das requisições.
 - **Escrita segura.** Gravação atômica (arquivo temporário e `rename`), fila por plano e ids validados contra path traversal.
 

@@ -1,7 +1,9 @@
+import { caminhoPublico } from "@/lib/caminho-publico"
+
 /** Startups do portfólio CriarCE (criarce.info). Fotos em public/portfolio, usadas com autorização do usuário. */
 export type StartupPortfolio = { nome: string; segmento: string; descricao: string; foto: string }
 
-const foto = (arquivo: string) => `/portfolio/${arquivo}.webp`
+const foto = (arquivo: string) => caminhoPublico(`/portfolio/${arquivo}.webp`)
 
 export const STARTUPS_PORTFOLIO: readonly StartupPortfolio[] = [
   { nome: "Vale Tech", segmento: "EDTECH", descricao: "Soluções tecnológicas para educação, com robótica, impressão 3D e laboratórios maker.", foto: foto("vale-tech") },
