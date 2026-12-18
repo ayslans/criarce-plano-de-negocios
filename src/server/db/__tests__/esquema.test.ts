@@ -1,0 +1,71 @@
+// @vitest-environment node
+import { sql } from "drizzle-orm"
+import { beforeEach, describe, expect, it } from "vitest"
+import { criarDbTeste, type Db } from "../cliente"
+
+// Db é genérico (pglite e postgres-js); no teste o resultado é do PGlite, com { rows }.
+const linhas = async <T>(db: Db, consulta: ReturnType<typeof sql>) => ((await db.execute(consulta)) as { rows: T[] }).rows
+
+const colunas = async (db: Db, tabela: string) => {
+  const rows = await linhas<{ column_name: string; data_type: string; is_nullable: string }>(db,
+    sql`select column_name, data_type, is_nullable from information_schema.columns
+        where table_schema = 'public' and table_name = ${tabela} order by ordinal_position`,
+  )
+  return rows.map((c) => `${c.column_name}:${c.data_type}:${c.is_nullable}`)
+}
+
+describe("esquema do banco", () => {
+  let db: Db
+  beforeEach(async () => {
+    db = await criarDbTeste()
+  })
+
+  it("cria as colunas de planos, plano_secoes e plano_avaliacoes", async () => {
+    expect(await colunas(db, "planos")).toEqual([
+      "id:text:NO",
+      "nome:text:NO",
+      "empresa:text:NO",
+      "criado_em:timestamp with time zone:NO",
+      "atualizado_em:timestamp with time zone:NO",
+      "versao_schema:integer:NO",
+    ])
+    expect(await colunas(db, "plano_secoes")).toEqual([
+      "plano_id:text:NO",
+      "secao:text:NO",
+      "dados:jsonb:NO",
+      "atualizado_em:timestamp with time zone:NO",
+    ])
+    expect(await colunas(db, "plano_avaliacoes")).toEqual([
+      "plano_id:text:NO",
+      "bloco:text:NO",
+      "nota:text:NO",
+      "atualizado_em:timestamp with time zone:NO",
+    ])
+  })
+
+  it("rejeita id de plano fora do padrão", async () => {
+    await expect(db.execute(sql`insert into planos (id, nome) values ('../x', 'a')`)).rejects.toThrow()
+  })
+
+  it("rejeita seção desconhecida e nota inválida", async () => {
+    await db.execute(sql`insert into planos (id, nome) values ('p1', 'a')`)
+    await expect(
+      db.execute(sql`insert into plano_secoes (plano_id, secao, dados) values ('p1', 'outra', '{}')`),
+    ).rejects.toThrow()
+    await expect(
+      db.execute(sql`insert into plano_avaliacoes (plano_id, bloco, nota) values ('p1', 'sumario', 'Péssimo')`),
+    ).rejects.toThrow()
+  })
+
+  it("apagar o plano apaga seções e avaliações", async () => {
+    await db.execute(sql`insert into planos (id, nome) values ('p1', 'a')`)
+    await db.execute(sql`insert into plano_secoes (plano_id, secao, dados) values ('p1', 'capa', '{}')`)
+    await db.execute(sql`insert into plano_avaliacoes (plano_id, bloco, nota) values ('p1', 'sumario', 'Bom')`)
+    await db.execute(sql`delete from planos where id = 'p1'`)
+    const rows = await linhas<{ n: number }>(db,
+      sql`select (select count(*) from plano_secoes)::int + (select count(*) from plano_avaliacoes)::int as n`,
+    )
+    expect(rows[0].n).toBe(0)
+  })
+})
+
