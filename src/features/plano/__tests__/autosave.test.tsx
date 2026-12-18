@@ -1,0 +1,118 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { act, renderHook } from "@testing-library/react"
+import type { ReactNode } from "react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { useAutosave } from "@/features/plano/hooks"
+import { planoPadrao } from "@/features/plano/schema"
+import { usePlanStore } from "@/stores/usePlanStore"
+
+const fetchMock = vi.fn()
+
+function wrapper() {
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+  const Wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  return Wrapper
+}
+
+const ok = (plano: unknown) => ({ ok: true, status: 200, json: async () => plano })
+const falha = { ok: false, status: 500, json: async () => ({}) }
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.stubGlobal("fetch", fetchMock)
+  fetchMock.mockReset()
+  usePlanStore.setState(usePlanStore.getInitialState())
+  usePlanStore.getState().hidratar(planoPadrao("Teste"))
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+const editar = (empresa: string) =>
+  act(() => usePlanStore.getState().atualizarSecao("capa", { ...usePlanStore.getState().plano!.capa, empresa }))
+
+describe("autosave", () => {
+  it("duas edições em 500 ms geram um único PATCH", async () => {
+    fetchMock.mockResolvedValue(ok({}))
+    const plano = usePlanStore.getState().plano!
+    renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
+
+    editar("A")
+    await act(() => vi.advanceTimersByTimeAsync(300))
+    editar("AB")
+    await act(() => vi.advanceTimersByTimeAsync(500))
+    expect(fetchMock).not.toHaveBeenCalled()
+    await act(() => vi.advanceTimersByTimeAsync(400))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`/api/plans/${plano.id}/sections/capa`)
+    expect(init.method).toBe("PATCH")
+    expect(JSON.parse(init.body).empresa).toBe("AB")
+    expect(usePlanStore.getState().estadoSalvamento).toBe("salvo")
+    expect(usePlanStore.getState().dirty.size).toBe(0)
+  })
+
+  it("falha 500 mantém dirty e estado erro; nova edição tenta de novo e salva", async () => {
+    fetchMock.mockResolvedValueOnce(falha)
+    const plano = usePlanStore.getState().plano!
+    renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
+
+    editar("Primeira")
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(usePlanStore.getState().estadoSalvamento).toBe("erro")
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+
+    fetchMock.mockResolvedValueOnce(ok({}))
+    editar("Segunda")
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).empresa).toBe("Segunda")
+    expect(usePlanStore.getState().estadoSalvamento).toBe("salvo")
+    expect(usePlanStore.getState().dirty.size).toBe(0)
+    expect(usePlanStore.getState().plano?.capa.empresa).toBe("Segunda")
+  })
+
+  it("falha de rede (fetch rejeita) também mantém dirty", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    const plano = usePlanStore.getState().plano!
+    renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
+    editar("X")
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    expect(usePlanStore.getState().estadoSalvamento).toBe("erro")
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+  })
+
+  it("edição durante o salvamento não é perdida: continua dirty e salva de novo", async () => {
+    let resolver: (v: unknown) => void = () => {}
+    fetchMock.mockImplementationOnce(() => new Promise((r) => (resolver = r)))
+    const plano = usePlanStore.getState().plano!
+    renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
+
+    editar("Um")
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    expect(usePlanStore.getState().estadoSalvamento).toBe("salvando")
+
+    editar("Dois")
+    fetchMock.mockResolvedValueOnce(ok({}))
+    await act(async () => resolver(ok({})))
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).empresa).toBe("Dois")
+    expect(usePlanStore.getState().dirty.size).toBe(0)
+  })
+})
+
+describe("store", () => {
+  it("recalcula resultado a cada atualizarSecao e fica pendente", () => {
+    expect(usePlanStore.getState().resultado).not.toBeNull()
+    const antes = usePlanStore.getState().resultado
+    editar("Z")
+    expect(usePlanStore.getState().resultado).not.toBe(antes)
+    expect(usePlanStore.getState().estadoSalvamento).toBe("pendente")
+  })
+})

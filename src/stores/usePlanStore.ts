@@ -1,0 +1,62 @@
+import { create } from "zustand"
+import { calcularPlano, type ResultadoPlano } from "@/engine"
+import type { SecaoPlano } from "@/lib/etapas"
+import type { BusinessPlan } from "@/types/business-plan"
+
+export type EstadoSalvamento = "salvo" | "salvando" | "erro" | "pendente"
+
+type PlanState = {
+  plano: BusinessPlan | null
+  resultado: ResultadoPlano | null
+  dirty: Set<SecaoPlano>
+  estadoSalvamento: EstadoSalvamento
+  salvoEm?: Date
+  hidratar: (plano: BusinessPlan) => void
+  atualizarSecao: <S extends SecaoPlano>(secao: S, dados: BusinessPlan[S]) => void
+  marcarSalvando: () => void
+  marcarSalvo: (secao: SecaoPlano, em: Date) => void
+  marcarErro: () => void
+}
+
+/** Edição em andamento pode estar fora do schema; nesse caso mantém o último resultado válido. */
+const calcular = (plano: BusinessPlan, anterior: ResultadoPlano | null) => {
+  try {
+    return calcularPlano(plano)
+  } catch {
+    return anterior
+  }
+}
+
+export const usePlanStore = create<PlanState>()((set) => ({
+  plano: null,
+  resultado: null,
+  dirty: new Set(),
+  estadoSalvamento: "salvo",
+  salvoEm: undefined,
+
+  hidratar: (plano) =>
+    set({ plano, resultado: calcular(plano, null), dirty: new Set(), estadoSalvamento: "salvo", salvoEm: undefined }),
+
+  atualizarSecao: (secao, dados) =>
+    set((s) => {
+      if (!s.plano) return s
+      const plano = { ...s.plano, [secao]: dados }
+      return {
+        plano,
+        resultado: calcular(plano, s.resultado),
+        dirty: new Set(s.dirty).add(secao),
+        estadoSalvamento: "pendente",
+      }
+    }),
+
+  marcarSalvando: () => set({ estadoSalvamento: "salvando" }),
+
+  marcarSalvo: (secao, em) =>
+    set((s) => {
+      const dirty = new Set(s.dirty)
+      dirty.delete(secao)
+      return { dirty, salvoEm: em, estadoSalvamento: dirty.size === 0 ? "salvo" : "pendente" }
+    }),
+
+  marcarErro: () => set({ estadoSalvamento: "erro" }),
+}))

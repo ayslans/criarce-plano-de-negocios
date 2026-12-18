@@ -1,0 +1,84 @@
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+vi.mock("next/server", () => ({ connection: async () => {} }))
+
+let dir: string
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), "criarce-api-"))
+  process.env.PLANS_DIR = dir
+  vi.resetModules()
+})
+afterEach(() => rm(dir, { recursive: true, force: true }))
+
+const json = (corpo: unknown, method = "POST") =>
+  new Request("http://localhost/api", { method, body: JSON.stringify(corpo), headers: { "content-type": "application/json" } })
+const ctx = (id: string, section = "") => ({ params: Promise.resolve({ id, section }) })
+
+async function rotas() {
+  const colecao = await import("@/app/api/plans/route")
+  const item = await import("@/app/api/plans/[id]/route")
+  const secao = await import("@/app/api/plans/[id]/sections/[section]/route")
+  return { colecao, item, secao }
+}
+
+describe("rotas de planos", () => {
+  it("POST cria (201) e GET lista", async () => {
+    const { colecao } = await rotas()
+    const res = await colecao.POST(json({ nome: "Padaria" }))
+    expect(res.status).toBe(201)
+    const plano = await res.json()
+    const lista = await (await colecao.GET()).json()
+    expect(lista.map((p: { id: string }) => p.id)).toContain(plano.id)
+  })
+
+  it("GET /:id devolve 404 para inexistente e para id com path traversal", async () => {
+    const { item } = await rotas()
+    expect((await item.GET(new Request("http://x"), ctx("inexistente"))).status).toBe(404)
+    expect((await item.GET(new Request("http://x"), ctx("..%2Fsegredo"))).status).toBe(404)
+    expect((await item.GET(new Request("http://x"), ctx("../segredo"))).status).toBe(404)
+  })
+
+  it("PATCH com corpo inválido devolve 400 com issues", async () => {
+    const { colecao, secao } = await rotas()
+    const plano = await (await colecao.POST(json({ nome: "A" }))).json()
+    const res = await secao.PATCH(json({ empresa: 42 }, "PATCH"), ctx(plano.id, "capa"))
+    expect(res.status).toBe(400)
+    expect((await res.json()).issues.length).toBeGreaterThan(0)
+  })
+
+  it("PATCH com JSON malformado devolve 400", async () => {
+    const { colecao, secao } = await rotas()
+    const plano = await (await colecao.POST(json({ nome: "A" }))).json()
+    const req = new Request("http://x", { method: "PATCH", body: "{nao-json" })
+    expect((await secao.PATCH(req, ctx(plano.id, "capa"))).status).toBe(400)
+  })
+
+  it("PATCH em seção desconhecida ou plano inexistente devolve 404", async () => {
+    const { colecao, secao } = await rotas()
+    const plano = await (await colecao.POST(json({ nome: "A" }))).json()
+    expect((await secao.PATCH(json({}, "PATCH"), ctx(plano.id, "xyz"))).status).toBe(404)
+    expect((await secao.PATCH(json({}, "PATCH"), ctx("nao-existe", "capa"))).status).toBe(404)
+    expect((await secao.PATCH(json({}, "PATCH"), ctx("../x", "capa"))).status).toBe(404)
+  })
+
+  it("PATCH válido devolve 200 e o GET seguinte reflete a mudança", async () => {
+    const { colecao, item, secao } = await rotas()
+    const plano = await (await colecao.POST(json({ nome: "A" }))).json()
+    const res = await secao.PATCH(json({ ...plano.capa, empresa: "Padaria Sol" }, "PATCH"), ctx(plano.id, "capa"))
+    expect(res.status).toBe(200)
+    expect((await res.json()).capa.empresa).toBe("Padaria Sol")
+    const lido = await (await item.GET(new Request("http://x"), ctx(plano.id))).json()
+    expect(lido.capa.empresa).toBe("Padaria Sol")
+  })
+
+  it("PATCH aceita a chave avaliacoes", async () => {
+    const { colecao, secao } = await rotas()
+    const plano = await (await colecao.POST(json({ nome: "A" }))).json()
+    const res = await secao.PATCH(json({ mercado: "Bom" }, "PATCH"), ctx(plano.id, "avaliacoes"))
+    expect(res.status).toBe(200)
+    expect((await res.json()).avaliacoes).toEqual({ mercado: "Bom" })
+  })
+})

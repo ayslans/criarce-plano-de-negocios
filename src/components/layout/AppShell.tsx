@@ -6,17 +6,28 @@ import { Footer } from "@/components/layout/Footer"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { Topbar } from "@/components/layout/Topbar"
 import { WizardNavigation } from "@/components/layout/WizardNavigation"
+import { SaveStatus } from "@/components/shared/SaveStatus"
+import { useProgresso } from "@/features/plano/hooks"
 import { analisarCaminho } from "@/lib/etapas"
+import { usePlanStore } from "@/stores/usePlanStore"
 
-type Props = { children: ReactNode; progresso: Record<number, number> }
-
-export function AppShell({ children, progresso }: Props) {
+export function AppShell({ children }: { children: ReactNode }) {
   const { planId, slug } = analisarCaminho(usePathname())
+  const progresso = useProgresso()
+  const estado = usePlanStore((s) => s.estadoSalvamento)
+  const salvoEm = usePlanStore((s) => s.salvoEm)
+  const planoAberto = usePlanStore((s) => Boolean(planId) && s.plano?.id === planId)
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <Sidebar planId={planId} slug={slug} progresso={progresso} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar slug={slug} />
+        {planoAberto && (
+          <div className="flex justify-end px-6 pt-3">
+            <SaveStatus estado={estado} salvoEm={salvoEm} />
+          </div>
+        )}
         <main className="flex-1 p-6">{children}</main>
         <WizardNavigation slug={slug} planId={planId} />
         <Footer />
