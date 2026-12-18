@@ -39,8 +39,8 @@ export function ListaPlanos() {
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="titulo-destaque text-2xl">Planos de negócios</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="titulo-destaque text-2xl sm:text-3xl">Planos de negócios</h1>
         <Button onClick={() => novo.mutate()} disabled={novo.isPending}>
           <Plus size={16} aria-hidden />
           Novo plano

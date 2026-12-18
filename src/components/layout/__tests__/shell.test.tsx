@@ -46,6 +46,14 @@ describe("shell da aplicação", () => {
     expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
   })
 
+  it("abre a gaveta de etapas no celular e fecha ao escolher uma etapa", async () => {
+    renderizar()
+    await userEvent.click(screen.getByRole("button", { name: "Abrir menu" }))
+    const gaveta = await screen.findByRole("dialog", { name: "Etapas do plano" })
+    await userEvent.click(within(gaveta).getByRole("link", { name: /2\. Mercado/ }))
+    expect(screen.queryByRole("dialog", { name: "Etapas do plano" })).not.toBeInTheDocument()
+  })
+
   it("renderiza o conteúdo e a navegação entre telas", () => {
     renderizar()
     expect(screen.getByText("conteudo")).toBeInTheDocument()

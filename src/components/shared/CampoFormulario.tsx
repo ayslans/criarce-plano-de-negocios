@@ -20,7 +20,7 @@ export type CampoDef = {
 type Props = CampoDef & { rotuloOculto?: boolean; tabIndex?: number }
 
 const estiloControle = cn(
-  "w-full rounded-md border border-borda bg-superficie-elevada px-3 py-2 text-texto",
+  "min-h-11 w-full rounded-lg border border-borda bg-superficie-elevada px-3 py-2 text-base text-texto",
   "transition-colors duration-150 ease-padrao motion-reduce:transition-none",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco",
   "aria-invalid:border-negativo",

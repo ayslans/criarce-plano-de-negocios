@@ -132,8 +132,8 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
     <div className="flex flex-col gap-3">
       {fields.length === 0 && textoVazio && <p className="text-sm text-texto-suave">{textoVazio}</p>}
       {fields.length > 0 && (
-        <div className="overflow-x-auto">
-          <table role="grid" aria-label={rotuloTabela} className="w-full border-separate border-spacing-0 text-sm">
+        <div className="tabela-coluna-fixa overflow-x-auto">
+          <table role="grid" aria-label={rotuloTabela} className="w-full min-w-[34rem] border-separate border-spacing-0 text-sm">
             <thead>
               <tr>
                 {colunas.map((c) => (
@@ -161,6 +161,7 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
                         "border-b border-borda px-1 py-1 align-top tabular-nums",
                         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco",
                         coluna.tipo === "leitura" && "px-2 text-right text-texto",
+                        coluna.tipo !== "texto" && coluna.tipo !== "leitura" && "min-w-36",
                       )}
                     >
                       {celulaDe(coluna, linha)}

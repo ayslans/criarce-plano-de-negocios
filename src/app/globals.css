@@ -87,8 +87,9 @@
   --color-input: var(--borda);
   --color-ring: var(--foco);
 
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-heading: var(--font-sora), system-ui, sans-serif;
+  /* Pilha de fonte do portfólio criarce.info (fonte do sistema). */
+  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-heading: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --radius-card: var(--raio-card);
   --radius-pilula: 999px;
   --ease-padrao: cubic-bezier(.4, 0, .2, 1);
@@ -122,6 +123,33 @@
   /* Carrossel do portfólio na entrada: a lista vem duplicada, então -50% fecha o ciclo sem salto. */
   .carrossel-vertical {
     animation: rolagem-vertical 40s linear infinite;
+  }
+}
+
+/* Entrada de conteúdo do portfólio: opacidade e 16 px para cima, 500 ms; atraso por style para a cascata. */
+.entrar-cascata {
+  animation: entrar-cascata 500ms cubic-bezier(.4, 0, .2, 1) both;
+}
+
+/* Troca de tela no app: mesma entrada, com a duração de troca de etapa (700 ms). */
+.entrar-tela {
+  animation: entrar-cascata 700ms cubic-bezier(.4, 0, .2, 1) both;
+}
+
+/* Tabelas largas: abaixo de 1024 px a primeira coluna fica fixa durante a rolagem horizontal. */
+@media (max-width: 1023px) {
+  .tabela-coluna-fixa :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--superficie);
+  }
+}
+
+@keyframes entrar-cascata {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
   }
 }
 

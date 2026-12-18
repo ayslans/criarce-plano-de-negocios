@@ -1,54 +1,73 @@
+"use client"
+
 import Link from "next/link"
+import { useEffect, useState } from "react"
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
 import { ETAPAS, telaPorSlug } from "@/lib/etapas"
 import { cn } from "@/lib/utils"
 
 type Props = { planId: string; slug: string; progresso: Record<number, number> }
 
-export function Sidebar({ planId, slug, progresso }: Props) {
+/** Barras começam vazias e preenchem depois da primeira pintura (700 ms, desligado com movimento reduzido). */
+function usePreencherAoAbrir() {
+  const [pronto, setPronto] = useState(false)
+  useEffect(() => {
+    const quadro = requestAnimationFrame(() => setPronto(true))
+    return () => cancelAnimationFrame(quadro)
+  }, [])
+  return pronto
+}
+
+export function MenuEtapas({ planId, slug, progresso, aoNavegar }: Props & { aoNavegar?: () => void }) {
   const atual = telaPorSlug(slug)?.etapa.numero
+  const pronto = usePreencherAoAbrir()
   return (
-    <aside className="flex w-full flex-col gap-4 print:hidden border-b border-borda bg-superficie p-4 md:w-64 md:border-r md:border-b-0">
-      {planId && (
-      <nav aria-label="Etapas do plano">
-        <ol className="flex flex-col gap-1">
-          {ETAPAS.map((etapa) => {
-            const percentual = Math.min(100, Math.max(0, progresso[etapa.numero] ?? 0))
-            return (
-              <li key={etapa.numero}>
-                <Link
-                  href={`/planos/${planId}/${etapa.telas[0].slug}`}
-                  aria-current={etapa.numero === atual ? "step" : undefined}
-                  className={cn(
-                    "block rounded-lg px-3 py-2 transition-colors duration-150 ease-padrao hover:bg-superficie-elevada",
-                    etapa.numero === atual && "bg-superficie-elevada font-semibold",
-                  )}
+    <nav aria-label="Etapas do plano">
+      <ol className="flex flex-col gap-1">
+        {ETAPAS.map((etapa) => {
+          const percentual = Math.min(100, Math.max(0, progresso[etapa.numero] ?? 0))
+          return (
+            <li key={etapa.numero}>
+              <Link
+                href={`/planos/${planId}/${etapa.telas[0].slug}`}
+                onClick={aoNavegar}
+                aria-current={etapa.numero === atual ? "step" : undefined}
+                className={cn(
+                  "block min-h-11 rounded-xl px-3 py-2.5 transition-colors duration-150 ease-padrao hover:bg-superficie-elevada",
+                  etapa.numero === atual && "bg-superficie-elevada font-semibold",
+                )}
+              >
+                <span className="text-sm">{etapa.numero}. {etapa.nome}</span>
+                <span
+                  role="progressbar"
+                  aria-label={`Progresso da etapa ${etapa.nome}`}
+                  aria-valuenow={percentual}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-borda/30"
                 >
-                  <span className="text-sm">{etapa.numero}. {etapa.nome}</span>
                   <span
-                    role="progressbar"
-                    aria-label={`Progresso da etapa ${etapa.nome}`}
-                    aria-valuenow={percentual}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-borda/30"
-                  >
-                    <span
-                      className="block h-full rounded-full bg-destaque transition-[width] duration-700 ease-padrao"
-                      style={{ width: `${percentual}%` }}
-                    />
-                  </span>
-                </Link>
-              </li>
-            )
-          })}
-        </ol>
-      </nav>
-      )}
+                    className="block h-full rounded-full bg-destaque transition-[width] duration-700 ease-padrao"
+                    style={{ width: `${pronto ? percentual : 0}%` }}
+                  />
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
+  )
+}
+
+/** Menu lateral fixo a partir de 1024 px; abaixo disso o MenuMovel assume. */
+export function Sidebar({ planId, slug, progresso }: Props) {
+  return (
+    <aside className="hidden w-64 shrink-0 flex-col gap-4 border-r border-borda bg-superficie p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh print:hidden">
+      {planId && <MenuEtapas planId={planId} slug={slug} progresso={progresso} />}
       <div className="mt-auto">
         <ThemeToggle />
       </div>
     </aside>
   )
 }
-

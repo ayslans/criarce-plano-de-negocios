@@ -19,7 +19,7 @@ export function Cenarios({ cenarios }: { cenarios: ResultadoCenarios }) {
   const chaves = Object.keys(ROTULOS) as (keyof ResultadoCenarios)[]
   return (
     <CartaoSecao titulo="Simulação de cenários" descricao="Efeito mensal de cada hipótese sobre o resultado, com os parâmetros definidos em Parâmetros dos indicadores, na tela DRE e indicadores.">
-      <div className="overflow-x-auto">
+      <div className="tabela-coluna-fixa overflow-x-auto">
         <table aria-label="Simulação de cenários" className="w-full text-sm">
           <thead>
             <tr className="text-left text-texto-suave">

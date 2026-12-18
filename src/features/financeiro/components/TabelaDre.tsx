@@ -46,7 +46,7 @@ function Linha({ linha, nivel, expandida }: { linha: LinhaDre; nivel: 0 | 1; exp
 /** DRE mensal do motor; as linhas com detalhe começam recolhidas, salvo com `expandida` (relatório). */
 export function TabelaDre({ linhas, expandida = false }: { linhas: readonly LinhaDre[]; expandida?: boolean }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="tabela-coluna-fixa overflow-x-auto">
       <table aria-label="DRE mensal" className="w-full text-sm">
         <thead>
           <tr className="text-left text-texto-suave">

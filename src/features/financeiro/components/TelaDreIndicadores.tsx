@@ -23,7 +23,7 @@ export function TelaDreIndicadores() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="font-heading text-2xl font-bold text-texto">DRE e indicadores</h1>
+        <h1 className="titulo-destaque text-2xl text-texto sm:text-3xl">DRE e indicadores</h1>
         <p className="text-texto-suave">Resumo calculado a partir dos dados financeiros. Só os parâmetros dos indicadores são digitados aqui.</p>
       </header>
       <FormProvider {...form}>
