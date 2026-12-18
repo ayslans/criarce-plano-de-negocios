@@ -1,0 +1,31 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Fortaleza
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    labels: [dependencias]
+    groups:
+      # Atualizações menores e de correção chegam juntas em um único PR por semana.
+      menores-e-correcoes:
+        update-types: [minor, patch]
+      # Next.js e sua configuração de lint andam sempre juntos.
+      nextjs:
+        patterns: [next, eslint-config-next]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Fortaleza
+    commit-message:
+      prefix: "chore(ci)"
+    labels: [dependencias]
