@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: criarce
+      POSTGRES_PASSWORD: criarce
+      POSTGRES_DB: criarce
+    ports:
+      - "5432:5432"
+    volumes:
+      - criarce-pgdata:/var/lib/postgresql/data
+
+volumes:
+  criarce-pgdata:

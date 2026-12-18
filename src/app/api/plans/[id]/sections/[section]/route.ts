@@ -1,4 +1,5 @@
 import { idValido, PlanoNaoEncontradoError, repositorioPadrao, schemasSalvaveis, secaoSalvavel } from "@/server/plan-repository"
+import { comTratamentoDeBanco } from "@/server/respostas-api"
 
 type Contexto = { params: Promise<{ id: string; section: string }> }
 
@@ -16,10 +17,12 @@ export async function PATCH(request: Request, { params }: Contexto) {
   const validacao = schemasSalvaveis[section].safeParse(dados)
   if (!validacao.success) return Response.json({ issues: validacao.error.issues }, { status: 400 })
 
-  try {
-    return Response.json(await repositorioPadrao().salvarSecao(id, section, validacao.data))
-  } catch (erro) {
-    if (erro instanceof PlanoNaoEncontradoError) return naoEncontrado("Plano não encontrado")
-    throw erro
-  }
+  return comTratamentoDeBanco(async () => {
+    try {
+      return Response.json(await repositorioPadrao().salvarSecao(id, section, validacao.data))
+    } catch (erro) {
+      if (erro instanceof PlanoNaoEncontradoError) return naoEncontrado("Plano não encontrado")
+      throw erro
+    }
+  })
 }
