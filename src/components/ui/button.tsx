@@ -2,7 +2,7 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
-const buttonVariants = cva(
+const variantesBotao = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-sm font-semibold uppercase tracking-wide whitespace-nowrap transition-[color,background-color,border-color,transform] duration-150 ease-padrao outline-none select-none focus-visible:ring-2 focus-visible:ring-foco focus-visible:ring-offset-2 focus-visible:ring-offset-fundo active:not-aria-[haspopup]:scale-[.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
@@ -44,7 +44,7 @@ function Button({
   variant = "default",
   size = "default",
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof variantesBotao>) {
   return (
     <ButtonPrimitive
       data-slot="button"
@@ -53,6 +53,9 @@ function Button({
     />
   )
 }
+
+// Links com aparência de botão: o cn resolve conflitos (ex.: border-transparent da base contra border-borda do outline).
+const buttonVariants = (props?: Parameters<typeof variantesBotao>[0]) => cn(variantesBotao(props))
 
 export { Button, buttonVariants }
 
