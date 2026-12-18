@@ -2,7 +2,10 @@ import { ETAPAS } from "@/lib/etapas"
 import { planoPadrao } from "@/features/plano/schema"
 import type { BusinessPlan } from "@/types/business-plan"
 
-/** Partes do plano que cada tela edita. */
+/**
+ * Partes do plano que cada tela de entrada edita. DRE e indicadores (só parâmetros com padrão válido) e
+ * Relatório (só leitura) ficam de fora: nunca "faltam", então não entram no denominador do progresso.
+ */
 const PARTES_DA_TELA: Record<string, (p: BusinessPlan) => unknown[]> = {
   capa: (p) => [p.capa],
   sumario: (p) => [p.sumario],
@@ -17,9 +20,7 @@ const PARTES_DA_TELA: Record<string, (p: BusinessPlan) => unknown[]> = {
   "financeiro/tributos": (p) => [p.financeiro.regimeTributario],
   "financeiro/financiamento": (p) => [p.financeiro.financiamentos],
   "financeiro/sazonalidade": (p) => [p.financeiro.sazonalidade],
-  "financeiro/dre-indicadores": (p) => [p.financeiro.indicadores],
   parecer: (p) => [p.parecer],
-  relatorio: (p) => [p.avaliacoes],
 }
 
 const iguais = (a: unknown, b: unknown): boolean => {
@@ -31,7 +32,7 @@ const iguais = (a: unknown, b: unknown): boolean => {
   return ka.length === kb.length && ka.every((k) => iguais((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
 }
 
-/** Percentual (0 a 100) de telas de cada etapa com algum campo diferente do plano padrão. */
+/** Percentual (0 a 100) das telas de entrada de cada etapa com algum campo diferente do plano padrão. */
 export function calcularProgresso(plano: BusinessPlan): Record<number, number> {
   const padrao = planoPadrao("")
   const preenchida = (slug: string) => {
@@ -41,6 +42,9 @@ export function calcularProgresso(plano: BusinessPlan): Record<number, number> {
     return partes(padrao).some((parte, i) => !iguais(parte, atuais[i]))
   }
   return Object.fromEntries(
-    ETAPAS.map(({ numero, telas }) => [numero, Math.round((100 * telas.filter((t) => preenchida(t.slug)).length) / telas.length)]),
+    ETAPAS.map(({ numero, telas }) => {
+      const entradas = telas.filter((t) => t.slug in PARTES_DA_TELA)
+      return [numero, Math.round((100 * entradas.filter((t) => preenchida(t.slug)).length) / entradas.length)]
+    }),
   )
 }
