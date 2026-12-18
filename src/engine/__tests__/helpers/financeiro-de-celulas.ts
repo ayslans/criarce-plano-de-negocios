@@ -116,6 +116,7 @@ export function financeiroDeCelulas({ entradas: e }: Fixture): Financeiro {
       outros: comValor({ valor: e["Financiamento!C107"], parcela: e["Financiamento!C109"] }),
     },
     sazonalidade: sazonalidade(e),
+    indicadores: comValor({ lucroDesejado: e["Indicadores!C28"] }),
     regimeTributario: {
       tipo: tipoRegime(e),
       atividades: linhas(e, "TributosSimples", 12, 23, { atividade: "B", receitaMensal: "E" }),

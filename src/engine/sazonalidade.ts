@@ -66,10 +66,23 @@ const razao = (valor: number, divisor: number): number | null => (divisor === 0 
 const utcDe = (iso: string): number => Date.parse(`${iso}T00:00:00Z`)
 const isoDe = (utc: number): string => new Date(utc).toISOString().slice(0, 10)
 
+const doisDigitos = (n: number) => String(n).padStart(2, "0")
+
+/**
+ * O schema só confere o formato `aaaa-mm-dd`, então "2025-13-45" chega aqui. Data que não sobrevive ao ida e volta
+ * por `Date` (mês 13, dia 30 de fevereiro, zeros) é substituída pelo dia de hoje no fuso local, o mesmo padrão do schema.
+ */
+export function dataInicialValida(iso: string): string {
+  const utc = utcDe(iso)
+  if (Number.isFinite(utc) && isoDe(utc) === iso) return iso
+  const hoje = new Date()
+  return `${hoje.getFullYear()}-${doisDigitos(hoje.getMonth() + 1)}-${doisDigitos(hoje.getDate())}`
+}
+
 /** Linha 9 dos 5 anos: o primeiro mês parte de `Capa!I28`; os demais somam os dias da tabela acima (o primeiro mês do ano 1 não soma). */
 function datasDosMeses(dataInicio: string): string[] {
   const dias = DIAS_POR_ANO.flat().map((d, i) => (i === 0 ? 0 : d))
-  let atual = utcDe(dataInicio)
+  let atual = utcDe(dataInicialValida(dataInicio))
   return dias.map((d) => {
     atual += d * DIA_MS
     return isoDe(atual)

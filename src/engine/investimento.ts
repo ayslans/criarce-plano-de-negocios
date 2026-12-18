@@ -21,17 +21,24 @@ export interface CustosDre {
 const total = (grupo: { itens: { valor: number }[] }) => soma(grupo.itens.map((i) => i.valor))
 const depreciacao = (grupo: { taxaDepreciacao: number; itens: { valor: number }[] }) => total(grupo) * grupo.taxaDepreciacao
 
-/** Indicadores!C10: ciclo financeiro (F40) ou saldo do balanço (F41), conforme `indicadores.capitalGiro`. */
-function capitalDeGiro(f: Financeiro, faturamento: number, custos: CustosDre): number {
-  const { percentualPrazoVenda, diasPrazoVenda, percentualPrazoCompra, diasPrazoCompra, diasEstoque, estoqueInicial } = f.prazosEstoques
-  const aPrazo = faturamento * (percentualPrazoVenda / 100) // DRE!E12
-  if (f.indicadores.capitalGiro === "SALDO_BALANCO")
-    return Math.max(0, aPrazo + estoqueInicial - (custos.custosVariaveis + custos.custosFixos) * (percentualPrazoCompra / 100))
-  const receita = faturamento * ((100 - percentualPrazoVenda) / 100) + aPrazo // DRE!E10
+/** Indicadores!F40: necessidade de capital de giro pelo ciclo financeiro. `receita` é DRE!E10 (= `Faturamento`). */
+export function capitalGiroCiclo(f: Financeiro, receita: number): number {
+  const { percentualPrazoVenda, diasPrazoVenda, percentualPrazoCompra, diasPrazoCompra, diasEstoque } = f.prazosEstoques
   const prazoMedioVenda = (diasPrazoVenda * percentualPrazoVenda) / 100 // PrazosEstoques!D12
   const prazoMedioCompra = (diasPrazoCompra * percentualPrazoCompra) / 100 // PrazosEstoques!D18
   return Math.max(0, (receita / f.indicadores.diasUteis) * (prazoMedioVenda + diasEstoque - prazoMedioCompra))
 }
+
+/** Indicadores!F41: necessidade de capital de giro pelo saldo das contas do balanço. `receita` é DRE!E10. */
+export function capitalGiroSaldo(f: Financeiro, receita: number, custos: CustosDre): number {
+  const { percentualPrazoVenda, percentualPrazoCompra, estoqueInicial } = f.prazosEstoques
+  const aPrazo = receita * (percentualPrazoVenda / 100) // DRE!E12
+  return Math.max(0, aPrazo + estoqueInicial - (custos.custosVariaveis + custos.custosFixos) * (percentualPrazoCompra / 100))
+}
+
+/** Indicadores!C10: ciclo financeiro (F40) ou saldo do balanço (F41), conforme `indicadores.capitalGiro`. */
+const capitalDeGiro = (f: Financeiro, receita: number, custos: CustosDre): number =>
+  f.indicadores.capitalGiro === "SALDO_BALANCO" ? capitalGiroSaldo(f, receita, custos) : capitalGiroCiclo(f, receita)
 
 /**
  * InvestFixo!D61 e E61, PrazosEstoques!C25 e nome `InvestimentoTotal` (Indicadores!C11).

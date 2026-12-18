@@ -145,7 +145,7 @@ Implementação em `src/engine/sazonalidade.ts` (`calcularSazonalidade`). Abas `
 | Id | Origem | Regra |
 | --- | --- | --- |
 | C-SAZ-01 | `Sazonalidade!C10` | Receita do mês = `DRE!E10 x índice x estágio`; estágio `"NA"` zera a receita. |
-| C-SAZ-02 | `Sazonalidade2..5!C10`, `C24`, `C25` | Na planilha, os anos 2 a 5 não têm estágio e o índice é fórmula que segue o ano 1 (`Sazonalidade2!C24 = Sazonalidade!C24`); a variação do custo fixo é digitada em cada aba. O domínio guarda os 5 anos e o motor usa o estágio, o índice e a variação de cada ano. O adaptador de testes copia o ano 1 para os anos 2 a 5, e por isso os valores de ouro coincidem. |
+| C-SAZ-02 | `Sazonalidade2..5!C10`, `C13`, `C24`, `C25` | Na planilha, os anos 2 a 5 não têm linha de estágio: a receita é `DRE!E10 x índice` (sem multiplicar pelo estágio) e o custo fixo é `DRE!E26 x (1 + variação)` sem a condição `"NA"` do ano 1. O índice é fórmula que segue o ano 1 (`Sazonalidade2!C24 = Sazonalidade!C24`); a variação do custo fixo é digitada em cada aba. O domínio guarda os 5 anos e o motor aplica a cada ano o próprio estágio (multiplica a receita e zera receita e custo fixo em `"NA"`), o próprio índice e a própria variação. Motor e planilha só concordam quando o estágio do ano é igual ao do ano 1 e vale 1 (ou `"NA"` não ocorre); o adaptador de testes copia o ano 1 para os anos 2 a 5, e por isso os valores de ouro coincidem. |
 | C-SAZ-03 | `Sazonalidade!C11` | Custos variáveis = receita x `DRE!F14` (0 se `F14` é nulo, pois a receita também é 0). |
 | C-SAZ-04 | `Sazonalidade!C12`, `C14` | Margem = receita - custos variáveis; resultado operacional = margem - custos fixos. |
 | C-SAZ-05 | `Sazonalidade!C13` | Custos fixos = `DRE!E26 x (1 + variação)`; 0 quando o estágio é `"NA"`. |
@@ -153,12 +153,35 @@ Implementação em `src/engine/sazonalidade.ts` (`calcularSazonalidade`). Abas `
 | C-SAZ-07 | `Sazonalidade!C16`, `C18` | Outros investimentos = 0 (célula vazia). Aporte de capital = 0 no MVP (fomento adiado); o campo existe no resultado. |
 | C-SAZ-08 | `Sazonalidade!C17`, `C19`, `Sazonalidade2!C20` | Resultado líquido = operacional - investimentos - outros. Acumulado no ano soma o líquido e o aporte dentro do ano; o acumulado desde o início segue pelos 5 anos. |
 | C-SAZ-09 | `Sazonalidade!C20`, `C21`, `Sazonalidade2!C21`, `C22` | Lucratividade = líquido / receita; rentabilidade = líquido / `InvestimentoTotal` (`Indicadores!C11`). Divisor zero vira `null` (o Excel dá `#DIV/0!`). |
-| C-SAZ-10 | `Sazonalidade!C9:N9` e as abas 2 a 5 | Datas: o mês 1 é `Capa!I28`; os demais somam dias fixos, não meses de calendário (quirk reproduzido). Ano 1 e ano 3: +31; ano 2 e ano 4: +30 (inclusive o salto do ano anterior); ano 5: 30, 30, 30, 30, 30, 31, 30, 31, 31, 31, 30, 30, digitado célula a célula. O motor soma em UTC para o horário de verão não deslocar o dia. |
+| C-SAZ-10 | `Sazonalidade!C9:N9` e as abas 2 a 5 | Datas: o mês 1 é `Capa!I28`; os demais somam dias fixos, não meses de calendário (quirk reproduzido). Ano 1 e ano 3: +31; ano 2 e ano 4: +30 (inclusive o salto do ano anterior); ano 5: 30, 30, 30, 30, 30, 31, 30, 31, 31, 31, 30, 30, digitado célula a célula. O motor soma em UTC para o horário de verão não deslocar o dia. Divergência de robustez: o schema só confere o formato, então uma data impossível (`2025-13-45`, `2025-02-30`) é trocada pelo dia de hoje no fuso local (`dataInicialValida`), em vez de lançar `RangeError`. |
 | C-SAZ-11 | `Plan1!B1:BI2` | Acumulado operacional (linha 1) e líquido (linha 2) mês a mês nos 60 meses; o líquido não inclui aporte. |
 | C-SAZ-12 | `Sazonalidade!M29` | Necessidade de capital de giro do primeiro ano = `-N19` se o acumulado final do ano 1 é <= 0, senão 0 (a planilha devolve o texto `"0"` no caso positivo; o motor devolve o número 0). |
 | C-SAZ-13 | `Sazonalidade!K31` | Lucratividade do ano 1 = soma do líquido / soma da receita; `null` com receita 0. |
 
 ## Indicadores
 
-A preencher na task do módulo.
+Orquestração em `calcularPlano` (`src/engine/index.ts`): faturamento, pessoal, custos fixos, financiamento, tributos, DRE, investimento (agora com `custosVariaveis` e `custosFixos` do DRE, para o ramo `SALDO_BALANCO`), sazonalidade (usa o `InvestimentoTotal` final) e indicadores. Não há ciclo: o DRE só precisa da depreciação, que independe do capital de giro. Razão com divisor zero vira `null` (o Excel dá `#DIV/0!`); a tela mostra `n/d`.
 
+| ID | Origem | Regra |
+| --- | --- | --- |
+| C-IND-01 | `Indicadores!C9`, `C10`, `C11` | Investimento = `InvestFixo!D61 + PrazosEstoques!C25`; capital de giro = F40 ou F41 conforme `G40` (`indicadores.capitalGiro`); total = soma (nome `InvestimentoTotal`). |
+| C-IND-02 | `Indicadores!C13`, `C14` | Financiamento = `Financiamento!C10` (só o valor a financiar do principal; não é `Financ.total`); capital próprio = total - financiamento. |
+| C-IND-03 | `Indicadores!C46`, `C20`, `C21` | Margem de contribuição = `DRE!F24` (margem / receita). Ponto de equilíbrio operacional mensal = `DRE!E26 / margem`; diário = mensal / `DiasUteis` (`C33`). Margem ou receita 0 dá `null`. |
+| C-IND-04 | `Indicadores!C24`, `C25` | Equilíbrio financeiro: `(E26 + E48) / margem`, diário idem. |
+| C-IND-05 | `Indicadores!C28`, `C29`, `C30` | Equilíbrio econômico: `(E26 + E48 + lucro desejado) / margem`; o lucro desejado (`C28`) vem de `indicadores.lucroDesejado`. |
+| C-IND-06 | `Indicadores!F40` | Necessidade de capital de giro pelo ciclo financeiro (ver C-INV-07). |
+| C-IND-07 | `Indicadores!F41` | Necessidade de capital de giro pelo saldo do balanço (ver C-INV-08). |
+| C-IND-08 | `Indicadores!C41` | Rotação do estoque = `PrazosEstoques!C25 / (DRE!E10 / DiasUteis)`; `null` com receita 0. |
+| C-IND-09 | `Indicadores!F47`, `C51` | Lucratividade e rentabilidade médias = `AVERAGE` das 60 células mensais (`Sazonalidade!C20:N20` e `Sazonalidade2..5!C21:N21`; rentabilidade nas linhas 21 e 22). Um mês com `#DIV/0!` contamina o `AVERAGE` do Excel; o motor devolve `null` se algum mês é `null` (por exemplo, estágio `"NA"` no ano 1). |
+| C-IND-10 | `Indicadores!C52`, `Plan1!B10` | Rentabilidade de 60 meses = `SUM(Plan1!B2:BI2) / InvestimentoTotal`. Quirk reproduzido: a linha 2 é o resultado líquido ACUMULADO mês a mês, então a soma acumula acumulados (valores como 40 para o Simples) e não é a rentabilidade do período. |
+| C-IND-11 | `Indicadores!F51`, `F52` | Prazo de retorno = `HLOOKUP(InvestimentoTotal, Plan1!B1:BI3, 3, 1) + 1` (resultado operacional acumulado, `F51`) e `Plan1!B2:BI3` (líquido acumulado, `F52`), com `"Superior a 60 meses"` acima de 60. A busca aproximada do Excel é binária e supõe linha ordenada; a série acumulada oscila, então o motor reproduz a mesma busca binária. Sem nenhum valor `<= InvestimentoTotal` o Excel dá `#N/A`; o motor devolve 1 mês. |
+| C-IND-12 | `Indicadores!C55` | Grau de endividamento = `Financ.total / InvestimentoTotal` (`Financ.total` soma os quatro financiamentos); `null` com investimento 0. |
+| C-IND-13 | `Plan1!A15:F15` | Fluxos = `-InvestimentoTotal` e o acumulado no ano (`N19`) dos 5 anos de Sazonalidade. |
+| C-IND-14 | `Indicadores!F55`, `F57` | TMA = `indicadores.tma` (padrão 11,35%). VPL = `NPV(F55, Plan1!A15:F15)`: o primeiro fluxo (`A15`) é descontado um período (`vpl`). |
+| C-IND-15 | `Indicadores!F56` | TIR = `IRR(Plan1!A15:F15, F55)`: Newton com chute `F55` e bisseção de reserva (`tir`). Sem raiz o Excel dá erro e a célula mostra `"Inferior a zero"`; o motor devolve `null` e a tela escreve o texto. |
+| C-IND-16 | `Indicadores!J19:M28` | Realização do previsto, com `realizacaoPrevisto` (5%, 50%, 100%, 150%): receita = `E10 x fator`; custo variável = receita x `DRE!F14`; custo fixo = `E26`; custo total = CV + CF + investimentos; resultado = receita - CV - CF - `E48`; lucratividade = resultado / receita; rentabilidade = resultado / `InvestFixo!D61`. Quirk reproduzido: a rentabilidade da primeira coluna é o literal 0 (`J28`). |
+| C-IND-17 | `Indicadores!C62:C68` | Acréscimo no preço (`acrescimoPreco`, 10%): receita `E10 x (1 + p)`, custo variável inalterado (`E14`), resultado final = operacional - `E48` - `E51`. |
+| C-IND-18 | `Indicadores!F62:F68` | Acréscimo nas vendas (mesmo `C62`): receita `E10 x (1 + p)`, custo variável = nova receita x `DRE!F14`. |
+| C-IND-19 | `Indicadores!C71:C77` | Redução no custo da mercadoria (`C71 = C62`): custo variável = `E10 x (F14 - F15) + E15 x (1 - C71)`, com `E15 = CMV + CDS`. |
+| C-IND-20 | `Indicadores!F71:F77` | Redução no custo fixo (`F71 = C62`): custo fixo = `E26 x (1 - F71)`. |
+| C-IND-21 | `Indicadores!C80:C86` | Política de descontos (`descontoPolitica`, 10%): receita `E10 x (1 - d)`, custos inalterados. |
