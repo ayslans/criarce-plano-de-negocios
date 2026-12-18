@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 
 const corDoValor = (valor: number) => (valor < 0 ? "text-negativo" : "text-texto")
 
-function Linha({ linha, nivel }: { linha: LinhaDre; nivel: 0 | 1 }) {
+function Linha({ linha, nivel, expandida }: { linha: LinhaDre; nivel: 0 | 1; expandida: boolean }) {
   const [aberta, setAberta] = useState(false)
   const filhos = linha.filhos ?? []
   const recuo = nivel === 1 ? "pl-10" : "pl-3"
@@ -21,7 +21,7 @@ function Linha({ linha, nivel }: { linha: LinhaDre; nivel: 0 | 1 }) {
           ) : (
             <button
               type="button"
-              aria-expanded={aberta}
+              aria-expanded={aberta || expandida}
               onClick={() => setAberta((v) => !v)}
               className="flex w-full items-center gap-2 rounded text-left font-semibold"
             >
@@ -38,13 +38,13 @@ function Linha({ linha, nivel }: { linha: LinhaDre; nivel: 0 | 1 }) {
         <td className={cn("px-3 py-2 text-right tabular-nums", corDoValor(linha.valor))}>{formatarMoeda(linha.valor)}</td>
         <td className="px-3 py-2 text-right tabular-nums text-texto-suave">{formatarPercentual(linha.percentual)}</td>
       </tr>
-      {aberta && filhos.map((filho) => <Linha key={filho.id} linha={filho} nivel={1} />)}
+      {(aberta || expandida) && filhos.map((filho) => <Linha key={filho.id} linha={filho} nivel={1} expandida={expandida} />)}
     </Fragment>
   )
 }
 
-/** DRE mensal do motor; as linhas com detalhe começam recolhidas. */
-export function TabelaDre({ linhas }: { linhas: readonly LinhaDre[] }) {
+/** DRE mensal do motor; as linhas com detalhe começam recolhidas, salvo com `expandida` (relatório). */
+export function TabelaDre({ linhas, expandida = false }: { linhas: readonly LinhaDre[]; expandida?: boolean }) {
   return (
     <div className="overflow-x-auto">
       <table aria-label="DRE mensal" className="w-full text-sm">
@@ -57,7 +57,7 @@ export function TabelaDre({ linhas }: { linhas: readonly LinhaDre[] }) {
         </thead>
         <tbody>
           {linhas.map((linha) => (
-            <Linha key={linha.id} linha={linha} nivel={0} />
+            <Linha key={linha.id} linha={linha} nivel={0} expandida={expandida} />
           ))}
         </tbody>
       </table>

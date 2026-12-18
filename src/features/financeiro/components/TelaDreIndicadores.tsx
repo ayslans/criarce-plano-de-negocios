@@ -1,38 +1,43 @@
 "use client"
 
-import { useEffect } from "react"
+import { FormProvider } from "react-hook-form"
 import { AvaliacaoConsultor } from "@/components/shared/AvaliacaoConsultor"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
+import { ProvedorRascunho } from "@/components/shared/contexto-rascunho"
+import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 import { usePlanStore } from "@/stores/usePlanStore"
-import { useSalvarTela } from "@/stores/useSalvarTela"
 import { Cenarios } from "./Cenarios"
 import { GraficoComposicaoCustos } from "./GraficoComposicaoCustos"
 import { GraficoReceitaLucro } from "./GraficoReceitaLucro"
 import { KpisPlano } from "./KpisPlano"
+import { ParametrosIndicadores } from "./ParametrosIndicadores"
 import { TabelaDre } from "./TabelaDre"
+import { TabelaIndicadores } from "./TabelaIndicadores"
 
-const aoSalvar = () => true
-
-/** Tela somente leitura: tudo vem do motor; "Salvar e continuar" avança sem validação. */
+/** Resultados vêm do motor; a única entrada da tela são os parâmetros dos indicadores. */
 export function TelaDreIndicadores() {
   const resultado = usePlanStore((s) => s.resultado)
-  const registrar = useSalvarTela((s) => s.registrar)
-  useEffect(() => {
-    registrar(aoSalvar)
-    return () => registrar(null)
-  }, [registrar])
+  const { form, salvarRascunho } = useFormularioSecao({ secao: "financeiro" })
 
   if (!resultado) return null
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="font-heading text-2xl font-bold text-texto">DRE e indicadores</h1>
-        <p className="text-texto-suave">Resumo calculado a partir dos dados financeiros. Nada aqui é digitado: ajuste as telas anteriores.</p>
+        <p className="text-texto-suave">Resumo calculado a partir dos dados financeiros. Só os parâmetros dos indicadores são digitados aqui.</p>
       </header>
+      <FormProvider {...form}>
+        <ProvedorRascunho value={salvarRascunho}>
+          <form noValidate onBlur={salvarRascunho} onSubmit={(e) => e.preventDefault()}>
+            <ParametrosIndicadores />
+          </form>
+        </ProvedorRascunho>
+      </FormProvider>
       <KpisPlano resultado={resultado} />
       <CartaoSecao titulo="Demonstrativo de resultados (DRE)" descricao="Valores mensais. Abra uma linha para ver o detalhe.">
         <TabelaDre linhas={resultado.dre.linhas} />
       </CartaoSecao>
+      <TabelaIndicadores indicadores={resultado.indicadores} />
       <GraficoReceitaLucro resultado={resultado} />
       <GraficoComposicaoCustos resultado={resultado} />
       <Cenarios cenarios={resultado.indicadores.cenarios} />

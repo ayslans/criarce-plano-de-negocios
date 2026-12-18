@@ -45,6 +45,13 @@ describe("Relatório", () => {
     expect(print).toHaveBeenCalledTimes(1)
   })
 
+  it("inclui os indicadores de viabilidade e o DRE com o detalhe aberto", () => {
+    render(<DashboardLayout><Relatorio /></DashboardLayout>)
+    expect(screen.getByRole("table", { name: "Indicadores de viabilidade" })).toBeInTheDocument()
+    expect(screen.getByRole("table", { name: "Realização do previsto" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /1\. Receita Total/ })).toHaveAttribute("aria-expanded", "true")
+  })
+
   it("a capa usa o nome do plano quando a empresa está em branco", () => {
     render(<DashboardLayout><Relatorio /></DashboardLayout>)
     expect(screen.getByRole("heading", { level: 1, name: "Plano Teste" })).toBeInTheDocument()

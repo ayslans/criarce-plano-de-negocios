@@ -7,6 +7,7 @@ import { GraficoReceitaLucro } from "@/features/financeiro/components/GraficoRec
 import { Cenarios } from "@/features/financeiro/components/Cenarios"
 import { KpisPlano } from "@/features/financeiro/components/KpisPlano"
 import { TabelaDre } from "@/features/financeiro/components/TabelaDre"
+import { TabelaIndicadores } from "@/features/financeiro/components/TabelaIndicadores"
 import { usePlanStore } from "@/stores/usePlanStore"
 import { AvaliacoesEtapa } from "./AvaliacoesEtapa"
 import { BlocoTexto } from "./BlocoTexto"
@@ -51,7 +52,8 @@ export function Relatorio() {
           // Largura fixa na impressão: sem ela o ResponsiveContainer mede o contêiner em reflow e o gráfico colapsa.
           <div className="flex flex-col gap-6 print:w-[680px]">
             <KpisPlano resultado={resultado} />
-            <TabelaDre linhas={resultado.dre.linhas} />
+            <TabelaDre linhas={resultado.dre.linhas} expandida />
+            <TabelaIndicadores indicadores={resultado.indicadores} />
             <div className="print:break-inside-avoid"><GraficoReceitaLucro resultado={resultado} /></div>
             <div className="print:break-inside-avoid"><GraficoComposicaoCustos resultado={resultado} /></div>
             <Cenarios cenarios={resultado.indicadores.cenarios} />

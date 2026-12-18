@@ -107,6 +107,76 @@ describe("DRE e indicadores", () => {
     const cenarios = screen.getByRole("table", { name: "Simulação de cenários" })
     expect(within(cenarios).getByText("Acréscimo de preço")).toBeInTheDocument()
   })
+
+  describe("indicadores", () => {
+    const tabela = () => screen.getByRole("table", { name: "Indicadores de viabilidade" })
+    const celula = (rotulo: string) => within(tabela()).getByRole("row", { name: new RegExp(rotulo) })
+
+    const comNegocio = () =>
+      act(() => {
+        const { financeiro } = usePlanStore.getState().plano!
+        usePlanStore.getState().atualizarSecao("financeiro", {
+          ...financeiro,
+          investimentoFixo: { ...financeiro.investimentoFixo, outros: { itens: [{ descricao: "Reforma", valor: 20000, taxaDepreciacao: 0 }] } },
+          faturamento: { ...financeiro.faturamento, produtos: [{ descricao: "Item", quantidade: 100, custoUnitario: 20, preco: 100 }] },
+        })
+      })
+
+    it("lista VPL, equilíbrio, rentabilidade, endividamento, ciclo, estoque e a realização do previsto", () => {
+      abrir()
+      for (const rotulo of [
+        "Valor presente líquido", "Taxa interna de retorno", "Ponto de equilíbrio operacional, mensal", "Ponto de equilíbrio financeiro, diário",
+        "Ponto de equilíbrio econômico, mensal", "Lucratividade média", "Rentabilidade média", "Rentabilidade em 60 meses",
+        "Grau de endividamento", "Capital de giro pelo ciclo financeiro", "Rotação do estoque", "Payback operacional", "Payback final",
+      ]) expect(within(tabela()).getByRole("row", { name: new RegExp(rotulo) })).toBeInTheDocument()
+      const realizacao = screen.getByRole("table", { name: "Realização do previsto" })
+      expect(within(realizacao).getAllByRole("columnheader")).toHaveLength(5)
+      expect(within(realizacao).getByRole("row", { name: /Rentabilidade/ })).toBeInTheDocument()
+    })
+
+    it("valores nulos aparecem como n/d e TIR nula como Inferior a zero", () => {
+      comResultado((r) => {
+        r.indicadores.rotacaoEstoque = null
+        r.indicadores.grauEndividamento = null
+        r.indicadores.pontoEquilibrio.economicoDiario = null
+        r.indicadores.tir = null
+        r.indicadores.realizacao[0].lucratividade = null
+      })
+      abrir()
+      expect(celula("Rotação do estoque")).toHaveTextContent("n/d")
+      expect(celula("Grau de endividamento")).toHaveTextContent("n/d")
+      expect(celula("Ponto de equilíbrio econômico, diário")).toHaveTextContent("n/d")
+      expect(celula("Taxa interna de retorno")).toHaveTextContent("Inferior a zero")
+      expect(within(screen.getByRole("table", { name: "Realização do previsto" })).getByRole("row", { name: /Lucratividade/ })).toHaveTextContent("n/d")
+    })
+
+    it("payback aparece como o motor devolve", () => {
+      comResultado((r) => { r.indicadores.paybackOperacional = "Superior a 60 meses"; r.indicadores.paybackFinal = 18 })
+      abrir()
+      expect(celula("Payback operacional")).toHaveTextContent("Superior a 60 meses")
+      expect(celula("Payback final")).toHaveTextContent("18 meses")
+    })
+
+    it("alterar a TMA nos parâmetros muda o VPL exibido e grava a seção financeiro", async () => {
+      const user = userEvent.setup()
+      comNegocio()
+      abrir()
+      const antes = limpo(celula("Valor presente líquido").textContent)
+
+      const campo = screen.getByRole("textbox", { name: /Taxa mínima de atratividade/ })
+      await user.clear(campo)
+      await user.type(campo, "30")
+      await user.tab()
+
+      expect(usePlanStore.getState().plano!.financeiro.indicadores.tma).toBeCloseTo(0.3)
+      expect(limpo(celula("Valor presente líquido").textContent)).not.toBe(antes)
+    })
+
+    it("trocar o método do capital de giro grava a escolha", async () => {
+      const user = userEvent.setup()
+      abrir()
+      await user.selectOptions(screen.getByRole("combobox", { name: "Método do capital de giro" }), "SALDO_BALANCO")
+      expect(usePlanStore.getState().plano!.financeiro.indicadores.capitalGiro).toBe("SALDO_BALANCO")
+    })
+  })
 })
-
-

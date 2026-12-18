@@ -5,7 +5,7 @@ import { formatarMoeda, formatarPercentual } from "@/lib/formatters"
 
 const MESES_POR_ANO = 12
 
-const exibirPayback = (meses: number | string) => (typeof meses === "number" ? `${meses} ${meses === 1 ? "mês" : "meses"}` : meses)
+export const exibirPayback = (meses: number | string) => (typeof meses === "number" ? `${meses} ${meses === 1 ? "mês" : "meses"}` : meses)
 
 export function KpisPlano({ resultado }: { resultado: ResultadoPlano }) {
   const { dre, indicadores } = resultado
