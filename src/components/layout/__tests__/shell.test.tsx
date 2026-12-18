@@ -1,14 +1,15 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { SaveStatus } from "@/components/shared/SaveStatus"
 import { WizardNavigation } from "@/components/layout/WizardNavigation"
 import { ETAPAS, proximaTela, telaAnterior, telaPorSlug } from "@/lib/etapas"
 
 const push = vi.hoisted(() => vi.fn())
+const caminho = vi.hoisted(() => ({ atual: "/planos/p1/financeiro/dre-indicadores" }))
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/planos/p1/financeiro/dre-indicadores",
+  usePathname: () => caminho.atual,
   useRouter: () => ({ push }),
 }))
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }))
@@ -50,6 +51,26 @@ describe("shell da aplicação", () => {
     expect(screen.getByText("conteudo")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute("href", "/planos/p1/financeiro/sazonalidade")
     expect(screen.getByRole("button", { name: "Salvar e continuar" })).toBeInTheDocument()
+  })
+})
+
+describe("shell na lista de planos", () => {
+  beforeEach(() => {
+    caminho.atual = "/planos"
+  })
+  afterEach(() => {
+    caminho.atual = "/planos/p1/financeiro/dre-indicadores"
+  })
+
+  it("mostra só a marca e o tema, sem etapas, progresso nem botão Salvar", () => {
+    renderizar()
+    expect(screen.getByText("conteudo")).toBeInTheDocument()
+    expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
+    expect(screen.queryByRole("navigation", { name: "Etapas do plano" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Salvar/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Voltar" })).not.toBeInTheDocument()
   })
 })
 

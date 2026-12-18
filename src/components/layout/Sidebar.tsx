@@ -9,6 +9,7 @@ export function Sidebar({ planId, slug, progresso }: Props) {
   const atual = telaPorSlug(slug)?.etapa.numero
   return (
     <aside className="flex w-full flex-col gap-4 print:hidden border-b border-borda bg-superficie p-4 md:w-64 md:border-r md:border-b-0">
+      {planId && (
       <nav aria-label="Etapas do plano">
         <ol className="flex flex-col gap-1">
           {ETAPAS.map((etapa) => {
@@ -43,6 +44,7 @@ export function Sidebar({ planId, slug, progresso }: Props) {
           })}
         </ol>
       </nav>
+      )}
       <div className="mt-auto">
         <ThemeToggle />
       </div>
