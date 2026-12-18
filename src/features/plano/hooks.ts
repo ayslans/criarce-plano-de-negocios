@@ -1,6 +1,6 @@
 "use client"
 
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
 import { calcularProgresso } from "@/features/plano/progresso"
 import type { SecaoPlano } from "@/lib/etapas"
@@ -28,19 +28,24 @@ export function usePlano(id: string) {
   return consulta
 }
 
+const enviarSecao = (id: string, secao: SecaoPlano, dados: unknown, keepalive = false) =>
+  pedir<BusinessPlan>(`/api/plans/${id}/sections/${secao}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(dados),
+    keepalive,
+  })
+
 export function useAutosave(id: string) {
+  const queryClient = useQueryClient()
   const { mutateAsync } = useMutation({
-    mutationFn: ({ secao, dados }: { secao: SecaoPlano; dados: unknown }) =>
-      pedir<BusinessPlan>(`/api/plans/${id}/sections/${secao}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(dados),
-      }),
+    mutationFn: ({ secao, dados }: { secao: SecaoPlano; dados: unknown }) => enviarSecao(id, secao, dados),
   })
 
   useEffect(() => {
     const timers = new Map<SecaoPlano, ReturnType<typeof setTimeout>>()
     const emVoo = new Set<SecaoPlano>()
+    const guardarNoCache = (plano: BusinessPlan) => queryClient.setQueryData(["plan", id], plano)
 
     const agendar = (secao: SecaoPlano) => {
       clearTimeout(timers.get(secao))
@@ -55,7 +60,7 @@ export function useAutosave(id: string) {
       emVoo.add(secao)
       marcarSalvando()
       try {
-        await mutateAsync({ secao, dados: enviado })
+        guardarNoCache(await mutateAsync({ secao, dados: enviado }))
         // Edição durante o envio: a seção segue dirty e é reenviada com o valor novo.
         if (usePlanStore.getState().plano?.[secao] === enviado) marcarSalvo(secao, new Date())
         else agendar(secao)
@@ -66,6 +71,31 @@ export function useAutosave(id: string) {
       }
     }
 
+    /** Envia já todas as seções sujas (saída da tela, troca de plano, fechar aba). */
+    const descarregar = () => {
+      const { plano, dirty, marcarSalvo } = usePlanStore.getState()
+      if (plano?.id !== id) return
+      timers.forEach(clearTimeout)
+      timers.clear()
+      dirty.forEach((secao) => {
+        const enviado = plano[secao]
+        enviarSecao(id, secao, enviado, true)
+          .then((salvo) => {
+            guardarNoCache(salvo)
+            if (usePlanStore.getState().plano?.[secao] === enviado) marcarSalvo(secao, new Date())
+          })
+          .catch(() => undefined)
+      })
+    }
+
+    const antesDeFechar = (evento: BeforeUnloadEvent) => {
+      const { plano, dirty } = usePlanStore.getState()
+      if (plano?.id !== id || dirty.size === 0) return
+      descarregar()
+      evento.preventDefault()
+    }
+    window.addEventListener("beforeunload", antesDeFechar)
+
     const cancelar = usePlanStore.subscribe((estado, anterior) => {
       if (estado.plano?.id !== id) return
       estado.dirty.forEach((secao) => {
@@ -75,9 +105,13 @@ export function useAutosave(id: string) {
 
     return () => {
       cancelar()
-      timers.forEach(clearTimeout)
+      window.removeEventListener("beforeunload", antesDeFechar)
+      const { plano, dirty } = usePlanStore.getState()
+      // Cache local coerente com a store, caso a volta ao plano ocorra antes da resposta do servidor.
+      if (plano?.id === id && dirty.size > 0) guardarNoCache(plano)
+      descarregar()
     }
-  }, [id, mutateAsync])
+  }, [id, mutateAsync, queryClient])
 }
 
 export function useProgresso(): Record<number, number> {

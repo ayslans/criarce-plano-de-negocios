@@ -8,8 +8,7 @@ import { usePlanStore } from "@/stores/usePlanStore"
 
 const fetchMock = vi.fn()
 
-function wrapper() {
-  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+function wrapper(client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })) {
   const Wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
   return Wrapper
 }
@@ -104,6 +103,47 @@ describe("autosave", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).empresa).toBe("Dois")
     expect(usePlanStore.getState().dirty.size).toBe(0)
+  })
+})
+
+describe("saída da tela", () => {
+  it("desmontar antes de 800 ms envia o PATCH pendente com keepalive e atualiza o cache", async () => {
+    const plano = usePlanStore.getState().plano!
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => ok({ ...plano, capa: JSON.parse(init.body as string) }))
+    const client = new QueryClient()
+    const { unmount } = renderHook(() => useAutosave(plano.id), { wrapper: wrapper(client) })
+
+    editar("Quase perdida")
+    await act(() => vi.advanceTimersByTimeAsync(200))
+    expect(fetchMock).not.toHaveBeenCalled()
+    unmount()
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`/api/plans/${plano.id}/sections/capa`)
+    expect(init.keepalive).toBe(true)
+    expect(JSON.parse(init.body).empresa).toBe("Quase perdida")
+    expect(client.getQueryData<typeof plano>(["plan", plano.id])?.capa.empresa).toBe("Quase perdida")
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("beforeunload envia o que está sujo e pede confirmação", async () => {
+    fetchMock.mockResolvedValue(ok({ ...usePlanStore.getState().plano }))
+    const plano = usePlanStore.getState().plano!
+    renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
+    editar("Aba")
+    const evento = new Event("beforeunload", { cancelable: true })
+    window.dispatchEvent(evento)
+    expect(evento.defaultPrevented).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("sem edições pendentes nada é enviado ao desmontar", () => {
+    const plano = usePlanStore.getState().plano!
+    const { unmount } = renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
+    unmount()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

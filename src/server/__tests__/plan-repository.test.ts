@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { criarRepositorioArquivo, idValido, type PlanRepository } from "@/server/plan-repository"
+import { criarRepositorioArquivo, idValido, repositorioPadrao, type PlanRepository } from "@/server/plan-repository"
 
 let dir: string
 let repo: PlanRepository
@@ -64,5 +64,29 @@ describe("repositório de planos em arquivo", () => {
     expect(idValido("../x")).toBe(false)
     expect(idValido("a.b")).toBe(false)
     expect(idValido("")).toBe(false)
+  })
+
+  it("PATCHs concorrentes em seções diferentes do mesmo plano não perdem atualização", async () => {
+    const criado = await repo.criar("A")
+    await Promise.all([
+      repo.salvarSecao(criado.id, "capa", { ...criado.capa, empresa: "Empresa" }),
+      repo.salvarSecao(criado.id, "sumario", { ...criado.sumario, setor: "Setor" }),
+    ])
+    const lido = await repo.obter(criado.id)
+    expect(lido?.capa.empresa).toBe("Empresa")
+    expect(lido?.sumario.setor).toBe("Setor")
+  })
+
+  it("repositorioPadrao compartilha a fila entre chamadas (requisições)", async () => {
+    process.env.PLANS_DIR = dir
+    expect(repositorioPadrao()).toBe(repositorioPadrao())
+    const criado = await repositorioPadrao().criar("A")
+    await Promise.all([
+      repositorioPadrao().salvarSecao(criado.id, "capa", { ...criado.capa, empresa: "Empresa" }),
+      repositorioPadrao().salvarSecao(criado.id, "sumario", { ...criado.sumario, setor: "Setor" }),
+    ])
+    const lido = await repositorioPadrao().obter(criado.id)
+    expect(lido?.capa.empresa).toBe("Empresa")
+    expect(lido?.sumario.setor).toBe("Setor")
   })
 })

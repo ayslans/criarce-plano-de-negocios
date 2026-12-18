@@ -88,4 +88,14 @@ export function criarRepositorioArquivo(dir = "data/plans"): PlanRepository {
   }
 }
 
-export const repositorioPadrao = () => criarRepositorioArquivo(process.env.PLANS_DIR ?? "data/plans")
+// Uma instância por diretório: a fila de escrita precisa ser compartilhada entre requisições.
+const instancias = new Map<string, PlanRepository>()
+
+export function repositorioPadrao(): PlanRepository {
+  const dir = process.env.PLANS_DIR ?? "data/plans"
+  const existente = instancias.get(dir)
+  if (existente) return existente
+  const novo = criarRepositorioArquivo(dir)
+  instancias.set(dir, novo)
+  return novo
+}

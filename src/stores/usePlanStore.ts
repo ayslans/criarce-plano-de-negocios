@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { ZodError } from "zod"
 import { calcularPlano, type ResultadoPlano } from "@/engine"
 import type { SecaoPlano } from "@/lib/etapas"
 import type { BusinessPlan } from "@/types/business-plan"
@@ -22,8 +23,9 @@ type PlanState = {
 const calcular = (plano: BusinessPlan, anterior: ResultadoPlano | null) => {
   try {
     return calcularPlano(plano)
-  } catch {
-    return anterior
+  } catch (erro) {
+    if (erro instanceof ZodError) return anterior
+    throw erro
   }
 }
 
