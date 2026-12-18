@@ -8,3 +8,8 @@ data
 .superpowers
 coverage
 reference
+.claude
+.vscode
+*.tsbuildinfo
+Dockerfile
+docker-compose.yml
