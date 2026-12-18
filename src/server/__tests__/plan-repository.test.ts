@@ -49,6 +49,15 @@ describe("repositório de planos em arquivo", () => {
     expect(lista[0]).toEqual({ id: expect.any(String), nome: expect.any(String), atualizadoEm: expect.any(String) })
   })
 
+  it("lista o plano pelo nome da empresa da capa, ou pelo nome de criação sem empresa", async () => {
+    const comEmpresa = await repo.criar("Novo plano")
+    await repo.salvarSecao(comEmpresa.id, "capa", { empresa: "  Jangada Robótica  ", cliente: "" })
+    const semEmpresa = await repo.criar("Novo plano")
+    const nomes = Object.fromEntries((await repo.listar()).map((p) => [p.id, p.nome]))
+    expect(nomes[comEmpresa.id]).toBe("Jangada Robótica")
+    expect(nomes[semEmpresa.id]).toBe("Novo plano")
+  })
+
   it("lista vazia quando o diretório não existe", async () => {
     expect(await criarRepositorioArquivo(join(dir, "nada")).listar()).toEqual([])
   })

@@ -13,6 +13,12 @@ describe("cliente local da demonstração", () => {
     expect((await cliente().listar()).map((p) => p.id)).toEqual(["demo-1", "demo-2"])
   })
 
+  it("lista o plano pelo nome da empresa da capa", async () => {
+    await cliente().criar("Novo plano")
+    await cliente().salvarSecao("demo-1", "capa", { empresa: "Jangada Robótica", cliente: "" })
+    expect((await cliente().listar())[0].nome).toBe("Jangada Robótica")
+  })
+
   it("salva a seção validada e recupera após recarregar", async () => {
     await cliente().criar("Plano")
     await cliente().salvarSecao("demo-1", "capa", { empresa: "Sensora", cliente: "Ana" })

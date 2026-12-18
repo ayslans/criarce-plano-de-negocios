@@ -1,5 +1,5 @@
 import { businessPlanSchema, planoPadrao } from "@/features/plano/schema"
-import { schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
+import { resumoDoPlano, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
 import type { BusinessPlan } from "@/types/business-plan"
 
 /** Acesso aos planos pelo cliente: API do servidor ou, na demonstração estática, o navegador. */
@@ -47,7 +47,7 @@ export function criarClienteLocal(armazenamento: Storage): ClientePlanos {
     async listar() {
       return IDS_DEMO.map(ler)
         .filter((p): p is BusinessPlan => p !== null)
-        .map(({ id, nome, atualizadoEm }) => ({ id, nome, atualizadoEm }))
+        .map(resumoDoPlano)
         .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
     },
     async obter(id) {
