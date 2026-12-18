@@ -40,3 +40,20 @@ describe("repositorioPadrao", () => {
     expect(repositorioPadrao()).toBe(repositorioPadrao())
   })
 })
+
+describe("falhaDeConexao", () => {
+  const comCodigo = (code: string, cause?: unknown) => Object.assign(new Error("x"), { code }, cause ? { cause } : {})
+
+  it("classifica conexão (08006, 57P01, ECONNREFUSED) mesmo aninhada em cause", async () => {
+    const { falhaDeConexao } = await import("@/server/plan-repository")
+    expect(falhaDeConexao(comCodigo("08006"))).toBe(true)
+    expect(falhaDeConexao(comCodigo("57P01"))).toBe(true)
+    expect(falhaDeConexao(new Error("wrap", { cause: comCodigo("ECONNREFUSED") }))).toBe(true)
+  })
+
+  it("não classifica erro de dados (23505) nem erro sem código", async () => {
+    const { falhaDeConexao } = await import("@/server/plan-repository")
+    expect(falhaDeConexao(comCodigo("23505"))).toBe(false)
+    expect(falhaDeConexao(new Error("outro"))).toBe(false)
+  })
+})

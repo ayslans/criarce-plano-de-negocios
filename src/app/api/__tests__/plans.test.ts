@@ -93,6 +93,7 @@ describe("banco indisponível", () => {
   it("responde 503 com mensagem clara nas três rotas", async () => {
     process.env.DATABASE_URL = "postgres://x:y@127.0.0.1:1/x?connect_timeout=1"
     const { colecao, item, secao } = await rotas()
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
     const esperado = { erro: "Banco de dados indisponível. Tente novamente em instantes." }
     const respostas = [
       await colecao.GET(),
@@ -105,5 +106,8 @@ describe("banco indisponível", () => {
       expect(await res.json()).toEqual(esperado)
     }
     expect(await readdir(dir)).toEqual([])
+    expect(log).toHaveBeenCalledTimes(4)
+    expect(log).toHaveBeenCalledWith("Banco de dados indisponível", expect.objectContaining({ code: "ECONNREFUSED" }))
+    log.mockRestore()
   })
 })

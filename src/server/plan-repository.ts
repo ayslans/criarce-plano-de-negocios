@@ -91,14 +91,17 @@ export function criarRepositorioArquivo(dir = "data/plans"): PlanRepository {
 const CODIGOS_CONEXAO = new Set([
   "ECONNREFUSED", "ENOTFOUND", "ECONNRESET", "ETIMEDOUT", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH",
   "CONNECT_TIMEOUT", "CONNECTION_CLOSED", "CONNECTION_DESTROYED", "CONNECTION_ENDED",
-  "28000", "28P01", "3D000", "57P03", "53300",
+  "28000", "28P01", "3D000", "57P01", "57P02", "57P03", "53300",
 ])
 
+// SQLSTATE classe 08: connection exceptions (08000, 08003, 08006, ...).
+const codigoDeConexao = (code: string) => CODIGOS_CONEXAO.has(code) || code.startsWith("08")
+
 // Percorre `cause` e `errors` (AggregateError, DrizzleQueryError) procurando um código de conexão.
-function falhaDeConexao(erro: unknown, profundidade = 0): boolean {
+export function falhaDeConexao(erro: unknown, profundidade = 0): boolean {
   if (!(erro instanceof Error) || profundidade > 5) return false
   const { code, cause, errors } = erro as Error & { code?: unknown; errors?: unknown[] }
-  if (typeof code === "string" && CODIGOS_CONEXAO.has(code)) return true
+  if (typeof code === "string" && codigoDeConexao(code)) return true
   return falhaDeConexao(cause, profundidade + 1) || (errors ?? []).some((e) => falhaDeConexao(e, profundidade + 1))
 }
 
