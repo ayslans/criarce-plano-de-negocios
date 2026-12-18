@@ -49,3 +49,18 @@ export const planoAvaliacoes = pgTable(
     check("plano_avaliacoes_nota_check", sql`${t.nota} in ('Regular','Bom','Ótimo')`),
   ],
 )
+
+// Metadados das fotos da tela de entrada; os arquivos ficam em public/portfolio.
+export const startupsPortfolio = pgTable(
+  "startups_portfolio",
+  {
+    arquivo: text("arquivo").primaryKey(),
+    nome: text("nome").notNull(),
+    segmento: text("segmento").notNull(),
+    descricao: text("descricao").notNull(),
+    ordem: integer("ordem").notNull(),
+    atualizadoEm: agora(),
+  },
+  // Só nome de arquivo .webp simples: nada de caminho, que viraria URL na página.
+  (t) => [check("startups_portfolio_arquivo_check", sql`${t.arquivo} ~ '^[a-z0-9-]+\\.webp$'`)],
+)

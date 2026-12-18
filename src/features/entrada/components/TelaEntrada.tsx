@@ -2,12 +2,13 @@ import Image from "next/image"
 import { caminhoPublico } from "@/lib/caminho-publico"
 import { CarrosselPortfolio } from "@/features/entrada/components/CarrosselPortfolio"
 import { FormularioEntrada } from "@/features/entrada/components/FormularioEntrada"
+import type { StartupPortfolio } from "@/features/entrada/startups-portfolio"
 
 /**
  * T0.01 no estilo do portfólio criarce.info: fundo preto fixo, independente do tema do app.
  * Mobile em coluna única com fotos em faixa horizontal; desktop em duas colunas com carrossel vertical.
  */
-export function TelaEntrada() {
+export function TelaEntrada({ startups }: { startups?: readonly StartupPortfolio[] }) {
   return (
     <div className="dark flex min-h-dvh flex-col bg-black text-white">
       <header className="flex items-center justify-end gap-3 px-6 pt-6 lg:px-12">
@@ -33,7 +34,7 @@ export function TelaEntrada() {
         </section>
 
         <aside className="entrar-cascata min-w-0 lg:relative lg:h-[calc(100dvh-14rem)] lg:min-h-[32rem]" style={{ animationDelay: "240ms" }}>
-          <CarrosselPortfolio />
+          <CarrosselPortfolio startups={startups} />
         </aside>
       </main>
 
