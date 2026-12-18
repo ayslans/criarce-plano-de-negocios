@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { businessPlanSchema, planoPadrao } from "@/features/plano/schema"
-import { idValido, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
+import { idValido, resumoDoPlano, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
 import type { BusinessPlan } from "@/types/business-plan"
 
 export { idValido, schemasSalvaveis, secaoSalvavel, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
@@ -56,7 +56,7 @@ export function criarRepositorioArquivo(dir = "data/plans"): PlanRepository {
       )
       return planos
         .filter((p): p is BusinessPlan => p !== null)
-        .map(({ id, nome, atualizadoEm }) => ({ id, nome, atualizadoEm }))
+        .map(resumoDoPlano)
         .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
     },
 
