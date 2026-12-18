@@ -92,6 +92,14 @@
   --font-heading: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --radius-card: var(--raio-card);
   --radius-pilula: 999px;
+
+  /* Escala fluida: títulos crescem com a largura da tela, de 360 px até 1440 px. text-base fica em 16 px para o iOS não dar zoom nos campos. */
+  --text-lg: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-xl: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem);
+  --text-2xl: clamp(1.25rem, 1.1rem + 0.75vw, 1.5rem);
+  --text-3xl: clamp(1.5rem, 1.25rem + 1.15vw, 1.875rem);
+  --text-4xl: clamp(1.875rem, 1.5rem + 1.9vw, 2.25rem);
+  --text-5xl: clamp(2.25rem, 1.6rem + 3vw, 3rem);
   --ease-padrao: cubic-bezier(.4, 0, .2, 1);
 }
 
@@ -144,6 +152,15 @@
     z-index: 1;
     background: var(--superficie);
   }
+}
+
+/* Tabelas: fonte de 13 px no celular a 14 px no desktop; valores nunca quebram linha (o sinal de menos não fica sozinho), só a coluna de rótulos quebra. */
+main table.text-sm,
+main table.text-sm :is(th, td) {
+  font-size: clamp(0.8125rem, 0.78rem + 0.15vw, 0.875rem);
+}
+main table :is(th, td):not(:first-child) {
+  white-space: nowrap;
 }
 
 @keyframes entrar-cascata {
