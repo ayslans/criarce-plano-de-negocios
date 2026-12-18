@@ -35,6 +35,7 @@ echo "3) extensão pgvector"
 echo "4) réplicas leem startups_portfolio"
 nome="Smoke Containers $(date +%s)"
 trap limpar_portfolio EXIT
+limpar_portfolio # sobra de execução interrompida faria o insert ser ignorado
 inserir_portfolio "$nome"
 for i in 1 2 3; do
   corpo=$(curl -fsS "$BASE/entrar")
