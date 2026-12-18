@@ -6,7 +6,7 @@ import { planoAvaliacoes, planos, planoSecoes } from "@/server/db/schema"
 import { PlanoNaoEncontradoError, type PlanRepository } from "@/server/plan-repository"
 import type { BusinessPlan } from "@/types/business-plan"
 
-const SECOES = Object.keys(secaoSchemas) as SecaoPlano[]
+export const SECOES =Object.keys(secaoSchemas) as SecaoPlano[]
 
 // Lê plano, seções e avaliações e devolve o mesmo formato do repositório em arquivo.
 // Seção sem linha (plano gravado antes dela existir) fica undefined e recebe o padrão do schema.
