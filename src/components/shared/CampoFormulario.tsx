@@ -1,0 +1,63 @@
+"use client"
+
+import { get, useFormContext, type FieldValues } from "react-hook-form"
+import { cn } from "@/lib/utils"
+
+export type OpcaoCampo = { valor: string; rotulo: string }
+
+export type CampoDef = {
+  nome: string
+  rotulo: string
+  ajuda?: string
+  tipo?: "linha" | "area" | "selecao"
+  opcoes?: readonly OpcaoCampo[]
+  /** Seleções obrigatórias (sem valor nulo no schema) não oferecem a opção em branco. */
+  semOpcaoVazia?: boolean
+}
+
+type Props = CampoDef & { rotuloOculto?: boolean }
+
+const estiloControle = cn(
+  "w-full rounded-md border border-borda bg-superficie-elevada px-3 py-2 text-texto",
+  "transition-colors duration-150 ease-padrao motion-reduce:transition-none",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco",
+  "aria-invalid:border-negativo",
+)
+
+export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = [], semOpcaoVazia = false, rotuloOculto = false }: Props) {
+  const { register, formState } = useFormContext<FieldValues>()
+  const id = `campo-${nome.replaceAll(".", "-")}`
+  const erro = (get(formState.errors, nome) as { message?: string } | undefined)?.message
+  const descricoes = [ajuda && `${id}-ajuda`, erro && `${id}-erro`].filter(Boolean).join(" ") || undefined
+  const comum = { id, "aria-invalid": Boolean(erro), "aria-describedby": descricoes, className: estiloControle }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className={cn("text-sm font-medium text-texto", rotuloOculto && "sr-only")}>
+        {rotulo}
+      </label>
+      {ajuda && (
+        <p id={`${id}-ajuda`} className="text-sm text-texto-suave">
+          {ajuda}
+        </p>
+      )}
+      {tipo === "area" && <textarea rows={3} {...comum} {...register(nome)} />}
+      {tipo === "linha" && <input type="text" {...comum} {...register(nome)} />}
+      {tipo === "selecao" && (
+        <select {...comum} {...register(nome, { setValueAs: (v: string) => (v === "" ? null : v) })}>
+          {!semOpcaoVazia && <option value="">Selecione</option>}
+          {opcoes.map((o) => (
+            <option key={o.valor} value={o.valor}>
+              {o.rotulo}
+            </option>
+          ))}
+        </select>
+      )}
+      {erro && (
+        <p id={`${id}-erro`} role="alert" className="text-sm text-negativo">
+          {erro}
+        </p>
+      )}
+    </div>
+  )
+}

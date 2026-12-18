@@ -1,0 +1,21 @@
+import { useId, type ReactNode } from "react"
+
+type Props = { titulo: string; descricao?: string; children: ReactNode }
+
+export function CartaoSecao({ titulo, descricao, children }: Props) {
+  const idTitulo = useId()
+  return (
+    <section
+      aria-labelledby={idTitulo}
+      className="flex flex-col gap-4 rounded-[var(--raio-card)] border border-borda bg-superficie p-5 transition-[transform,border-color] duration-300 ease-padrao hover:-translate-y-1 hover:border-destaque motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id={idTitulo} className="font-heading text-lg font-semibold text-texto">
+          {titulo}
+        </h2>
+        {descricao && <p className="text-sm text-texto-suave">{descricao}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}

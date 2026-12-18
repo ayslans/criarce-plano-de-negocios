@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { proximaTela, telaAnterior } from "@/lib/etapas"
 
-type Props = { slug: string; planId: string; aoSalvar?: () => Promise<void> | void }
+type Props = { slug: string; planId: string; aoSalvar?: () => Promise<boolean | void> | boolean | void }
 
 export function WizardNavigation({ slug, planId, aoSalvar }: Props) {
   const router = useRouter()
@@ -14,7 +14,8 @@ export function WizardNavigation({ slug, planId, aoSalvar }: Props) {
   const proxima = proximaTela(slug)
 
   const salvarEContinuar = async () => {
-    await aoSalvar?.()
+    const valido = await aoSalvar?.()
+    if (valido === false) return
     if (proxima) router.push(`/planos/${planId}/${proxima.tela.slug}`)
   }
 

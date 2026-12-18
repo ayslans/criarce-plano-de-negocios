@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { ZodError } from "zod"
 import { calcularPlano, type ResultadoPlano } from "@/engine"
-import type { SecaoPlano } from "@/lib/etapas"
+import type { ChaveSalvavel } from "@/lib/etapas"
 import type { BusinessPlan } from "@/types/business-plan"
 
 export type EstadoSalvamento = "salvo" | "salvando" | "erro" | "pendente"
@@ -9,13 +9,13 @@ export type EstadoSalvamento = "salvo" | "salvando" | "erro" | "pendente"
 type PlanState = {
   plano: BusinessPlan | null
   resultado: ResultadoPlano | null
-  dirty: Set<SecaoPlano>
+  dirty: Set<ChaveSalvavel>
   estadoSalvamento: EstadoSalvamento
   salvoEm?: Date
   hidratar: (plano: BusinessPlan) => void
-  atualizarSecao: <S extends SecaoPlano>(secao: S, dados: BusinessPlan[S]) => void
+  atualizarSecao: <S extends ChaveSalvavel>(secao: S, dados: BusinessPlan[S]) => void
   marcarSalvando: () => void
-  marcarSalvo: (secao: SecaoPlano, em: Date) => void
+  marcarSalvo: (secao: ChaveSalvavel, em: Date) => void
   marcarErro: () => void
 }
 

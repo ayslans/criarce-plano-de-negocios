@@ -8,6 +8,9 @@ export type SecaoPlano =
   | "financeiro"
   | "parecer"
 
+/** Chaves persistidas por PATCH /api/plans/:id/sections/:chave. */
+export type ChaveSalvavel = SecaoPlano | "avaliacoes"
+
 export type Tela = { codigo: string; nome: string; slug: string; secao: SecaoPlano }
 export type Etapa = { numero: 1 | 2 | 3 | 4 | 5 | 6; nome: string; telas: Tela[] }
 

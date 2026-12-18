@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
 import { calcularProgresso } from "@/features/plano/progresso"
-import type { SecaoPlano } from "@/lib/etapas"
+import type { ChaveSalvavel } from "@/lib/etapas"
 import { usePlanStore } from "@/stores/usePlanStore"
 import type { BusinessPlan } from "@/types/business-plan"
 
@@ -28,7 +28,7 @@ export function usePlano(id: string) {
   return consulta
 }
 
-const enviarSecao = (id: string, secao: SecaoPlano, dados: unknown, keepalive = false) =>
+const enviarSecao = (id: string, secao: ChaveSalvavel, dados: unknown, keepalive = false) =>
   pedir<BusinessPlan>(`/api/plans/${id}/sections/${secao}`, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
@@ -39,20 +39,20 @@ const enviarSecao = (id: string, secao: SecaoPlano, dados: unknown, keepalive = 
 export function useAutosave(id: string) {
   const queryClient = useQueryClient()
   const { mutateAsync } = useMutation({
-    mutationFn: ({ secao, dados }: { secao: SecaoPlano; dados: unknown }) => enviarSecao(id, secao, dados),
+    mutationFn: ({ secao, dados }: { secao: ChaveSalvavel; dados: unknown }) => enviarSecao(id, secao, dados),
   })
 
   useEffect(() => {
-    const timers = new Map<SecaoPlano, ReturnType<typeof setTimeout>>()
-    const emVoo = new Set<SecaoPlano>()
+    const timers = new Map<ChaveSalvavel, ReturnType<typeof setTimeout>>()
+    const emVoo = new Set<ChaveSalvavel>()
     const guardarNoCache = (plano: BusinessPlan) => queryClient.setQueryData(["plan", id], plano)
 
-    const agendar = (secao: SecaoPlano) => {
+    const agendar = (secao: ChaveSalvavel) => {
       clearTimeout(timers.get(secao))
       timers.set(secao, setTimeout(() => void enviar(secao), ATRASO_AUTOSAVE_MS))
     }
 
-    const enviar = async (secao: SecaoPlano) => {
+    const enviar = async (secao: ChaveSalvavel) => {
       timers.delete(secao)
       const { plano, dirty, marcarSalvando, marcarSalvo, marcarErro } = usePlanStore.getState()
       if (!plano || !dirty.has(secao) || emVoo.has(secao)) return

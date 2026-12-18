@@ -10,12 +10,14 @@ import { SaveStatus } from "@/components/shared/SaveStatus"
 import { useProgresso } from "@/features/plano/hooks"
 import { analisarCaminho } from "@/lib/etapas"
 import { usePlanStore } from "@/stores/usePlanStore"
+import { useSalvarTela } from "@/stores/useSalvarTela"
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { planId, slug } = analisarCaminho(usePathname())
   const progresso = useProgresso()
   const estado = usePlanStore((s) => s.estadoSalvamento)
   const salvoEm = usePlanStore((s) => s.salvoEm)
+  const aoSalvar = useSalvarTela((s) => s.aoSalvar)
   const planoAberto = usePlanStore((s) => Boolean(planId) && s.plano?.id === planId)
 
   return (
@@ -29,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
         <main className="flex-1 p-6">{children}</main>
-        <WizardNavigation slug={slug} planId={planId} />
+        <WizardNavigation slug={slug} planId={planId} aoSalvar={aoSalvar ?? undefined} />
         <Footer />
       </div>
     </div>
