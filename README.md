@@ -96,7 +96,7 @@ npm run dev
 
 Em um banco novo, rode `npm run db:migrar` antes de `npm run start`; sem as tabelas o app responde 500. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
 
-O `.env.example` já aponta para o banco do `docker-compose.yml`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
+O `.env.example` traz a `DATABASE_URL` do banco do `docker-compose.yml` comentada (descomente para o `npm run dev` usar o Postgres). O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
 
 **Migrando os planos existentes.** Com `DATABASE_URL` definida, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada.
 
@@ -136,19 +136,22 @@ O `migrar` roda uma vez e aplica as migrações; o `app` só inicia depois do ba
 **Subindo no WSL** (Docker instalado na distribuição, sem Docker Desktop):
 
 ```bash
-cp .env.example .env   # opcional: troque as senhas padrão de desenvolvimento
+cp .env.example .env   # opcional, só para trocar as senhas do compose (DATABASE_URL fica comentada)
 docker compose up -d --build --wait
 bash scripts/smoke-stack.sh
 ```
 
 - App: http://localhost:8080
-- pgAdmin: http://localhost:5050 (login `admin@criarce.local`; o servidor "CriarCE" já vem cadastrado)
+- pgAdmin: http://localhost:5050 abre direto, sem tela de login (modo desktop, só em 127.0.0.1). O servidor "CriarCE" já vem cadastrado, mas a primeira conexão pede a senha do banco (`POSTGRES_PASSWORD`, padrão `criarce`). O `docker/pgadmin/servers.json` assume usuário e banco `criarce`; ajuste-o se mudar `POSTGRES_USER` ou `POSTGRES_DB`.
 - Escalar: `docker compose up -d --scale app=5`
 - Parar: `docker compose down` (mantém os dados; `-v` apaga o volume `criarce_criarce-pgdata`)
+
+Trocar `POSTGRES_PASSWORD` com o volume já criado não altera a senha do banco: rode `docker compose down -v` (apaga os dados) ou `ALTER USER` no Postgres.
 
 A extensão `vector` é criada por um script de inicialização, que só roda em volume vazio. Em um volume já existente, crie a extensão manualmente com `create extension vector`.
 
 Para desenvolver com `npm run dev`, suba só o banco com `docker compose up -d postgres`; o `docker compose up -d` sem argumentos constrói e sobe a stack inteira.
+
 ## Comandos
 
 | Comando | Função |
