@@ -1,42 +1,197 @@
-# CriarCE: Plano de Negócios
+<div align="center">
 
-Aplicativo web para elaborar planos de negócios em seis etapas (identificação, mercado, marketing, operacional, financeiro e parecer). O motor de cálculo reproduz a planilha de referência do CriarCE e o relatório final pode ser impresso ou salvo em PDF.
+<img src="public/logo-criarce.webp" alt="CriarCE" width="96" />
 
-## Requisitos
+# CriarCE · Plano de Negócios
 
-- Node 26
-- npm 12
+**Plano de negócios guiado para as startups de hardware incubadas no CriarCE**, programa da Secitece (Secretaria da Ciência, Tecnologia e Educação Superior do Ceará).
 
-## Como rodar
+![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19.3-149ECA?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?logo=tailwindcss&logoColor=white)
+![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-Base_UI-000000?logo=shadcnui&logoColor=white)
+![Zod](https://img.shields.io/badge/Zod-4-3E67B1?logo=zod&logoColor=white)
+![Zustand](https://img.shields.io/badge/Zustand-5-433E38)
+![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
+![React Hook Form](https://img.shields.io/badge/React_Hook_Form-7-EC5990?logo=reacthookform&logoColor=white)
+![Recharts](https://img.shields.io/badge/Recharts-3-22B5BF)
+![Vitest](https://img.shields.io/badge/Vitest-785_testes-6E9F18?logo=vitest&logoColor=white)
+![Node](https://img.shields.io/badge/Node-26-5FA04E?logo=nodedotjs&logoColor=white)
 
-```
+</div>
+
+---
+
+## Sumário
+
+- [Visão geral](#visão-geral)
+- [Funcionalidades](#funcionalidades)
+- [Começando](#começando)
+- [Comandos](#comandos)
+- [Arquitetura](#arquitetura)
+- [Motor de cálculo](#motor-de-cálculo)
+- [Design system](#design-system)
+- [Boas práticas](#boas-práticas)
+- [Fluxo de contribuição](#fluxo-de-contribuição)
+- [Documentação](#documentação)
+- [Limitações conhecidas](#limitações-conhecidas)
+
+---
+
+## Visão geral
+
+O aplicativo transforma a planilha SEBRAE de plano de negócios (48 abas) em uma experiência web guiada, em seis etapas: **Identificação, Mercado, Marketing, Operacional, Financeiro e Parecer**. Cada tela salva sozinha, os cálculos são refeitos a cada edição e o plano termina em um relatório pronto para imprimir ou salvar em PDF.
+
+O motor financeiro reproduz a planilha **ao centavo**, validado contra valores recalculados pelo próprio Excel.
+
+## Funcionalidades
+
+| Área | O que oferece |
+| --- | --- |
+| Entrada | Tela no estilo do portfólio [criarce.info](https://criarce.info), com as startups reais do programa |
+| Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
+| Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
+| Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
+| Avaliação | Nota do consultor por tela (Regular, Bom ou Ótimo) e parecer final |
+| Relatório | Versão para impressão com checklist do que falta preencher |
+| Experiência | Salvamento automático, tema claro e escuro, layout para celular, tablet e computador |
+
+## Começando
+
+**Requisitos:** Node 26 e npm 12.
+
+```powershell
 npm install
 npm run dev
 ```
 
-O aplicativo abre em http://localhost:3000 e leva à lista de planos.
+O app abre em `http://localhost:3000`, na tela de entrada. A entrada é de demonstração: qualquer e-mail válido e senha preenchida levam à lista de planos.
 
-Os planos ficam em arquivos JSON na pasta `data/plans`. Para usar outra pasta, defina a variável de ambiente `PLANS_DIR` antes de iniciar.
+**Plano de exemplo.** Com o servidor rodando, crie um plano fictício completo:
+
+```powershell
+node scripts/criar-plano-exemplo.mjs
+```
+
+**Onde ficam os dados.** Cada plano é um arquivo JSON em `data/plans` (fora do Git). Para usar outra pasta, defina `PLANS_DIR` antes de iniciar o servidor.
 
 ## Comandos
 
 | Comando | Função |
 | --- | --- |
-| `npm run test` | Executa os testes (Vitest) |
-| `npm run lint` | Executa o ESLint |
-| `npm run typecheck` | Verifica os tipos (TypeScript) |
-| `npm run build` | Gera a versão de produção |
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Build de produção |
+| `npm run start` | Servir o build de produção |
+| `npm run test` | Testes unitários, de componentes e golden (Vitest) |
+| `npm run lint` | Análise estática (ESLint) |
+| `npm run typecheck` | Verificação de tipos (TypeScript) |
+| `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API |
+| `pwsh scripts/gerar-golden.ps1 -Cenario <nome>` | Recalcula um cenário no Excel e grava a fixture |
+| `python scripts/dump-formulas.py <xlsx> <pasta>` | Exporta as fórmulas da planilha por aba |
 
-## Fixtures de referência (golden)
+## Arquitetura
 
-Os testes do motor comparam os resultados com valores extraídos da planilha original.
+Monólito modular em Next.js (App Router), organizado por funcionalidade. O motor de cálculo é TypeScript puro, sem React, e é a única fonte dos números exibidos.
 
-- Para regenerar as fixtures, execute `scripts/gerar-golden.ps1`. É necessário ter o Excel instalado e o PowerShell 7.5 ou superior.
-- Para extrair as fórmulas da planilha, execute `scripts/dump-formulas.py`. É necessário ter o pacote `openpyxl` do Python.
+```mermaid
+flowchart LR
+  UI["Telas<br/>React Hook Form + Zod"] -->|atualizarSecao| Store["Zustand<br/>usePlanStore"]
+  Store -->|calcularPlano| Engine["Motor<br/>src/engine"]
+  Engine -->|ResultadoPlano| Store
+  Store -->|autosave 800 ms| Query["TanStack Query"]
+  Query -->|PATCH /api/plans/:id/sections/:secao| API["Route Handlers"]
+  API --> Repo["PlanRepository<br/>arquivos JSON"]
+```
+
+```
+src/
+├── app/                 rotas (App Router): entrada, (dashboard) com planos e telas, api/
+├── components/
+│   ├── layout/          shell: menu, gaveta móvel, topo, navegação entre telas
+│   ├── shared/          campos de moeda e percentual, tabela editável, cartões
+│   └── ui/              componentes base (shadcn/ui sobre Base UI)
+├── engine/              motor de cálculo puro, tabelas da planilha e testes golden
+├── features/            domínios: entrada, estratégico, mercado, financeiro, plano
+├── server/              PlanRepository (gravação atômica em arquivo)
+├── stores/              estado do plano em edição (Zustand)
+└── lib/                 etapas, formatadores pt-BR, utilitários
+reference/               planilha original, fórmulas exportadas e cenários golden
+docs/                    cálculos, tokens, guia, design e planos
+```
+
+**Decisões que sustentam a arquitetura**
+
+- **Uma fonte para os números.** Telas nunca recalculam; leem `resultado` do store, produzido por `calcularPlano`.
+- **Persistência trocável.** As rotas falam com a interface `PlanRepository`; trocar arquivo por banco não toca nas telas.
+- **Validação nas duas pontas.** Os mesmos schemas Zod validam formulários e o corpo das requisições.
+- **Escrita segura.** Gravação atômica (arquivo temporário e `rename`), fila por plano e ids validados contra path traversal.
+
+## Motor de cálculo
+
+- Ordem de dependência: investimento e pessoal, faturamento e custos, tributos, financiamento, DRE, projeção de 5 anos e indicadores.
+- **Golden master:** três cenários (Simples, Lucro Presumido e MEI) recalculados pelo Excel; cada célula é comparada com `toBeCloseTo(valor, 2)`.
+- **Fidelidade acima de correção:** erros conhecidos da planilha (ICMS do Paraná, limite do MEI de R$ 81 mil, datas somadas em dias) são reproduzidos e documentados em [`docs/calculos.md`](docs/calculos.md), cada regra com sua célula de origem.
+- Razões indefinidas viram `null` e aparecem como `n/d`; o motor nunca devolve `NaN` nem lança erro para um plano válido.
+
+## Design system
+
+- **Marca:** logo original do CriarCE, azul `#2AAAE2`, verde Ceará `#0F8E4A` e o vermelho da marca reservado ao logo.
+- **Tokens:** primitivos e semânticos por tema em [`docs/tokens.json`](docs/tokens.json), espelhados em `src/app/globals.css`; componentes usam só tokens semânticos.
+- **Temas:** entrada sempre preta, como o portfólio; app claro por padrão, com tema escuro opcional.
+- **Movimento:** curva `cubic-bezier(.4,0,.2,1)`, durações de 150 a 700 ms, tudo desligado com `prefers-reduced-motion`.
+- **Responsivo:** verificado em 360, 768, 1024 e 1440 px; abaixo de 1024 px o menu vira gaveta e as ações ficam fixas no rodapé.
+
+## Boas práticas
+
+**Código**
+- TypeScript `strict`, sem `any`; nomes de domínio em português (linguagem ubíqua), termos de framework em inglês.
+- Funções curtas, early returns, ternário só em linha única e nunca aninhado.
+- Uma responsabilidade por arquivo; regras de negócio no motor, não nos componentes.
+
+**Testes**
+- TDD nas mudanças de comportamento: teste que falha, implementação mínima, teste verde.
+- Mudança no motor exige teste golden ou derivação manual documentada no próprio teste.
+- Antes de abrir PR: `npm run test`, `npm run lint`, `npm run typecheck` e `npm run build` limpos.
+
+**Interface e acessibilidade**
+- Contraste WCAG AA (verificado em `tokens.test.ts`), foco visível, alvos de toque de 44 px.
+- Todo campo com rótulo; erros anunciados com `aria-invalid` e `role="alert"`.
+- Texto da interface em português do Brasil, sem travessão; moeda `R$ 1.234,56`, percentual `12,50%`.
+
+**Segurança**
+- Nenhum segredo no repositório; configuração por variáveis de ambiente.
+- Entrada validada com Zod no servidor; ids de plano restritos a `[a-zA-Z0-9_-]`.
+
+## Fluxo de contribuição
+
+1. Crie uma branch a partir de `main` (`feat/...`, `fix/...`, `docs/...`).
+2. Commits pequenos e descritivos, em português.
+3. Abra um pull request com o que mudou, por quê e como foi verificado.
+4. `main` é protegida (somente leitura, inclusive para administradores): o merge exige liberar a proteção e reativá-la em seguida.
 
 ## Documentação
 
-- `docs/calculos.md`: regras de cálculo do motor, com a célula de origem de cada uma.
-- `docs/guia-desenvolvimento.md`: convenções e orientações para desenvolver no projeto.
-- `docs/superpowers/specs/2026-12-14-criarce-plano-de-negocios-design.md`: documento de design.
-- `docs/superpowers/plans/2026-12-17-criarce-app-mvp.md`: plano de implementação do MVP.
+| Documento | Conteúdo |
+| --- | --- |
+| [`docs/calculos.md`](docs/calculos.md) | Cada fórmula do motor, com id e célula de origem |
+| [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento |
+| [`docs/guia-desenvolvimento.md`](docs/guia-desenvolvimento.md) | Guia de desenvolvimento e stack |
+| [`docs/superpowers/specs/`](docs/superpowers/specs/) | Documentos de design |
+| [`docs/superpowers/plans/`](docs/superpowers/plans/) | Planos de implementação |
+
+## Limitações conhecidas
+
+- **Sem autenticação real:** a entrada é de demonstração; contas, papéis e envio ao consultor ficam para uma próxima etapa.
+- **Persistência local:** planos em arquivos JSON, adequados a um único servidor.
+- **Legislação da planilha:** regras tributárias desatualizadas são mantidas por fidelidade e listadas em `docs/calculos.md`.
+
+---
+
+<div align="center">
+
+Governo do Ceará · Secitece · CriarCE
+
+<sub>Fotos e nomes das startups do portfólio usados com autorização. Repositório privado.</sub>
+
+</div>
