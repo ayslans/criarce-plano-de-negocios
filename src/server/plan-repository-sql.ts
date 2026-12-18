@@ -6,7 +6,19 @@ import { planoAvaliacoes, planos, planoSecoes } from "@/server/db/schema"
 import { PlanoNaoEncontradoError, type PlanRepository } from "@/server/plan-repository"
 import type { BusinessPlan } from "@/types/business-plan"
 
-export const SECOES =Object.keys(secaoSchemas) as SecaoPlano[]
+const SECOES = Object.keys(secaoSchemas) as SecaoPlano[]
+
+// Linhas das três tabelas para um plano completo, com os horários do próprio plano.
+export function linhasDoPlano(plano: BusinessPlan) {
+  const criadoEm = new Date(plano.criadoEm)
+  const atualizadoEm = new Date(plano.atualizadoEm)
+  const planoId = plano.id
+  return {
+    plano: { id: planoId, nome: plano.nome, empresa: plano.capa.empresa, criadoEm, atualizadoEm },
+    secoes: SECOES.map((secao) => ({ planoId, secao, dados: plano[secao], atualizadoEm })),
+    avaliacoes: Object.entries(plano.avaliacoes).map(([bloco, nota]) => ({ planoId, bloco, nota, atualizadoEm })),
+  }
+}
 
 // Lê plano, seções e avaliações e devolve o mesmo formato do repositório em arquivo.
 // Seção sem linha (plano gravado antes dela existir) fica undefined e recebe o padrão do schema.
@@ -78,17 +90,10 @@ export function criarRepositorioSql(db: Db): PlanRepository {
 
     async criar(nome) {
       const plano = planoPadrao(nome)
+      const linhas = linhasDoPlano(plano)
       await db.transaction(async (tx) => {
-        await tx.insert(planos).values({
-          id: plano.id,
-          nome: plano.nome,
-          empresa: plano.capa.empresa,
-          criadoEm: new Date(plano.criadoEm),
-          atualizadoEm: new Date(plano.atualizadoEm),
-        })
-        await tx.insert(planoSecoes).values(
-          SECOES.map((secao) => ({ planoId: plano.id, secao, dados: plano[secao], atualizadoEm: new Date(plano.atualizadoEm) })),
-        )
+        await tx.insert(planos).values(linhas.plano)
+        await tx.insert(planoSecoes).values(linhas.secoes)
       })
       return plano
     },
