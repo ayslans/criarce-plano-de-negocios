@@ -1,21 +1,38 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-  // Esconde o indicador "N" do Next em desenvolvimento; erros continuam aparecendo.
-  devIndicators: false,
-  // A raiz não tem conteúdo próprio: a tela de entrada (T0.01) é a porta do app.
-  redirects: async () => [{ source: "/", destination: "/entrar", permanent: false }],
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
+/**
+ * GITHUB_PAGES=1 gera a demonstração estática publicada no GitHub Pages:
+ * sem servidor, os planos ficam no navegador (NEXT_PUBLIC_MODO_DEMO) e o site vive em uma subpasta.
+ */
+const paraPages = process.env.GITHUB_PAGES === "1";
+const basePath = paraPages ? (process.env.PAGES_BASE_PATH ?? "/criarce-plano-de-negocios") : "";
+
+const turbopack: NextConfig["turbopack"] = {
+  rules: {
+    "*.css": {
+      loaders: ["@tailwindcss/turbopack"],
+      as: "*.css",
     },
   },
 };
 
-export default nextConfig;
+const servidor: NextConfig = {
+  // Esconde o indicador "N" do Next em desenvolvimento; erros continuam aparecendo.
+  devIndicators: false,
+  // A raiz não tem conteúdo próprio: a tela de entrada (T0.01) é a porta do app.
+  redirects: async () => [{ source: "/", destination: "/entrar", permanent: false }],
+  turbopack,
+};
+
+const demonstracaoEstatica: NextConfig = {
+  output: "export",
+  basePath,
+  trailingSlash: true,
+  images: { unoptimized: true },
+  // Só .tsx vira rota: exclui os Route Handlers (route.ts) e inclui a raiz da demonstração (page.demo.tsx).
+  pageExtensions: ["demo.tsx", "tsx"],
+  env: { NEXT_PUBLIC_MODO_DEMO: "1", NEXT_PUBLIC_BASE_PATH: basePath },
+  turbopack,
+};
+
+export default paraPages ? demonstracaoEstatica : servidor;

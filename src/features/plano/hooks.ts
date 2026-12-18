@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
+import { clientePlanos } from "@/features/plano/cliente-planos"
 import { calcularProgresso } from "@/features/plano/progresso"
 import type { ChaveSalvavel } from "@/lib/etapas"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -9,14 +10,8 @@ import type { BusinessPlan } from "@/types/business-plan"
 
 export const ATRASO_AUTOSAVE_MS = 800
 
-async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
-  const resposta = await fetch(url, init)
-  if (!resposta.ok) throw new Error(`Falha ${resposta.status} em ${url}`)
-  return resposta.json() as Promise<T>
-}
-
 export function usePlano(id: string) {
-  const consulta = useQuery({ queryKey: ["plan", id], queryFn: () => pedir<BusinessPlan>(`/api/plans/${id}`) })
+  const consulta = useQuery({ queryKey: ["plan", id], queryFn: () => clientePlanos.obter(id) })
   const hidratar = usePlanStore((s) => s.hidratar)
   const { data } = consulta
 
@@ -29,12 +24,7 @@ export function usePlano(id: string) {
 }
 
 const enviarSecao = (id: string, secao: ChaveSalvavel, dados: unknown, keepalive = false) =>
-  pedir<BusinessPlan>(`/api/plans/${id}/sections/${secao}`, {
-    method: "PATCH",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(dados),
-    keepalive,
-  })
+  clientePlanos.salvarSecao(id, secao, dados, keepalive)
 
 export function useAutosave(id: string) {
   const queryClient = useQueryClient()

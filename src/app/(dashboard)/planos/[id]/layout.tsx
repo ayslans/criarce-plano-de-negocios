@@ -1,32 +1,15 @@
-"use client"
-
-import { WarningCircle } from "@phosphor-icons/react"
-import Link from "next/link"
-import { useParams } from "next/navigation"
 import type { ReactNode } from "react"
-import { buttonVariants } from "@/components/ui/button"
-import { useAutosave, usePlano } from "@/features/plano/hooks"
-import { usePlanStore } from "@/stores/usePlanStore"
+import { PlanoCarregado } from "@/features/plano/components/PlanoCarregado"
+import { IDS_DEMO } from "@/features/plano/cliente-planos"
+
+/**
+ * A exportação estática (GitHub Pages) só gera páginas para ids conhecidos no build: os slots da demonstração.
+ * No servidor normal outros ids continuam atendidos sob demanda.
+ */
+export function generateStaticParams() {
+  return IDS_DEMO.map((id) => ({ id }))
+}
 
 export default function PlanoLayout({ children }: { children: ReactNode }) {
-  const { id } = useParams<{ id: string }>()
-  const { isError, isPending } = usePlano(id)
-  const hidratado = usePlanStore((s) => s.plano?.id === id)
-  useAutosave(id)
-
-  if (isError) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <p className="inline-flex items-center gap-2 text-negativo">
-          <WarningCircle size={20} weight="duotone" aria-hidden />
-          Não foi possível abrir este plano.
-        </p>
-        <Link href="/planos" className={buttonVariants({ variant: "outline" })}>
-          Voltar aos planos
-        </Link>
-      </div>
-    )
-  }
-  if (isPending || !hidratado) return <p className="text-texto-suave">Carregando plano</p>
-  return children
+  return <PlanoCarregado>{children}</PlanoCarregado>
 }

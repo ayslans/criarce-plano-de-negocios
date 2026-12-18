@@ -1,0 +1,2 @@
+/** Caminho de um arquivo de `public/`, com o prefixo do site quando publicado em subpasta (GitHub Pages). */
+export const caminhoPublico = (caminho: string) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${caminho}`

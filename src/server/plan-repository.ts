@@ -1,16 +1,10 @@
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { businessPlanSchema, planoPadrao, secaoSchemas, type SecaoPlano } from "@/features/plano/schema"
+import { businessPlanSchema, planoPadrao } from "@/features/plano/schema"
+import { idValido, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
 import type { BusinessPlan } from "@/types/business-plan"
 
-/** Chaves aceitas em `salvarSecao`: as seções do plano mais `avaliacoes`, que vive na raiz. */
-export type SecaoSalvavel = SecaoPlano | "avaliacoes"
-
-export const schemasSalvaveis = { ...secaoSchemas, avaliacoes: businessPlanSchema.shape.avaliacoes }
-
-export const secaoSalvavel = (chave: string): chave is SecaoSalvavel => Object.hasOwn(schemasSalvaveis, chave)
-
-export type ResumoPlano = { id: string; nome: string; atualizadoEm: string }
+export { idValido, schemasSalvaveis, secaoSalvavel, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
 
 export interface PlanRepository {
   listar(): Promise<ResumoPlano[]>
@@ -25,8 +19,6 @@ export class PlanoNaoEncontradoError extends Error {
   }
 }
 
-/** Só letras, números, hífen e sublinhado: impede path traversal. */
-export const idValido = (id: string) => /^[a-zA-Z0-9_-]+$/.test(id)
 
 export function criarRepositorioArquivo(dir = "data/plans"): PlanRepository {
   const caminho = (id: string) => join(dir, `${id}.json`)

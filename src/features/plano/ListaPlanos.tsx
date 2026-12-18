@@ -6,24 +6,10 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { formatarData } from "@/lib/formatters"
-import type { ResumoPlano } from "@/server/plan-repository"
-import type { BusinessPlan } from "@/types/business-plan"
+import { clientePlanos, IDS_DEMO, modoDemo } from "@/features/plano/cliente-planos"
 
-const listar = async (): Promise<ResumoPlano[]> => {
-  const resposta = await fetch("/api/plans")
-  if (!resposta.ok) throw new Error("Falha ao listar planos")
-  return resposta.json()
-}
-
-const criar = async (nome: string): Promise<BusinessPlan> => {
-  const resposta = await fetch("/api/plans", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ nome }),
-  })
-  if (!resposta.ok) throw new Error("Falha ao criar plano")
-  return resposta.json()
-}
+const listar = () => clientePlanos.listar()
+const criar = (nome: string) => clientePlanos.criar(nome)
 
 export function ListaPlanos() {
   const router = useRouter()
@@ -46,7 +32,12 @@ export function ListaPlanos() {
           Novo plano
         </Button>
       </div>
-      {novo.isError && <p role="alert" className="text-negativo">Não foi possível criar o plano.</p>}
+      {modoDemo && (
+        <p className="rounded-xl border border-borda bg-superficie px-4 py-3 text-sm text-texto-suave">
+          Versão de demonstração: os planos ficam salvos apenas neste navegador, até {IDS_DEMO.length} por vez.
+        </p>
+      )}
+      {novo.isError && <p role="alert" className="text-negativo">{modoDemo ? novo.error.message : "Não foi possível criar o plano."}</p>}
       {isError && <p role="alert" className="text-negativo">Não foi possível carregar os planos.</p>}
       {isPending && <p className="text-texto-suave">Carregando planos</p>}
       {planos?.length === 0 && <p className="text-texto-suave">Nenhum plano ainda. Crie o primeiro.</p>}
