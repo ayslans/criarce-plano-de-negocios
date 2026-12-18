@@ -55,15 +55,17 @@ export function useFormularioSecao<S extends SecaoPlano, V extends FieldValues =
   const salvarRascunho = useCallback(() => {
     const analise = secaoSchemas[secao].safeParse(paraSecao(form.getValues()))
     // Rascunho inválido nunca some em silêncio: a tela passa a mostrar "Não salvo" até o valor ser corrigido.
+    const { marcarRascunhoInvalido } = usePlanStore.getState()
+    marcarRascunhoInvalido(!analise.success)
     if (analise.success) gravar(analise.data)
-    else usePlanStore.getState().marcarErro()
   }, [form, secao, paraSecao, gravar])
 
   const salvarEContinuar = useCallback(async () => {
     let valido = false
     await form.handleSubmit((valores) => {
       const analise = secaoSchemas[secao].safeParse(paraSecao(valores))
-      if (!analise.success) return usePlanStore.getState().marcarErro()
+      usePlanStore.getState().marcarRascunhoInvalido(!analise.success)
+      if (!analise.success) return
       gravar(analise.data)
       valido = true
     })()
@@ -74,6 +76,9 @@ export function useFormularioSecao<S extends SecaoPlano, V extends FieldValues =
     registrar(salvarEContinuar)
     return () => registrar(null)
   }, [registrar, salvarEContinuar])
+
+  // Ao sair da tela o rascunho inválido é descartado; o aviso não deve ficar preso na próxima.
+  useEffect(() => () => usePlanStore.getState().marcarRascunhoInvalido(false), [])
 
   return { form, salvarRascunho }
 }

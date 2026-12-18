@@ -10,6 +10,8 @@ type PlanState = {
   plano: BusinessPlan | null
   resultado: ResultadoPlano | null
   dirty: Set<ChaveSalvavel>
+  /** Rascunho da tela com valor fora do schema: nada foi gravado, então a tela exibe "Não salvo" mesmo que o autosave conclua. */
+  rascunhoInvalido: boolean
   estadoSalvamento: EstadoSalvamento
   salvoEm?: Date
   hidratar: (plano: BusinessPlan) => void
@@ -17,6 +19,7 @@ type PlanState = {
   marcarSalvando: () => void
   marcarSalvo: (secao: ChaveSalvavel, em: Date) => void
   marcarErro: () => void
+  marcarRascunhoInvalido: (invalido: boolean) => void
 }
 
 /** Edição em andamento pode estar fora do schema; nesse caso mantém o último resultado válido. */
@@ -33,11 +36,12 @@ export const usePlanStore = create<PlanState>()((set) => ({
   plano: null,
   resultado: null,
   dirty: new Set(),
+  rascunhoInvalido: false,
   estadoSalvamento: "salvo",
   salvoEm: undefined,
 
   hidratar: (plano) =>
-    set({ plano, resultado: calcular(plano, null), dirty: new Set(), estadoSalvamento: "salvo", salvoEm: undefined }),
+    set({ plano, resultado: calcular(plano, null), dirty: new Set(), rascunhoInvalido: false, estadoSalvamento: "salvo", salvoEm: undefined }),
 
   atualizarSecao: (secao, dados) =>
     set((s) => {
@@ -61,4 +65,6 @@ export const usePlanStore = create<PlanState>()((set) => ({
     }),
 
   marcarErro: () => set({ estadoSalvamento: "erro" }),
+
+  marcarRascunhoInvalido: (invalido) => set({ rascunhoInvalido: invalido }),
 }))

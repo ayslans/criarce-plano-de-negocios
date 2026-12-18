@@ -12,6 +12,7 @@ export function FormularioTributos() {
       tela={tela}
       titulo="Tributos"
       introducao="Veja quanto o negócio pagaria em cada regime tributário e escolha o que melhor se encaixa."
+      blocoAvaliacao="financeiro/tributos"
     >
       <CamposRegime />
       <TabelaTributos />

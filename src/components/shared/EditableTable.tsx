@@ -75,6 +75,7 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
       e.preventDefault()
       irPara(tabela, Math.min(Math.max(l, 0), fields.length - 1), Math.min(Math.max(c, 0), totalColunas - 1))
     }
+    if (alvo.tagName === "BUTTON") return // Enter e espaço ativam o botão (remover linha).
     if (alvo !== celula) {
       // Em edição: Enter e Esc devolvem o foco à célula; setas verticais seguem a coluna (exceto em listas, que usam as setas).
       if (e.key === "Enter" || e.key === "Escape") {

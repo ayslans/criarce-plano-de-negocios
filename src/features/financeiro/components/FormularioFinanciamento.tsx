@@ -37,6 +37,7 @@ export function FormularioFinanciamento() {
       tela={tela}
       titulo="Financiamento"
       introducao="Recursos de terceiros que ajudam a abrir o negócio. Deixe em branco o que não se aplica."
+      blocoAvaliacao="financeiro/financiamento"
     >
       <CartaoFinanciamento chave="principal" titulo="Financiamento principal" descricao="Tabela Price, com carência opcional." campos={CAMPOS_PRINCIPAL} />
       <CartaoFinanciamento chave="fin2" titulo="Segundo financiamento" campos={CAMPOS_SIMPLES} sufixo="financiamento 2" />

@@ -13,6 +13,7 @@ export function FormularioInvestimentos() {
       tela={tela}
       titulo="Investimentos"
       introducao="Tudo o que o negócio precisa comprar para começar: construções, máquinas, móveis, computadores e veículos, além dos prazos e do estoque inicial."
+      blocoAvaliacao="financeiro/investimentos"
     >
       <GrupoInvestimento chave="construcoes" titulo="Construções e reformas" nomeLinha="Construção" rotuloAdicionar="Adicionar construção" max={1} />
       <GrupoInvestimento chave="maquinas" titulo="Máquinas" nomeLinha="Máquina" rotuloAdicionar="Adicionar máquina" max={10} />

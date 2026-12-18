@@ -15,7 +15,9 @@ import { useSalvarTela } from "@/stores/useSalvarTela"
 export function AppShell({ children }: { children: ReactNode }) {
   const { planId, slug } = analisarCaminho(usePathname())
   const progresso = useProgresso()
-  const estado = usePlanStore((s) => s.estadoSalvamento)
+  const estadoStore = usePlanStore((s) => s.estadoSalvamento)
+  const rascunhoInvalido = usePlanStore((s) => s.rascunhoInvalido)
+  const estado = rascunhoInvalido ? "erro" : estadoStore
   const salvoEm = usePlanStore((s) => s.salvoEm)
   const aoSalvar = useSalvarTela((s) => s.aoSalvar)
   const planoAberto = usePlanStore((s) => Boolean(planId) && s.plano?.id === planId)

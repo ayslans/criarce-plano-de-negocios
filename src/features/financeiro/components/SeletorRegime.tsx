@@ -3,6 +3,7 @@
 import { useFormContext } from "react-hook-form"
 import { useSalvarRascunho } from "@/components/shared/contexto-rascunho"
 import { regimeTributarioSchema } from "@/features/financeiro/schema"
+import { usePlanStore } from "@/stores/usePlanStore"
 import type { Financeiro } from "@/types/business-plan"
 
 const REGIMES = [
@@ -21,6 +22,7 @@ export function SeletorRegime() {
   const salvarRascunho = useSalvarRascunho()
   const trocar = (tipo: string) => {
     const novo = regimeTributarioSchema.safeParse({ ...getValues("regimeTributario"), tipo })
+    usePlanStore.getState().marcarRascunhoInvalido(!novo.success)
     if (!novo.success) return
     setValue("regimeTributario", novo.data, { shouldDirty: true })
     salvarRascunho()

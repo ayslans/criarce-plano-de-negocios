@@ -135,6 +135,45 @@ describe("Custos", () => {
   })
 })
 
+describe("Rascunho inválido e autosave", () => {
+  it("o autosave concluir não apaga Não salvo enquanto o valor inválido continua na tela", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioCustos />, "custos")
+    const agua = screen.getByRole("textbox", { name: "Água" })
+    const digitar = async (texto: string) => {
+      await user.click(agua)
+      await user.clear(agua)
+      await user.type(agua, texto)
+      await user.tab()
+    }
+
+    await digitar("100")
+    await digitar("-300")
+    expect(screen.getByRole("status")).toHaveTextContent("Não salvo")
+
+    act(() => {
+      usePlanStore.getState().marcarSalvando()
+      usePlanStore.getState().marcarSalvo("financeiro", new Date())
+    })
+    expect(screen.getByRole("status")).toHaveTextContent("Não salvo")
+
+    await digitar("200")
+    expect(screen.getByRole("status")).not.toHaveTextContent("Não salvo")
+    expect(financeiro().custosFixos.agua).toBe(200)
+  })
+})
+
+describe("Avaliação do consultor", () => {
+  it("a tela financeira mostra o bloco e salva a avaliação pelo slug", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioInvestimentos />, "investimentos")
+
+    await user.click(screen.getByRole("radio", { name: /Bom/ }))
+
+    expect(usePlanStore.getState().plano!.avaliacoes["financeiro/investimentos"]).toBe("Bom")
+  })
+})
+
 describe("Tributos", () => {
   it("com faturamento acima do limite do MEI a coluna mostra o motivo do veto", () => {
     definirFinanceiro((f) => ({
@@ -227,5 +266,16 @@ describe("EditableTable", () => {
 
     await user.keyboard("{Escape}")
     expect(celulas[4]).toHaveFocus()
+  })
+
+  it("Enter no botão de remover remove a linha", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioInvestimentos />, "investimentos")
+    await user.click(screen.getByRole("button", { name: "Adicionar máquina" }))
+
+    act(() => screen.getByRole("button", { name: "Remover Máquina 1" }).focus())
+    await user.keyboard("{Enter}")
+
+    expect(screen.queryByRole("button", { name: "Remover Máquina 1" })).not.toBeInTheDocument()
   })
 })
