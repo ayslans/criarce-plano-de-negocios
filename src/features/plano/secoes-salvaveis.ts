@@ -11,7 +11,9 @@ export const secaoSalvavel = (chave: string): chave is SecaoSalvavel => Object.h
 export type ResumoPlano = { id: string; nome: string; atualizadoEm: string }
 
 /** Na lista, o plano aparece com o nome da empresa da capa; sem empresa, com o nome dado na criação. */
-export const resumoDoPlano = ({ id, nome, atualizadoEm, capa }: BusinessPlan): ResumoPlano => ({
+type DadosDoResumo = Pick<BusinessPlan, "id" | "nome" | "atualizadoEm"> & { capa: Pick<BusinessPlan["capa"], "empresa"> }
+
+export const resumoDoPlano = ({ id, nome, atualizadoEm, capa }: DadosDoResumo): ResumoPlano => ({
   id,
   nome: capa.empresa.trim() || nome,
   atualizadoEm,

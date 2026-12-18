@@ -73,7 +73,7 @@ export function contratoRepositorio(nome: string, criar: () => Promise<PlanRepos
     it("lista do mais recente para o mais antigo", async () => {
       const a = await repo.criar("A")
       await repo.criar("B")
-      await new Promise((r) => setTimeout(r, 5))
+      await new Promise((r) => setTimeout(r, 20))
       await repo.salvarSecao(a.id, "capa", { ...a.capa, empresa: "A editado" })
       const lista = await repo.listar()
       expect(lista[0].id).toBe(a.id)
