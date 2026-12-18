@@ -54,14 +54,16 @@ export function useFormularioSecao<S extends SecaoPlano, V extends FieldValues =
 
   const salvarRascunho = useCallback(() => {
     const analise = secaoSchemas[secao].safeParse(paraSecao(form.getValues()))
+    // Rascunho inválido nunca some em silêncio: a tela passa a mostrar "Não salvo" até o valor ser corrigido.
     if (analise.success) gravar(analise.data)
+    else usePlanStore.getState().marcarErro()
   }, [form, secao, paraSecao, gravar])
 
   const salvarEContinuar = useCallback(async () => {
     let valido = false
     await form.handleSubmit((valores) => {
       const analise = secaoSchemas[secao].safeParse(paraSecao(valores))
-      if (!analise.success) return
+      if (!analise.success) return usePlanStore.getState().marcarErro()
       gravar(analise.data)
       valido = true
     })()

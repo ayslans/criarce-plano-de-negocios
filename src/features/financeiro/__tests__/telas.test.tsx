@@ -1,0 +1,231 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import type { ReactNode } from "react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import DashboardLayout from "@/app/(dashboard)/layout"
+import { FormularioCustos } from "@/features/financeiro/components/FormularioCustos"
+import { FormularioFaturamento } from "@/features/financeiro/components/FormularioFaturamento"
+import { FormularioFinanciamento } from "@/features/financeiro/components/FormularioFinanciamento"
+import { FormularioInvestimentos } from "@/features/financeiro/components/FormularioInvestimentos"
+import { FormularioMaoDeObra } from "@/features/financeiro/components/FormularioMaoDeObra"
+import { FormularioSazonalidade } from "@/features/financeiro/components/FormularioSazonalidade"
+import { FormularioTributos } from "@/features/financeiro/components/FormularioTributos"
+import { planoPadrao } from "@/features/plano/schema"
+import { formatarMoeda } from "@/lib/formatters"
+import { usePlanStore } from "@/stores/usePlanStore"
+
+const caminho = vi.hoisted(() => ({ atual: "/planos/p1/financeiro/investimentos" }))
+vi.mock("next/navigation", () => ({
+  usePathname: () => caminho.atual,
+  useRouter: () => ({ push: vi.fn() }),
+}))
+vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }))
+
+const emTela = (tela: ReactNode, slug: string) => {
+  caminho.atual = `/planos/p1/financeiro/${slug}`
+  return render(<DashboardLayout>{tela}</DashboardLayout>)
+}
+
+const limpo = (texto: string | null) => (texto ?? "").replace(/\s/g, " ")
+const financeiro = () => usePlanStore.getState().plano!.financeiro
+const resultado = () => usePlanStore.getState().resultado!
+
+const definirFinanceiro = (alterar: (f: ReturnType<typeof financeiro>) => ReturnType<typeof financeiro>) =>
+  act(() => usePlanStore.getState().atualizarSecao("financeiro", alterar(financeiro())))
+
+beforeEach(() => {
+  usePlanStore.setState(usePlanStore.getInitialState())
+  usePlanStore.getState().hidratar({ ...planoPadrao("Teste"), id: "p1" })
+})
+
+describe("Investimentos", () => {
+  it("adicionar máquina de R$ 10.000,00 atualiza o total do investimento fixo", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioInvestimentos />, "investimentos")
+
+    await user.click(screen.getByRole("button", { name: "Adicionar máquina" }))
+    await user.type(screen.getByRole("textbox", { name: "Valor, Máquina 1" }), "10000")
+    await user.tab()
+
+    const total = screen.getByRole("row", { name: /Total investimento fixo/ })
+    expect(limpo(total.textContent)).toContain(limpo(formatarMoeda(10000)))
+    expect(resultado().investimento.totalFixo).toBe(10000)
+  })
+
+  it("prazos de venda e compra são percentuais de 0 a 100 no domínio", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioInvestimentos />, "investimentos")
+
+    const campo = screen.getByRole("textbox", { name: "Vendas a prazo (% das vendas)" })
+    await user.click(campo)
+    await user.clear(campo)
+    await user.type(campo, "40")
+    await user.tab()
+
+    expect(financeiro().prazosEstoques.percentualPrazoVenda).toBe(40)
+    expect(limpo((campo as HTMLInputElement).value)).toBe("40,00%")
+  })
+})
+
+describe("Mão de obra", () => {
+  it("o total com encargos vem do motor", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioMaoDeObra />, "mao-de-obra")
+
+    await user.click(screen.getByRole("button", { name: "Adicionar funcionário" }))
+    await user.type(screen.getByRole("textbox", { name: "Quantidade, Funcionário 1" }), "2")
+    await user.type(screen.getByRole("textbox", { name: "Salário, Funcionário 1" }), "2000")
+    await user.tab()
+
+    const total = resultado().pessoal.totalMaoDeObra
+    expect(total).toBeGreaterThanOrEqual(4000)
+    const linha = screen.getByRole("row", { name: /Total com encargos/ })
+    expect(limpo(linha.textContent)).toContain(limpo(formatarMoeda(total)))
+  })
+})
+
+describe("Faturamento", () => {
+  it("o total de vendas vem do motor", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioFaturamento />, "faturamento")
+
+    await user.click(screen.getByRole("button", { name: "Adicionar produto" }))
+    await user.type(screen.getByRole("textbox", { name: "Quantidade, Produto 1" }), "10")
+    await user.type(screen.getByRole("textbox", { name: "Preço de venda, Produto 1" }), "50")
+    await user.tab()
+
+    const linha = screen.getByRole("row", { name: /Total do faturamento/ })
+    expect(limpo(linha.textContent)).toContain(limpo(formatarMoeda(500)))
+  })
+})
+
+describe("Custos", () => {
+  it("valor negativo não grava e a tela mostra Não salvo", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioCustos />, "custos")
+
+    const agua = screen.getByRole("textbox", { name: "Água" })
+    await user.click(agua)
+    await user.clear(agua)
+    await user.type(agua, "-300")
+    await user.tab()
+
+    expect(financeiro().custosFixos.agua).toBe(0)
+    expect(screen.getByRole("status")).toHaveTextContent("Não salvo")
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Água" })).toHaveAttribute("aria-invalid", "true"))
+  })
+
+  it("corrigir o valor volta a gravar", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioCustos />, "custos")
+    const agua = screen.getByRole("textbox", { name: "Água" })
+
+    await user.click(agua)
+    await user.clear(agua)
+    await user.type(agua, "-300")
+    await user.tab()
+    expect(screen.getByRole("status")).toHaveTextContent("Não salvo")
+    await user.click(agua)
+    await user.clear(agua)
+    await user.type(agua, "300")
+    await user.tab()
+
+    expect(financeiro().custosFixos.agua).toBe(300)
+    expect(screen.getByRole("status")).not.toHaveTextContent("Não salvo")
+  })
+})
+
+describe("Tributos", () => {
+  it("com faturamento acima do limite do MEI a coluna mostra o motivo do veto", () => {
+    definirFinanceiro((f) => ({
+      ...f,
+      faturamento: { ...f.faturamento, produtos: [{ descricao: "Item", quantidade: 1, custoUnitario: 0, preco: 10_000 }] },
+    }))
+    emTela(<FormularioTributos />, "tributos")
+
+    expect(screen.getByText(/FATURAMENTO EXCEDE O PERMITIDO.*81\.000,00/)).toBeInTheDocument()
+    expect(screen.queryByText(/4\.800\.000,00/)).not.toBeInTheDocument()
+  })
+
+  it("trocar o regime grava o tipo escolhido e preserva as atividades", async () => {
+    const user = userEvent.setup()
+    definirFinanceiro((f) => ({ ...f, regimeTributario: { tipo: "SIMPLES", atividades: [{ atividade: "Comércio", receitaMensal: 1000 }] } }))
+    emTela(<FormularioTributos />, "tributos")
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Regime tributário" }), "PRESUMIDO")
+
+    const regime = financeiro().regimeTributario
+    expect(regime.tipo).toBe("PRESUMIDO")
+    expect(regime.atividades).toEqual([{ atividade: "Comércio", receitaMensal: 1000 }])
+  })
+})
+
+describe("Financiamento", () => {
+  it("mostra a parcela calculada pelo motor", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioFinanciamento />, "financiamento")
+
+    await user.type(screen.getByRole("textbox", { name: "Valor financiado" }), "12000")
+    await user.type(screen.getByRole("textbox", { name: "Prazo (meses)" }), "12")
+    await user.tab()
+
+    const parcela = resultado().financiamento.parcela
+    expect(parcela).toBeGreaterThan(1000)
+    const regiao = screen.getByRole("region", { name: "Resumo do financiamento" })
+    expect(limpo(regiao.textContent)).toContain(limpo(formatarMoeda(parcela)))
+  })
+})
+
+describe("Sazonalidade", () => {
+  it("replicar o Ano 1 com 5% copia índice e estágio e soma 0,05 à variação do custo fixo", async () => {
+    const user = userEvent.setup()
+    definirFinanceiro((f) => {
+      const anos = f.sazonalidade.anos.map((ano, i) => (i === 0 ? { ...ano, indice: ano.indice.map((v) => v + 0.1) } : ano))
+      return { ...f, sazonalidade: { anos } }
+    })
+    const antes = financeiro().sazonalidade.anos[2].variacaoCustoFixo
+    emTela(<FormularioSazonalidade />, "sazonalidade")
+
+    const reajuste = screen.getByRole("textbox", { name: "Reajuste do custo fixo" })
+    await user.click(reajuste)
+    await user.clear(reajuste)
+    await user.type(reajuste, "5")
+    await user.tab()
+    await user.click(screen.getByRole("button", { name: "Replicar Ano 1 com reajuste de 5%" }))
+
+    const { anos } = financeiro().sazonalidade
+    expect(anos[2].indice).toEqual(anos[0].indice)
+    expect(anos[2].estagio).toEqual(anos[0].estagio)
+    expect(anos[2].variacaoCustoFixo).toBeCloseTo(antes + 0.05, 10)
+  })
+
+  it("mostra uma aba por ano", () => {
+    emTela(<FormularioSazonalidade />, "sazonalidade")
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Ano 1", "Ano 2", "Ano 3", "Ano 4", "Ano 5"])
+  })
+})
+
+describe("EditableTable", () => {
+  it("seta para baixo move o foco para a célula de baixo e Enter edita", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioInvestimentos />, "investimentos")
+    const adicionar = screen.getByRole("button", { name: "Adicionar máquina" })
+    await user.click(adicionar)
+    await user.click(adicionar)
+
+    const celulas = within(screen.getByRole("grid", { name: "Máquinas" })).getAllByRole("gridcell")
+    // Três células por linha: descrição, valor e remover.
+    act(() => celulas[0].focus())
+    await user.keyboard("{ArrowDown}")
+    expect(celulas[3]).toHaveFocus()
+
+    await user.keyboard("{ArrowRight}")
+    expect(celulas[4]).toHaveFocus()
+
+    await user.keyboard("{Enter}")
+    expect(screen.getByRole("textbox", { name: "Valor, Máquina 2" })).toHaveFocus()
+
+    await user.keyboard("{Escape}")
+    expect(celulas[4]).toHaveFocus()
+  })
+})

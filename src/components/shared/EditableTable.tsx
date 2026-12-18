@@ -1,0 +1,197 @@
+"use client"
+
+import { Plus, Trash } from "@phosphor-icons/react"
+import { useState, type KeyboardEvent, type ReactNode } from "react"
+import type { UseFieldArrayReturn } from "react-hook-form"
+import { CampoFormulario, type OpcaoCampo } from "@/components/shared/CampoFormulario"
+import { useSalvarRascunho } from "@/components/shared/contexto-rascunho"
+import { CampoValor, type TipoValor } from "@/components/shared/CampoValor"
+import { Button } from "@/components/ui/button"
+import { TabelaTotais, type LinhaTotal } from "@/components/shared/TabelaTotais"
+import { cn } from "@/lib/utils"
+
+export type ColunaTabela = { chave: string; rotulo: string; alinharDireita?: boolean } & (
+  | { tipo: TipoValor | "texto" }
+  | { tipo: "selecao"; opcoes: readonly OpcaoCampo[] }
+  /** Valor calculado pelo motor, somente leitura. */
+  | { tipo: "leitura"; valor: (linha: number) => ReactNode }
+  /** Controle próprio; `caminho` já aponta para o campo da linha. */
+  | { tipo: "personalizado"; celula: (caminho: string, rotulo: string, tabIndex: number) => ReactNode }
+) & {
+    /** Caminho do campo no formulário; padrão `${nome}.${linha}.${chave}`. */
+    caminho?: (linha: number) => string
+  }
+
+type Props = {
+  /** Caminho do array no formulário (os itens são objetos). */
+  nome: string
+  /** Nome acessível da tabela. */
+  rotuloTabela: string
+  colunas: readonly ColunaTabela[]
+  /** Retorno de `useFieldArray`; sem `append` e `remove` a tabela tem linhas fixas. */
+  linhas: Pick<UseFieldArrayReturn, "fields"> & Partial<Pick<UseFieldArrayReturn, "append" | "remove">>
+  /** Singular que nomeia cada linha: "Máquina" gera "Valor, Máquina 1". */
+  nomeLinha: string
+  rotuloAdicionar?: string
+  novaLinha?: () => object
+  max?: number
+  textoVazio?: string
+  /** Subtotais já calculados pelo motor; a tabela nunca recalcula. */
+  rodape?: readonly LinhaTotal[]
+}
+
+/**
+ * Tabela de edição navegável por teclado (padrão grid do WAI-ARIA): setas movem entre células,
+ * Enter ou F2 edita a célula, Enter ou Esc termina a edição e devolve o foco à célula.
+ */
+export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, rotuloAdicionar, novaLinha, max, textoVazio, rodape }: Props) {
+  const salvarRascunho = useSalvarRascunho()
+  const [ativaBruta, setAtiva] = useState("0-0")
+  const { fields, append, remove } = linhas
+  // Se a linha ativa foi removida, a última linha assume o ponto de entrada da grade.
+  const [linhaAtiva, colunaAtiva] = ativaBruta.split("-").map(Number)
+  const ativa = `${Math.min(linhaAtiva, Math.max(fields.length - 1, 0))}-${colunaAtiva}`
+  const editavel = Boolean(append && remove && novaLinha)
+  const totalColunas = colunas.length + (remove ? 1 : 0)
+  const cheia = max !== undefined && fields.length >= max
+
+  const irPara = (tabela: HTMLElement, linha: number, coluna: number) => {
+    const destino = tabela.querySelector<HTMLElement>(`[data-celula="${linha}-${coluna}"]`)
+    destino?.focus()
+  }
+
+  const aoFocar = (e: React.FocusEvent<HTMLElement>) => {
+    const celula = (e.target as HTMLElement).closest<HTMLElement>("[data-celula]")
+    if (celula?.dataset.celula) setAtiva(celula.dataset.celula)
+  }
+
+  const aoTeclar = (e: KeyboardEvent<HTMLElement>) => {
+    const alvo = e.target as HTMLElement
+    const celula = alvo.closest<HTMLElement>("[data-celula]")
+    if (!celula?.dataset.celula) return
+    const [linha, coluna] = celula.dataset.celula.split("-").map(Number)
+    const tabela = e.currentTarget
+    const mover = (l: number, c: number) => {
+      e.preventDefault()
+      irPara(tabela, Math.min(Math.max(l, 0), fields.length - 1), Math.min(Math.max(c, 0), totalColunas - 1))
+    }
+    if (alvo !== celula) {
+      // Em edição: Enter e Esc devolvem o foco à célula; setas verticais seguem a coluna (exceto em listas, que usam as setas).
+      if (e.key === "Enter" || e.key === "Escape") {
+        e.preventDefault()
+        celula.focus()
+      }
+      if (alvo.tagName !== "SELECT" && e.key === "ArrowUp") mover(linha - 1, coluna)
+      if (alvo.tagName !== "SELECT" && e.key === "ArrowDown") mover(linha + 1, coluna)
+      return
+    }
+    const acoes: Record<string, () => void> = {
+      ArrowUp: () => mover(linha - 1, coluna),
+      ArrowDown: () => mover(linha + 1, coluna),
+      ArrowLeft: () => mover(linha, coluna - 1),
+      ArrowRight: () => mover(linha, coluna + 1),
+      Home: () => mover(linha, 0),
+      End: () => mover(linha, totalColunas - 1),
+      Enter: () => editar(celula),
+      F2: () => editar(celula),
+    }
+    acoes[e.key]?.()
+  }
+
+  const editar = (celula: HTMLElement) => {
+    const controle = celula.querySelector<HTMLElement>("input, select, button")
+    controle?.focus()
+    if (controle instanceof HTMLInputElement) controle.select()
+  }
+
+  const adicionar = () => {
+    append?.(novaLinha?.() ?? {})
+    salvarRascunho()
+  }
+  const remover = (linha: number) => {
+    remove?.(linha)
+    salvarRascunho()
+  }
+
+  const celulaDe = (coluna: ColunaTabela, linha: number): ReactNode => {
+    const caminho = coluna.caminho?.(linha) ?? `${nome}.${linha}.${coluna.chave}`
+    const rotulo = `${coluna.rotulo}, ${nomeLinha} ${linha + 1}`
+    // Os controles ficam fora da ordem de Tab; a célula ativa é o único ponto de entrada da grade.
+    const tabIndex = -1
+    if (coluna.tipo === "leitura") return coluna.valor(linha)
+    if (coluna.tipo === "personalizado") return coluna.celula(caminho, rotulo, tabIndex)
+    if (coluna.tipo === "texto") return <CampoFormulario nome={caminho} rotulo={rotulo} rotuloOculto tabIndex={tabIndex} />
+    if (coluna.tipo === "selecao") {
+      return <CampoFormulario nome={caminho} rotulo={rotulo} tipo="selecao" opcoes={coluna.opcoes} semOpcaoVazia rotuloOculto tabIndex={tabIndex} />
+    }
+    return <CampoValor nome={caminho} rotulo={rotulo} tipo={coluna.tipo} rotuloOculto tabIndex={tabIndex} />
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {fields.length === 0 && textoVazio && <p className="text-sm text-texto-suave">{textoVazio}</p>}
+      {fields.length > 0 && (
+        <div className="overflow-x-auto">
+          <table role="grid" aria-label={rotuloTabela} className="w-full border-separate border-spacing-0 text-sm">
+            <thead>
+              <tr>
+                {colunas.map((c) => (
+                  <th key={c.chave} scope="col" className={cn("border-b border-borda px-2 py-2 font-semibold text-texto", c.alinharDireita ?? c.tipo !== "texto" ? "text-right" : "text-left")}>
+                    {c.rotulo}
+                  </th>
+                ))}
+                {remove && (
+                  <th scope="col" className="border-b border-borda px-2 py-2">
+                    <span className="sr-only">Ações</span>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody onKeyDown={aoTeclar} onFocus={aoFocar}>
+              {fields.map((campo, linha) => (
+                <tr key={campo.id}>
+                  {colunas.map((coluna, c) => (
+                    <td
+                      key={coluna.chave}
+                      role="gridcell"
+                      data-celula={`${linha}-${c}`}
+                      tabIndex={ativa === `${linha}-${c}` ? 0 : -1}
+                      className={cn(
+                        "border-b border-borda px-1 py-1 align-top tabular-nums",
+                        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco",
+                        coluna.tipo === "leitura" && "px-2 text-right text-texto",
+                      )}
+                    >
+                      {celulaDe(coluna, linha)}
+                    </td>
+                  ))}
+                  {remove && (
+                    <td
+                      role="gridcell"
+                      data-celula={`${linha}-${colunas.length}`}
+                      tabIndex={ativa === `${linha}-${colunas.length}` ? 0 : -1}
+                      className="border-b border-borda px-1 py-1 align-top focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco"
+                    >
+                      <Button type="button" variant="outline" size="icon" tabIndex={-1} aria-label={`Remover ${nomeLinha} ${linha + 1}`} onClick={() => remover(linha)}>
+                        <Trash size={18} aria-hidden />
+                      </Button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {editavel && rotuloAdicionar && (
+        <div>
+          <Button type="button" variant="outline" size="sm" disabled={cheia} onClick={adicionar}>
+            <Plus size={14} aria-hidden />
+            {rotuloAdicionar}
+          </Button>
+        </div>
+      )}
+      {rodape && rodape.length > 0 && <TabelaTotais rotulo={`Totais de ${rotuloTabela}`} linhas={rodape} />}
+    </div>
+  )
+}

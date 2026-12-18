@@ -39,7 +39,7 @@ export function CampoNumerico({ value, onChange, onFocus, onBlur, className, con
       type="text"
       inputMode="decimal"
       autoComplete="off"
-      aria-invalid={invalido}
+      aria-invalid={invalido || props["aria-invalid"] === true}
       value={emFoco ? rascunho : conversao.exibir(value)}
       onFocus={(e) => {
         setRascunho(conversao.editar(value))

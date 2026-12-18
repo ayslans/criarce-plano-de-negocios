@@ -9,13 +9,15 @@ export type CampoDef = {
   nome: string
   rotulo: string
   ajuda?: string
-  tipo?: "linha" | "area" | "selecao"
+  tipo?: "linha" | "area" | "selecao" | "data"
   opcoes?: readonly OpcaoCampo[]
   /** Seleções obrigatórias (sem valor nulo no schema) não oferecem a opção em branco. */
   semOpcaoVazia?: boolean
+  /** Id de um `<datalist>` com sugestões para o campo de texto. */
+  list?: string
 }
 
-type Props = CampoDef & { rotuloOculto?: boolean }
+type Props = CampoDef & { rotuloOculto?: boolean; tabIndex?: number }
 
 const estiloControle = cn(
   "w-full rounded-md border border-borda bg-superficie-elevada px-3 py-2 text-texto",
@@ -24,12 +26,12 @@ const estiloControle = cn(
   "aria-invalid:border-negativo",
 )
 
-export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = [], semOpcaoVazia = false, rotuloOculto = false }: Props) {
+export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = [], semOpcaoVazia = false, rotuloOculto = false, tabIndex, list }: Props) {
   const { register, formState } = useFormContext<FieldValues>()
   const id = `campo-${nome.replaceAll(".", "-")}`
   const erro = (get(formState.errors, nome) as { message?: string } | undefined)?.message
   const descricoes = [ajuda && `${id}-ajuda`, erro && `${id}-erro`].filter(Boolean).join(" ") || undefined
-  const comum = { id, "aria-invalid": Boolean(erro), "aria-describedby": descricoes, className: estiloControle }
+  const comum = { id, tabIndex, "aria-invalid": Boolean(erro), "aria-describedby": descricoes, className: estiloControle }
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -42,7 +44,8 @@ export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = 
         </p>
       )}
       {tipo === "area" && <textarea rows={3} {...comum} {...register(nome)} />}
-      {tipo === "linha" && <input type="text" {...comum} {...register(nome)} />}
+      {tipo === "linha" && <input type="text" list={list} {...comum} {...register(nome)} />}
+      {tipo === "data" && <input type="date" {...comum} {...register(nome)} />}
       {tipo === "selecao" && (
         <select {...comum} {...register(nome, { setValueAs: (v: string) => (v === "" ? null : v) })}>
           {!semOpcaoVazia && <option value="">Selecione</option>}
