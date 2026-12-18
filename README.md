@@ -97,12 +97,13 @@ Em um banco novo, rode `npm run db:migrar` antes de `npm run start`; sem as tabe
 
 O `.env.example` já aponta para o banco do `docker-compose.yml`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
 
-**Migrando os planos existentes.** Com `DATABASE_URL` definida, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco.
+**Migrando os planos existentes.** Com `DATABASE_URL` definida, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada.
 
-**Modelo híbrido.** Três tabelas:
+**Modelo híbrido.** Quatro tabelas:
 - `planos` guarda identificação, empresa, datas e a versão do schema, para listar sem abrir documentos.
 - `plano_secoes` guarda cada seção do plano como `jsonb`, validada por Zod antes de gravar.
 - `plano_avaliacoes` guarda a nota de cada bloco, uma linha por bloco.
+- `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem banco, ou com a tabela vazia, a tela usa a lista padrão do código.
 
 **Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. No CI, o job `contrato-postgres` roda o mesmo contrato num PostgreSQL 17 real, com `TEST_DATABASE_URL` e `npx vitest run src/server --no-file-parallelism`.
 
@@ -129,7 +130,7 @@ Os arquivos rodam em série porque cada teste limpa as tabelas.
 | `docker compose up -d` | Sobe o PostgreSQL local (porta 5432) |
 | `npm run db:gerar` | Gera a migração SQL após mudar `src/server/db/schema.ts` |
 | `npm run db:migrar` | Aplica as migrações em `DATABASE_URL` |
-| `npm run db:importar` | Importa os planos de `PLANS_DIR` para o banco |
+| `npm run db:importar` | Importa os planos de `PLANS_DIR` e o portfólio da tela de entrada para o banco |
 | `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API |
 | `pwsh scripts/gerar-golden.ps1 -Cenario <nome>` | Recalcula um cenário no Excel e grava a fixture |
 | `python scripts/dump-formulas.py <xlsx> <pasta>` | Exporta as fórmulas da planilha por aba |
