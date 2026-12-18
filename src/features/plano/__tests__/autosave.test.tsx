@@ -107,7 +107,7 @@ describe("autosave", () => {
 })
 
 describe("saída da tela", () => {
-  it("desmontar antes de 800 ms envia o PATCH pendente com keepalive e atualiza o cache", async () => {
+  it("desmontar antes de 800 ms envia o PATCH pendente sem keepalive e atualiza o cache", async () => {
     const plano = usePlanStore.getState().plano!
     fetchMock.mockImplementation(async (_url: string, init: RequestInit) => ok({ ...plano, capa: JSON.parse(init.body as string) }))
     const client = new QueryClient()
@@ -121,7 +121,7 @@ describe("saída da tela", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe(`/api/plans/${plano.id}/sections/capa`)
-    expect(init.keepalive).toBe(true)
+    expect(init.keepalive).toBe(false)
     expect(JSON.parse(init.body).empresa).toBe("Quase perdida")
     expect(client.getQueryData<typeof plano>(["plan", plano.id])?.capa.empresa).toBe("Quase perdida")
     await act(() => vi.advanceTimersByTimeAsync(2000))
@@ -137,6 +137,7 @@ describe("saída da tela", () => {
     window.dispatchEvent(evento)
     expect(evento.defaultPrevented).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0][1].keepalive).toBe(true)
   })
 
   it("sem edições pendentes nada é enviado ao desmontar", () => {

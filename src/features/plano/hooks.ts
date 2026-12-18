@@ -71,15 +71,15 @@ export function useAutosave(id: string) {
       }
     }
 
-    /** Envia já todas as seções sujas (saída da tela, troca de plano, fechar aba). */
-    const descarregar = () => {
+    /** Envia já todas as seções sujas. keepalive só ao fechar a aba: corpos acima de 64 KB são recusados com ele. */
+    const descarregar = (keepalive: boolean) => {
       const { plano, dirty, marcarSalvo } = usePlanStore.getState()
       if (plano?.id !== id) return
       timers.forEach(clearTimeout)
       timers.clear()
       dirty.forEach((secao) => {
         const enviado = plano[secao]
-        enviarSecao(id, secao, enviado, true)
+        enviarSecao(id, secao, enviado, keepalive)
           .then((salvo) => {
             guardarNoCache(salvo)
             if (usePlanStore.getState().plano?.[secao] === enviado) marcarSalvo(secao, new Date())
@@ -91,7 +91,7 @@ export function useAutosave(id: string) {
     const antesDeFechar = (evento: BeforeUnloadEvent) => {
       const { plano, dirty } = usePlanStore.getState()
       if (plano?.id !== id || dirty.size === 0) return
-      descarregar()
+      descarregar(true)
       evento.preventDefault()
     }
     window.addEventListener("beforeunload", antesDeFechar)
@@ -109,7 +109,7 @@ export function useAutosave(id: string) {
       const { plano, dirty } = usePlanStore.getState()
       // Cache local coerente com a store, caso a volta ao plano ocorra antes da resposta do servidor.
       if (plano?.id === id && dirty.size > 0) guardarNoCache(plano)
-      descarregar()
+      descarregar(false)
     }
   }, [id, mutateAsync, queryClient])
 }

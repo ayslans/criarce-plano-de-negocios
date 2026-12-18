@@ -6,8 +6,11 @@ import { cn } from "@/lib/utils"
 
 type Props = { estado: "salvo" | "salvando" | "erro" | "pendente"; salvoEm?: Date }
 
-const decorrido = (segundos: number) =>
-  segundos < 60 ? `${segundos}s` : segundos < 3600 ? `${Math.floor(segundos / 60)} min` : `${Math.floor(segundos / 3600)} h`
+function decorrido(segundos: number) {
+  if (segundos < 60) return `${segundos}s`
+  if (segundos < 3600) return `${Math.floor(segundos / 60)} min`
+  return `${Math.floor(segundos / 3600)} h`
+}
 
 export function SaveStatus({ estado, salvoEm }: Props) {
   const [agora, setAgora] = useState(() => Date.now())
