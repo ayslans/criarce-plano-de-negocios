@@ -1,14 +1,80 @@
+name: criarce
+
+x-database-url: &database-url postgres://${POSTGRES_USER:-criarce}:${POSTGRES_PASSWORD:-criarce}@postgres:5432/${POSTGRES_DB:-criarce}
+
 services:
   postgres:
-    image: postgres:17
+    image: pgvector/pgvector:pg17
     environment:
-      POSTGRES_USER: criarce
-      POSTGRES_PASSWORD: criarce
-      POSTGRES_DB: criarce
+      POSTGRES_USER: ${POSTGRES_USER:-criarce}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-criarce}
+      POSTGRES_DB: ${POSTGRES_DB:-criarce}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - criarce-pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-criarce} -d ${POSTGRES_DB:-criarce}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  migrar:
+    build:
+      context: .
+      target: builder
+    command: npm run db:migrar
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+    environment:
+      DATABASE_URL: *database-url
+    deploy:
+      replicas: 3
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@criarce.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-criarce}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      # pgAdmin rejeita o domínio reservado .local sem esta exceção
+      PGADMIN_CONFIG_ALLOW_SPECIAL_EMAIL_DOMAINS: "['local']"
+    volumes:
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - criarce-pgadmin:/var/lib/pgadmin
+    ports:
+      - "127.0.0.1:5050:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   criarce-pgdata:
+  criarce-pgadmin:
