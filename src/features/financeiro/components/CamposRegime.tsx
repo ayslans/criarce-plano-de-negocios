@@ -4,6 +4,7 @@ import { useWatch } from "react-hook-form"
 import { CampoValor } from "@/components/shared/CampoValor"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import type { ColunaTabela } from "@/components/shared/EditableTable"
+import { AvisoReceitaAtividades } from "@/features/financeiro/components/AvisoReceitaAtividades"
 import { CampoOcupacaoMei } from "@/features/financeiro/components/CampoOcupacaoMei"
 import { CartaoTabela } from "@/features/financeiro/components/CartaoTabela"
 import { SeletorRegime } from "@/features/financeiro/components/SeletorRegime"
@@ -44,7 +45,9 @@ export function CamposRegime() {
         rotuloAdicionar="Adicionar atividade"
         novaLinha={() => ({ atividade: "Comércio", receitaMensal: 0 })}
         max={12}
-      />
+      >
+        <AvisoReceitaAtividades />
+      </CartaoTabela>
     </>
   )
 }

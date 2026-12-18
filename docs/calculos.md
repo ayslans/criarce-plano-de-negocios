@@ -101,6 +101,8 @@ Coluna vetada: quando `Tributos!x11` mostra texto (veto ou erro do Excel), a col
 | C-TRB-12 | `DRE!E16`, `E17`, `E18`, `E52`, `E53` | `dre.federais`: MEI `C11`, Simples `E19`, Presumido `G13:G15`, Real `I13:I15`. `icms`/`iss`: `G16`/`G17` fora de MEI e Simples. `irpj`/`csll`: 0 em MEI e Simples, `G11`/`G12` no Presumido, `I11`/`I12` no Real. Regime escolhido vetado vale 0 (no Excel, texto ignorado pelo `SUM` do `E14`; erro `#REF!` do anexo V se propagaria). `DRE!D16:D18` (percentual manual) não está no modelo. |
 | C-TRB-13 | `Tributos!x19`, `x20`, `x31`, `x33` | Totais: impostos `SUM(x11:x17)`; percentual `x19 / Faturamento` (`null` com faturamento 0); encargos `SUM(x23:x30)`; total geral `x19 + x31` (MEI: só `C11`). |
 
+Nota (C-TRB-03, 06, 07 e 11): Simples, Presumido e Real calculam sobre `regimeTributario.atividades[].receitaMensal`, não sobre o faturamento do plano (`Faturamento!F9`). Se a soma das atividades diferir do faturamento, os tributos desses regimes usam a soma das atividades e o motor não avisa (como a planilha). A tela Tributos mostra um aviso nesse caso, com o botão "Usar o faturamento", que reparte o faturamento entre as atividades na proporção da receita atual (a primeira atividade recebe tudo se todas forem zero; sem atividades cria uma de Comércio). O motor não muda.
+
 ## Financiamento
 
 Código: `src/engine/financiamento.ts` (`calcularFinanciamento`, `pmt`). Horizonte fixo de 60 meses (`Plan1!B:BI`).
@@ -178,7 +180,7 @@ Orquestração em `calcularPlano` (`src/engine/index.ts`): faturamento, pessoal,
 | C-IND-12 | `Indicadores!C55` | Grau de endividamento = `Financ.total / InvestimentoTotal` (`Financ.total` soma os quatro financiamentos); `null` com investimento 0. |
 | C-IND-13 | `Plan1!A15:F15` | Fluxos = `-InvestimentoTotal` e o acumulado no ano (`N19`) dos 5 anos de Sazonalidade. |
 | C-IND-14 | `Indicadores!F55`, `F57` | TMA = `indicadores.tma` (padrão 11,35%). VPL = `NPV(F55, Plan1!A15:F15)`: o primeiro fluxo (`A15`) é descontado um período (`vpl`). |
-| C-IND-15 | `Indicadores!F56` | TIR = `IRR(Plan1!A15:F15, F55)`: Newton com chute `F55` e bisseção de reserva (`tir`). Sem raiz o Excel dá erro e a célula mostra `"Inferior a zero"`; o motor devolve `null` e a tela escreve o texto. |
+| C-IND-15 | `Indicadores!F56` | TIR = `IRR(Plan1!A15:F15, F55)`: Newton com chute `F55` e bisseção de reserva (`tir`). Sem raiz o Excel dá erro e a célula mostra `"Inferior a zero"`; o motor devolve `null` e a tela escreve o texto. O IRR do Excel itera no máximo cerca de 20 vezes; o motor tenta Newton (até 100 iterações) e depois bisseção, então alguns planos podem mostrar uma taxa onde a planilha mostra "Inferior a zero". |
 | C-IND-16 | `Indicadores!J19:M28` | Realização do previsto, com `realizacaoPrevisto` (5%, 50%, 100%, 150%): receita = `E10 x fator`; custo variável = receita x `DRE!F14`; custo fixo = `E26`; custo total = CV + CF + investimentos; resultado = receita - CV - CF - `E48`; lucratividade = resultado / receita; rentabilidade = resultado / `InvestFixo!D61`. Quirk reproduzido: a rentabilidade da primeira coluna é o literal 0 (`J28`). |
 | C-IND-17 | `Indicadores!C62:C68` | Acréscimo no preço (`acrescimoPreco`, 10%): receita `E10 x (1 + p)`, custo variável inalterado (`E14`), resultado final = operacional - `E48` - `E51`. |
 | C-IND-18 | `Indicadores!F62:F68` | Acréscimo nas vendas (mesmo `C62`): receita `E10 x (1 + p)`, custo variável = nova receita x `DRE!F14`. |

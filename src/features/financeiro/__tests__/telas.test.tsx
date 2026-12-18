@@ -197,6 +197,52 @@ describe("Tributos", () => {
     expect(regime.tipo).toBe("PRESUMIDO")
     expect(regime.atividades).toEqual([{ atividade: "Comércio", receitaMensal: 1000 }])
   })
+
+  const comFaturamento = (receitas: number[], tipo: "SIMPLES" | "MEI" = "SIMPLES") =>
+    definirFinanceiro((f) => ({
+      ...f,
+      faturamento: { ...f.faturamento, produtos: [{ descricao: "Item", quantidade: 1, custoUnitario: 0, preco: 10_000 }] },
+      regimeTributario: {
+        ...(tipo === "MEI" ? { tipo, ocupacao: "" } : { tipo }),
+        atividades: receitas.map((receitaMensal) => ({ atividade: "Comércio" as const, receitaMensal })),
+      },
+    }))
+  const SOMA_ATIVIDADES = () => financeiro().regimeTributario.atividades.reduce((s, a) => s + a.receitaMensal, 0)
+
+  it("avisa quando a receita das atividades difere do faturamento e o botão reparte na mesma proporção", async () => {
+    const user = userEvent.setup()
+    comFaturamento([1000, 3000])
+    emTela(<FormularioTributos />, "tributos")
+
+    const aviso = screen.getByRole("note", { name: "Receita das atividades difere do faturamento" })
+    expect(aviso).toHaveTextContent("é diferente do faturamento do plano")
+    expect(aviso).toHaveTextContent(limpo(formatarMoeda(10_000)))
+    await user.click(within(aviso).getByRole("button", { name: "Usar o faturamento" }))
+
+    expect(financeiro().regimeTributario.atividades.map((a) => a.receitaMensal)).toEqual([2500, 7500])
+    expect(SOMA_ATIVIDADES()).toBe(10_000)
+    expect(screen.queryByText(/é diferente do faturamento do plano/)).not.toBeInTheDocument()
+  })
+
+  it("sem atividades o botão cria uma de Comércio com o faturamento", async () => {
+    const user = userEvent.setup()
+    comFaturamento([])
+    emTela(<FormularioTributos />, "tributos")
+
+    await user.click(screen.getByRole("button", { name: "Usar o faturamento" }))
+    expect(financeiro().regimeTributario.atividades).toEqual([{ atividade: "Comércio", receitaMensal: 10_000 }])
+  })
+
+  it("não avisa quando as receitas batem nem no MEI", () => {
+    comFaturamento([4000, 6000])
+    const { unmount } = emTela(<FormularioTributos />, "tributos")
+    expect(screen.queryByText(/é diferente do faturamento do plano/)).not.toBeInTheDocument()
+    unmount()
+
+    comFaturamento([1], "MEI")
+    emTela(<FormularioTributos />, "tributos")
+    expect(screen.queryByText(/é diferente do faturamento do plano/)).not.toBeInTheDocument()
+  })
 })
 
 describe("Financiamento", () => {
