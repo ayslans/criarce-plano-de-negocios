@@ -184,6 +184,10 @@ main table :is(th, td):not(:first-child) {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+  /* Painéis que surgem e somem mantêm só o esmaecer: troca de opacidade não é movimento. */
+  .esmaecer-suave {
+    transition: opacity 150ms ease-out !important;
+  }
 }
 
 @media print {

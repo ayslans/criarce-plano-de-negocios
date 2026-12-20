@@ -38,7 +38,7 @@ function escolherLado(gatilho: DOMRect, m: Margens): Lado {
 export function DicaOrientacao() {
   return (
     <p className="mt-1 flex items-start gap-1.5 text-sm text-texto-suave print:hidden">
-      <Info size={18} weight="bold" className="mt-px shrink-0 text-acao" aria-hidden />
+      <Info size={18} weight="bold" className="mt-px shrink-0" aria-hidden />
       <span className="[@media(hover:none)]:hidden">Passe o mouse sobre os ícones (i) ao lado de cada seção para ver orientações e exemplos de preenchimento.</span>
       <span className="hidden [@media(hover:none)]:inline">Toque nos ícones (i) ao lado de cada seção para ver orientações e exemplos de preenchimento.</span>
     </p>
@@ -83,7 +83,7 @@ export function BotaoOrientacao({ titulo, orientacao }: { titulo: string; orient
         delay={150}
         closeDelay={200}
         aria-label={rotulo}
-        className="-my-2 inline-flex size-11 shrink-0 cursor-help items-center justify-center rounded-full text-acao transition-colors duration-150 ease-padrao outline-none hover:bg-acao/10 focus-visible:ring-2 focus-visible:ring-foco focus-visible:ring-offset-2 focus-visible:ring-offset-fundo data-[popup-open]:bg-acao/15 print:hidden"
+        className="-my-2 inline-flex size-11 shrink-0 cursor-help items-center justify-center rounded-full text-texto-suave transition-colors duration-150 ease-padrao outline-none hover:bg-texto/10 hover:text-texto focus-visible:ring-2 focus-visible:ring-foco focus-visible:ring-offset-2 focus-visible:ring-offset-fundo data-[popup-open]:bg-texto/10 data-[popup-open]:text-texto print:hidden"
       >
         <Info size={22} weight="bold" aria-hidden />
       </Popover.Trigger>
@@ -97,7 +97,7 @@ export function BotaoOrientacao({ titulo, orientacao }: { titulo: string; orient
           arrowPadding={16}
           className="z-50 print:hidden"
         >
-          <Popover.Popup className="flex max-h-[min(32rem,var(--available-height))] w-[min(24rem,calc(100vw-2rem))] origin-[var(--transform-origin)] flex-col rounded-[var(--raio-card)] border border-borda bg-superficie-elevada shadow-xl transition-[opacity,scale,translate] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[ending-style]:ease-in data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:scale-[.96] motion-safe:data-[starting-style]:scale-[.96] motion-safe:data-[side=bottom]:data-[starting-style]:-translate-y-1.5 motion-safe:data-[side=top]:data-[starting-style]:translate-y-1.5">
+          <Popover.Popup className="esmaecer-suave flex max-h-[min(32rem,var(--available-height))] w-[min(24rem,calc(100vw-2rem))] origin-[var(--transform-origin)] flex-col rounded-[var(--raio-card)] border border-borda bg-superficie-elevada shadow-xl transition-[opacity,scale,translate] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[ending-style]:ease-in data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:scale-[.96] motion-safe:data-[starting-style]:scale-[.96] motion-safe:data-[side=bottom]:data-[starting-style]:-translate-y-1.5 motion-safe:data-[side=top]:data-[starting-style]:translate-y-1.5">
             <Popover.Arrow className="size-3 rotate-45 border-borda bg-superficie-elevada data-[side=bottom]:-top-1.5 data-[side=bottom]:border-t data-[side=bottom]:border-l data-[side=top]:-bottom-1.5 data-[side=top]:border-r data-[side=top]:border-b" />
             <div className="flex items-center justify-between gap-3 border-b border-borda px-4 py-3">
               <Popover.Title className="min-w-0 font-heading text-base font-semibold text-texto">{titulo}</Popover.Title>
