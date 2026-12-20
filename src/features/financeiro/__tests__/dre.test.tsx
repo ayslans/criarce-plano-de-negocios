@@ -44,6 +44,22 @@ describe("DRE e indicadores", () => {
     expect(limpo(kpi("Lucro líquido").textContent)).toContain(limpo(formatarMoeda(12000)))
   })
 
+  it("software no Simples entra na DRE com o DAS, não com imposto zero", async () => {
+    const user = userEvent.setup()
+    const f = usePlanStore.getState().plano!.financeiro
+    act(() => usePlanStore.getState().atualizarSecao("financeiro", {
+      ...f,
+      faturamento: { ...f.faturamento, servicos: [{ descricao: "Aplicativo", quantidade: 1, custoUnitario: 0, preco: 30_000 }] },
+      regimeTributario: {
+        tipo: "SIMPLES",
+        atividades: [{ atividade: "licenciamento ou cessão de direito de uso de programas de computação", receitaMensal: 30_000 }],
+      },
+    }))
+    abrir()
+    await user.click(screen.getByRole("button", { name: /2\. Custos Variáveis Totais/ }))
+    expect(limpo(screen.getByRole("row", { name: /federais/i }).textContent)).toContain(limpo(formatarMoeda(5025)))
+  })
+
   it("lucro negativo recebe text-negativo", () => {
     comResultado((r) => { r.dre.resultadoLiquido = -500 })
     abrir()

@@ -186,6 +186,22 @@ describe("Tributos", () => {
     expect(screen.queryByText(/4\.800\.000,00/)).not.toBeInTheDocument()
   })
 
+  it("atividade de software no Simples mostra o DAS, sem #REF!", () => {
+    definirFinanceiro((f) => ({
+      ...f,
+      faturamento: { ...f.faturamento, servicos: [{ descricao: "Aplicativo", quantidade: 1, custoUnitario: 0, preco: 30_000 }] },
+      regimeTributario: {
+        tipo: "SIMPLES",
+        atividades: [{ atividade: "licenciamento ou cessão de direito de uso de programas de computação", receitaMensal: 30_000 }],
+      },
+    }))
+    emTela(<FormularioTributos />, "tributos")
+
+    const das = screen.getByRole("row", { name: /o valor do DAS/ })
+    expect(limpo(das.textContent)).toContain(limpo(formatarMoeda(5025)))
+    expect(screen.queryByText(/#REF!/)).not.toBeInTheDocument()
+  })
+
   it("trocar o regime grava o tipo escolhido e preserva as atividades", async () => {
     const user = userEvent.setup()
     definirFinanceiro((f) => ({ ...f, regimeTributario: { tipo: "SIMPLES", atividades: [{ atividade: "Comércio", receitaMensal: 1000 }] } }))

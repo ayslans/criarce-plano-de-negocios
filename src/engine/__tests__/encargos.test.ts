@@ -54,9 +54,17 @@ describe("encargos (casos sinteticos)", () => {
     expect(aliquotaEncargosMaoDeObra(base())).toBeCloseTo(0.3754, 4) // Calculo Encargos!C75
   })
 
-  it("Simples com anexo IV ou V usa Calculo Encargos!C112", () => {
+  it("Simples com anexo IV usa Calculo Encargos!C112", () => {
     const f = base()
     f.regimeTributario = { tipo: "SIMPLES", atividades: [{ atividade: "construção de imóveis e obras de engenharia em geral, inclusive sob a forma de subempreitada", receitaMensal: 1000 }] }
+    expect(aliquotaEncargosMaoDeObra(f)).toBeCloseTo(0.6054, 4)
+  })
+
+  it("anexo V da planilha no Simples não soma INSS patronal (já está no DAS); vigilância, do anexo IV, soma", () => {
+    const f = base()
+    f.regimeTributario = { tipo: "SIMPLES", atividades: [{ atividade: "licenciamento ou cessão de direito de uso de programas de computação", receitaMensal: 1000 }] }
+    expect(aliquotaEncargosMaoDeObra(f)).toBeCloseTo(0.3754, 4)
+    f.regimeTributario.atividades[0].atividade = "serviço de vigilância, limpeza ou conservação"
     expect(aliquotaEncargosMaoDeObra(f)).toBeCloseTo(0.6054, 4)
   })
 

@@ -146,11 +146,68 @@ describe("Simples (sintético, ImpostoDetalhado!E4:F15 e Tributos!E11)", () => {
     expect(calculada(r.simples).ir).toBeCloseTo(2625, 2)
   })
 
-  it("anexo V dá erro no Excel (#REF! do INDIRECT) e a coluna fica vetada", () => {
-    const atividades = [{ atividade: "serviço de vigilância, limpeza ou conservação", receitaMensal: 10000 }]
-    expect(simples(atividades, { faturamento: 10000 }).simples).toEqual({ vetado: true, motivo: "#REF!" })
-    // Com faturamento 0, CalcR (Aliquotas!O45) divide por Rbruta = 0 e o erro é #DIV/0!.
-    expect(simples(atividades, {}).simples).toEqual({ vetado: true, motivo: "#DIV/0!" })
+  describe("anexo V da planilha pela LC 123 (C-TRB-04)", () => {
+    const SOFTWARE =
+      "elaboração de programas de computadores, inclusive jogos eletrônicos, desde que desenvolvidos em estabelecimento do optante"
+    const comAtividade = (atividade: string, receitaMensal: number, folha = 0, proLabore = 0) =>
+      calcularTributos(
+        financeiroSchema.parse({
+          regimeTributario: { tipo: "SIMPLES", atividades: [{ atividade, receitaMensal }] },
+          maoDeObra: { proLabore },
+        }),
+        base({ faturamento: receitaMensal, folha, proLabore: proLabore * 1.11 }),
+      )
+    const das = (...args: Parameters<typeof comAtividade>) => calculada(comAtividade(...args).simples).ir
+
+    it("sem folha usa o Anexo V, e o DAS chega à DRE", () => {
+      // RBT12 = 360000, 2ª faixa: 30000 x 18% - 4500 / 12 = 5025.
+      const r = comAtividade(SOFTWARE, 30000)
+      expect(calculada(r.simples).ir).toBeCloseTo(5025, 2)
+      expect(r.dre.federais).toBeCloseTo(5025, 2)
+    })
+
+    it("fator r de 28% ou mais usa o Anexo III", () => {
+      // Pró-labore bruto 8400 / 30000 = 28%: 30000 x 11,2% - 9360 / 12 = 2580. Um real a menos volta ao Anexo V.
+      expect(das(SOFTWARE, 30000, 0, 8400)).toBeCloseTo(2580, 2)
+      expect(das(SOFTWARE, 30000, 0, 8399)).toBeCloseTo(5025, 2)
+      // Folha 7800 + FGTS de 8% (624) = 8424, acima de 28%; sem o FGTS seriam 26%.
+      expect(das(SOFTWARE, 30000, 7800)).toBeCloseTo(2580, 2)
+    })
+
+    it.each([
+      [15000, 2325], // RBT12 180000 (fim da 1ª): 15,5%
+      [60000, 10875], // 720000 (fim da 3ª): 19,5% - 9900 / 12
+      [150000, 29325], // 1800000 (fim da 4ª): 20,5% - 17100 / 12
+      [300000, 63825], // 3600000 (fim da 5ª): 23% - 62100 / 12
+      [400000, 77000], // 4800000 (fim da 6ª): 30,5% - 540000 / 12
+    ])("Anexo V com receita mensal %i", (receita, esperado) => expect(das(SOFTWARE, receita)).toBeCloseTo(esperado, 2))
+
+    it("a dedução é proporcional à receita da atividade", () => {
+      // RBT12 = 600000: alíquota efetiva 19,5% - 9900 / 600000 = 17,85%. 100 de receita dão 17,85, não 19,50 - 825.
+      const r = simples([{ atividade: SOFTWARE, receitaMensal: 100 }], { faturamento: 50000 })
+      expect(calculada(r.simples).ir).toBeCloseTo(17.85, 2)
+    })
+
+    it("contribuição patronal já está no DAS: só o FGTS fica à parte", () => {
+      const { encargos } = calculada(comAtividade(SOFTWARE, 30000, 5000, 2000).simples)
+      expect(encargos).toMatchObject({ inss: 0, acidente: 0, fgts: 400, total: 400 })
+    })
+
+    it("vigilância e limpeza seguem o Anexo IV, com INSS e acidente à parte", () => {
+      // 30000 x 9% - 8100 / 12 = 2025, mesmo com fator r alto. INSS (10000) x 20%, acidente x 3%.
+      const c = calculada(comAtividade("serviço de vigilância, limpeza ou conservação", 30000, 10000).simples)
+      expect(c.ir).toBeCloseTo(2025, 2)
+      expect(c.encargos).toMatchObject({ inss: 2000, acidente: 300, fgts: 800 })
+    })
+
+    it("transporte de carga usa o Anexo III sem depender do fator r", () => {
+      expect(das("Transporte intermunicipal e interestadual de carga", 30000)).toBeCloseTo(2580, 2)
+    })
+
+    it("sem faturamento o DAS é 0, sem erro de divisão", () => {
+      expect(das(SOFTWARE, 0)).toBe(0)
+      expect(das(SOFTWARE, 0, 1000)).toBe(0)
+    })
   })
 
   it("ramo vetado vira 'Atividade Vetada', e o limite vem antes do veto", () => {
