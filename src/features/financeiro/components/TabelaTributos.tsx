@@ -3,6 +3,7 @@
 import { Fragment } from "react"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { formatarMoeda, formatarPercentual } from "@/lib/formatters"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { cn } from "@/lib/utils"
 import type { Tributos } from "@/engine"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -50,6 +51,7 @@ export function TabelaTributos() {
   return (
     <CartaoSecao
       titulo="Comparação dos regimes"
+      orientacao={ORIENTACOES_FINANCEIRO.comparacaoRegimes}
       descricao="Impostos e encargos mensais em cada regime, com o faturamento e a equipe informados. O regime escolhido aparece destacado."
     >
       <div className="tabela-coluna-fixa overflow-x-auto">

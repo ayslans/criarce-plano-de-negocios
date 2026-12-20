@@ -3,13 +3,14 @@
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { GrupoCampos } from "@/components/shared/GrupoCampos"
 import { ListaDinamica } from "@/components/shared/ListaDinamica"
+import { ORIENTACOES_MERCADO } from "@/features/mercado/orientacoes"
 import { CAMPOS_FORNECEDOR } from "@/features/mercado/campos-mercado"
 
 const itemVazio = () => ({ produtoInsumo: "", fornecedores: "", periodicidadeCompra: "", volumesMinimos: "", condicoesPagamentoEntrega: "", outras: "" })
 
 export function SecaoFornecedores() {
   return (
-    <CartaoSecao titulo="Fornecedores" descricao="Quem abastece o negócio e em que condições. Até 19 itens.">
+    <CartaoSecao titulo="Fornecedores" orientacao={ORIENTACOES_MERCADO.fornecedores} descricao="Quem abastece o negócio e em que condições. Até 19 itens.">
       <ListaDinamica
         nome="fornecedores"
         max={19}

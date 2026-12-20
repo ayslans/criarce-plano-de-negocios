@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react"
 import { useFieldArray, useFormContext, type FieldValues } from "react-hook-form"
+import type { Orientacao } from "@/components/shared/BotaoOrientacao"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { EditableTable, type ColunaTabela } from "@/components/shared/EditableTable"
 import type { LinhaTotal } from "@/components/shared/TabelaTotais"
@@ -11,6 +12,7 @@ type Props = {
   caminho: string
   titulo: string
   descricao?: string
+  orientacao: Orientacao
   colunas: readonly ColunaTabela[]
   nomeLinha: string
   rotuloAdicionar: string
@@ -23,11 +25,11 @@ type Props = {
 }
 
 /** Cartão com uma lista editável (`useFieldArray`) em EditableTable; base das telas de entrada financeira. */
-export function CartaoTabela({ caminho, titulo, descricao, colunas, nomeLinha, rotuloAdicionar, novaLinha, max, rodape, children }: Props) {
+export function CartaoTabela({ caminho, titulo, descricao, orientacao, colunas, nomeLinha, rotuloAdicionar, novaLinha, max, rodape, children }: Props) {
   const { control } = useFormContext<FieldValues>()
   const linhas = useFieldArray({ control, name: caminho })
   return (
-    <CartaoSecao titulo={titulo} descricao={descricao}>
+    <CartaoSecao titulo={titulo} descricao={descricao} orientacao={orientacao}>
       {children}
       <EditableTable
         nome={caminho}

@@ -5,6 +5,7 @@ import { TabelaTotais } from "@/components/shared/TabelaTotais"
 import { TelaFormulario } from "@/components/shared/TelaFormulario"
 import type { ColunaTabela } from "@/components/shared/EditableTable"
 import { CartaoTabela } from "@/features/financeiro/components/CartaoTabela"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -32,6 +33,7 @@ export function FormularioFaturamento() {
         colunas={COLUNAS}
         novaLinha={novaVenda}
         titulo="Produtos"
+        orientacao={ORIENTACOES_FINANCEIRO.produtos}
         descricao="Mercadorias vendidas. O custo unitário forma o custo das mercadorias vendidas (CMV)."
         nomeLinha="Produto"
         rotuloAdicionar="Adicionar produto"
@@ -46,6 +48,7 @@ export function FormularioFaturamento() {
         colunas={COLUNAS}
         novaLinha={novaVenda}
         titulo="Serviços"
+        orientacao={ORIENTACOES_FINANCEIRO.servicos}
         descricao="Serviços prestados. O custo unitário forma o custo dos serviços vendidos (CDS)."
         nomeLinha="Serviço"
         rotuloAdicionar="Adicionar serviço"
@@ -55,7 +58,7 @@ export function FormularioFaturamento() {
           { rotulo: "Custo dos serviços vendidos", valor: faturamento?.cds ?? 0 },
         ]}
       />
-      <CartaoSecao titulo="Resumo do faturamento">
+      <CartaoSecao titulo="Resumo do faturamento" orientacao={ORIENTACOES_FINANCEIRO.resumoFaturamento}>
         <TabelaTotais rotulo="Totais do faturamento" linhas={[{ rotulo: "Total do faturamento", valor: faturamento?.faturamento ?? 0 }]} />
       </CartaoSecao>
     </TelaFormulario>

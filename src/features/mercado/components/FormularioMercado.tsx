@@ -3,6 +3,7 @@
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { GrupoCampos } from "@/components/shared/GrupoCampos"
 import { TelaFormulario } from "@/components/shared/TelaFormulario"
+import { ORIENTACOES_MERCADO } from "@/features/mercado/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 import {
   CAMPOS_CONSUMIDORES_PF,
@@ -22,16 +23,16 @@ export function FormularioMercado() {
       introducao="Entenda quem são os seus clientes, de quem você compra e contra quem compete. Preencha o que souber agora e complete depois."
       blocoAvaliacao="mercado"
     >
-      <CartaoSecao titulo="Necessidades que o produto atende">
+      <CartaoSecao titulo="Necessidades que o produto atende" orientacao={ORIENTACOES_MERCADO.necessidades}>
         <GrupoCampos campos={CAMPOS_NECESSIDADES} prefixo="necessidades" />
       </CartaoSecao>
-      <CartaoSecao titulo="Segmentação de mercado" descricao="Divida o mercado em grupos de clientes com características parecidas.">
+      <CartaoSecao titulo="Segmentação de mercado" orientacao={ORIENTACOES_MERCADO.segmentacao} descricao="Divida o mercado em grupos de clientes com características parecidas.">
         <GrupoCampos campos={CAMPOS_SEGMENTACAO} prefixo="segmentacao" />
       </CartaoSecao>
-      <CartaoSecao titulo="Consumidores pessoa física" descricao="Perfil do cliente que compra para si.">
+      <CartaoSecao titulo="Consumidores pessoa física" orientacao={ORIENTACOES_MERCADO.consumidoresPf} descricao="Perfil do cliente que compra para si.">
         <GrupoCampos campos={CAMPOS_CONSUMIDORES_PF} prefixo="consumidores.pf" />
       </CartaoSecao>
-      <CartaoSecao titulo="Consumidores pessoa jurídica" descricao="Perfil do cliente que compra em nome de uma empresa.">
+      <CartaoSecao titulo="Consumidores pessoa jurídica" orientacao={ORIENTACOES_MERCADO.consumidoresPj} descricao="Perfil do cliente que compra em nome de uma empresa.">
         <GrupoCampos campos={CAMPOS_CONSUMIDORES_PJ} prefixo="consumidores.pj" />
       </CartaoSecao>
       <SecaoFornecedores />

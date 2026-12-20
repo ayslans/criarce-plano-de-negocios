@@ -4,6 +4,7 @@ import { useFormContext } from "react-hook-form"
 import { CampoValor } from "@/components/shared/CampoValor"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { useSalvarRascunho } from "@/components/shared/contexto-rascunho"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import type { Financeiro } from "@/types/business-plan"
 
 const METODOS = [
@@ -23,7 +24,11 @@ export function ParametrosIndicadores() {
   }
 
   return (
-    <CartaoSecao titulo="Parâmetros dos indicadores" descricao="Valores usados nos indicadores, na realização do previsto e na simulação de cenários.">
+    <CartaoSecao
+      titulo="Parâmetros dos indicadores"
+      descricao="Valores usados nos indicadores, na realização do previsto e na simulação de cenários."
+      orientacao={ORIENTACOES_FINANCEIRO.parametros}
+    >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <CampoValor nome="indicadores.tma" rotulo="Taxa mínima de atratividade (TMA)" tipo="percentual" ajuda="Taxa anual usada no VPL e como chute da TIR." />
         <CampoValor nome="indicadores.diasUteis" rotulo="Dias úteis por mês" tipo="inteiro" />

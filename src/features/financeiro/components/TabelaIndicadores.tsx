@@ -1,6 +1,7 @@
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import type { ResultadoIndicadores } from "@/engine"
 import { exibirPayback } from "@/features/financeiro/components/KpisPlano"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { formatarMoeda, formatarPercentual } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 
@@ -52,7 +53,11 @@ const LINHAS_REALIZACAO: readonly LinhaRealizacao[] = [
 export function TabelaIndicadores({ indicadores }: { indicadores: ResultadoIndicadores }) {
   return (
     <>
-      <CartaoSecao titulo="Indicadores de viabilidade" descricao="Retorno, ponto de equilíbrio e estrutura de capital calculados pelo motor.">
+      <CartaoSecao
+        titulo="Indicadores de viabilidade"
+        descricao="Retorno, ponto de equilíbrio e estrutura de capital calculados pelo motor."
+        orientacao={ORIENTACOES_FINANCEIRO.indicadores}
+      >
         <div className="tabela-coluna-fixa overflow-x-auto">
           <table aria-label="Indicadores de viabilidade" className="w-full text-sm">
             <thead>
@@ -72,7 +77,11 @@ export function TabelaIndicadores({ indicadores }: { indicadores: ResultadoIndic
           </table>
         </div>
       </CartaoSecao>
-      <CartaoSecao titulo="Realização do previsto" descricao="Resultado mensal se a receita realizada for uma fração da prevista.">
+      <CartaoSecao
+        titulo="Realização do previsto"
+        descricao="Resultado mensal se a receita realizada for uma fração da prevista."
+        orientacao={ORIENTACOES_FINANCEIRO.realizacao}
+      >
         <div className="tabela-coluna-fixa overflow-x-auto">
           <table aria-label="Realização do previsto" className="w-full text-sm">
             <thead>

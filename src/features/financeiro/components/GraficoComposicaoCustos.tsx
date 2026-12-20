@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import type { LinhaDre, ResultadoPlano } from "@/engine"
 import { formatarMoeda, formatarPercentual } from "@/lib/formatters"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 
 type Grupo = { nome: string; valor: number }
 
@@ -26,7 +27,7 @@ export function GraficoComposicaoCustos({ resultado }: { resultado: ResultadoPla
   const dados = grupos(resultado)
   const total = dados.reduce((soma, g) => soma + g.valor, 0)
   return (
-    <CartaoSecao titulo="Composição dos custos" descricao="Custos mensais por categoria, em reais.">
+    <CartaoSecao titulo="Composição dos custos" descricao="Custos mensais por categoria, em reais." orientacao={ORIENTACOES_FINANCEIRO.graficoCustos}>
       <div aria-hidden className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={dados} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>

@@ -3,6 +3,7 @@
 import { CampoValor } from "@/components/shared/CampoValor"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { TabelaTotais } from "@/components/shared/TabelaTotais"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const CAMPOS_FIXOS = [
@@ -28,6 +29,7 @@ export function CamposCustosFixos() {
   return (
     <CartaoSecao
       titulo="Custos fixos mensais"
+      orientacao={ORIENTACOES_FINANCEIRO.custosFixos}
       descricao="Gastos que existem todo mês, independentemente das vendas. Mão de obra, pró-labore e depreciação são somados automaticamente."
     >
       <div className="grid gap-4 sm:grid-cols-2">
