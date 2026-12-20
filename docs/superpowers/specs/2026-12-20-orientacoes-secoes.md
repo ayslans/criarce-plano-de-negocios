@@ -527,7 +527,7 @@ Finalidade: compara quanto o negócio pagaria por mês em cada regime. É calcul
 | Total de impostos | Soma dos impostos sobre vendas e lucro no mês. | - |
 | Impostos sobre o faturamento | Quanto dos seus 100 reais de venda vai para impostos. | - |
 | Total de encargos | Encargos sobre salários e pró-labore no mês. | - |
-| Total geral | Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. No MEI, o total inclui só o imposto mensal (DAS), sem os encargos de funcionário. Uma coluna com aviso de limite ou de atividade vetada indica um regime que não pode ser usado com os dados informados. Se o aviso for #REF!, o plano não consegue calcular o Simples para essa atividade, e o imposto entra como zero na DRE: consulte um contador. | - |
+| Total geral | Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. No MEI, o total inclui só o imposto mensal (DAS), sem os encargos de funcionário. Uma coluna com aviso de limite ou de atividade vetada indica um regime que não pode ser usado com os dados informados. Se ele for o regime escolhido, o imposto entra como zero na DRE: troque de regime. Em atividades como software, o Simples costuma ficar mais barato quando folha, pró-labore e FGTS somam 28% ou mais do faturamento. | - |
 
 ### `finPrincipal`: Financiamento principal
 

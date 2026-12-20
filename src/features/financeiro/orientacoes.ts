@@ -232,7 +232,7 @@ export const ORIENTACOES_FINANCEIRO = {
       { campo: "Total de impostos", como: "Soma dos impostos sobre vendas e lucro no mês." },
       { campo: "Impostos sobre o faturamento", como: "Quanto dos seus 100 reais de venda vai para impostos." },
       { campo: "Total de encargos", como: "Encargos sobre salários e pró-labore no mês." },
-      { campo: "Total geral", como: "Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. No MEI, o total inclui só o imposto mensal (DAS), sem os encargos de funcionário. Uma coluna com aviso de limite ou de atividade vetada indica um regime que não pode ser usado com os dados informados. Se o aviso for #REF!, o plano não consegue calcular o Simples para essa atividade, e o imposto entra como zero na DRE: consulte um contador." },
+      { campo: "Total geral", como: "Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. No MEI, o total inclui só o imposto mensal (DAS), sem os encargos de funcionário. Uma coluna com aviso de limite ou de atividade vetada indica um regime que não pode ser usado com os dados informados. Se ele for o regime escolhido, o imposto entra como zero na DRE: troque de regime. Em atividades como software, o Simples costuma ficar mais barato quando folha, pró-labore e FGTS somam 28% ou mais do faturamento." },
     ],
   },
   // Financiamento principal
