@@ -128,9 +128,32 @@
     font-weight: 800;
     text-transform: uppercase;
   }
-  /* Carrossel do portfólio na entrada: a lista vem duplicada, então -50% fecha o ciclo sem salto. */
-  .carrossel-vertical {
-    animation: rolagem-vertical 40s linear infinite;
+  /* Vitrine do portfólio: um quadro e um espaço por tamanho de tela; segundos por quadro = (quadro + espaço) / 40 px/s. */
+  .vitrine {
+    --card-w: 280px;
+    --card-gap: 20px;
+    --segundos-quadro: 7.5s;
+  }
+  @media (min-width: 40rem) {
+    .vitrine {
+      --card-w: 320px;
+      --segundos-quadro: 8.5s;
+    }
+  }
+  @media (min-width: 64rem) {
+    .vitrine {
+      --card-w: 360px;
+      --card-gap: 24px;
+      --segundos-quadro: 9.6s;
+    }
+  }
+  /* A trilha leva duas cópias da lista, cada uma com o espaço de fechamento: -50% fecha o ciclo sem salto. */
+  .vitrine-fluxo {
+    animation: fluxo-horizontal calc(var(--quadros) * var(--segundos-quadro)) linear infinite;
+    will-change: transform;
+  }
+  .vitrine-mascara {
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
   }
 }
 
@@ -170,9 +193,9 @@ main table :is(th, td):not(:first-child) {
   }
 }
 
-@keyframes rolagem-vertical {
+@keyframes fluxo-horizontal {
   to {
-    transform: translateY(calc(-50% - 0.5rem));
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
