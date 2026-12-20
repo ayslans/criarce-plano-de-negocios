@@ -26,6 +26,12 @@ describe("orientação da seção", () => {
     expect(abrir()).toHaveFocus()
   })
 
+  it("abre ao passar o mouse sobre o (i)", async () => {
+    render(<CartaoSecao titulo="Preço" orientacao={orientacao}>x</CartaoSecao>)
+    await userEvent.hover(abrir())
+    expect(await screen.findByRole("dialog", { name: "Preço" })).toBeInTheDocument()
+  })
+
   it("fecha pelo botão Fechar", async () => {
     render(<CartaoSecao titulo="Preço" orientacao={orientacao}>x</CartaoSecao>)
     await userEvent.click(abrir())

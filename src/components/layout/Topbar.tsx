@@ -9,7 +9,7 @@ import { telaPorSlug } from "@/lib/etapas"
 export function Topbar({ slug, menu }: { slug: string; menu?: ReactNode }) {
   const posicao = telaPorSlug(slug)
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-borda bg-fundo/95 px-4 py-2.5 backdrop-blur sm:px-6 lg:static lg:bg-fundo lg:py-3 print:hidden">
+    <header data-barra-fixa="topo" className="sticky top-0 z-30 flex items-center gap-3 border-b border-borda bg-fundo/95 px-4 py-2.5 backdrop-blur sm:px-6 lg:static lg:bg-fundo lg:py-3 print:hidden">
       {menu}
       <p className="min-w-0 truncate text-sm text-texto-suave">
         {posicao ? (

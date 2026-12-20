@@ -11,7 +11,7 @@ export function CartaoSecao({ titulo, descricao, orientacao, children }: Props) 
       className="flex flex-col gap-4 rounded-[var(--raio-card)] border border-borda bg-superficie p-5 transition-[transform,border-color] duration-300 ease-padrao hover:-translate-y-1 hover:border-destaque motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <h2 id={idTitulo} className="min-w-0 break-words font-heading text-lg font-semibold text-texto">
             {titulo}
           </h2>

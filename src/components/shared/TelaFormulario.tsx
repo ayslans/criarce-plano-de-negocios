@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import { FormProvider, type FieldValues } from "react-hook-form"
 import { AvaliacaoConsultor } from "@/components/shared/AvaliacaoConsultor"
+import { DicaOrientacao } from "@/components/shared/BotaoOrientacao"
 import { ProvedorRascunho } from "@/components/shared/contexto-rascunho"
 import type { TelaFormulario as Tela } from "@/features/plano/useFormularioSecao"
 
@@ -23,6 +24,7 @@ export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao
       <header className="flex flex-col gap-1">
         <h1 className="titulo-destaque text-2xl text-texto sm:text-3xl">{titulo}</h1>
         <p className="text-texto-suave">{introducao}</p>
+        <DicaOrientacao />
       </header>
       <FormProvider {...form}>
         <ProvedorRascunho value={salvarRascunho}>
