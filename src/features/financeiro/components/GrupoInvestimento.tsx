@@ -1,5 +1,6 @@
 "use client"
 
+import type { Orientacao } from "@/components/shared/BotaoOrientacao"
 import { CampoValor } from "@/components/shared/CampoValor"
 import type { ColunaTabela } from "@/components/shared/EditableTable"
 import { CartaoTabela } from "@/features/financeiro/components/CartaoTabela"
@@ -8,6 +9,7 @@ type Props = {
   chave: string
   titulo: string
   descricao?: string
+  orientacao: Orientacao
   nomeLinha: string
   rotuloAdicionar: string
   max: number
@@ -23,13 +25,14 @@ const COLUNAS: readonly ColunaTabela[] = [
 const COLUNAS_COM_TAXA: readonly ColunaTabela[] = [...COLUNAS, { chave: "taxaDepreciacao", rotulo: "Depreciação anual", tipo: "percentual" }]
 
 /** Um grupo de InvestFixo: tabela de itens e, nos grupos com taxa única, a taxa de depreciação anual. */
-export function GrupoInvestimento({ chave, titulo, descricao, nomeLinha, rotuloAdicionar, max, taxaPorItem = false }: Props) {
+export function GrupoInvestimento({ chave, titulo, descricao, orientacao, nomeLinha, rotuloAdicionar, max, taxaPorItem = false }: Props) {
   const base = `investimentoFixo.${chave}`
   return (
     <CartaoTabela
       caminho={`${base}.itens`}
       titulo={titulo}
       descricao={descricao}
+      orientacao={orientacao}
       colunas={taxaPorItem ? COLUNAS_COM_TAXA : COLUNAS}
       nomeLinha={nomeLinha}
       rotuloAdicionar={rotuloAdicionar}

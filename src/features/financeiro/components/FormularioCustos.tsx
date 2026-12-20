@@ -7,6 +7,7 @@ import type { ColunaTabela } from "@/components/shared/EditableTable"
 import { TelaFormulario } from "@/components/shared/TelaFormulario"
 import { CamposCustosFixos } from "@/features/financeiro/components/CamposCustosFixos"
 import { CartaoTabela } from "@/features/financeiro/components/CartaoTabela"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -38,6 +39,7 @@ export function FormularioCustos() {
       <CartaoTabela
         caminho="custosFixos.outros"
         titulo="Outros custos fixos"
+        orientacao={ORIENTACOES_FINANCEIRO.outrosFixos}
         colunas={COLUNAS_VALOR}
         nomeLinha="Custo"
         rotuloAdicionar="Adicionar custo fixo"
@@ -47,6 +49,7 @@ export function FormularioCustos() {
       <CartaoTabela
         caminho="outrosCustosVariaveis.comissoes"
         titulo="Comissões"
+        orientacao={ORIENTACOES_FINANCEIRO.comissoes}
         descricao="Percentual do faturamento pago como comissão."
         colunas={COLUNAS_PERCENTUAIS}
         nomeLinha="Comissão"
@@ -58,6 +61,7 @@ export function FormularioCustos() {
       <CartaoTabela
         caminho="outrosCustosVariaveis.cartoes"
         titulo="Cartões"
+        orientacao={ORIENTACOES_FINANCEIRO.cartoes}
         descricao="Taxas cobradas pelas operadoras sobre as vendas no cartão."
         colunas={COLUNAS_PERCENTUAIS}
         nomeLinha="Cartão"
@@ -66,13 +70,14 @@ export function FormularioCustos() {
         max={8}
         rodape={[{ rotulo: "Total de taxas de cartão", valor: custos?.cartoes ?? 0 }]}
       />
-      <CartaoSecao titulo="Inadimplência" descricao="Parte do faturamento que o negócio espera não receber.">
+      <CartaoSecao titulo="Inadimplência" descricao="Parte do faturamento que o negócio espera não receber." orientacao={ORIENTACOES_FINANCEIRO.inadimplencia}>
         <CampoValor nome="outrosCustosVariaveis.inadimplencia" rotulo="Inadimplência sobre o faturamento" tipo="percentual" />
         <TabelaTotais rotulo="Totais de inadimplência" linhas={[{ rotulo: "Total de inadimplência", valor: custos?.inadimplencia ?? 0 }]} />
       </CartaoSecao>
       <CartaoTabela
         caminho="outrosCustosVariaveis.outros"
         titulo="Outros custos variáveis"
+        orientacao={ORIENTACOES_FINANCEIRO.outrosVariaveis}
         colunas={COLUNAS_VALOR}
         nomeLinha="Custo variável"
         rotuloAdicionar="Adicionar custo variável"

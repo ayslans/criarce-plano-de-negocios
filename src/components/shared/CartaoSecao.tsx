@@ -12,7 +12,7 @@ export function CartaoSecao({ titulo, descricao, orientacao, children }: Props) 
     >
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-1">
-          <h2 id={idTitulo} className="min-w-0 font-heading text-lg font-semibold text-texto">
+          <h2 id={idTitulo} className="min-w-0 break-words font-heading text-lg font-semibold text-texto">
             {titulo}
           </h2>
           {orientacao && <BotaoOrientacao titulo={titulo} orientacao={orientacao} />}

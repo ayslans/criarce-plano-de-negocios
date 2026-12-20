@@ -6,6 +6,7 @@ import type { ColunaTabela } from "@/components/shared/EditableTable"
 import { TabelaTotais } from "@/components/shared/TabelaTotais"
 import { TelaFormulario } from "@/components/shared/TelaFormulario"
 import { CartaoTabela } from "@/features/financeiro/components/CartaoTabela"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -29,6 +30,7 @@ export function FormularioMaoDeObra() {
       <CartaoTabela
         caminho="maoDeObra.funcionarios"
         titulo="Funcionários"
+        orientacao={ORIENTACOES_FINANCEIRO.funcionarios}
         descricao="Salário mensal de cada cargo. O total com encargos é calculado pelo plano."
         colunas={COLUNAS}
         nomeLinha="Funcionário"
@@ -41,7 +43,7 @@ export function FormularioMaoDeObra() {
           { rotulo: "Total com encargos", valor: pessoal?.totalMaoDeObra ?? 0 },
         ]}
       />
-      <CartaoSecao titulo="Pró-labore e encargos">
+      <CartaoSecao titulo="Pró-labore e encargos" orientacao={ORIENTACOES_FINANCEIRO.proLabore}>
         <div className="grid gap-4 sm:grid-cols-2">
           <CampoValor nome="maoDeObra.proLabore" rotulo="Pró-labore mensal" tipo="moeda" />
           <CampoValor nome="maoDeObra.aliquotaInssProLabore" rotulo="INSS sobre o pró-labore" tipo="percentual" />

@@ -11,6 +11,15 @@ import { FormularioOperacional } from "@/features/estrategico/components/Formula
 import { FormularioParecer } from "@/features/estrategico/components/FormularioParecer"
 import { FormularioSumario } from "@/features/estrategico/components/FormularioSumario"
 import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
+import { FormularioCustos } from "@/features/financeiro/components/FormularioCustos"
+import { FormularioFaturamento } from "@/features/financeiro/components/FormularioFaturamento"
+import { FormularioFinanciamento } from "@/features/financeiro/components/FormularioFinanciamento"
+import { FormularioInvestimentos } from "@/features/financeiro/components/FormularioInvestimentos"
+import { FormularioMaoDeObra } from "@/features/financeiro/components/FormularioMaoDeObra"
+import { FormularioSazonalidade } from "@/features/financeiro/components/FormularioSazonalidade"
+import { FormularioTributos } from "@/features/financeiro/components/FormularioTributos"
+import { TelaDreIndicadores } from "@/features/financeiro/components/TelaDreIndicadores"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { FormularioMercado } from "@/features/mercado/components/FormularioMercado"
 import { ORIENTACOES_MERCADO } from "@/features/mercado/orientacoes"
 import { planoPadrao } from "@/features/plano/schema"
@@ -44,12 +53,50 @@ const telas: [string, () => ReactNode, string][] = [
   ["Mercado", FormularioMercado, "mercado"],
 ]
 
-describe("orientações das telas estratégicas e de mercado", () => {
+const CONDICIONAIS = [
+  "Ocupação do MEI",
+  "Alíquota de ISS",
+  "Vendas com ICMS para Sul e Sudeste",
+  "Vendas com ICMS para Norte e Nordeste",
+  "Compras com ICMS de Sul e Sudeste",
+  "Compras com ICMS de Norte e Nordeste",
+]
+
+const financeiras: [string, () => ReactNode, string, readonly string[]][] = [
+  ["Investimentos", FormularioInvestimentos, "investimentos", []],
+  ["Faturamento", FormularioFaturamento, "faturamento", []],
+  ["Mão de obra", FormularioMaoDeObra, "mao-de-obra", []],
+  ["Custos", FormularioCustos, "custos", []],
+  ["Tributos", FormularioTributos, "tributos", CONDICIONAIS],
+  ["Financiamento", FormularioFinanciamento, "financiamento", []],
+  ["Sazonalidade", FormularioSazonalidade, "sazonalidade", []],
+  ["DRE e indicadores", TelaDreIndicadores, "dre-indicadores", []],
+]
+
+describe("orientações das telas", () => {
   it.each(telas)("%s: cada campo tem orientação e cada orientação existe na tela", async (_nome, Tela, rota) => {
     emTela(<Tela />, `/planos/p1/${rota}`)
     for (const botao of screen.queryAllByRole("button", { name: /^Adicionar/ })) await userEvent.click(botao)
     await verificarOrientacoes()
   }, 60000)
+
+  it.each(financeiras)("%s: cada campo tem orientação e cada orientação existe na tela", async (_nome, Tela, rota, condicionais) => {
+    const plano = usePlanStore.getState().plano!
+    const { principal } = plano.financeiro.financiamentos
+    usePlanStore.getState().atualizarSecao("financeiro", {
+      ...plano.financeiro,
+      financiamentos: { ...plano.financeiro.financiamentos, principal: { ...principal, valor: 50000, prazo: 36 } },
+    })
+    emTela(<Tela />, `/planos/p1/${rota}`)
+    for (const botao of screen.queryAllByRole("button", { name: /^Adicionar/ })) await userEvent.click(botao)
+    await verificarOrientacoes(condicionais)
+  }, 120000)
+
+  it.each(["MEI", "SIMPLES", "PRESUMIDO", "REAL"])("Tributos no regime %s: campos condicionais têm orientação", async (regime) => {
+    emTela(<FormularioTributos />, "/planos/p1/tributos")
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Regime tributário" }), regime)
+    await verificarOrientacoes(CONDICIONAIS)
+  }, 120000)
 
   it("abrir o (i) preserva o que foi digitado", async () => {
     emTela(<FormularioCapa />, "/planos/p1/capa")
@@ -63,7 +110,12 @@ describe("orientações das telas estratégicas e de mercado", () => {
   it("os textos seguem o padrão", () => {
     expect(Object.keys(ORIENTACOES_ESTRATEGICO)).toHaveLength(15)
     expect(Object.keys(ORIENTACOES_MERCADO)).toHaveLength(6)
-    const todas: Orientacao[] = [...Object.values(ORIENTACOES_ESTRATEGICO), ...Object.values(ORIENTACOES_MERCADO)]
+    expect(Object.keys(ORIENTACOES_FINANCEIRO)).toHaveLength(38)
+    const todas: Orientacao[] = [
+      ...Object.values(ORIENTACOES_ESTRATEGICO),
+      ...Object.values(ORIENTACOES_MERCADO),
+      ...Object.values(ORIENTACOES_FINANCEIRO),
+    ]
     const textos = todas.flatMap((o) => [o.finalidade, ...o.itens.flatMap((i) => [i.campo, i.como, i.exemplo ?? ""])])
     for (const t of textos) expect(t).not.toMatch(/[—–]/)
     for (const o of todas) {
