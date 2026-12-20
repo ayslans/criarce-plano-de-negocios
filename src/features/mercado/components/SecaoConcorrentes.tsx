@@ -4,11 +4,12 @@ import { CampoFormulario } from "@/components/shared/CampoFormulario"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { GrupoCampos } from "@/components/shared/GrupoCampos"
 import { ListaDinamica } from "@/components/shared/ListaDinamica"
+import { ORIENTACOES_MERCADO } from "@/features/mercado/orientacoes"
 import { CAMPOS_CONCORRENTE } from "@/features/mercado/campos-mercado"
 
 export function SecaoConcorrentes() {
   return (
-    <CartaoSecao titulo="Concorrentes" descricao="Conheça quem disputa os mesmos clientes. Até 10 concorrentes.">
+    <CartaoSecao titulo="Concorrentes" orientacao={ORIENTACOES_MERCADO.concorrentes} descricao="Conheça quem disputa os mesmos clientes. Até 10 concorrentes.">
       <ListaDinamica
         nome="concorrentes"
         max={10}

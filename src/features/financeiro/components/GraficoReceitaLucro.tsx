@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import type { ResultadoPlano } from "@/engine"
 import { formatarMoeda } from "@/lib/formatters"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { type PontoAnual, TabelaGraficoAnual } from "./TabelaGraficoAnual"
 
 const compacto = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 })
@@ -26,7 +27,11 @@ const Legenda = () => (
 export function GraficoReceitaLucro({ resultado }: { resultado: ResultadoPlano }) {
   const dados = dadosAnuais(resultado)
   return (
-    <CartaoSecao titulo="Receita e lucro nos 5 anos" descricao="Totais anuais da projeção de sazonalidade. Lucro negativo aparece em vermelho.">
+    <CartaoSecao
+      titulo="Receita e lucro nos 5 anos"
+      descricao="Totais anuais da projeção de sazonalidade. Lucro negativo aparece em vermelho."
+      orientacao={ORIENTACOES_FINANCEIRO.graficoReceitaLucro}
+    >
       <Legenda />
       <div aria-hidden className="h-72 w-full text-texto-suave">
         <ResponsiveContainer width="100%" height="100%">

@@ -4,6 +4,7 @@ import { FormProvider } from "react-hook-form"
 import { AvaliacaoConsultor } from "@/components/shared/AvaliacaoConsultor"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { ProvedorRascunho } from "@/components/shared/contexto-rascunho"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 import { usePlanStore } from "@/stores/usePlanStore"
 import { Cenarios } from "./Cenarios"
@@ -34,7 +35,7 @@ export function TelaDreIndicadores() {
         </ProvedorRascunho>
       </FormProvider>
       <KpisPlano resultado={resultado} />
-      <CartaoSecao titulo="Demonstrativo de resultados (DRE)" descricao="Valores mensais. Abra uma linha para ver o detalhe.">
+      <CartaoSecao titulo="Demonstrativo de resultados (DRE)" descricao="Valores mensais. Abra uma linha para ver o detalhe." orientacao={ORIENTACOES_FINANCEIRO.dre}>
         <TabelaDre linhas={resultado.dre.linhas} />
       </CartaoSecao>
       <TabelaIndicadores indicadores={resultado.indicadores} />

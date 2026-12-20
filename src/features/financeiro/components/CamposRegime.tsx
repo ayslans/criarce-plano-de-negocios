@@ -8,6 +8,7 @@ import { AvisoReceitaAtividades } from "@/features/financeiro/components/AvisoRe
 import { CampoOcupacaoMei } from "@/features/financeiro/components/CampoOcupacaoMei"
 import { CartaoTabela } from "@/features/financeiro/components/CartaoTabela"
 import { SeletorRegime } from "@/features/financeiro/components/SeletorRegime"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { ATIVIDADES_SIMPLES } from "@/features/financeiro/schema"
 
 const OPCOES_ATIVIDADE = ATIVIDADES_SIMPLES.map((a) => ({ valor: a, rotulo: a }))
@@ -23,7 +24,11 @@ export function CamposRegime() {
   const lucro = tipo === "PRESUMIDO" || tipo === "REAL"
   return (
     <>
-      <CartaoSecao titulo="Regime tributário" descricao="Escolha o regime e compare o resultado nas quatro colunas abaixo.">
+      <CartaoSecao
+        titulo="Regime tributário"
+        descricao="Escolha o regime e compare o resultado nas quatro colunas abaixo."
+        orientacao={ORIENTACOES_FINANCEIRO.regime}
+      >
         <SeletorRegime />
         {tipo === "MEI" && <CampoOcupacaoMei />}
         {lucro && (
@@ -39,6 +44,7 @@ export function CamposRegime() {
       <CartaoTabela
         caminho="regimeTributario.atividades"
         titulo="Atividades"
+        orientacao={ORIENTACOES_FINANCEIRO.atividades}
         descricao="Divida a receita mensal entre as atividades do negócio. O anexo e as alíquotas saem da atividade escolhida."
         colunas={COLUNAS}
         nomeLinha="Atividade"

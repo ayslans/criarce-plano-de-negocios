@@ -5,6 +5,7 @@ import { TabelaTotais } from "@/components/shared/TabelaTotais"
 import { TelaFormulario } from "@/components/shared/TelaFormulario"
 import { CartaoFinanciamento } from "@/features/financeiro/components/CartaoFinanciamento"
 import { TabelaAmortizacao } from "@/features/financeiro/components/TabelaAmortizacao"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -39,11 +40,17 @@ export function FormularioFinanciamento() {
       introducao="Recursos de terceiros que ajudam a abrir o negócio. Deixe em branco o que não se aplica."
       blocoAvaliacao="financeiro/financiamento"
     >
-      <CartaoFinanciamento chave="principal" titulo="Financiamento principal" descricao="Tabela Price, com carência opcional." campos={CAMPOS_PRINCIPAL} />
-      <CartaoFinanciamento chave="fin2" titulo="Segundo financiamento" campos={CAMPOS_SIMPLES} sufixo="financiamento 2" />
-      <CartaoFinanciamento chave="fin3" titulo="Terceiro financiamento" campos={CAMPOS_SIMPLES} sufixo="financiamento 3" />
-      <CartaoFinanciamento chave="outros" titulo="Outros financiamentos" campos={CAMPOS_OUTROS} />
-      <CartaoSecao titulo="Resumo do financiamento">
+      <CartaoFinanciamento
+        chave="principal"
+        titulo="Financiamento principal"
+        descricao="Tabela Price, com carência opcional."
+        orientacao={ORIENTACOES_FINANCEIRO.finPrincipal}
+        campos={CAMPOS_PRINCIPAL}
+      />
+      <CartaoFinanciamento chave="fin2" titulo="Segundo financiamento" orientacao={ORIENTACOES_FINANCEIRO.fin2} campos={CAMPOS_SIMPLES} sufixo="financiamento 2" />
+      <CartaoFinanciamento chave="fin3" titulo="Terceiro financiamento" orientacao={ORIENTACOES_FINANCEIRO.fin3} campos={CAMPOS_SIMPLES} sufixo="financiamento 3" />
+      <CartaoFinanciamento chave="outros" titulo="Outros financiamentos" orientacao={ORIENTACOES_FINANCEIRO.finOutros} campos={CAMPOS_OUTROS} />
+      <CartaoSecao titulo="Resumo do financiamento" orientacao={ORIENTACOES_FINANCEIRO.resumoFinanciamento}>
         <TabelaTotais
           rotulo="Totais do financiamento"
           linhas={[

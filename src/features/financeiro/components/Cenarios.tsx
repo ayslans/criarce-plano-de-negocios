@@ -1,5 +1,6 @@
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import type { Cenario, Cenarios as ResultadoCenarios } from "@/engine"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { formatarMoeda } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 
@@ -18,7 +19,11 @@ const Valor = ({ valor }: { valor: number }) => (
 export function Cenarios({ cenarios }: { cenarios: ResultadoCenarios }) {
   const chaves = Object.keys(ROTULOS) as (keyof ResultadoCenarios)[]
   return (
-    <CartaoSecao titulo="Simulação de cenários" descricao="Efeito mensal de cada hipótese sobre o resultado, com os parâmetros definidos em Parâmetros dos indicadores, na tela DRE e indicadores.">
+    <CartaoSecao
+      titulo="Simulação de cenários"
+      descricao="Efeito mensal de cada hipótese sobre o resultado, com os parâmetros definidos em Parâmetros dos indicadores, na tela DRE e indicadores."
+      orientacao={ORIENTACOES_FINANCEIRO.cenarios}
+    >
       <div className="tabela-coluna-fixa overflow-x-auto">
         <table aria-label="Simulação de cenários" className="w-full text-sm">
           <thead>

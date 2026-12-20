@@ -57,7 +57,7 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
 | Avaliação | Nota do consultor por tela (Regular, Bom ou Ótimo) e parecer final |
 | Relatório | Versão para impressão com checklist do que falta preencher |
-| Experiência | Salvamento automático, tema claro e escuro, layout para celular, tablet e computador |
+| Experiência | Salvamento automático, tema claro e escuro, layout para celular, tablet e computador, orientação (i) em cada seção |
 
 ## Começando
 

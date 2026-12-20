@@ -1,6 +1,7 @@
 "use client"
 
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { formatarMoeda } from "@/lib/formatters"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -14,7 +15,11 @@ export function TabelaAmortizacao() {
   if (linhas.length === 0) return null
 
   return (
-    <CartaoSecao titulo="Tabela de amortização" descricao="Evolução mensal do financiamento principal, com a carência já considerada.">
+    <CartaoSecao
+      titulo="Tabela de amortização"
+      descricao="Evolução mensal do financiamento principal, com a carência já considerada."
+      orientacao={ORIENTACOES_FINANCEIRO.amortizacao}
+    >
       <div className="tabela-coluna-fixa max-h-96 overflow-auto">
         <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
           <caption className="sr-only">Amortização do financiamento principal</caption>

@@ -4,6 +4,7 @@ import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import type { CampoDef } from "@/components/shared/CampoFormulario"
 import { GrupoCampos } from "@/components/shared/GrupoCampos"
 import { TelaFormulario } from "@/components/shared/TelaFormulario"
+import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 
 const PROCESSO: readonly CampoDef[] = [
@@ -32,10 +33,10 @@ export function FormularioOperacional() {
       introducao="Como o negócio funcionará na prática: capacidade, rotina da equipe e organização do espaço."
       blocoAvaliacao="operacional"
     >
-      <CartaoSecao titulo="Processo operacional">
+      <CartaoSecao titulo="Processo operacional" orientacao={ORIENTACOES_ESTRATEGICO.processo}>
         <GrupoCampos campos={PROCESSO} />
       </CartaoSecao>
-      <CartaoSecao titulo="Layout" descricao="Organização física do espaço de trabalho e de atendimento.">
+      <CartaoSecao titulo="Layout" orientacao={ORIENTACOES_ESTRATEGICO.layout} descricao="Organização física do espaço de trabalho e de atendimento.">
         <GrupoCampos campos={LAYOUT} prefixo="layout" />
       </CartaoSecao>
     </TelaFormulario>

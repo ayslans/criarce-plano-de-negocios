@@ -3,6 +3,7 @@
 import { z } from "zod"
 import { TelaFormulario } from "@/components/shared/TelaFormulario"
 import { CartaoFofa } from "@/features/estrategico/components/CartaoFofa"
+import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 import type { Fofa } from "@/types/business-plan"
 
@@ -46,7 +47,7 @@ export function FormularioFofa() {
     >
       <div className="grid gap-6 md:grid-cols-2">
         {QUADRANTES.map((q) => (
-          <CartaoFofa key={q.nome} {...q} />
+          <CartaoFofa key={q.nome} {...q} orientacao={ORIENTACOES_ESTRATEGICO[q.nome]} />
         ))}
       </div>
     </TelaFormulario>
