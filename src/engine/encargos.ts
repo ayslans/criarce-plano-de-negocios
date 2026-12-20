@@ -1,12 +1,12 @@
 import type { Financeiro } from "@/types/business-plan"
 import { soma } from "./soma"
-import { flagsRegime } from "./tabelas/atividades"
+import { flagsRegime, patronalForaDoDas } from "./tabelas/atividades"
 
 /** Calculo Encargos!C13:C20, C25:C29, C34:C36 (Lucro Presumido ou Real). */
 const ENCARGOS_PRESUMIDO = [0.2, 0.015, 0.01, 0.006, 0.002, 0.08, 0.03, 0.025]
 /** Calculo Encargos!C49:C56 (Simples anexos I a III: só FGTS). */
 const ENCARGOS_SIMPLES = [0, 0, 0, 0, 0, 0.08, 0, 0]
-/** Calculo Encargos!C85:C92 (Simples anexos IV e V). */
+/** Calculo Encargos!C85:C92 (Simples anexo IV; no MEI, anexos IV e V). */
 const ENCARGOS_SIMPLES_IV_V = [0.2, 0, 0, 0, 0, 0.08, 0.03, 0]
 /** Provisões (C25:C29, C61:C65, C97:C101) e passivo trabalhista (C34:C36, C70:C72, C106:C108): iguais nas três tabelas. */
 const PROVISOES = [0.133, 0.04, 0.0025, 0.0042, 0.0833]
@@ -25,7 +25,8 @@ export function aliquotaEncargosMaoDeObra(f: Financeiro): number {
   if (manual !== 0) return manual
   const { esimples, eei, eanexo4, eanexo5 } = flagsRegime(f)
   if (!esimples && !eei) return ALIQUOTA_MO_PRESUMIDO
-  return eanexo4 || eanexo5 ? ALIQUOTA_MO_IV : ALIQUOTA_MO_SIMPLES
+  const patronalFora = esimples ? patronalForaDoDas(f) : eanexo4 || eanexo5
+  return patronalFora ? ALIQUOTA_MO_IV : ALIQUOTA_MO_SIMPLES
 }
 
 export interface Pessoal {

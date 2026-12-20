@@ -1,7 +1,9 @@
 import type { Financeiro } from "@/types/business-plan"
 import { soma } from "./soma"
 import { TABELAS_ALIQUOTAS as T, type ClasseMei, type FaixaSimples } from "./tabelas/aliquotas"
-import { type FlagsRegime, colunaPresumido, flagsRegime, pagaIss, tabelaSimples } from "./tabelas/atividades"
+import {
+  type FlagsRegime, anexoLc123, colunaPresumido, flagsRegime, pagaIss, patronalForaDoDas, tabelaSimples,
+} from "./tabelas/atividades"
 import { OCUPACOES_MEI } from "./tabelas/ocupacoes-mei"
 
 /** Entradas vindas dos outros módulos do motor (nomes definidos da planilha). */
@@ -46,7 +48,7 @@ interface Impostos {
   iss: number
 }
 
-/** Uma coluna de Tributos!C:I. Texto (veto ou erro do Excel) na linha 11 vira `vetado`, com o texto em `motivo`. */
+/** Uma coluna de Tributos!C:I. Texto (veto) na linha 11 vira `vetado`, com o texto em `motivo`. */
 export type ColunaTributos =
   | (Impostos & {
       totalImpostos: number
@@ -150,32 +152,45 @@ function calcularMei(f: Financeiro, base: BaseTributos, rbruta: number, flags: F
 /** `VLOOKUP(Rbruta, tabela, n, 1)`: última faixa com início <= Rbruta. */
 const faixaPara = (faixas: readonly FaixaSimples[], rbruta: number) => faixas.findLast((faixa) => faixa.de <= rbruta) ?? faixas[0]
 
-/** ImpostoDetalhado!F16 = soma de `receita x alíquota - dedução / 12` por atividade. `null` = erro do Excel (anexo V). */
-function dasSimples(f: Financeiro, rbruta: number): number | null {
-  const parcelas = f.regimeTributario.atividades.map(({ atividade, receitaMensal }) => {
-    const tabela = tabelaSimples(atividade)
-    if (!tabela) return null
-    const { aliquota, deducao } = faixaPara(T.simples[tabela], rbruta)
-    return receitaMensal * aliquota - deducao / 12
-  })
-  const validas = parcelas.filter((p): p is number => p !== null)
-  return validas.length === parcelas.length ? soma(validas) : null
+/**
+ * Fator r (LC 123/2006, art. 18, § 24): folha, pró-labore bruto e FGTS sobre a receita. Receita 0 com folha dá Infinity
+ * (Anexo III) e sem folha dá NaN (Anexo V), como na Resolução CGSN 140/2018, art. 26, § 6º.
+ * shortcut: não soma a contribuição patronal de dentro do DAS nem 13º e férias; pode indicar o Anexo V perto de 28%.
+ */
+const calcularFatorR = (f: Financeiro, { folha, faturamento }: BaseTributos) =>
+  (folha * (1 + T.encargos.fgts) + f.maoDeObra.proLabore) / faturamento
+
+/**
+ * ImpostoDetalhado!F16 = soma de `receita x alíquota - dedução / 12` por atividade. No anexo V a planilha dá #REF!: vale
+ * a alíquota efetiva da LC 123/2006 (art. 18, § 1º-A), `(RBT12 x alíquota - dedução) / RBT12`.
+ */
+function dasSimples(f: Financeiro, base: BaseTributos, rbruta: number): number {
+  const fatorR = calcularFatorR(f, base)
+  return soma(
+    f.regimeTributario.atividades.map(({ atividade, receitaMensal }) => {
+      const tabela = tabelaSimples(atividade)
+      if (tabela) {
+        const { aliquota, deducao } = faixaPara(T.simples[tabela], rbruta)
+        return receitaMensal * aliquota - deducao / 12
+      }
+      const { aliquota, deducao } = faixaPara(T.simplesLc123[anexoLc123(atividade, fatorR)], rbruta)
+      return receitaMensal * (rbruta === 0 ? aliquota : aliquota - deducao / rbruta)
+    }),
+  )
 }
 
 /** Tributos!E11:E33. */
 function calcularSimples(f: Financeiro, base: BaseTributos, rbruta: number, flags: FlagsRegime): ColunaTributos {
   if (rbruta > T.limiteSimples) return vetado(MOTIVO_LIMITE_SIMPLES)
   if (flags.evetado) return vetado(MOTIVO_ATIVIDADE_VETADA)
-  const das = dasSimples(f, rbruta)
-  // CalcR (Aliquotas!O45) divide por Rbruta antes do INDIRECT: com Rbruta 0 o erro é #DIV/0!.
-  if (das === null) return vetado(rbruta === 0 ? "#DIV/0!" : "#REF!")
+  const das = dasSimples(f, base, rbruta)
   const { folha, proLabore } = base
-  const anexo4ou5 = flags.eanexo4 || flags.eanexo5
+  const patronalFora = patronalForaDoDas(f)
   const encargos = {
     ...SEM_ENCARGOS,
-    inss: anexo4ou5 ? (folha + proLabore) * T.encargos.inss : 0,
+    inss: patronalFora ? (folha + proLabore) * T.encargos.inss : 0,
     fgts: folha * T.encargos.fgts,
-    acidente: anexo4ou5 ? folha * T.encargos.acidente : 0,
+    acidente: patronalFora ? folha * T.encargos.acidente : 0,
   }
   return coluna({ ...SEM_IMPOSTOS, ir: das }, encargos, base.faturamento)
 }
