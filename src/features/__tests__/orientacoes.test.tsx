@@ -89,12 +89,16 @@ describe("orientações das telas", () => {
     })
     emTela(<Tela />, `/planos/p1/${rota}`)
     for (const botao of screen.queryAllByRole("button", { name: /^Adicionar/ })) await userEvent.click(botao)
+    if (rota === "financiamento") expect(screen.getByRole("region", { name: "Tabela de amortização" })).toBeInTheDocument()
     await verificarOrientacoes(condicionais)
   }, 120000)
 
   it.each(["MEI", "SIMPLES", "PRESUMIDO", "REAL"])("Tributos no regime %s: campos condicionais têm orientação", async (regime) => {
     emTela(<FormularioTributos />, "/planos/p1/tributos")
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Regime tributário" }), regime)
+    const lucro = regime === "PRESUMIDO" || regime === "REAL"
+    expect(screen.queryByLabelText("Ocupação do MEI") !== null).toBe(regime === "MEI")
+    for (const campo of CONDICIONAIS.slice(1)) expect(screen.queryByLabelText(campo) !== null, campo).toBe(lucro)
     await verificarOrientacoes(CONDICIONAIS)
   }, 120000)
 

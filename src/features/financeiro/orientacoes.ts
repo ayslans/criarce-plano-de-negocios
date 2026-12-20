@@ -1,4 +1,11 @@
-import type { Orientacao } from "@/components/shared/BotaoOrientacao"
+import type { ItemOrientacao, Orientacao } from "@/components/shared/BotaoOrientacao"
+
+const ITENS_FINANCIAMENTO_EXTRA = [
+  { campo: "Valor financiado", como: "Quanto vai pedir emprestado, sem juros." },
+  { campo: "Prazo (meses)", como: "Total de meses até quitar." },
+  { campo: "Juros ao mês", como: "Taxa mensal da proposta." },
+  { campo: "Tarifas", como: "Soma das tarifas do contrato, em reais." },
+] as const satisfies readonly ItemOrientacao[]
 
 /** Chave = nome da seção; título = cabeçalho do cartão na tela. */
 export const ORIENTACOES_FINANCEIRO = {
@@ -225,7 +232,7 @@ export const ORIENTACOES_FINANCEIRO = {
       { campo: "Total de impostos", como: "Soma dos impostos sobre vendas e lucro no mês." },
       { campo: "Impostos sobre o faturamento", como: "Quanto dos seus 100 reais de venda vai para impostos." },
       { campo: "Total de encargos", como: "Encargos sobre salários e pró-labore no mês." },
-      { campo: "Total geral", como: "Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. Uma coluna com aviso indica um regime que não pode ser usado com os dados informados." },
+      { campo: "Total geral", como: "Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. No MEI, o total inclui só o imposto mensal (DAS), sem os encargos de funcionário. Uma coluna com aviso indica um regime que não pode ser usado com os dados informados." },
     ],
   },
   // Financiamento principal
@@ -243,22 +250,12 @@ export const ORIENTACOES_FINANCEIRO = {
   // Segundo financiamento
   fin2: {
     finalidade: "Registra outro empréstimo, se houver. Deixe em 0 se não se aplica.",
-    itens: [
-      { campo: "Valor financiado", como: "Quanto vai pedir emprestado, sem juros." },
-      { campo: "Prazo (meses)", como: "Total de meses até quitar." },
-      { campo: "Juros ao mês", como: "Taxa mensal da proposta." },
-      { campo: "Tarifas", como: "Soma das tarifas do contrato, em reais." },
-    ],
+    itens: ITENS_FINANCIAMENTO_EXTRA,
   },
   // Terceiro financiamento
   fin3: {
     finalidade: "Registra mais um empréstimo, se houver. Deixe em 0 se não se aplica.",
-    itens: [
-      { campo: "Valor financiado", como: "Quanto vai pedir emprestado, sem juros." },
-      { campo: "Prazo (meses)", como: "Total de meses até quitar." },
-      { campo: "Juros ao mês", como: "Taxa mensal da proposta." },
-      { campo: "Tarifas", como: "Soma das tarifas do contrato, em reais." },
-    ],
+    itens: ITENS_FINANCIAMENTO_EXTRA,
   },
   // Outros financiamentos
   finOutros: {
@@ -302,7 +299,7 @@ export const ORIENTACOES_FINANCEIRO = {
     finalidade: "Ajusta as vendas de cada mês, porque nenhum negócio vende o mesmo valor o ano todo. O ponto de partida é o faturamento mensal da tela Faturamento.",
     itens: [
       { campo: "Reajuste do custo fixo", como: "Aumento esperado dos custos fixos. O botão copia estágio e índice do Ano 1 para os demais anos e soma esse percentual a cada um. Cada clique soma de novo.", exemplo: "5" },
-      { campo: "Variação do custo fixo", como: "Diferença dos custos fixos daquele ano em relação ao Ano 1. Use valor negativo para redução.", exemplo: "5" },
+      { campo: "Variação do custo fixo", como: "Diferença dos custos fixos daquele ano em relação ao total da tela Custos. No Ano 1, mantenha 0. Use valor negativo para redução.", exemplo: "5" },
       { campo: "Estágio", como: "Quanto da operação já funciona no mês: 1 é plena, 0,5 é metade. Escreva NA nos meses sem atividade, que ficam sem receita e sem custo fixo.", exemplo: "0,5 no primeiro mês" },
       { campo: "Índice", como: "Compara o mês com o mês típico: 1 é igual, 0,8 é 20% abaixo, 1,2 é 20% acima. Use o histórico do setor ou pergunte a quem já atua nele.", exemplo: "1,2 em dezembro" },
     ],

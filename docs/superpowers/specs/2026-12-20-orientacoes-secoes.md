@@ -527,7 +527,7 @@ Finalidade: compara quanto o negócio pagaria por mês em cada regime. É calcul
 | Total de impostos | Soma dos impostos sobre vendas e lucro no mês. | - |
 | Impostos sobre o faturamento | Quanto dos seus 100 reais de venda vai para impostos. | - |
 | Total de encargos | Encargos sobre salários e pró-labore no mês. | - |
-| Total geral | Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. Uma coluna com aviso indica um regime que não pode ser usado com os dados informados. | - |
+| Total geral | Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. No MEI, o total inclui só o imposto mensal (DAS), sem os encargos de funcionário. Uma coluna com aviso indica um regime que não pode ser usado com os dados informados. | - |
 
 ### `finPrincipal`: Financiamento principal
 
@@ -605,7 +605,7 @@ Finalidade: ajusta as vendas de cada mês, porque nenhum negócio vende o mesmo 
 | Campo | Como responder | Exemplo |
 | --- | --- | --- |
 | Reajuste do custo fixo | Aumento esperado dos custos fixos. O botão copia estágio e índice do Ano 1 para os demais anos e soma esse percentual a cada um. Cada clique soma de novo. | 5 |
-| Variação do custo fixo | Diferença dos custos fixos daquele ano em relação ao Ano 1. Use valor negativo para redução. | 5 |
+| Variação do custo fixo | Diferença dos custos fixos daquele ano em relação ao total da tela Custos. No Ano 1, mantenha 0. Use valor negativo para redução. | 5 |
 | Estágio | Quanto da operação já funciona no mês: 1 é plena, 0,5 é metade. Escreva NA nos meses sem atividade, que ficam sem receita e sem custo fixo. | 0,5 no primeiro mês |
 | Índice | Compara o mês com o mês típico: 1 é igual, 0,8 é 20% abaixo, 1,2 é 20% acima. Use o histórico do setor ou pergunte a quem já atua nele. | 1,2 em dezembro |
 
