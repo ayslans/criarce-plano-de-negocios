@@ -2,6 +2,7 @@
 
 import { FormProvider } from "react-hook-form"
 import { AvaliacaoConsultor } from "@/components/shared/AvaliacaoConsultor"
+import { DicaOrientacao } from "@/components/shared/BotaoOrientacao"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { ProvedorRascunho } from "@/components/shared/contexto-rascunho"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
@@ -26,6 +27,7 @@ export function TelaDreIndicadores() {
       <header className="flex flex-col gap-1">
         <h1 className="titulo-destaque text-2xl text-texto sm:text-3xl">DRE e indicadores</h1>
         <p className="text-texto-suave">Resumo calculado a partir dos dados financeiros. Só os parâmetros dos indicadores são digitados aqui.</p>
+        <DicaOrientacao />
       </header>
       <FormProvider {...form}>
         <ProvedorRascunho value={salvarRascunho}>
