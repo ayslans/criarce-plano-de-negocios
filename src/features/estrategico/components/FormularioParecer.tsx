@@ -3,6 +3,7 @@
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { GrupoCampos } from "@/components/shared/GrupoCampos"
 import { TelaFormulario } from "@/components/shared/TelaFormulario"
+import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 
 export function FormularioParecer() {
@@ -13,7 +14,7 @@ export function FormularioParecer() {
       titulo="Parecer do consultor"
       introducao="Espaço para as observações finais do consultor sobre o plano como um todo."
     >
-      <CartaoSecao titulo="Observações do consultor">
+      <CartaoSecao titulo="Observações do consultor" orientacao={ORIENTACOES_ESTRATEGICO.parecer}>
         <GrupoCampos
           campos={[
             {

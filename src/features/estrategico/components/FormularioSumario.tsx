@@ -5,6 +5,7 @@ import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import type { CampoDef } from "@/components/shared/CampoFormulario"
 import { GrupoCampos } from "@/components/shared/GrupoCampos"
 import { TelaFormulario } from "@/components/shared/TelaFormulario"
+import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 
 // O resumo é exigido só para avançar; o rascunho em branco continua sendo salvo.
@@ -44,7 +45,7 @@ export function FormularioSumario() {
       introducao="Uma visão geral do plano em uma página. Preencha o resumo e, se quiser, complemente com os demais dados."
       blocoAvaliacao="sumario"
     >
-      <CartaoSecao titulo="Visão geral do negócio">
+      <CartaoSecao titulo="Visão geral do negócio" orientacao={ORIENTACOES_ESTRATEGICO.sumario}>
         <GrupoCampos campos={CAMPOS} />
       </CartaoSecao>
     </TelaFormulario>

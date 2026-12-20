@@ -1,14 +1,15 @@
 "use client"
 
 import { CampoFormulario } from "@/components/shared/CampoFormulario"
+import type { Orientacao } from "@/components/shared/BotaoOrientacao"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { ListaDinamica } from "@/components/shared/ListaDinamica"
 
-type Props = { nome: string; titulo: string; ajuda: string }
+type Props = { nome: string; titulo: string; ajuda: string; orientacao: Orientacao }
 
-export function CartaoFofa({ nome, titulo, ajuda }: Props) {
+export function CartaoFofa({ nome, titulo, ajuda, orientacao }: Props) {
   return (
-    <CartaoSecao titulo={titulo} descricao={ajuda}>
+    <CartaoSecao titulo={titulo} descricao={ajuda} orientacao={orientacao}>
       <ListaDinamica
         nome={nome}
         novoItem={() => ({ texto: "" })}
