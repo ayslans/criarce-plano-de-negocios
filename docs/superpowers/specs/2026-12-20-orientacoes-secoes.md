@@ -210,7 +210,7 @@ Finalidade: define o grupo de clientes em que vale concentrar esforço. Evite re
 | Campo | Como responder | Exemplo |
 | --- | --- | --- |
 | Segmentação geográfica | Liste bairros, cidades ou regiões onde vai vender primeiro. | Municípios do Baixo Jaguaribe |
-| Segmentação demográfica | Informe idade, renda, escolaridade e ocupação do público. | Produtores de 35 a 60 anos, renda de 3 a 8 salários mínimos |
+| Segmentação demográfica | Informe idade, renda, escolaridade e ocupação do público. | Produtores de 35 a 60 anos, renda de 3 a 6 salários mínimos |
 | Segmentação cultural | Cite hábitos, crenças e tradições que influenciam a compra. | Confiam mais na indicação do vizinho do que em anúncio |
 | Segmentação psicográfica | Descreva estilo de vida, valores e preocupações. | Preocupados com a conta de água e abertos a tecnologia |
 | Segmentação organizacional | Se vender para empresas, diga o porte, o setor e se são atacado ou varejo. Se só vender para pessoas, escreva "não se aplica". | Cooperativas com até 100 associados |
@@ -234,7 +234,7 @@ Finalidade: traça o perfil de quem compra para si. Responda pensando no cliente
 | Estratégias de comunicação | Anote como os concorrentes falam com esse cliente e o que funciona. | Demonstração no campo convence mais do que anúncio |
 | Critérios de decisão | Diga o que pesa na escolha, em ordem de importância. | Preço, garantia e indicação |
 | Quem decide a compra | Separe quem usa, quem decide, quem paga e quem influencia. | O produtor decide; o técnico influencia |
-| Regularidade de compra | Informe de quanto em quanto tempo compra. | Uma vez, com reposição a cada 3 anos |
+| Regularidade de compra | Informe de quanto em quanto tempo compra. | Uma vez, com reposição a cada 5 anos |
 | Gasto médio | Estime o valor de cada compra: preço vezes quantidade. | 3 sensores de R$ 450, R$ 1.350 |
 
 ### `consumidoresPj`: Consumidores pessoa jurídica
@@ -360,9 +360,9 @@ Finalidade: calcula o capital de giro, o dinheiro necessário para funcionar enq
 | Campo | Como responder | Exemplo |
 | --- | --- | --- |
 | Vendas a prazo (% das vendas) | De cada 100 reais vendidos, quantos você não recebe na hora? Inclua vendas no crédito. | 40 |
-| Prazo médio de recebimento (dias) | Em quantos dias, em média, essas vendas a prazo são recebidas. | 30 |
+| Prazo médio de recebimento (dias) | Em quantos dias, em média, essas vendas a prazo são recebidas. | 60 (três parcelas, em 30, 60 e 90 dias) |
 | Compras a prazo (% das compras) | De cada 100 reais comprados, quantos você paga depois? No início, muitos fornecedores só vendem à vista. | 50 |
-| Prazo médio de pagamento (dias) | Em quantos dias, em média, você paga as compras a prazo. | 28 |
+| Prazo médio de pagamento (dias) | Em quantos dias, em média, você paga as compras a prazo. | 30 |
 | Estoque médio (dias) | Por quantos dias o estoque costuma ficar parado até ser vendido. Serviços sem estoque usam 0. | 20 |
 | Estoque inicial | Valor em reais, a preço de custo, dos materiais comprados para abrir. | R$ 10.800 (60 unidades de R$ 180) |
 
@@ -527,7 +527,7 @@ Finalidade: compara quanto o negócio pagaria por mês em cada regime. É calcul
 | Total de impostos | Soma dos impostos sobre vendas e lucro no mês. | - |
 | Impostos sobre o faturamento | Quanto dos seus 100 reais de venda vai para impostos. | - |
 | Total de encargos | Encargos sobre salários e pró-labore no mês. | - |
-| Total geral | Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. No MEI, o total inclui só o imposto mensal (DAS), sem os encargos de funcionário. Uma coluna com aviso indica um regime que não pode ser usado com os dados informados. | - |
+| Total geral | Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. No MEI, o total inclui só o imposto mensal (DAS), sem os encargos de funcionário. Uma coluna com aviso de limite ou de atividade vetada indica um regime que não pode ser usado com os dados informados. Se o aviso for #REF!, o plano não consegue calcular o Simples para essa atividade, e o imposto entra como zero na DRE: consulte um contador. | - |
 
 ### `finPrincipal`: Financiamento principal
 
@@ -604,9 +604,9 @@ Finalidade: ajusta as vendas de cada mês, porque nenhum negócio vende o mesmo 
 
 | Campo | Como responder | Exemplo |
 | --- | --- | --- |
-| Reajuste do custo fixo | Aumento esperado dos custos fixos. O botão copia estágio e índice do Ano 1 para os demais anos e soma esse percentual a cada um. Cada clique soma de novo. | 5 |
-| Variação do custo fixo | Diferença dos custos fixos daquele ano em relação ao total da tela Custos. No Ano 1, mantenha 0. Use valor negativo para redução. | 5 |
-| Estágio | Quanto da operação já funciona no mês: 1 é plena, 0,5 é metade. Escreva NA nos meses sem atividade, que ficam sem receita e sem custo fixo. | 0,5 no primeiro mês |
+| Reajuste do custo fixo | Aumento esperado dos custos fixos. O botão copia estágio e índice do Ano 1 para os demais anos e soma esse percentual a cada um. Cada clique soma de novo. Para um aumento de 5% ao ano, ajuste depois a variação de cada ano: 5 no Ano 2, 10,25 no Ano 3 e assim por diante. | 5 |
+| Variação do custo fixo | Diferença, em percentual, dos custos fixos daquele ano em relação ao total da tela Custos. No Ano 1, mantenha 0. Use valor negativo para redução. | 5 |
+| Estágio | Quanto da operação já funciona no mês: 1 é plena, 0,5 é metade. Escreva NA nos meses sem atividade, que ficam sem receita e sem custo fixo. Se usar o botão de replicar, volte para 1 os meses dos Anos 2 a 5 em que a operação já estará completa. | 0,5 no primeiro mês |
 | Índice | Compara o mês com o mês típico: 1 é igual, 0,8 é 20% abaixo, 1,2 é 20% acima. Use o histórico do setor ou pergunte a quem já atua nele. | 1,2 em dezembro |
 
 ### `parametros`: Parâmetros dos indicadores
@@ -616,7 +616,7 @@ Finalidade: define as premissas dos indicadores desta tela. Se tiver dúvida, ma
 | Campo | Como responder | Exemplo |
 | --- | --- | --- |
 | Taxa mínima de atratividade (TMA) | Rendimento anual que você teria aplicando o dinheiro com segurança. O negócio deve render mais do que isso. | 11,35 |
-| Dias úteis por mês | Quantos dias por mês o negócio abre. | 25 |
+| Dias úteis por mês | Quantos dias por mês o negócio abre. | 22 |
 | Lucro mensal desejado | Quanto quer que sobre por mês, além do pró-labore. | R$ 3.000 |
 | Percentual dos cenários | Variação testada na Simulação de cenários para preço, vendas e custos. | 10 |
 | Desconto da política comercial | Desconto testado na Simulação de cenários. | 10 |
@@ -635,6 +635,7 @@ Finalidade: mostra, em um mês típico, o caminho do que entra até o que sobra.
 | Custos Fixos Totais | Gastos que existem mesmo sem vendas. | - |
 | Resultado Operacional | O que sobra da operação, antes das parcelas de financiamento. | - |
 | Investimentos | Parcelas mensais dos financiamentos. | - |
+| Imposto de Renda e Contribuição Social | Impostos sobre o lucro, só no Lucro Presumido e no Lucro Real. No MEI e no Simples fica em zero, porque já estão na guia mensal. | - |
 | Resultado Líquido Financeiro | O que sobra no fim. Negativo indica que o negócio não se paga com os dados atuais. | - |
 
 ### `indicadores`: Indicadores de viabilidade
@@ -646,7 +647,7 @@ Finalidade: resume se vale a pena investir no negócio. É calculado pelo plano.
 | Valor presente líquido (VPL) | Ganho dos 5 anos, em valores de hoje, descontado o investimento. Positivo indica que o negócio rende mais do que a TMA. | - |
 | Taxa interna de retorno (TIR) | Rendimento anual do negócio. Deve ser maior do que a TMA. | - |
 | Ponto de equilíbrio | Quanto vender para não ter prejuízo. O operacional cobre os custos, o financeiro inclui as parcelas e o econômico inclui o lucro desejado. | - |
-| Lucratividade média | Quanto sobra de cada 100 reais vendidos. | - |
+| Lucratividade média | Quanto sobra de cada 100 reais vendidos. Aparece n/d quando algum mês da Sazonalidade está sem receita. | - |
 | Rentabilidade média | Quanto do investimento volta por mês. | - |
 | Rentabilidade em 60 meses | Segue a conta da planilha de origem, que soma resultados acumulados e produz valores muito altos. Prefira a rentabilidade média. | - |
 | Grau de endividamento | Parte do investimento paga com financiamentos. Quanto maior, maior o risco. | - |
@@ -661,7 +662,7 @@ Finalidade: mostra o resultado do mês se você vender menos ou mais do que o pr
 | Campo | Como ler | Exemplo |
 | --- | --- | --- |
 | Receita | Receita de cada nível de venda. | - |
-| Resultado | O que sobra em cada nível. Procure a primeira coluna positiva: ela indica o mínimo que precisa vender. | - |
+| Resultado | O que sobra em cada nível. Procure a primeira coluna positiva: o mínimo que precisa vender está entre ela e a coluna anterior. | - |
 | Lucratividade | Quanto sobra de cada 100 reais vendidos naquele nível. | - |
 | Rentabilidade | Retorno sobre o investimento fixo no mês. A primeira coluna aparece sempre em zero, como na planilha de origem. | - |
 

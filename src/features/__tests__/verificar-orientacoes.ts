@@ -17,9 +17,8 @@ export async function verificarOrientacoes(condicionais: readonly string[] = [])
     const campos = [...painel.querySelectorAll("dt")].map((dt) => dt.textContent!)
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    if (botao.getAttribute("aria-label")!.startsWith("Como ler")) continue
-
-    const controles = cartao.querySelectorAll<HTMLInputElement>("input:not([type=checkbox]), select, textarea")
+    const soLeitura = botao.getAttribute("aria-label")!.startsWith("Como ler")
+    const controles = soLeitura ? [] : cartao.querySelectorAll<HTMLInputElement>("input:not([type=checkbox]), select, textarea")
     const nomes = [...controles].map(nomeDe)
     for (const nome of nomes) expect(campos.some((c) => nome.startsWith(c)), `"${titulo}" sem orientação para "${nome}"`).toBe(true)
     const visivel = `${cartao.textContent} ${nomes.join(" ")}`.toLowerCase()

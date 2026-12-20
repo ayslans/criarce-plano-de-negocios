@@ -106,6 +106,7 @@ describe("orientações das telas", () => {
     emTela(<FormularioCapa />, "/planos/p1/capa")
     await userEvent.type(screen.getByRole("textbox", { name: "Nome da empresa" }), "AgroSensor")
     await userEvent.click(screen.getByRole("button", { name: "Como preencher: Identificação do plano" }))
+    await screen.findByRole("dialog", { name: "Identificação do plano" })
     await userEvent.keyboard("{Escape}")
     expect(screen.getByRole("textbox", { name: "Nome da empresa" })).toHaveValue("AgroSensor")
     expect(usePlanStore.getState().plano?.capa.empresa).toBe("AgroSensor")
@@ -125,6 +126,7 @@ describe("orientações das telas", () => {
     for (const o of todas) {
       expect(o.finalidade.trim()).not.toBe("")
       for (const i of o.itens) {
+        expect(i.campo.trim()).not.toBe("")
         expect(i.como.trim()).not.toBe("")
         if (i.exemplo !== undefined) expect(i.exemplo.trim()).not.toBe("")
       }

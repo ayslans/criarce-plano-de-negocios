@@ -16,7 +16,7 @@ export function BotaoOrientacao({ titulo, orientacao }: { titulo: string; orient
         <Info size={20} aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="bottom" align="start" sideOffset={8} collisionPadding={16} className="z-50">
+        <Popover.Positioner side="bottom" align="start" sideOffset={8} collisionPadding={16} className="z-50 print:hidden">
           <Popover.Popup className="max-h-[min(32rem,var(--available-height))] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-[var(--raio-card)] border border-borda bg-superficie-elevada px-4 pb-4 shadow-xl">
             <div className="sticky top-0 z-10 flex items-start justify-between gap-2 bg-superficie-elevada pb-2 pt-4">
               <Popover.Title className="font-heading text-base font-semibold text-texto">{titulo}</Popover.Title>

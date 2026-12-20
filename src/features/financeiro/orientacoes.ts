@@ -77,9 +77,9 @@ export const ORIENTACOES_FINANCEIRO = {
     finalidade: "Calcula o capital de giro, o dinheiro necessário para funcionar enquanto os clientes ainda não pagaram.",
     itens: [
       { campo: "Vendas a prazo (% das vendas)", como: "De cada 100 reais vendidos, quantos você não recebe na hora? Inclua vendas no crédito.", exemplo: "40" },
-      { campo: "Prazo médio de recebimento (dias)", como: "Em quantos dias, em média, essas vendas a prazo são recebidas.", exemplo: "30" },
+      { campo: "Prazo médio de recebimento (dias)", como: "Em quantos dias, em média, essas vendas a prazo são recebidas.", exemplo: "60 (três parcelas, em 30, 60 e 90 dias)" },
       { campo: "Compras a prazo (% das compras)", como: "De cada 100 reais comprados, quantos você paga depois? No início, muitos fornecedores só vendem à vista.", exemplo: "50" },
-      { campo: "Prazo médio de pagamento (dias)", como: "Em quantos dias, em média, você paga as compras a prazo.", exemplo: "28" },
+      { campo: "Prazo médio de pagamento (dias)", como: "Em quantos dias, em média, você paga as compras a prazo.", exemplo: "30" },
       { campo: "Estoque médio (dias)", como: "Por quantos dias o estoque costuma ficar parado até ser vendido. Serviços sem estoque usam 0.", exemplo: "20" },
       { campo: "Estoque inicial", como: "Valor em reais, a preço de custo, dos materiais comprados para abrir.", exemplo: "R$ 10.800 (60 unidades de R$ 180)" },
     ],
@@ -232,7 +232,7 @@ export const ORIENTACOES_FINANCEIRO = {
       { campo: "Total de impostos", como: "Soma dos impostos sobre vendas e lucro no mês." },
       { campo: "Impostos sobre o faturamento", como: "Quanto dos seus 100 reais de venda vai para impostos." },
       { campo: "Total de encargos", como: "Encargos sobre salários e pró-labore no mês." },
-      { campo: "Total geral", como: "Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. No MEI, o total inclui só o imposto mensal (DAS), sem os encargos de funcionário. Uma coluna com aviso indica um regime que não pode ser usado com os dados informados." },
+      { campo: "Total geral", como: "Impostos mais encargos. Compare esta linha entre as colunas: o menor valor é o regime mais econômico. No MEI, o total inclui só o imposto mensal (DAS), sem os encargos de funcionário. Uma coluna com aviso de limite ou de atividade vetada indica um regime que não pode ser usado com os dados informados. Se o aviso for #REF!, o plano não consegue calcular o Simples para essa atividade, e o imposto entra como zero na DRE: consulte um contador." },
     ],
   },
   // Financiamento principal
@@ -298,9 +298,9 @@ export const ORIENTACOES_FINANCEIRO = {
   projecao: {
     finalidade: "Ajusta as vendas de cada mês, porque nenhum negócio vende o mesmo valor o ano todo. O ponto de partida é o faturamento mensal da tela Faturamento.",
     itens: [
-      { campo: "Reajuste do custo fixo", como: "Aumento esperado dos custos fixos. O botão copia estágio e índice do Ano 1 para os demais anos e soma esse percentual a cada um. Cada clique soma de novo.", exemplo: "5" },
-      { campo: "Variação do custo fixo", como: "Diferença dos custos fixos daquele ano em relação ao total da tela Custos. No Ano 1, mantenha 0. Use valor negativo para redução.", exemplo: "5" },
-      { campo: "Estágio", como: "Quanto da operação já funciona no mês: 1 é plena, 0,5 é metade. Escreva NA nos meses sem atividade, que ficam sem receita e sem custo fixo.", exemplo: "0,5 no primeiro mês" },
+      { campo: "Reajuste do custo fixo", como: "Aumento esperado dos custos fixos. O botão copia estágio e índice do Ano 1 para os demais anos e soma esse percentual a cada um. Cada clique soma de novo. Para um aumento de 5% ao ano, ajuste depois a variação de cada ano: 5 no Ano 2, 10,25 no Ano 3 e assim por diante.", exemplo: "5" },
+      { campo: "Variação do custo fixo", como: "Diferença, em percentual, dos custos fixos daquele ano em relação ao total da tela Custos. No Ano 1, mantenha 0. Use valor negativo para redução.", exemplo: "5" },
+      { campo: "Estágio", como: "Quanto da operação já funciona no mês: 1 é plena, 0,5 é metade. Escreva NA nos meses sem atividade, que ficam sem receita e sem custo fixo. Se usar o botão de replicar, volte para 1 os meses dos Anos 2 a 5 em que a operação já estará completa.", exemplo: "0,5 no primeiro mês" },
       { campo: "Índice", como: "Compara o mês com o mês típico: 1 é igual, 0,8 é 20% abaixo, 1,2 é 20% acima. Use o histórico do setor ou pergunte a quem já atua nele.", exemplo: "1,2 em dezembro" },
     ],
   },
@@ -309,7 +309,7 @@ export const ORIENTACOES_FINANCEIRO = {
     finalidade: "Define as premissas dos indicadores desta tela. Se tiver dúvida, mantenha os valores sugeridos.",
     itens: [
       { campo: "Taxa mínima de atratividade (TMA)", como: "Rendimento anual que você teria aplicando o dinheiro com segurança. O negócio deve render mais do que isso.", exemplo: "11,35" },
-      { campo: "Dias úteis por mês", como: "Quantos dias por mês o negócio abre.", exemplo: "25" },
+      { campo: "Dias úteis por mês", como: "Quantos dias por mês o negócio abre.", exemplo: "22" },
       { campo: "Lucro mensal desejado", como: "Quanto quer que sobre por mês, além do pró-labore.", exemplo: "R$ 3.000" },
       { campo: "Percentual dos cenários", como: "Variação testada na Simulação de cenários para preço, vendas e custos.", exemplo: "10" },
       { campo: "Desconto da política comercial", como: "Desconto testado na Simulação de cenários.", exemplo: "10" },
@@ -328,6 +328,7 @@ export const ORIENTACOES_FINANCEIRO = {
       { campo: "Custos Fixos Totais", como: "Gastos que existem mesmo sem vendas." },
       { campo: "Resultado Operacional", como: "O que sobra da operação, antes das parcelas de financiamento." },
       { campo: "Investimentos", como: "Parcelas mensais dos financiamentos." },
+      { campo: "Imposto de Renda e Contribuição Social", como: "Impostos sobre o lucro, só no Lucro Presumido e no Lucro Real. No MEI e no Simples fica em zero, porque já estão na guia mensal." },
       { campo: "Resultado Líquido Financeiro", como: "O que sobra no fim. Negativo indica que o negócio não se paga com os dados atuais." },
     ],
   },
@@ -339,7 +340,7 @@ export const ORIENTACOES_FINANCEIRO = {
       { campo: "Valor presente líquido (VPL)", como: "Ganho dos 5 anos, em valores de hoje, descontado o investimento. Positivo indica que o negócio rende mais do que a TMA." },
       { campo: "Taxa interna de retorno (TIR)", como: "Rendimento anual do negócio. Deve ser maior do que a TMA." },
       { campo: "Ponto de equilíbrio", como: "Quanto vender para não ter prejuízo. O operacional cobre os custos, o financeiro inclui as parcelas e o econômico inclui o lucro desejado." },
-      { campo: "Lucratividade média", como: "Quanto sobra de cada 100 reais vendidos." },
+      { campo: "Lucratividade média", como: "Quanto sobra de cada 100 reais vendidos. Aparece n/d quando algum mês da Sazonalidade está sem receita." },
       { campo: "Rentabilidade média", como: "Quanto do investimento volta por mês." },
       { campo: "Rentabilidade em 60 meses", como: "Segue a conta da planilha de origem, que soma resultados acumulados e produz valores muito altos. Prefira a rentabilidade média." },
       { campo: "Grau de endividamento", como: "Parte do investimento paga com financiamentos. Quanto maior, maior o risco." },
@@ -354,7 +355,7 @@ export const ORIENTACOES_FINANCEIRO = {
     leitura: true,
     itens: [
       { campo: "Receita", como: "Receita de cada nível de venda." },
-      { campo: "Resultado", como: "O que sobra em cada nível. Procure a primeira coluna positiva: ela indica o mínimo que precisa vender." },
+      { campo: "Resultado", como: "O que sobra em cada nível. Procure a primeira coluna positiva: o mínimo que precisa vender está entre ela e a coluna anterior." },
       { campo: "Lucratividade", como: "Quanto sobra de cada 100 reais vendidos naquele nível." },
       { campo: "Rentabilidade", como: "Retorno sobre o investimento fixo no mês. A primeira coluna aparece sempre em zero, como na planilha de origem." },
     ],

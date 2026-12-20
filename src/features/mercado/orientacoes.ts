@@ -16,7 +16,7 @@ export const ORIENTACOES_MERCADO = {
     finalidade: "Define o grupo de clientes em que vale concentrar esforço. Evite responder \"todo mundo\": quanto mais claro o grupo, mais fácil vender.",
     itens: [
       { campo: "Segmentação geográfica", como: "Liste bairros, cidades ou regiões onde vai vender primeiro.", exemplo: "Municípios do Baixo Jaguaribe" },
-      { campo: "Segmentação demográfica", como: "Informe idade, renda, escolaridade e ocupação do público.", exemplo: "Produtores de 35 a 60 anos, renda de 3 a 8 salários mínimos" },
+      { campo: "Segmentação demográfica", como: "Informe idade, renda, escolaridade e ocupação do público.", exemplo: "Produtores de 35 a 60 anos, renda de 3 a 6 salários mínimos" },
       { campo: "Segmentação cultural", como: "Cite hábitos, crenças e tradições que influenciam a compra.", exemplo: "Confiam mais na indicação do vizinho do que em anúncio" },
       { campo: "Segmentação psicográfica", como: "Descreva estilo de vida, valores e preocupações.", exemplo: "Preocupados com a conta de água e abertos a tecnologia" },
       { campo: "Segmentação organizacional", como: "Se vender para empresas, diga o porte, o setor e se são atacado ou varejo. Se só vender para pessoas, escreva \"não se aplica\".", exemplo: "Cooperativas com até 100 associados" },
@@ -39,7 +39,7 @@ export const ORIENTACOES_MERCADO = {
       { campo: "Estratégias de comunicação", como: "Anote como os concorrentes falam com esse cliente e o que funciona.", exemplo: "Demonstração no campo convence mais do que anúncio" },
       { campo: "Critérios de decisão", como: "Diga o que pesa na escolha, em ordem de importância.", exemplo: "Preço, garantia e indicação" },
       { campo: "Quem decide a compra", como: "Separe quem usa, quem decide, quem paga e quem influencia.", exemplo: "O produtor decide; o técnico influencia" },
-      { campo: "Regularidade de compra", como: "Informe de quanto em quanto tempo compra.", exemplo: "Uma vez, com reposição a cada 3 anos" },
+      { campo: "Regularidade de compra", como: "Informe de quanto em quanto tempo compra.", exemplo: "Uma vez, com reposição a cada 5 anos" },
       { campo: "Gasto médio", como: "Estime o valor de cada compra: preço vezes quantidade.", exemplo: "3 sensores de R$ 450, R$ 1.350" },
     ],
   },
