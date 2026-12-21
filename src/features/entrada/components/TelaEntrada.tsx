@@ -16,11 +16,12 @@ export function TelaEntrada({ startups }: { startups?: readonly StartupPortfolio
         <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={56} height={56} className="h-12 w-auto lg:h-14" priority />
       </header>
 
-      <main className="grid flex-1 gap-10 px-6 py-8 lg:grid-cols-[minmax(0,30rem)_1fr] lg:gap-16 lg:px-12">
-        <section aria-labelledby="entrada-titulo" className="flex flex-col justify-center gap-8">
+      {/* Desktop: as duas colunas dividem a mesma altura (a do login, que encolhe em telas baixas) e ficam centradas. */}
+      <main className="grid flex-1 gap-10 px-6 py-8 lg:grid-cols-[minmax(0,30rem)_1fr] lg:content-center lg:gap-16 lg:px-12 lg:py-[clamp(1rem,4dvh,2.5rem)]">
+        <section aria-labelledby="entrada-titulo" className="flex flex-col justify-center gap-8 lg:gap-[clamp(1rem,3.5dvh,2rem)]">
           <h1
             id="entrada-titulo"
-            className="entrar-cascata text-4xl leading-[1.05] font-extrabold uppercase sm:text-5xl"
+            className="entrar-cascata text-4xl leading-[1.05] font-extrabold uppercase sm:text-5xl lg:text-[clamp(2.25rem,6.5dvh,3rem)]"
             style={{ animationDelay: "0ms" }}
           >
             Seu plano que impulsiona o <span className="text-verde-ceara">Ceará</span>
@@ -33,7 +34,7 @@ export function TelaEntrada({ startups }: { startups?: readonly StartupPortfolio
           </div>
         </section>
 
-        <aside className="entrar-cascata min-w-0 lg:self-center" style={{ animationDelay: "240ms" }}>
+        <aside className="entrar-cascata vitrine-coluna min-w-0" style={{ animationDelay: "240ms" }}>
           <VitrinePortfolio startups={startups} />
         </aside>
       </main>
