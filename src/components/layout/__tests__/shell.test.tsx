@@ -19,7 +19,11 @@ const renderizar = () => render(<DashboardLayout>conteudo</DashboardLayout>)
 describe("shell da aplicação", () => {
   it("mostra o breadcrumb da tela atual", () => {
     renderizar()
-    expect(screen.getByText("Etapa 5 · Financeiro › DRE e indicadores")).toBeInTheDocument()
+    const trilha = screen.getByRole("navigation", { name: "Trilha" })
+    expect(trilha).toHaveTextContent("Início › Etapa 5 · Financeiro › DRE e indicadores")
+    expect(within(trilha).getByRole("link", { name: "Início" })).toHaveAttribute("href", "/planos")
+    expect(within(trilha).getByRole("link", { name: "Etapa 5 · Financeiro" })).toHaveAttribute("href", "/planos/p1/financeiro/investimentos")
+    expect(within(trilha).getByText("DRE e indicadores")).toHaveAttribute("aria-current", "page")
   })
 
   it("lista as seis etapas no menu", () => {
@@ -84,6 +88,18 @@ describe("shell na lista de planos", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Salvar/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Voltar" })).not.toBeInTheDocument()
+  })
+
+  it("não tem barra lateral nem menu do celular, e a marca fica à esquerda, uma vez só", () => {
+    const { container } = renderizar()
+    expect(container.querySelector("aside")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Abrir menu" })).not.toBeInTheDocument()
+    expect(screen.getAllByText("Plano de Negócios")).toHaveLength(1)
+    expect(screen.getByText("Plano de Negócios")).toHaveClass("font-bold")
+    const topo = container.querySelector("header")!
+    const filhos = [...topo.children]
+    expect(filhos[0]).toContainElement(screen.getByAltText("CriarCE"))
+    expect(filhos.at(-1)).toContainElement(screen.getByRole("link", { name: "Sair" }))
   })
 })
 

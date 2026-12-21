@@ -27,9 +27,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh lg:flex-row print:block">
-      <Sidebar planId={planId} slug={slug} progresso={progresso} />
+      {/* Na lista de planos não há etapas: a barra lateral e a gaveta do celular somem. */}
+      {planId && <Sidebar planId={planId} slug={slug} progresso={progresso} />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar slug={slug} menu={<MenuMovel planId={planId} slug={slug} progresso={progresso} />} />
+        <Topbar planId={planId} slug={slug} menu={planId && <MenuMovel planId={planId} slug={slug} progresso={progresso} />} />
         {planoAberto && (
           <div className="flex justify-end px-4 pt-3 sm:px-6 print:hidden">
             <SaveStatus estado={estado} salvoEm={salvoEm} />
