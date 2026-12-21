@@ -23,7 +23,7 @@ export function Relatorio() {
   const { avaliacoes } = plano
 
   return (
-    <article className="mx-auto flex max-w-5xl flex-col gap-8">
+    <article className="relatorio mx-auto flex max-w-5xl flex-col gap-8">
       <div className="flex justify-end print:hidden">
         <Button onClick={imprimir}>
           <Printer size={16} aria-hidden />
@@ -49,8 +49,8 @@ export function Relatorio() {
       </EtapaRelatorio>
       <EtapaRelatorio numero={5} nome="Financeiro">
         {resultado && (
-          // Largura fixa na impressão: sem ela o ResponsiveContainer mede o contêiner em reflow e o gráfico colapsa.
-          <div className="flex flex-col gap-6 print:w-[680px]">
+          // Largura fixa na impressão (a área útil do A4 com margens de 16 mm): sem ela o ResponsiveContainer mede o contêiner em reflow e o gráfico colapsa. Mais larga, o navegador reduz a página inteira.
+          <div className="flex flex-col gap-6 print:w-[178mm]">
             <KpisPlano resultado={resultado} />
             <TabelaDre linhas={resultado.dre.linhas} expandida />
             <TabelaIndicadores indicadores={resultado.indicadores} />

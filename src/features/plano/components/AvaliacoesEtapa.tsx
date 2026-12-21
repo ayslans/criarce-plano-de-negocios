@@ -8,7 +8,7 @@ export function AvaliacoesEtapa({ numero, avaliacoes }: { numero: number; avalia
   const itens = etapa?.telas.filter((t) => avaliacoes[t.slug]) ?? []
   if (itens.length === 0) return null
   return (
-    <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+    <dl className="relatorio-avaliacoes flex flex-wrap gap-x-6 gap-y-1 text-sm">
       {itens.map((t) => (
         <Fragment key={t.slug}>
           <dt className="text-texto-suave">Avaliação do consultor, {t.nome}</dt>

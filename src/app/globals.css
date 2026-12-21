@@ -21,6 +21,8 @@
   --destaque: #2AAAE2;
   --verde-texto: #0B7A3F;
   --verde-ceara: #0F8E4A;
+  /* Azul-marinho do relatório impresso (capa e faixas das etapas). */
+  --marinho: #0B3556;
   --ease-padrao: cubic-bezier(.4, 0, .2, 1);
   --dur-150: 150ms;
   --dur-300: 300ms;
@@ -259,7 +261,193 @@ main table :is(th, td):not(:first-child) {
     break-inside: avoid;
   }
   @page {
-    margin: 14mm;
+    size: A4;
+    margin: 16mm 16mm 18mm;
+    @bottom-left {
+      content: "CriarCE · Plano de Negócios";
+      font: 8pt ui-sans-serif, system-ui, sans-serif;
+      color: #4B5563;
+    }
+    @bottom-right {
+      content: counter(page);
+      font: 700 9pt ui-sans-serif, system-ui, sans-serif;
+      color: #0B3556;
+    }
+  }
+  /* A capa não leva rodapé. As margens ficam iguais às das outras páginas: com margem diferente na primeira, o Chrome diagrama o documento todo na largura dela. */
+  @page :first {
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  /* Relatório: linguagem visual de e-book institucional (capa em bloco, faixas numeradas, títulos em caixa alta). */
+  .relatorio {
+    gap: 0;
+    font-size: 10pt;
+    line-height: 1.5;
+  }
+  /* A capa ocupa a área útil da primeira página (o Chrome não pinta fora dela, então não há sangria). */
+  .relatorio-capa {
+    box-sizing: border-box;
+    height: 262mm;
+    overflow: hidden;
+    break-after: page;
+    padding: 18mm 16mm;
+    border: 0;
+    border-radius: 3mm;
+    background: var(--marinho);
+    background-image: linear-gradient(160deg, var(--marinho) 50%, #1679AC);
+    color: #FFFFFF;
+  }
+  .relatorio-capa :is(h1, p) {
+    color: #FFFFFF;
+  }
+  .relatorio-capa-rotulo {
+    font-size: 12pt;
+    letter-spacing: 0.12em;
+    color: #2AAAE2 !important;
+  }
+  .relatorio-capa-faixa {
+    padding: 2mm 4mm;
+    background: #071F33;
+    font-size: 14pt;
+  }
+  .relatorio section + section {
+    margin-top: 0;
+  }
+  .relatorio-etapa {
+    margin-bottom: 8mm;
+    padding: 6mm 8mm;
+    border: 0;
+    border-radius: 2mm;
+    background: var(--marinho);
+  }
+  .relatorio-etapa-numero {
+    font-size: 34pt;
+    line-height: 1;
+    color: #2AAAE2;
+  }
+  .relatorio-etapa h2 {
+    font-size: 18pt;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #FFFFFF;
+  }
+  /* Campos: blocos em grade, sem flex, para quebrar entre páginas sem deixar vazios. */
+  .relatorio :is(dl, ul) {
+    display: block;
+  }
+  .relatorio dl > div {
+    margin-bottom: 4mm;
+  }
+  .relatorio dl dl > div {
+    break-inside: avoid;
+  }
+  .relatorio section > dl > div > dt {
+    break-after: avoid;
+    margin-bottom: 2mm;
+    padding-left: 3mm;
+    border-left: 1mm solid #2AAAE2;
+    font-size: 11pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--marinho);
+  }
+  .relatorio dl dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 8mm;
+  }
+  /* Grupo com subgrupos (pessoa física e jurídica): um subgrupo por linha, cada um em duas colunas. */
+  .relatorio dl dl:has(dl) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .relatorio dl dl:has(dl) > div > dt {
+    break-after: avoid;
+    margin-bottom: 1.5mm;
+    font-size: 8.5pt;
+    color: var(--marinho);
+  }
+  .relatorio dl dl > div {
+    margin-bottom: 3mm;
+  }
+  .relatorio dl dl dt {
+    font-size: 7.5pt;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #1679AC;
+  }
+  /* Listas de cadastros (fornecedores, concorrentes): um cartão por item. */
+  .relatorio li:has(> dl) {
+    list-style: none;
+    margin: 0 0 3mm -4mm;
+    padding: 3mm 4mm 1mm;
+    border-left: 1mm solid var(--marinho);
+    background: #F1F4F7;
+    break-inside: avoid;
+  }
+  .relatorio li:has(> dl) dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .relatorio .relatorio-avaliacoes {
+    display: grid;
+    grid-template-columns: repeat(2, max-content minmax(0, 1fr));
+    column-gap: 4mm;
+    row-gap: 1mm;
+    break-inside: avoid;
+    margin-top: 2mm;
+    padding: 2.5mm 4mm;
+    border-radius: 1.5mm;
+    background: #EAF6FC;
+    font-size: 8.5pt;
+  }
+  .relatorio-avaliacoes dd {
+    color: var(--marinho);
+  }
+  /* Etapa financeira: cartões e tabelas no padrão das tabelas do e-book. */
+  .relatorio section section {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .relatorio section section h2 {
+    padding-left: 3mm;
+    border-left: 1mm solid #2AAAE2;
+    font-size: 11pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--marinho);
+  }
+  .relatorio table {
+    font-size: 8.5pt !important;
+  }
+  /* O A4 tem menos de 1024 px de largura: anula a coluna fixa (fundo próprio e sticky) da tabela no celular. */
+  .relatorio :is(th, td) {
+    position: static !important;
+    background: transparent !important;
+    border-color: #D5DCE3 !important;
+  }
+  .relatorio thead th {
+    background: var(--marinho) !important;
+    color: #FFFFFF;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 7.5pt;
+    white-space: normal !important;
+  }
+  .relatorio .overflow-x-auto {
+    overflow: visible !important;
+  }
+  .relatorio tbody tr:nth-child(even) {
+    background: #F7F9FB;
+  }
+  .relatorio button svg {
+    display: none;
   }
 }
 
