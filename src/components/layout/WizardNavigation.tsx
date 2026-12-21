@@ -16,7 +16,7 @@ export function WizardNavigation({ slug, planId, aoSalvar }: Props) {
   const salvarEContinuar = async () => {
     const valido = await aoSalvar?.()
     if (valido === false) return
-    if (proxima) router.push(`/planos/${planId}/${proxima.tela.slug}`)
+    router.push(proxima ? `/planos/${planId}/${proxima.tela.slug}` : "/planos")
   }
 
   return (
