@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { TelaEntrada } from "@/features/entrada/components/TelaEntrada"
@@ -56,6 +56,25 @@ describe("TelaEntrada", () => {
     expect(document.querySelector("ul[aria-hidden]")).toBeNull()
     await userEvent.click(screen.getByRole("button", { name: "Retomar fluxo" }))
     expect(document.querySelector(".vitrine-fluxo")).toBeInTheDocument()
+  })
+
+  it("na faixa rolável, cada lado só esmaece depois do centro do primeiro ou do último quadro", async () => {
+    render(<TelaEntrada />)
+    await userEvent.click(screen.getByRole("button", { name: "Pausar fluxo" }))
+    const faixa = screen.getByRole("list", { name: "Startups do portfólio" })
+    Object.defineProperties(faixa, { scrollWidth: { value: 2000 }, clientWidth: { value: 600 } })
+    Object.defineProperty(faixa.firstElementChild, "offsetWidth", { value: 300 })
+    const rolarPara = (x: number) => {
+      faixa.scrollLeft = x
+      fireEvent.scroll(faixa)
+      return [faixa.style.getPropertyValue("--borda-esq"), faixa.style.getPropertyValue("--borda-dir")]
+    }
+    expect(rolarPara(0)).toEqual(["0px", "3rem"])
+    expect(rolarPara(149)).toEqual(["0px", "3rem"])
+    expect(rolarPara(151)).toEqual(["3rem", "3rem"])
+    expect(rolarPara(1251)).toEqual(["3rem", "0px"])
+    expect(rolarPara(1400)).toEqual(["3rem", "0px"])
+    expect(rolarPara(1249)).toEqual(["3rem", "3rem"])
   })
 
   it("mostra o portfólio completo em ordem alfabética", async () => {

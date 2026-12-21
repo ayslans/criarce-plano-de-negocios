@@ -128,33 +128,51 @@
     font-weight: 800;
     text-transform: uppercase;
   }
-  /* Vitrine do portfólio: um quadro e um espaço por tamanho de tela; segundos por quadro = (quadro + espaço) / 40 px/s. */
+  /* Vitrine do portfólio: um quadro e um espaço por tamanho de tela. */
   .vitrine {
     --card-w: 280px;
     --card-gap: 20px;
-    --segundos-quadro: 7.5s;
   }
   @media (min-width: 40rem) {
     .vitrine {
       --card-w: 320px;
-      --segundos-quadro: 8.5s;
     }
   }
+  /* Desktop: a coluna da vitrine tem a altura da coluna do login e o quadro cresce com ela.
+     Largura = altura da foto (coluna - cabeçalho 3.75rem - textos 13rem - controles) x 1.6, da foto 16:10,
+     sem passar de 85% da coluna, para o próximo quadro sempre aparecer. */
   @media (min-width: 64rem) {
+    .vitrine-coluna {
+      container-type: size;
+    }
     .vitrine {
-      --card-w: 360px;
       --card-gap: 24px;
-      --segundos-quadro: 9.6s;
+      --card-w: clamp(16rem, min((100cqh - 16.75rem - var(--reserva, 0.5rem)) * 1.6, 85cqw), 25rem);
+      height: 100%;
     }
   }
-  /* A trilha leva duas cópias da lista, cada uma com o espaço de fechamento: -50% fecha o ciclo sem salto. */
+  /* A trilha leva duas cópias da lista, cada uma com o espaço de fechamento: -50% fecha o ciclo sem salto.
+     A duração vem do componente (largura de uma cópia / 40 px/s). */
   .vitrine-fluxo {
-    animation: fluxo-horizontal calc(var(--quadros) * var(--segundos-quadro)) linear infinite;
+    animation: fluxo-horizontal 180s linear infinite;
     will-change: transform;
   }
+  /* Esmaecimento lateral só onde há quadros escondidos; o componente liga cada lado conforme a rolagem. */
   .vitrine-mascara {
-    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--borda-esq), #000 calc(100% - var(--borda-dir)), transparent);
+    transition: --borda-esq 250ms ease-out, --borda-dir 250ms ease-out;
   }
+}
+
+@property --borda-esq {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --borda-dir {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
 /* Entrada de conteúdo do portfólio: opacidade e 16 px para cima, 500 ms; atraso por style para a cascata. */

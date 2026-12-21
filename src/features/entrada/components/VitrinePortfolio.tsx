@@ -3,7 +3,7 @@
 import { Dialog } from "@base-ui/react/dialog"
 import { ArrowSquareOut, CaretLeft, CaretRight, Pause, Play, SquaresFour, X } from "@phosphor-icons/react"
 import Image from "next/image"
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { CartaoStartup } from "@/features/entrada/components/CartaoStartup"
 import { STARTUPS_PORTFOLIO, type StartupPortfolio } from "@/features/entrada/startups-portfolio"
 
@@ -56,12 +56,47 @@ export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?:
   const [selecionada, setSelecionada] = useState<StartupPortfolio | null>(null)
   const [detalheAberto, setDetalheAberto] = useState(false)
   const [listaAberta, setListaAberta] = useState(false)
+  const [bordas, setBordas] = useState({ esq: false, dir: true })
+  const [duracao, setDuracao] = useState<number>()
   const secao = useRef<HTMLElement>(null)
   const trilha = useRef<HTMLDivElement>(null)
   const faixa = useRef<HTMLUListElement>(null)
 
   const manual = reduzido || pausado
   const parado = !visivel || detalheAberto || listaAberta
+  const mascara = { "--borda-esq": bordas.esq ? "3rem" : "0px", "--borda-dir": bordas.dir ? "3rem" : "0px" } as CSSProperties
+
+  // Faixa rolável: cada lado esmaece só depois que a rolagem passa do centro do primeiro (ou do último) quadro.
+  function medirBordas() {
+    const el = faixa.current
+    const quadro = el?.firstElementChild as HTMLElement | null
+    if (!el || !quadro) return
+    const meio = quadro.offsetWidth / 2
+    setBordas({ esq: el.scrollLeft > meio, dir: el.scrollWidth - el.clientWidth - el.scrollLeft > meio })
+  }
+
+  // Fluxo: velocidade constante qualquer que seja a largura do quadro (ela acompanha a altura da coluna).
+  useLayoutEffect(() => {
+    const el = trilha.current
+    if (manual || !el || typeof ResizeObserver === "undefined") return
+    const medir = () => setDuracao(el.scrollWidth / 2 / VELOCIDADE)
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [manual])
+
+  // Fluxo: sem começo nem fim, o lado esquerdo esmaece quando o primeiro quadro passa do centro e assim fica.
+  useEffect(() => {
+    if (manual) return
+    const relogio = setInterval(() => {
+      const quadro = trilha.current?.querySelector("li")
+      const passou = !!quadro && deslocamento(trilha.current) > quadro.offsetWidth / 2
+      setBordas({ esq: passou, dir: true })
+      if (passou) clearInterval(relogio)
+    }, 250)
+    return () => clearInterval(relogio)
+  }, [manual])
 
   useEffect(() => {
     const el = secao.current
@@ -73,7 +108,9 @@ export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?:
 
   // Ao pausar, a faixa rolável abre no ponto em que o fluxo parou.
   useLayoutEffect(() => {
-    if (manual && faixa.current) faixa.current.scrollLeft = posicao
+    if (!manual || !faixa.current) return
+    faixa.current.scrollLeft = posicao
+    medirBordas()
   }, [manual, posicao])
 
   function alternarFluxo() {
@@ -98,7 +135,12 @@ export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?:
   const emOrdemAlfabetica = [...startups].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
 
   return (
-    <section ref={secao} aria-labelledby="titulo-portfolio-criarce" className="vitrine min-w-0">
+    <section
+      ref={secao}
+      aria-labelledby="titulo-portfolio-criarce"
+      className="vitrine flex min-w-0 flex-col"
+      style={{ "--reserva": manual ? "4.25rem" : "0.5rem" } as CSSProperties}
+    >
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
         <h2 id="titulo-portfolio-criarce" className="text-xs font-bold tracking-[0.2em] text-white/60 uppercase">
           Startups do portfólio <span className="tracking-normal text-white/40">· {startups.length}</span>
@@ -119,7 +161,13 @@ export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?:
 
       {manual ? (
         <>
-          <ul ref={faixa} aria-label="Startups do portfólio" className="vitrine-mascara flex snap-x snap-mandatory gap-(--card-gap) overflow-x-auto pb-3 [scrollbar-color:rgb(255_255_255/.25)_transparent] [scrollbar-width:thin]">
+          <ul
+            ref={faixa}
+            aria-label="Startups do portfólio"
+            onScroll={medirBordas}
+            style={mascara}
+            className="vitrine-mascara flex min-h-0 flex-1 snap-x snap-mandatory gap-(--card-gap) overflow-x-auto pb-3 [scrollbar-color:rgb(255_255_255/.25)_transparent] [scrollbar-width:thin]"
+          >
             <Quadros startups={startups} aoAbrir={abrir} />
           </ul>
           <div className="mt-3 flex justify-end gap-2">
@@ -132,12 +180,12 @@ export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?:
           </div>
         </>
       ) : (
-        <div className="vitrine-mascara group/fluxo overflow-hidden py-1">
+        <div style={mascara} className="vitrine-mascara group/fluxo min-h-0 flex-1 overflow-hidden py-1">
           <div
             ref={trilha}
-            className="vitrine-fluxo flex w-max group-focus-within/fluxo:[animation-play-state:paused] group-hover/fluxo:[animation-play-state:paused]"
+            className="vitrine-fluxo flex h-full w-max group-focus-within/fluxo:[animation-play-state:paused] group-hover/fluxo:[animation-play-state:paused]"
             style={{
-              ["--quadros" as string]: startups.length,
+              animationDuration: duracao ? `${duracao}s` : undefined,
               animationDelay: `${-posicao / VELOCIDADE}s`,
               animationPlayState: parado ? "paused" : undefined,
             }}
