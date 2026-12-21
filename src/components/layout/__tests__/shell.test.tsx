@@ -104,13 +104,33 @@ describe("shell na lista de planos", () => {
 })
 
 describe("WizardNavigation", () => {
-  it("na última tela o botão principal vira Salvar e não navega", async () => {
+  beforeEach(() => push.mockClear())
+
+  it("na última tela o botão Salvar grava e volta à lista de planos", async () => {
     const aoSalvar = vi.fn()
     render(<WizardNavigation slug="relatorio" planId="p1" aoSalvar={aoSalvar} />)
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }))
     expect(aoSalvar).toHaveBeenCalledOnce()
-    expect(push).not.toHaveBeenCalled()
+    expect(push).toHaveBeenCalledExactlyOnceWith("/planos")
     expect(screen.queryByRole("button", { name: "Salvar e continuar" })).not.toBeInTheDocument()
+  })
+
+  it("na última tela sem formulário (aoSalvar ausente) também volta à lista", async () => {
+    render(<WizardNavigation slug="relatorio" planId="p1" />)
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }))
+    expect(push).toHaveBeenCalledExactlyOnceWith("/planos")
+  })
+
+  it("com erro de validação (aoSalvar devolve false) não navega", async () => {
+    render(<WizardNavigation slug="relatorio" planId="p1" aoSalvar={() => false} />)
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }))
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it("nas demais telas Salvar e continuar vai para a próxima tela", async () => {
+    render(<WizardNavigation slug="parecer" planId="p1" />)
+    await userEvent.click(screen.getByRole("button", { name: "Salvar e continuar" }))
+    expect(push).toHaveBeenCalledExactlyOnceWith("/planos/p1/relatorio")
   })
 })
 
