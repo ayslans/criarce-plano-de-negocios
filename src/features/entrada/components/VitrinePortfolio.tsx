@@ -1,7 +1,7 @@
 "use client"
 
 import { Dialog } from "@base-ui/react/dialog"
-import { ArrowSquareOut, CaretLeft, CaretRight, Pause, Play, SquaresFour, X } from "@phosphor-icons/react"
+import { ArrowSquareOut, Pause, Play, SquaresFour, X } from "@phosphor-icons/react"
 import Image from "next/image"
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { CartaoStartup } from "@/features/entrada/components/CartaoStartup"
@@ -45,7 +45,7 @@ function Quadros({ startups, aoAbrir }: { startups: readonly StartupPortfolio[];
 /**
  * Vitrine do portfólio em fluxo contínuo: duas cópias da lista andam juntas e a segunda, oculta para leitores
  * de tela e teclado, fecha a emenda com o mesmo espaço. Pausa no hover, no foco, fora da tela e com diálogo aberto.
- * Pausada pelo botão ou com movimento reduzido, vira faixa rolável com encaixe e botões Anterior/Próximo.
+ * Pausada pelo botão ou com movimento reduzido, vira faixa rolável com encaixe (toque, trackpad, barra ou Tab).
  * A ordem chega embaralhada do servidor (embaralharPortfolio), sem divergência na hidratação.
  */
 export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?: readonly StartupPortfolio[] }) {
@@ -118,14 +118,6 @@ export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?:
     setPausado(!pausado)
   }
 
-  function rolar(sentido: 1 | -1) {
-    const el = faixa.current
-    const quadro = el?.firstElementChild as HTMLElement | null
-    if (!el || !quadro) return
-    const passo = quadro.offsetWidth + parseFloat(getComputedStyle(el).columnGap || "0")
-    el.scrollBy({ left: sentido * passo, behavior: reduzido ? "auto" : "smooth" })
-  }
-
   function abrir(startup: StartupPortfolio) {
     setSelecionada(startup)
     setListaAberta(false)
@@ -139,7 +131,7 @@ export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?:
       ref={secao}
       aria-labelledby="titulo-portfolio-criarce"
       className="vitrine flex min-w-0 flex-col"
-      style={{ "--reserva": manual ? "4.25rem" : "0.5rem" } as CSSProperties}
+      style={{ "--reserva": manual ? "0.75rem" : "0.5rem" } as CSSProperties}
     >
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
         <h2 id="titulo-portfolio-criarce" className="text-xs font-bold tracking-[0.2em] text-white/60 uppercase">
@@ -160,7 +152,6 @@ export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?:
       </div>
 
       {manual ? (
-        <>
           <ul
             ref={faixa}
             aria-label="Startups do portfólio"
@@ -170,15 +161,6 @@ export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?:
           >
             <Quadros startups={startups} aoAbrir={abrir} />
           </ul>
-          <div className="mt-3 flex justify-end gap-2">
-            <button type="button" onClick={() => rolar(-1)} aria-label="Anterior" className={BOTAO_ICONE}>
-              <CaretLeft size={18} weight="bold" aria-hidden />
-            </button>
-            <button type="button" onClick={() => rolar(1)} aria-label="Próximo" className={BOTAO_ICONE}>
-              <CaretRight size={18} weight="bold" aria-hidden />
-            </button>
-          </div>
-        </>
       ) : (
         <div style={mascara} className="vitrine-mascara group/fluxo min-h-0 flex-1 overflow-hidden py-1">
           <div

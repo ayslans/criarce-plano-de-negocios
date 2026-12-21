@@ -48,11 +48,11 @@ describe("TelaEntrada", () => {
     expect(document.querySelector(".vitrine-fluxo")).toHaveStyle({ animationPlayState: "paused" })
   })
 
-  it("pausar vira faixa rolável com Anterior e Próximo; retomar volta ao fluxo", async () => {
+  it("pausar vira faixa rolável, sem botões abaixo; retomar volta ao fluxo", async () => {
     render(<TelaEntrada />)
     await userEvent.click(screen.getByRole("button", { name: "Pausar fluxo" }))
-    expect(screen.getByRole("button", { name: "Anterior" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Próximo" })).toBeInTheDocument()
+    expect(screen.getByRole("list", { name: "Startups do portfólio" })).toHaveClass("overflow-x-auto")
+    expect(screen.queryByRole("button", { name: /anterior|próximo/i })).toBeNull()
     expect(document.querySelector("ul[aria-hidden]")).toBeNull()
     await userEvent.click(screen.getByRole("button", { name: "Retomar fluxo" }))
     expect(document.querySelector(".vitrine-fluxo")).toBeInTheDocument()
