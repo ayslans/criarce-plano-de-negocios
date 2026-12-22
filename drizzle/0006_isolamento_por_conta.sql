@@ -168,7 +168,8 @@ GRANT SELECT, INSERT ON security.accounts TO app_provisioning_rw;
 --> statement-breakpoint
 GRANT UPDATE (status, kms_key_ref, updated_at) ON security.accounts TO app_provisioning_rw;
 --> statement-breakpoint
-GRANT app_agent_rw, app_provisioning_rw TO criarce_app;
+-- Explícito para corrigir uma associação anterior que herde: o app só alcança os papéis com SET ROLE.
+GRANT app_agent_rw, app_provisioning_rw TO criarce_app WITH INHERIT FALSE, SET TRUE;
 --> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE ON public.users, public.oauth_accounts, public.sessoes TO criarce_app;
 --> statement-breakpoint

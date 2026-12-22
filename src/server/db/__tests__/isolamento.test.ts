@@ -13,8 +13,13 @@ const HASH = "0".repeat(64)
 const CINCO_SCHEMAS = sql`('security', 'entities', 'idempotency', 'ledger', 'audit')`
 
 const APPEND_ONLY = ["ledger.transactions", "entities.entity_versions", "entities.entity_aliases", "audit.agent_action_log"]
-const MUTAVEIS = ["entities.entity_registry", "entities.dedup_candidates", "idempotency.keys"]
-const COM_CONTA = [...APPEND_ONLY, ...MUTAVEIS, "ledger.outbox_events", "security.accounts"]
+const MUTAVEIS = [
+  { papel: "app_agent_rw", tabela: "entities.entity_registry", coluna: "status", valor: "archived" },
+  { papel: "app_agent_rw", tabela: "entities.dedup_candidates", coluna: "resolution_status", valor: "dismissed" },
+  { papel: "app_agent_rw", tabela: "idempotency.keys", coluna: "state", valor: "failed_retryable" },
+  { papel: "app_provisioning_rw", tabela: "security.accounts", coluna: "status", valor: "suspended" },
+]
+const COM_CONTA = [...APPEND_ONLY, ...MUTAVEIS.map((m) => m.tabela), "ledger.outbox_events"]
 
 const idDe = (conta: string, n: number) => `${conta.slice(0, 8)}-0000-4000-8000-00000000000${n}`
 const chaveDe = (n: number) => `chave-de-teste-${n}`
@@ -31,9 +36,13 @@ const inserirVersao = (conta: string, entidade: string) => sql`
   insert into entities.entity_versions (account_hash, entity_id, version, canonical_fingerprint, payload_jsonb, status_at_version, created_by_actor)
   values (${conta}, ${entidade}, 1, ${HASH}, '{}', 'active', 'teste')`
 
-const inserirAlias = (conta: string, entidade: string) => sql`
+const inserirAlias = (conta: string, entidade: string, natural = HASH) => sql`
   insert into entities.entity_aliases (account_hash, entity_type, alias_natural_key_hash, canonical_entity_id, reason)
-  values (${conta}, 'plano', ${HASH}, ${entidade}, 'teste')`
+  values (${conta}, 'plano', ${natural}, ${entidade}, 'teste')`
+
+const inserirCandidato = (conta: string, primaria: string, secundaria: string) => sql`
+  insert into entities.dedup_candidates (account_hash, entity_type, primary_entity_id, secondary_entity_id, match_score, match_rule)
+  values (${conta}, 'plano', ${primaria}, ${secundaria}, 0.5, 'teste')`
 
 const inserirTransacao = (conta: string, n: number, entidade: string | null, substitui: string | null = null) => sql`
   insert into ledger.transactions (tx_id, account_hash, operation, idempotency_key, request_hash, entity_id, supersedes_tx_id, correlation_id, actor_type, actor_id, status)
@@ -56,8 +65,7 @@ const inserirTudo = (conta: string): SQL[] => [
   inserirEntidade(conta, 2),
   inserirVersao(conta, idDe(conta, 1)),
   inserirAlias(conta, idDe(conta, 1)),
-  sql`insert into entities.dedup_candidates (account_hash, entity_type, primary_entity_id, secondary_entity_id, match_score, match_rule)
-      values (${conta}, 'plano', ${idDe(conta, 1)}, ${idDe(conta, 2)}, 0.5, 'teste')`,
+  inserirCandidato(conta, idDe(conta, 1), idDe(conta, 2)),
   inserirChave(conta, 1),
   inserirTransacao(conta, 1, idDe(conta, 1)),
   inserirEvento(conta, idDe(conta, 1)),
@@ -90,19 +98,24 @@ describe("isolamento por conta", () => {
   it("sem app.account_hash, app_agent_rw lê zero linhas e não escreve", async () => {
     for (const tabela of COM_CONTA) expect(await agente(null, (tx) => contas(tx, tabela)), tabela).toEqual([])
     for (const comando of inserirTudo(A)) expect(await sqlstate(agente(null, (tx) => tx.execute(comando)))).toBe("42501")
-    for (const tabela of MUTAVEIS) expect(await agente(null, (tx) => atualizar(tx, tabela)), tabela).toEqual([])
+    for (const m of MUTAVEIS) {
+      const antes = await valores(db, m)
+      await como(db, m.papel, null, (tx) => atualizarTudo(tx, m))
+      expect(await valores(db, m), m.tabela).toEqual(antes)
+    }
   })
 
   it("com o hash de A, não lê, não atualiza e não insere em nome de B", async () => {
     for (const tabela of COM_CONTA) expect(await agente(A, (tx) => contas(tx, tabela)), tabela).toEqual([A])
     for (const comando of inserirTudo(B)) expect(await sqlstate(agente(A, (tx) => tx.execute(comando)))).toBe("42501")
-    for (const tabela of MUTAVEIS) {
-      const alteradas = await agente(A, (tx) => atualizar(tx, tabela))
-      expect(new Set(alteradas), tabela).toEqual(new Set([A]))
+    for (const m of MUTAVEIS) {
+      const antes = await valores(db, m)
+      await como(db, m.papel, A, (tx) => atualizarTudo(tx, m))
+      expect(await valores(db, m), m.tabela).toEqual({ [A]: m.valor, [B]: antes[B] })
     }
   })
 
-  it("com o hash de A, transação e versão não referenciam entidade ou tx de B", async () => {
+  it("com o hash de A, nada referencia entidade ou tx de B", async () => {
     const comChave = (comando: SQL) => agente(A, async (tx) => {
       await tx.execute(inserirChave(A, 2))
       await tx.execute(comando)
@@ -110,9 +123,37 @@ describe("isolamento por conta", () => {
     expect(await sqlstate(comChave(inserirTransacao(A, 2, idDe(B, 1))))).toBe("23503")
     expect(await sqlstate(comChave(inserirTransacao(A, 2, null, idDe(B, 1))))).toBe("23503")
     expect(await sqlstate(agente(A, (tx) => tx.execute(inserirVersao(A, idDe(B, 1)))))).toBe("23503")
-    expect(await sqlstate(agente(A, (tx) => tx.execute(inserirEvento(A, idDe(B, 1)))))).toBe("23503")
-    expect(await sqlstate(agente(A, (tx) => tx.execute(inserirAuditoria(A, idDe(B, 1)))))).toBe("23503")
+    const comandos = {
+      evento: inserirEvento(A, idDe(B, 1)),
+      auditoria: inserirAuditoria(A, idDe(B, 1)),
+      alias: inserirAlias(A, idDe(B, 1), "9".repeat(64)),
+      candidatoPrimario: inserirCandidato(A, idDe(B, 1), idDe(A, 1)),
+      candidatoSecundario: inserirCandidato(A, idDe(A, 1), idDe(B, 1)),
+      substituta: sql`update entities.entity_registry set superseded_by_entity_id = ${idDe(B, 1)} where entity_id = ${idDe(A, 1)}`,
+    }
+    for (const [nome, comando] of Object.entries(comandos))
+      expect(await sqlstate(agente(A, (tx) => tx.execute(comando))), nome).toBe("23503")
     expect(await sqlstate(comChave(inserirTransacao(A, 2, idDe(A, 1), idDe(A, 1))))).toBe("ok")
+  })
+
+  it("app_agent_rw insere em todas as tabelas da própria conta, lê a impressão e tem só os privilégios da política", async () => {
+    const C = "c".repeat(64)
+    const [conta, ...demais] = inserirTudo(C)
+    await db.execute(conta)
+    await db.insert(schema.chaveMestra).values({ impressao: HASH })
+    await agente(C, async (tx) => {
+      for (const comando of demais) await tx.execute(comando)
+    })
+    for (const tabela of COM_CONTA) expect(await agente(C, (tx) => contas(tx, tabela)), tabela).toEqual([C])
+    expect(await agente(C, (tx) => tx.select().from(schema.chaveMestra))).toHaveLength(1)
+    expect(await concessoes(db, "app_agent_rw")).toEqual([
+      ...COM_CONTA.map((t) => `${t}:SELECT`),
+      ...COM_CONTA.filter((t) => t !== "security.accounts").map((t) => `${t}:INSERT`),
+      "security.chave_mestra:SELECT",
+      "entities.dedup_candidates:UPDATE(resolution_status,resolved_at,resolved_by)",
+      "entities.entity_registry:UPDATE(canonical_fingerprint,current_version,payload_jsonb,pii_envelope,status,superseded_by_entity_id,tombstone_reason,updated_at)",
+      "idempotency.keys:UPDATE(attempt_count,last_error_code,locked_until,response_body,response_status,state,tx_id,updated_at)",
+    ].sort())
   })
 
   it("app_agent_rw grava na própria conta, e os gatilhos cuidam de updated_at", async () => {
@@ -136,14 +177,14 @@ describe("isolamento por conta", () => {
 
   it("UPDATE e DELETE falham com 42501 em transactions, entity_versions, entity_aliases e agent_action_log", async () => {
     for (const tabela of APPEND_ONLY) {
-      expect(await sqlstate(agente(A, (tx) => atualizar(tx, tabela))), tabela).toBe("42501")
+      expect(await sqlstate(agente(A, (tx) => tx.execute(redatar(tabela)))), tabela).toBe("42501")
       expect(await sqlstate(agente(A, (tx) => tx.execute(sql`delete from ${sql.raw(tabela)}`))), tabela).toBe("42501")
     }
   })
 
   it("até o superusuário recebe 42501 ao alterar uma tabela append-only", async () => {
     for (const tabela of APPEND_ONLY) {
-      expect(await sqlstate(atualizar(db, tabela)), tabela).toBe("42501")
+      expect(await sqlstate(db.execute(redatar(tabela))), tabela).toBe("42501")
       expect(await sqlstate(db.execute(sql`delete from ${sql.raw(tabela)}`)), tabela).toBe("42501")
     }
   })
@@ -206,10 +247,14 @@ describe("isolamento por conta", () => {
     expect(await sqlstate(provisionar(A, (tx) => tx.execute(inserirConta(C))))).toBe("42501")
     expect(await sqlstate(provisionar(C, (tx) => tx.execute(inserirConta(C))))).toBe("ok")
     expect(await provisionar(C, (tx) => contas(tx, "security.accounts"))).toEqual([C])
-    const suspender = sql`update security.accounts set status = 'suspended' returning account_hash as conta`
-    expect(await provisionar(C, (tx) => linhas(tx, suspender))).toEqual([{ conta: C }])
+    await provisionar(C, (tx) => tx.execute(sql`update security.accounts set status = 'suspended', updated_at = 'epoch'`))
+    const [criada] = await provisionar(C, (tx) => tx.select().from(schema.contas))
+    expect(criada.status).toBe("suspended")
+    expect(criada.updatedAt.getFullYear()).toBeGreaterThan(2000)
     expect(await sqlstate(provisionar(C, (tx) => tx.execute(sql`update security.accounts set external_subject_ref = 'x'`)))).toBe("42501")
-    expect(await concessoes(db, "app_provisioning_rw")).toEqual(["security.accounts:INSERT", "security.accounts:SELECT"])
+    expect(await concessoes(db, "app_provisioning_rw")).toEqual([
+      "security.accounts:INSERT", "security.accounts:SELECT", "security.accounts:UPDATE(kms_key_ref,status,updated_at)",
+    ])
   })
 
   it("app_outbox_worker só alcança ledger.outbox_events", async () => {
@@ -219,7 +264,9 @@ describe("isolamento por conta", () => {
     expect(await sqlstate(worker((tx) => tx.execute(sql`update ledger.outbox_events set payload = '{}'`)))).toBe("42501")
     for (const tabela of COM_CONTA.filter((t) => t !== "ledger.outbox_events"))
       expect(await sqlstate(worker((tx) => contas(tx, tabela))), tabela).toBe("42501")
-    expect(await concessoes(db, "app_outbox_worker")).toEqual(["ledger.outbox_events:SELECT"])
+    expect(await concessoes(db, "app_outbox_worker")).toEqual([
+      "ledger.outbox_events:SELECT", "ledger.outbox_events:UPDATE(attempts,last_error,next_retry_at,published_at,status)",
+    ])
   })
 
   it("criarce_app não é superusuário, não ignora RLS e não lê planos nem plano_secoes", async () => {
@@ -256,20 +303,28 @@ describe("isolamento por conta", () => {
   })
 })
 
-// Atribuir a coluna a ela mesma basta para acionar privilégio, política e gatilho.
-const COLUNA: Record<string, string> = {
-  "entities.entity_registry": "status",
-  "entities.dedup_candidates": "resolution_status",
-  "idempotency.keys": "state",
-}
-async function atualizar(db: Db, tabela: string) {
-  const coluna = sql.identifier(COLUNA[tabela] ?? "created_at")
-  const alteradas = await linhas<{ conta: string }>(db,
-    sql`update ${sql.raw(tabela)} set ${coluna} = ${coluna} returning account_hash as conta`)
-  return alteradas.map((l) => l.conta)
+const redatar = (tabela: string) => sql`update ${sql.raw(tabela)} set created_at = 'epoch'`
+
+type Mutavel = (typeof MUTAVEIS)[number]
+
+// Sem WHERE nem RETURNING e com valor constante: ler uma coluna aplicaria também a política de SELECT e esconderia uma de UPDATE aberta.
+const atualizarTudo = (db: Db, { tabela, coluna, valor }: Mutavel) =>
+  db.execute(sql`update ${sql.raw(tabela)} set ${sql.identifier(coluna)} = ${valor}`)
+
+const valores = async (db: Db, { tabela, coluna }: Mutavel): Promise<Record<string, string>> => {
+  const lidos = await linhas<{ conta: string; valor: string }>(db, sql`
+    select account_hash as conta, string_agg(distinct ${sql.identifier(coluna)}, ',') as valor from ${sql.raw(tabela)} group by 1`)
+  return Object.fromEntries(lidos.map((l) => [l.conta, l.valor]))
 }
 
+// column_privileges repete os privilégios da tabela inteira: só entram os concedidos por coluna.
 const concessoes = async (db: Db, papel: string) =>
   (await linhas<{ concessao: string }>(db, sql`
     select table_schema || '.' || table_name || ':' || privilege_type as concessao
-    from information_schema.role_table_grants where grantee = ${papel} order by 1`)).map((l) => l.concessao).sort()
+    from information_schema.role_table_grants where grantee = ${papel}
+    union all
+    select table_schema || '.' || table_name || ':' || privilege_type || '(' || string_agg(column_name, ',' order by column_name) || ')'
+    from information_schema.column_privileges c where grantee = ${papel} and not exists (
+      select from information_schema.role_table_grants t
+      where (t.grantee, t.table_schema, t.table_name, t.privilege_type) = (c.grantee, c.table_schema, c.table_name, c.privilege_type))
+    group by table_schema, table_name, privilege_type`)).map((l) => l.concessao).sort()
