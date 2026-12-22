@@ -32,7 +32,7 @@ type Contexto = {
   correlationId: string
 }
 
-const FORMATO_CHAVE = /^[A-Za-z0-9:_-]{16,128}$/
+export const FORMATO_CHAVE = /^[A-Za-z0-9:_-]{16,128}$/
 const LIMITE_TENTATIVAS = 5
 const LEASE = sql`now() + interval '2 minutes'`
 

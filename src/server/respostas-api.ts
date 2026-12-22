@@ -1,5 +1,18 @@
 import { DrizzleQueryError } from "drizzle-orm"
-import { BancoIndisponivelError } from "@/server/plan-repository"
+import { FORMATO_CHAVE } from "@/server/idempotencia/executor"
+import { BancoIndisponivelError, IdempotenciaError } from "@/server/plan-repository"
+import { ChaveMestraError, ContaInativaError } from "@/server/seguranca/conta"
+
+const falhaInesperada = () =>
+  Response.json({ erro: "Não foi possível concluir a operação. Tente novamente em instantes." }, { status: 500 })
+
+// Devolve a chave do cabeçalho, ou a resposta 400 pronta.
+export function lerChaveIdempotencia(request: Request): string | Response {
+  const chave = request.headers.get("idempotency-key") ?? ""
+  if (FORMATO_CHAVE.test(chave)) return chave
+  const erro = "Envie o cabeçalho Idempotency-Key com 16 a 128 caracteres: letras sem acento, números, dois-pontos, hífen ou sublinhado."
+  return Response.json({ erro }, { status: 400 })
+}
 
 function raiz(erro: Error): Error & { code?: unknown } {
   let atual = erro
@@ -19,7 +32,7 @@ export function semMensagem(erro: unknown): { code?: unknown; name: string } {
   return { code, name }
 }
 
-// Converte BancoIndisponivelError em 503 e falha de consulta em 500; os demais erros seguem para o Next, com a pilha.
+// Converte em resposta os erros conhecidos do banco, da conta e da idempotência; os demais seguem para o Next, com a pilha.
 // A causa real (senha errada, banco inexistente, rede) vai para o log do servidor, nunca para a resposta.
 export async function comTratamentoDeBanco(tarefa: () => Promise<Response>): Promise<Response> {
   try {
@@ -28,7 +41,16 @@ export async function comTratamentoDeBanco(tarefa: () => Promise<Response>): Pro
     // O log do Next levaria a mensagem do Drizzle, com o JSON do plano.
     if (erro instanceof DrizzleQueryError) {
       console.error("Erro inesperado na consulta ao banco", semMensagem(erro))
-      return Response.json({ erro: "Não foi possível concluir a operação. Tente novamente em instantes." }, { status: 500 })
+      return falhaInesperada()
+    }
+    if (erro instanceof IdempotenciaError) {
+      const headers = erro.esperarS === undefined ? undefined : { "Retry-After": String(erro.esperarS) }
+      return Response.json({ erro: erro.message }, { status: erro.status, headers })
+    }
+    if (erro instanceof ContaInativaError) return Response.json({ erro: "Esta conta não está ativa." }, { status: 403 })
+    if (erro instanceof ChaveMestraError) {
+      console.error("Chave mestra recusada", erro.message)
+      return falhaInesperada()
     }
     if (!(erro instanceof BancoIndisponivelError)) throw erro
     console.error("Banco de dados indisponível", causaRaiz(erro))

@@ -5,6 +5,8 @@ import { idValido, resumoDoPlano, schemasSalvaveis, type ResumoPlano, type Secao
 import type { Acesso } from "@/server/auth/sessoes"
 import { criarDb } from "@/server/db/cliente"
 import { criarRepositorioSql } from "@/server/plan-repository-sql"
+import { derivarChaves, dirChaves, lerMestra, type Chaves } from "@/server/seguranca/chaves"
+import { ChaveMestraError } from "@/server/seguranca/conta"
 import type { BusinessPlan } from "@/types/business-plan"
 
 export { idValido, schemasSalvaveis, secaoSalvavel, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
@@ -12,8 +14,10 @@ export { idValido, schemasSalvaveis, secaoSalvavel, type ResumoPlano, type Secao
 export interface PlanRepository {
   listar(): Promise<ResumoPlano[]>
   obter(id: string): Promise<BusinessPlan | null>
-  criar(nome: string): Promise<BusinessPlan>
-  salvarSecao(id: string, secao: SecaoSalvavel, dados: unknown): Promise<BusinessPlan>
+  criar(nome: string, chave?: string): Promise<BusinessPlan>
+  salvarSecao(id: string, secao: SecaoSalvavel, dados: unknown, chave?: string): Promise<BusinessPlan>
+  /** Registra na auditoria um pedido recusado antes de chegar ao repositório. */
+  recusar(acao: string, motivo: string, chave?: string): Promise<void>
 }
 
 export class PlanoNaoEncontradoError extends Error {
@@ -25,6 +29,12 @@ export class PlanoNaoEncontradoError extends Error {
 export class BancoIndisponivelError extends Error {
   constructor(causa: unknown) {
     super("Banco de dados indisponível", { cause: causa })
+  }
+}
+
+export class IdempotenciaError extends Error {
+  constructor(readonly status: 202 | 409, mensagem: string, readonly esperarS?: number) {
+    super(mensagem)
   }
 }
 
@@ -85,6 +95,9 @@ export function criarRepositorioArquivo(dir = "data/plans"): PlanRepository {
         await gravar(atualizado)
         return atualizado
       }),
+
+    // O arquivo não tem auditoria.
+    recusar: async () => {},
   }
 }
 
@@ -119,18 +132,29 @@ function protegerConexao(repo: PlanRepository): PlanRepository {
   return {
     listar: () => traduzirConexao(repo.listar()),
     obter: (id) => traduzirConexao(repo.obter(id)),
-    criar: (nome) => traduzirConexao(repo.criar(nome)),
-    salvarSecao: (id, secao, dados) => traduzirConexao(repo.salvarSecao(id, secao, dados)),
+    criar: (nome, chave) => traduzirConexao(repo.criar(nome, chave)),
+    salvarSecao: (id, secao, dados, chave) => traduzirConexao(repo.salvarSecao(id, secao, dados, chave)),
+    recusar: (acao, motivo, chave) => traduzirConexao(repo.recusar(acao, motivo, chave)),
   }
 }
 
 // O repositório em arquivo é um por diretório, para a fila de gravação ser compartilhada entre requisições.
 const porDiretorio = new Map<string, PlanRepository>()
 
+let chavesDoProcesso: Chaves | undefined
+
+// Lê o arquivo uma vez por processo. A ausência não fica memorizada: depois do `db:migrar`, a próxima chamada já funciona.
+export function chavesDoApp(): Chaves {
+  if (chavesDoProcesso) return chavesDoProcesso
+  const mestra = lerMestra(dirChaves())
+  if (!mestra) throw new ChaveMestraError()
+  return (chavesDoProcesso = derivarChaves(mestra))
+}
+
 // O SQL nasce a cada requisição, preso ao acesso de quem pede; a conexão é compartilhada por `criarDb`.
 export function repositorioPadrao(acesso: Acesso | null): PlanRepository {
   const url = process.env.DATABASE_URL
-  if (url) return protegerConexao(criarRepositorioSql(criarDb(url), acesso))
+  if (url) return protegerConexao(criarRepositorioSql(criarDb(url), chavesDoApp(), acesso))
   const dir = process.env.PLANS_DIR ?? "data/plans"
   const repo = porDiretorio.get(dir) ?? criarRepositorioArquivo(dir)
   porDiretorio.set(dir, repo)

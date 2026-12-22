@@ -1,21 +1,26 @@
-import { mkdtemp, rm } from "node:fs/promises"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { MESTRA_TESTE } from "@/server/db/teste"
 
 let dir: string
+let dirChaves: string
 const urlAnterior = process.env.DATABASE_URL
 
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "criarce-padrao-"))
+  dirChaves = await mkdtemp(join(tmpdir(), "criarce-chaves-"))
   process.env.PLANS_DIR = dir
+  vi.stubEnv("CHAVES_DIR", dirChaves)
   delete process.env.DATABASE_URL
   vi.resetModules()
 })
 afterEach(async () => {
   if (urlAnterior === undefined) delete process.env.DATABASE_URL
   else process.env.DATABASE_URL = urlAnterior
-  await rm(dir, { recursive: true, force: true })
+  vi.unstubAllEnvs()
+  for (const pasta of [dir, dirChaves]) await rm(pasta, { recursive: true, force: true })
 })
 
 describe("repositorioPadrao", () => {
@@ -26,12 +31,30 @@ describe("repositorioPadrao", () => {
   })
 
   it("com DATABASE_URL inalcançável lança BancoIndisponivelError e não grava em arquivo", async () => {
+    await writeFile(join(dirChaves, "mestra"), MESTRA_TESTE)
     process.env.DATABASE_URL = "postgres://x:y@127.0.0.1:1/x?connect_timeout=1"
     const { repositorioPadrao, criarRepositorioArquivo, BancoIndisponivelError } = await import("@/server/plan-repository")
     const repo = repositorioPadrao(null)
     await expect(repo.listar()).rejects.toBeInstanceOf(BancoIndisponivelError)
     await expect(repo.criar("A")).rejects.toBeInstanceOf(BancoIndisponivelError)
     expect(await criarRepositorioArquivo(dir).listar()).toEqual([])
+  })
+
+  it("com DATABASE_URL e sem o arquivo da chave mestra lança ChaveMestraError antes de consultar", async () => {
+    process.env.DATABASE_URL = "postgres://x:y@127.0.0.1:1/x?connect_timeout=1"
+    const { repositorioPadrao } = await import("@/server/plan-repository")
+    const { ChaveMestraError } = await import("@/server/seguranca/conta")
+    expect(() => repositorioPadrao(null)).toThrow(ChaveMestraError)
+  })
+
+  it("lê a chave mestra uma vez por processo, e a ausência não fica memorizada", async () => {
+    process.env.DATABASE_URL = "postgres://x:y@127.0.0.1:1/x?connect_timeout=1"
+    const { repositorioPadrao } = await import("@/server/plan-repository")
+    expect(() => repositorioPadrao(null)).toThrow()
+    await writeFile(join(dirChaves, "mestra"), MESTRA_TESTE)
+    expect(() => repositorioPadrao(null)).not.toThrow()
+    await rm(join(dirChaves, "mestra"))
+    expect(() => repositorioPadrao(null)).not.toThrow()
   })
 
   it("em arquivo devolve a mesma instância por processo, para manter a fila", async () => {

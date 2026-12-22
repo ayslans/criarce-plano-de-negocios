@@ -2,6 +2,7 @@
 import type { SQL } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
+import { derivarChaves, impressaoDaChave } from "@/server/seguranca/chaves"
 import type { Db } from "./cliente"
 import * as schema from "./schema"
 
@@ -45,6 +46,17 @@ export async function criarDbTeste(): Promise<Db> {
   ])
   const db = drizzlePglite(new PGlite(), { schema })
   await migrate(db, { migrationsFolder: "./drizzle" })
+  return db
+}
+
+// Conteúdo do arquivo `mestra` nos testes e as chaves que saem dele.
+export const MESTRA_TESTE = "01".repeat(32)
+export const CHAVES_TESTE = derivarChaves(Buffer.from(MESTRA_TESTE, "hex"))
+
+// Banco como o `db:migrar` o deixa: com a impressão da chave mestra.
+export async function criarDbComChave(): Promise<Db> {
+  const db = await criarDbTeste()
+  await db.insert(schema.chaveMestra).values({ impressao: impressaoDaChave(CHAVES_TESTE) })
   return db
 }
 
