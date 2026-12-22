@@ -6,7 +6,7 @@ import { criarSessao } from "@/server/auth/sessoes"
 import { ContaEmConflitoError, gravarLoginGoogle } from "@/server/auth/usuarios"
 import { criarDb } from "@/server/db/cliente"
 import { BancoIndisponivelError, traduzirConexao } from "@/server/plan-repository"
-import { causaRaiz } from "@/server/respostas-api"
+import { causaRaiz, semMensagem } from "@/server/respostas-api"
 
 const redirecionar = (destino: string) => new Response(null, { status: 302, headers: { Location: destino } })
 
@@ -52,8 +52,7 @@ async function concluirLogin(request: Request, config: ConfigAuth): Promise<Resp
       console.error("Banco de dados indisponível", causaRaiz(erro))
       return pagina(503, "O sistema está indisponível no momento. Tente entrar de novo em instantes.")
     }
-    // Só o código: a mensagem do Drizzle traz os parâmetros, e a do Postgres pode citar o valor recebido.
-    console.error("Erro inesperado no login", { code: causaRaiz(erro as Error).code })
+    console.error("Erro inesperado no login", semMensagem(erro))
     return pagina(500, "Não foi possível concluir o login. Tente entrar de novo em instantes.")
   }
 }

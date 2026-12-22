@@ -3,7 +3,7 @@ import { COOKIE_SESSAO, lerCookie, montarCookie } from "@/server/auth/cookies"
 import { encerrarSessao } from "@/server/auth/sessoes"
 import { criarDb } from "@/server/db/cliente"
 import { BancoIndisponivelError, traduzirConexao } from "@/server/plan-repository"
-import { causaRaiz, comTratamentoDeBanco } from "@/server/respostas-api"
+import { comTratamentoDeBanco, semMensagem } from "@/server/respostas-api"
 
 export async function POST(request: Request) {
   const config = lerConfigAuth()
@@ -16,8 +16,7 @@ export async function POST(request: Request) {
       await traduzirConexao(encerrarSessao(criarDb(config.databaseUrl), token))
     } catch (erro) {
       if (erro instanceof BancoIndisponivelError) throw erro
-      // Só o código: a mensagem do Drizzle traz os parâmetros da consulta.
-      console.error("Erro inesperado no logout", { code: causaRaiz(erro as Error).code })
+      console.error("Erro inesperado no logout", semMensagem(erro))
       return Response.json({ erro: "Não foi possível sair. Tente novamente em instantes." }, { status: 500 })
     }
     saida.headers.set("Set-Cookie", montarCookie(COOKIE_SESSAO, "", { maxAge: 0, path: "/", seguro: config.cookieSeguro }))

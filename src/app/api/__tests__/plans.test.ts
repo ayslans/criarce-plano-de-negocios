@@ -9,9 +9,15 @@ let dir: string
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "criarce-api-"))
   process.env.PLANS_DIR = dir
+  vi.stubEnv("AUTH_DESATIVADA", "1")
   vi.resetModules()
 })
-afterEach(() => rm(dir, { recursive: true, force: true }))
+afterEach(async () => {
+  vi.unstubAllEnvs()
+  await rm(dir, { recursive: true, force: true })
+})
+
+const listar = () => new Request("http://localhost/api/plans")
 
 const json = (corpo: unknown, method = "POST") =>
   new Request("http://localhost/api", { method, body: JSON.stringify(corpo), headers: { "content-type": "application/json" } })
@@ -30,7 +36,7 @@ describe("rotas de planos", () => {
     const res = await colecao.POST(json({ nome: "Padaria" }))
     expect(res.status).toBe(201)
     const plano = await res.json()
-    const lista = await (await colecao.GET()).json()
+    const lista = await (await colecao.GET(listar())).json()
     expect(lista.map((p: { id: string }) => p.id)).toContain(plano.id)
   })
 
@@ -96,7 +102,7 @@ describe("banco indisponível", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
     const esperado = { erro: "Banco de dados indisponível. Tente novamente em instantes." }
     const respostas = [
-      await colecao.GET(),
+      await colecao.GET(listar()),
       await colecao.POST(json({ nome: "A" })),
       await item.GET(new Request("http://x"), ctx("abc")),
       await secao.PATCH(json({ empresa: "X" }, "PATCH"), ctx("abc", "capa")),
@@ -109,5 +115,48 @@ describe("banco indisponível", () => {
     expect(log).toHaveBeenCalledTimes(4)
     expect(log).toHaveBeenCalledWith("Banco de dados indisponível", { code: "ECONNREFUSED", message: expect.any(String) })
     log.mockRestore()
+  })
+})
+describe("login ativo", () => {
+  beforeEach(() => {
+    const env = {
+      AUTH_DESATIVADA: "",
+      GOOGLE_CLIENT_ID: "cliente-ficticio.apps.googleusercontent.com",
+      GOOGLE_CLIENT_SECRET: "segredo-ficticio",
+      GOOGLE_REDIRECT_URI: "http://localhost:3000/auth/google/callback",
+      DATABASE_URL: "postgres://x:y@127.0.0.1:1/x?connect_timeout=1",
+      TOKEN_ENCRYPTION_KEY: "ab".repeat(32),
+      SESSION_SECRET: "s".repeat(32),
+      APP_FRONTEND_URL: "http://localhost:3000/planos",
+    }
+    for (const [nome, valor] of Object.entries(env)) vi.stubEnv(nome, valor)
+  })
+
+  // O banco é inalcançável: responder 401, e não 503, prova que nada foi consultado.
+  it("sem cookie, as quatro operações respondem 401", async () => {
+    const { colecao, item, secao } = await rotas()
+    const respostas = [
+      await colecao.GET(listar()),
+      await colecao.POST(json({ nome: "A" })),
+      await item.GET(new Request("http://x"), ctx("abc")),
+      await secao.PATCH(json({ empresa: "X" }, "PATCH"), ctx("abc", "capa")),
+    ]
+    for (const res of respostas) {
+      expect(res.status).toBe(401)
+      expect(await res.json()).toEqual({ erro: "Entre para continuar." })
+    }
+  })
+
+  it("sem cookie, o 401 vem antes de qualquer resposta sobre o plano ou o corpo", async () => {
+    const { colecao, secao } = await rotas()
+    const malformado = () => new Request("http://x", { method: "PATCH", body: "{nao-json" })
+    const respostas = [
+      await colecao.POST(json({})),
+      await secao.PATCH(malformado(), ctx("abc", "capa")),
+      await secao.PATCH(json({ empresa: 42 }, "PATCH"), ctx("abc", "capa")),
+      await secao.PATCH(json({}, "PATCH"), ctx("abc", "xyz")),
+      await secao.PATCH(json({}, "PATCH"), ctx("../x", "capa")),
+    ]
+    expect(respostas.map((r) => r.status)).toEqual([401, 401, 401, 401, 401])
   })
 })

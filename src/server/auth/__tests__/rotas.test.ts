@@ -226,7 +226,7 @@ describe("GET /auth/google/callback", () => {
     expect(log.mock.calls).toEqual([["Banco de dados indisponível", { code: "ECONNREFUSED", message: expect.any(String) }]])
   })
 
-  it("falha de consulta que não é de conexão responde 500 e registra só o código", async () => {
+  it("falha de consulta que não é de conexão responde 500 e registra só código e nome", async () => {
     // O Postgres recusa o byte nulo em texto.
     googleResponde({ ...perfil, name: "Ana\u0000" })
     const res = await pedirValido()
@@ -234,7 +234,8 @@ describe("GET /auth/google/callback", () => {
     expect(await res.text()).toContain('href="/entrar"')
     esperarOAuthLimpo(res)
     expect(cookieDe(res, COOKIE_SESSAO)).toBeUndefined()
-    expect(log.mock.calls).toEqual([["Erro inesperado no login", { code: "22021" }]])
+    expect(log.mock.calls).toEqual([["Erro inesperado no login", { code: "22021", name: expect.any(String) }]])
+    expect(log.mock.calls[0][1]).not.toHaveProperty("message")
     expect(await db.select().from(users)).toEqual([])
   })
 
@@ -274,8 +275,8 @@ describe("POST /auth/logout", () => {
     expect(res.headers.getSetCookie()).toEqual([])
   })
 
-  it("falha de consulta que não é de conexão responde 500, mantém o cookie e registra só o código", async () => {
-    const causa = Object.assign(new Error("valor hash-da-sessao"), { code: "42P01" })
+  it("falha de consulta que não é de conexão responde 500, mantém o cookie e registra só código e nome", async () => {
+    const causa = Object.assign(new Error("valor hash-da-sessao"), { code: "42P01", name: "PostgresError" })
     vi.spyOn(db, "delete").mockImplementation(() => {
       throw new DrizzleQueryError("delete from sessoes", ["hash-da-sessao"], causa)
     })
@@ -283,6 +284,6 @@ describe("POST /auth/logout", () => {
     expect(res.status).toBe(500)
     expect(res.headers.get("cache-control")).toBe("no-store")
     expect(res.headers.getSetCookie()).toEqual([])
-    expect(log.mock.calls).toEqual([["Erro inesperado no logout", { code: "42P01" }]])
+    expect(log.mock.calls).toEqual([["Erro inesperado no logout", { code: "42P01", name: "PostgresError" }]])
   })
 })

@@ -1,10 +1,21 @@
 import { BancoIndisponivelError } from "@/server/plan-repository"
 
+function raiz(erro: Error): Error & { code?: unknown } {
+  let atual = erro
+  for (let i = 0; i < 5 && atual.cause instanceof Error; i++) atual = atual.cause
+  return atual
+}
+
 // Só `code` e `message` da causa raiz vão para o log: o erro inteiro carrega os parâmetros da consulta (JSON do plano).
 export function causaRaiz(erro: Error): { code?: unknown; message: string } {
-  let atual: Error = erro
-  for (let i = 0; i < 5 && atual.cause instanceof Error; i++) atual = atual.cause
-  return { code: (atual as Error & { code?: unknown }).code, message: atual.message }
+  const { code, message } = raiz(erro)
+  return { code, message }
+}
+
+// Para erro inesperado: a mensagem do Drizzle traz os parâmetros da consulta, e a do Postgres pode citar o valor recebido.
+export function semMensagem(erro: unknown): { code?: unknown; name: string } {
+  const { code, name } = raiz(erro as Error)
+  return { code, name }
 }
 
 // Converte BancoIndisponivelError em 503; qualquer outro erro segue para o tratamento padrão do Next.
