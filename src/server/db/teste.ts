@@ -1,4 +1,5 @@
 // Só para testes: não importar fora de __tests__ (PGlite não pode entrar no bundle do servidor).
+import type { SQL } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
 import type { Db } from "./cliente"
@@ -19,7 +20,7 @@ export function validarUrlTeste(url: string, urlApp = process.env.DATABASE_URL) 
 
 export async function criarDbTesteReal(url: string): Promise<Db> {
   validarUrlTeste(url)
-  const [{ drizzle: drizzlePg }, { migrate }, { sql, is, getTableName }, { PgTable }] = await Promise.all([
+  const [{ drizzle: drizzlePg }, { migrate }, { sql, is }, { PgTable }] = await Promise.all([
     import("drizzle-orm/postgres-js"),
     import("drizzle-orm/postgres-js/migrator"),
     import("drizzle-orm"),
@@ -28,8 +29,8 @@ export async function criarDbTesteReal(url: string): Promise<Db> {
   // Uma conexão por processo de teste: criar cliente a cada teste esgotaria max_connections.
   const db = (dbReal ??= drizzlePg(postgres(url, { max: 5 }), { schema }))
   await migrate(db, { migrationsFolder: "./drizzle" })
-  // Tabelas vêm do schema: tabela nova entra na limpeza sozinha.
-  const tabelas = Object.values(schema).filter((t) => is(t, PgTable)).map((t) => sql.identifier(getTableName(t)))
+  // Tabelas vêm do schema: tabela nova entra na limpeza sozinha. O drizzle cita também o schema de cada uma.
+  const tabelas = Object.values(schema).filter((t) => is(t, PgTable)).map((t) => sql`${t}`)
   await db.execute(sql`truncate table ${sql.join(tabelas, sql`, `)} cascade`)
   return db
 }
@@ -45,4 +46,10 @@ export async function criarDbTeste(): Promise<Db> {
   const db = drizzlePglite(new PGlite(), { schema })
   await migrate(db, { migrationsFolder: "./drizzle" })
   return db
+}
+
+// PGlite devolve { rows }; postgres-js devolve o array direto.
+export async function linhas<T>(db: Db, consulta: SQL): Promise<T[]> {
+  const r: unknown = await db.execute(consulta)
+  return Array.isArray(r) ? r : (r as { rows: T[] }).rows
 }
