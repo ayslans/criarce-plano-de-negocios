@@ -150,10 +150,10 @@ Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes d
 Para não repetir a variável a cada terminal, copie a linha `DATABASE_URL` do `.env.example` para o `.env.local`, sem o `#`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
 
 **Chaves.** Os planos ficam cifrados no banco. `npm run db:migrar` cria a pasta `data/chaves` (fora do Git; mude com `CHAVES_DIR`) com dois arquivos:
-- `mestra` abre todos os planos. **Sem ela, os planos do banco ficam ilegíveis, e não há como recuperá-la.** O `db:migrar` nunca a substitui: se o arquivo faltar ou for de outro banco, ele para e pede o backup.
+- `mestra` abre todos os planos. **Sem ela, os planos do banco ficam ilegíveis, e não há como recuperá-la.** O `db:migrar` nunca a substitui: se o arquivo faltar ou for de outro banco, ele para e pede o backup. Em um banco que ainda não registrou nenhuma chave, usa o arquivo existente ou cria um.
 - `senha-app` é a senha do `criarce_app`, o login sem superusuário que o app usa nos containers.
 
-Use uma única pasta de chaves por servidor PostgreSQL. O `criarce_app` vale para o servidor inteiro, então dois bancos com pastas diferentes trocam a senha um do outro. Veja em [Containers](#containers) como fazer backup e como usar o banco da stack no `npm run dev`.
+Use uma única pasta de chaves por servidor PostgreSQL. O `criarce_app` vale para o servidor inteiro, então dois bancos com pastas diferentes trocam a senha um do outro. Veja em [Containers](#containers) como fazer backup, esteja a pasta em `data/chaves` ou no volume da stack, e como usar o banco da stack no `npm run dev`.
 
 **O que o `db:migrar` faz.** Ele aplica as migrações, confere as chaves, define a senha do `criarce_app` e copia os planos das tabelas antigas para o formato cifrado. Pode ser repetido sem duplicar. Um plano que não converte aparece na saída com o id e o motivo, continua na tabela antiga e é tentado de novo na próxima execução, sem impedir o app de iniciar. Falha nas migrações, nas chaves ou no login encerra com erro.
 
@@ -224,56 +224,105 @@ Ao atualizar uma stack que já estava no ar, rode também `docker compose restar
 
 Trocar `POSTGRES_PASSWORD` com o volume já criado não altera a senha do banco: rode `docker compose down -v` (apaga os dados e as chaves) ou `ALTER USER` no Postgres.
 
-**Backup.** O banco e as chaves formam um par: um backup do banco sem a chave `mestra` não abre nenhum plano. Guarde os dois arquivos em local protegido e fora da pasta do projeto, porque juntos eles dão acesso a todos os planos. Troque `criarce` se mudou `POSTGRES_USER` ou `POSTGRES_DB`.
+**Backup.** O banco e as chaves formam um par: um backup do banco sem a chave `mestra` não abre nenhum plano. Os comandos gravam os dois em uma pasta com data e hora, fora do projeto, e avisam se a chave não entrou. Guarde essa pasta em local protegido, porque ela dá acesso a todos os planos. Troque `criarce` se mudou `POSTGRES_USER` ou `POSTGRES_DB`.
+
+Com a stack completa, as chaves estão no volume:
 
 ```bash
-umask 077   # só você lê os arquivos
-mkdir -p ~/criarce-backup
-docker compose exec -T postgres pg_dump -U criarce -Fc criarce > ~/criarce-backup/criarce.dump
-docker compose run --rm --no-deps -T migrar tar -C /app/data -cf - chaves > ~/criarce-backup/criarce-chaves.tar
-```
-
-**Restauração.** Substitui o banco e as chaves atuais pelos do backup. O `migrar` entra no meio porque recria os papéis de acesso, que o `pg_dump` não inclui.
-
-```bash
-docker compose stop app
-docker compose up -d --wait postgres
-docker compose run --rm --no-deps -T migrar tar -C /app/data -xf - < ~/criarce-backup/criarce-chaves.tar
-docker compose exec postgres dropdb -U criarce --if-exists --force criarce
-docker compose exec postgres createdb -U criarce criarce
-docker compose run --rm migrar
-docker compose exec -T postgres pg_restore -U criarce -d criarce --clean --if-exists --single-transaction < ~/criarce-backup/criarce.dump
-docker compose up -d --wait
-```
-
-**Atualizando da versão com planos em texto claro.** Pare o app antes do backup, para nenhuma gravação ficar só nas tabelas antigas. Essa versão ainda não tem chaves, então basta copiar o banco:
-
-```bash
-docker compose stop app
+(
+set -eu
 umask 077
-mkdir -p ~/criarce-backup
-docker compose exec -T postgres pg_dump -U criarce -Fc criarce > ~/criarce-backup/criarce-antes.dump
-docker compose up -d --build --wait
-docker compose logs migrar   # planos convertidos e, se houver, os que falharam
+pasta=~/criarce-backup/$(date +%Y%m%d-%H%M%S)
+mkdir -p "$pasta"
+docker compose exec -T postgres pg_dump -U criarce -Fc criarce > "$pasta/banco.dump"
+docker compose run --rm --no-deps -T migrar tar -C /app/data -cf - chaves > "$pasta/chaves.tar"
+tar -tf "$pasta/chaves.tar" | grep -qx chaves/mestra || { echo "BACKUP INCOMPLETO: falta chaves/mestra em $pasta" >&2; exit 1; }
+echo "Backup completo em $pasta"
+)
 ```
 
-Em seguida, faça um backup completo, agora com as chaves. As [tabelas antigas](#banco-de-dados) continuam com texto claro até serem apagadas.
+Com `npm run dev` e só o PostgreSQL no Docker, as chaves estão em `data/chaves` (ou na pasta de `CHAVES_DIR`):
 
+```bash
+(
+set -eu
+umask 077
+pasta=~/criarce-backup/$(date +%Y%m%d-%H%M%S)
+mkdir -p "$pasta"
+docker compose exec -T postgres pg_dump -U criarce -Fc criarce > "$pasta/banco.dump"
+tar -C data -cf "$pasta/chaves.tar" chaves
+tar -tf "$pasta/chaves.tar" | grep -qx chaves/mestra || { echo "BACKUP INCOMPLETO: falta chaves/mestra em $pasta" >&2; exit 1; }
+echo "Backup completo em $pasta"
+)
+```
+
+**Restauração.** Apaga o banco atual e troca as chaves pelas do backup, então faça antes um backup do par atual. Informe em `pasta` o backup desejado. Os arquivos são conferidos antes de qualquer mudança, e um erro interrompe a sequência.
+
+```bash
+(
+set -eu
+pasta=~/criarce-backup/AAAAMMDD-HHMMSS
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -f /dev/null < "$pasta/banco.dump"
+if docker compose exec -T postgres pg_restore --list < "$pasta/banco.dump" | grep chave_mestra > /dev/null; then
+  tar -tf "$pasta/chaves.tar" | grep -qx chaves/mestra || { echo "Falta chaves/mestra em $pasta; nada foi alterado." >&2; exit 1; }
+fi
+docker compose stop app
+if [ -f "$pasta/chaves.tar" ]; then
+  docker compose run --rm --no-deps -T migrar tar -C /app/data -xf - < "$pasta/chaves.tar"
+fi
+docker compose run --rm -T migrar npx drizzle-kit migrate
+docker compose exec -T postgres dropdb -U criarce --if-exists --force criarce
+docker compose exec -T postgres createdb -U criarce criarce
+docker compose exec -T postgres pg_restore -U criarce -d criarce --single-transaction < "$pasta/banco.dump"
+docker compose up -d --wait
+)
+```
+
+O `drizzle-kit migrate` cria os papéis de acesso, que o `pg_dump` não inclui; o banco é recriado vazio logo depois. O último comando aplica as migrações que faltarem ao backup e define a senha do `criarce_app`. Com `npm run dev`, encerre-o antes, troque a linha que extrai o `chaves.tar` por `tar -C data -xf "$pasta/chaves.tar"` e a última por `npm run db:migrar`, com `DATABASE_URL` definida.
+
+**Atualizando da versão com planos em texto claro.** O app para antes do backup, para nenhuma gravação ficar só nas tabelas antigas. Essa versão ainda não tem chaves, então o backup leva só o banco:
+
+```bash
+(
+set -eu
+umask 077
+pasta=~/criarce-backup/$(date +%Y%m%d-%H%M%S)-antes
+mkdir -p "$pasta"
+docker compose stop app
+docker compose exec -T postgres pg_dump -U criarce -Fc criarce > "$pasta/banco.dump"
+docker compose up -d --build --wait
+docker compose logs migrar
+)
+```
+
+O log do `migrar` mostra os planos convertidos e, se houver, os que falharam. Em seguida, faça um backup completo, agora com as chaves. As [tabelas antigas](#banco-de-dados) continuam com texto claro até serem apagadas.
+
+O backup `-antes` é restaurado com os mesmos comandos, que pulam a etapa das chaves. O `migrar` então aproveita a chave que já estiver no volume, ou cria uma, e converte os planos de novo. Para voltar à versão anterior do app, troque a última linha da restauração por `docker compose down`, volte o código para essa versão e rode `docker compose up -d --build --wait`; o que foi gravado depois da atualização não volta junto. **Esse backup guarda os planos em texto claro:** apague-o quando não precisar mais voltar.
 A extensão `vector` é criada por um script de inicialização, que só roda em volume vazio. Em um volume já existente, crie a extensão manualmente com `create extension vector`.
 
-Para desenvolver com `npm run dev`, suba só o banco com `docker compose up -d postgres`; o `docker compose up -d` sem argumentos constrói e sobe a stack inteira. As duas formas usam o mesmo banco e precisam da mesma chave. Se a stack já rodou, copie as chaves dela antes do `npm run db:migrar` local:
+Para desenvolver com `npm run dev`, suba só o banco com `docker compose up -d postgres`; o `docker compose up -d` sem argumentos constrói e sobe a stack inteira. As duas formas usam o mesmo banco e precisam da mesma chave. Os comandos abaixo copiam a chave e param com erro se o destino já tiver uma. Se a stack já rodou, copie as chaves dela antes do `npm run db:migrar` local:
 
 ```bash
-mkdir -p data && docker compose run --rm --no-deps -T migrar tar -C /app/data -cf - chaves | tar -C data -xf -
+(
+set -eu
+mkdir -p data
+[ ! -e data/chaves/mestra ] || { echo "data/chaves/mestra já existe; nada foi copiado." >&2; exit 1; }
+docker compose run --rm --no-deps -T migrar tar -C /app/data -cf - chaves | tar -C data -xkf -
+[ -f data/chaves/mestra ] || { echo "A stack ainda não tem a chave mestra." >&2; exit 1; }
+)
 ```
 
 Se o `db:migrar` local rodou primeiro, leve as chaves para a stack antes de subi-la:
 
 ```bash
+(
+set -eu
+[ -f data/chaves/mestra ] || { echo "Falta data/chaves/mestra." >&2; exit 1; }
 docker compose build migrar
-tar -C data -cf - chaves | docker compose run --rm --no-deps -T migrar tar -C /app/data -xf -
+tar -C data -cf - chaves | docker compose run --rm --no-deps -T migrar tar -C /app/data -xkf -
+)
 ```
-
 ## Comandos
 
 | Comando | Função |

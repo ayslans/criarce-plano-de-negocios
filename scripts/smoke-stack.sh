@@ -100,8 +100,16 @@ resposta=$(criar_plano "$chave" "Smoke Outro Nome")
 [ "${resposta##*$'\n'}" = 409 ] || falhar "a mesma chave com outro nome devolveu ${resposta##*$'\n'}"
 transacoes=$(psql_stack "select count(*), count(*) filter (where actor_id = encode(sha256('$TOKEN'::bytea), 'hex')) from ledger.transactions where account_hash in $CONTA")
 [ "$transacoes" = "1|1" ] || falhar "transações da conta e com o hash da sessão: $transacoes, esperado 1|1"
-planos=$(psql_stack "select count(*), count(*) filter (where to_jsonb(e)::text like '%Smoke Containers%') from entities.entity_registry e where account_hash in $CONTA")
-[ "$planos" = "1|0" ] || falhar "planos da conta e com o nome em texto claro: $planos, esperado 1|0"
+# to_jsonb mostra bytea em hexadecimal, então o envelope é conferido à parte: sem o nome e sem gzip aberto,
+# no início ou depois dos 28 bytes de IV e tag. O terceiro byte do gzip (08) evita acerto por acaso no conteúdo cifrado.
+envelopes=$(psql_stack "select count(*), count(*) filter (where pii_envelope is null
+    or linha like '%Smoke Containers%'
+    or position(convert_to('Smoke Containers', 'UTF8') in pii_envelope) > 0
+    or '\x1f8b08'::bytea in (substring(pii_envelope from 1 for 3), substring(pii_envelope from 29 for 3)))
+  from (select account_hash, pii_envelope, to_jsonb(e)::text as linha from entities.entity_registry e
+    union all select account_hash, pii_envelope, to_jsonb(v)::text from entities.entity_versions v) t
+  where account_hash in $CONTA")
+[ "$envelopes" = "2|0" ] || falhar "plano e versão da conta, e quantos estão em texto claro: $envelopes, esperado 2|0"
 # O nome vem do postgres.js: separa o app do psql e do pgAdmin, que usam o superusuário.
 logins=$(psql_stack "select string_agg(distinct usename, ',') from pg_stat_activity where datname = current_database() and application_name = 'postgres.js'")
 [ "$logins" = criarce_app ] || falhar "o app conecta ao banco como '$logins', esperado criarce_app"
