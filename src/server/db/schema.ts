@@ -1,7 +1,60 @@
 import { sql } from "drizzle-orm"
-import { check, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core"
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core"
 
 const agora = () => timestamp("atualizado_em", { withTimezone: true, mode: "date" }).notNull().defaultNow()
+
+const instante = (nome: string) => timestamp(nome, { withTimezone: true, mode: "date" })
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  name: varchar("name", { length: 255 }),
+  avatarUrl: text("avatar_url"),
+  createdAt: instante("created_at").notNull().defaultNow(),
+  updatedAt: instante("updated_at").notNull().defaultNow(),
+})
+
+export const oauthAccounts = pgTable(
+  "oauth_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    provider: varchar("provider", { length: 50 }).notNull(),
+    providerAccountId: varchar("provider_account_id", { length: 255 }).notNull(),
+    accessTokenEncrypted: text("access_token_encrypted"),
+    refreshTokenEncrypted: text("refresh_token_encrypted"),
+    tokenExpiresAt: instante("token_expires_at"),
+    scope: text("scope"),
+    createdAt: instante("created_at").notNull().defaultNow(),
+    updatedAt: instante("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("uq_provider_account").on(t.provider, t.providerAccountId),
+    index("idx_oauth_accounts_user_id").on(t.userId),
+  ],
+)
+
+// Guarda só o hash do token: quem ler o banco não consegue usar a sessão.
+export const sessoes = pgTable("sessoes", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiraEm: instante("expira_em").notNull(),
+  criadoEm: instante("criado_em").notNull().defaultNow(),
+})
 
 export const planos = pgTable(
   "planos",
@@ -12,10 +65,13 @@ export const planos = pgTable(
     criadoEm: timestamp("criado_em", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     atualizadoEm: agora(),
     versaoSchema: integer("versao_schema").notNull().default(1),
+    // Sem dono (planos anteriores ao login) o plano não aparece para ninguém.
+    usuarioId: uuid("usuario_id").references(() => users.id, { onDelete: "restrict" }),
   },
   (t) => [
     check("planos_id_check", sql`${t.id} ~ '^[a-zA-Z0-9_-]+$'`),
     index("planos_atualizado_em_idx").on(t.atualizadoEm.desc()),
+    index("planos_usuario_id_idx").on(t.usuarioId),
   ],
 )
 

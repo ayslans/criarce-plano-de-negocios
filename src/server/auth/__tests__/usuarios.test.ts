@@ -1,0 +1,69 @@
+// @vitest-environment node
+import { randomBytes } from "node:crypto"
+import { beforeEach, describe, expect, it } from "vitest"
+import type { Db } from "@/server/db/cliente"
+import { oauthAccounts, users } from "@/server/db/schema"
+import { criarDbTeste } from "@/server/db/teste"
+import { decifrar } from "../cripto"
+import { gravarLoginGoogle, type LoginGoogle } from "../usuarios"
+
+const chave = randomBytes(32)
+const login: LoginGoogle = {
+  sub: "sub-1",
+  email: "ana@exemplo.com",
+  nome: "Ana",
+  avatarUrl: "https://exemplo.com/ana.png",
+  accessToken: "token-de-acesso",
+  refreshToken: null,
+  expiraEm: new Date(Date.now() + 3_600_000),
+  escopo: "openid email profile",
+}
+
+describe("gravarLoginGoogle", () => {
+  let db: Db
+  beforeEach(async () => {
+    db = await criarDbTeste()
+  })
+
+  it("primeiro login cria um usuário e um vínculo, com tokens cifrados", async () => {
+    await gravarLoginGoogle(db, login, chave)
+    const [conta] = await db.select().from(oauthAccounts)
+    expect(await db.select().from(users)).toHaveLength(1)
+    expect(conta.accessTokenEncrypted).not.toContain(login.accessToken)
+    expect(decifrar(conta.accessTokenEncrypted!, chave)).toBe(login.accessToken)
+  })
+
+  it("login seguinte não duplica, atualiza o access token e preserva o refresh token", async () => {
+    const id = await gravarLoginGoogle(db, { ...login, refreshToken: "r1" }, chave)
+    expect(await gravarLoginGoogle(db, { ...login, accessToken: "novo", refreshToken: null }, chave)).toBe(id)
+    const contas = await db.select().from(oauthAccounts)
+    expect(contas).toHaveLength(1)
+    expect(decifrar(contas[0].accessTokenEncrypted!, chave)).toBe("novo")
+    expect(decifrar(contas[0].refreshTokenEncrypted!, chave)).toBe("r1")
+  })
+
+  it("login seguinte atualiza nome e foto do usuário", async () => {
+    await gravarLoginGoogle(db, login, chave)
+    await gravarLoginGoogle(db, { ...login, nome: "Ana Lima", avatarUrl: null }, chave)
+    const [usuario] = await db.select().from(users)
+    expect([usuario.name, usuario.avatarUrl]).toEqual(["Ana Lima", null])
+  })
+
+  it("reutiliza o usuário de mesmo e-mail, sem diferenciar maiúsculas", async () => {
+    const [u] = await db.insert(users).values({ email: "ana@exemplo.com", emailVerified: true }).returning()
+    expect(await gravarLoginGoogle(db, { ...login, email: "Ana@Exemplo.com" }, chave)).toBe(u.id)
+  })
+
+  it("mesmo sub com outro e-mail continua sendo o mesmo usuário", async () => {
+    const id = await gravarLoginGoogle(db, login, chave)
+    expect(await gravarLoginGoogle(db, { ...login, email: "novo@exemplo.com" }, chave)).toBe(id)
+    expect(await db.select().from(users)).toHaveLength(1)
+  })
+
+  it("dois primeiros logins simultâneos geram um usuário e um vínculo", async () => {
+    const ids = await Promise.all([gravarLoginGoogle(db, login, chave), gravarLoginGoogle(db, login, chave)])
+    expect(ids[0]).toBe(ids[1])
+    expect(await db.select().from(users)).toHaveLength(1)
+    expect(await db.select().from(oauthAccounts)).toHaveLength(1)
+  })
+})

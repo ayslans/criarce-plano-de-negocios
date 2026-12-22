@@ -32,6 +32,7 @@ describe("esquema do banco", () => {
       "criado_em:timestamp with time zone:NO",
       "atualizado_em:timestamp with time zone:NO",
       "versao_schema:integer:NO",
+      "usuario_id:uuid:YES",
     ])
     expect(await colunas(db, "plano_secoes")).toEqual([
       "plano_id:text:NO",
@@ -45,6 +46,42 @@ describe("esquema do banco", () => {
       "nota:text:NO",
       "atualizado_em:timestamp with time zone:NO",
     ])
+  })
+
+  it("cria as colunas de users, oauth_accounts e sessoes", async () => {
+    expect(await colunas(db, "users")).toEqual([
+      "id:uuid:NO",
+      "email:character varying:NO",
+      "email_verified:boolean:NO",
+      "name:character varying:YES",
+      "avatar_url:text:YES",
+      "created_at:timestamp with time zone:NO",
+      "updated_at:timestamp with time zone:NO",
+    ])
+    expect(await colunas(db, "oauth_accounts")).toEqual([
+      "id:uuid:NO",
+      "user_id:uuid:NO",
+      "provider:character varying:NO",
+      "provider_account_id:character varying:NO",
+      "access_token_encrypted:text:YES",
+      "refresh_token_encrypted:text:YES",
+      "token_expires_at:timestamp with time zone:YES",
+      "scope:text:YES",
+      "created_at:timestamp with time zone:NO",
+      "updated_at:timestamp with time zone:NO",
+    ])
+    expect(await colunas(db, "sessoes")).toEqual([
+      "token_hash:text:NO",
+      "user_id:uuid:NO",
+      "expira_em:timestamp with time zone:NO",
+      "criado_em:timestamp with time zone:NO",
+    ])
+  })
+
+  it("não apaga usuário que ainda é dono de plano", async () => {
+    await db.execute(sql`insert into users (id, email) values ('00000000-0000-4000-8000-000000000001', 'ana@exemplo.com')`)
+    await db.execute(sql`insert into planos (id, nome, usuario_id) values ('p1', 'a', '00000000-0000-4000-8000-000000000001')`)
+    await expect(db.execute(sql`delete from users`)).rejects.toThrow()
   })
 
   it("rejeita id de plano fora do padrão", async () => {
