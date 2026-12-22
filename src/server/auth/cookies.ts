@@ -1,21 +1,29 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 
-export const COOKIE_SESSAO = "criarce_sessao"
-export const COOKIE_OAUTH = "criarce_oauth"
+const NOMES = { sessao: "criarce_sessao", oauth: "criarce_oauth" } as const
+export type Cookie = keyof typeof NOMES
 
 export const VALIDADE_OAUTH_S = 600
 
 type DadosOAuth = { state: string; verifier: string }
 
-export function lerCookie(request: Request, nome: string): string | null {
+// Em https o prefixo `__Host-` faz o navegador recusar o cookie vindo de um subdomínio (atributo Domain)
+// ou de outro path: ninguém além deste host consegue plantar uma sessão. Em http (só localhost) o prefixo
+// exigiria Secure, então o nome fica sem ele.
+export const nomeDoCookie = (cookie: Cookie, seguro: boolean) => (seguro ? `__Host-${NOMES[cookie]}` : NOMES[cookie])
+
+export function lerCookie(request: Request, cookie: Cookie, seguro: boolean): string | null {
+  const nome = nomeDoCookie(cookie, seguro)
   const pares = request.headers.get("cookie")?.split(";") ?? []
-  const par = pares.map((p) => p.trim()).find((p) => p.startsWith(`${nome}=`))
-  return par ? par.slice(nome.length + 1) : null
+  const achados = pares.map((p) => p.trim()).filter((p) => p.startsWith(`${nome}=`))
+  // Dois cookies com o mesmo nome indicam que alguém plantou um deles: nenhum é aceito.
+  return achados.length === 1 ? achados[0].slice(nome.length + 1) : null
 }
 
-export function montarCookie(nome: string, valor: string, opcoes: { maxAge: number; path: string; seguro: boolean }): string {
-  const { maxAge, path, seguro } = opcoes
-  return `${nome}=${valor}; Path=${path}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${seguro ? "; Secure" : ""}`
+// Path=/ é exigido pelo prefixo `__Host-`.
+export function montarCookie(cookie: Cookie, valor: string, opcoes: { maxAge: number; seguro: boolean }): string {
+  const { maxAge, seguro } = opcoes
+  return `${nomeDoCookie(cookie, seguro)}=${valor}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${seguro ? "; Secure" : ""}`
 }
 
 const hmac = (conteudo: string, segredo: string) => createHmac("sha256", segredo).update(conteudo).digest("base64url")

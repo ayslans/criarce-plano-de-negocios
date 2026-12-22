@@ -2,7 +2,8 @@ import { criarDb } from "@/server/db/cliente"
 import { BancoIndisponivelError, traduzirConexao } from "@/server/plan-repository"
 import { comTratamentoDeBanco, semMensagem } from "@/server/respostas-api"
 import { lerConfigAuth } from "./config"
-import { COOKIE_SESSAO, lerCookie } from "./cookies"
+import { lerCookie } from "./cookies"
+import { origemPermitida, origemRecusada } from "./origem"
 import { acessoDaSessao, type Acesso } from "./sessoes"
 
 // `acesso` null só existe com o login desativado.
@@ -10,8 +11,9 @@ export async function comUsuario(request: Request, tarefa: (acesso: Acesso | nul
   const resposta = await comTratamentoDeBanco(async () => {
     const config = lerConfigAuth()
     if (!config) return tarefa(null)
+    if (!origemPermitida(request, config.appUrl)) return origemRecusada()
 
-    const token = lerCookie(request, COOKIE_SESSAO)
+    const token = lerCookie(request, "sessao", config.cookieSeguro)
     let acesso: Acesso | null = null
     try {
       if (token) acesso = await traduzirConexao(acessoDaSessao(criarDb(config.databaseUrl), token))

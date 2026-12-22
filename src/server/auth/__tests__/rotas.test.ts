@@ -7,11 +7,13 @@ import { POST as sair } from "@/app/auth/logout/route"
 import type { Db } from "@/server/db/cliente"
 import { oauthAccounts, sessoes, users } from "@/server/db/schema"
 import { criarDbTeste } from "@/server/db/teste"
-import { abrir, assinar, COOKIE_OAUTH, COOKIE_SESSAO } from "../cookies"
+import { abrir, assinar, nomeDoCookie } from "../cookies"
 import { desafioDe } from "../pkce"
 import { acessoDaSessao, criarSessao } from "../sessoes"
 
 let db: Db
+const COOKIE_OAUTH = nomeDoCookie("oauth", false)
+const COOKIE_SESSAO = nomeDoCookie("sessao", false)
 vi.mock("@/server/db/cliente", () => ({ criarDb: () => db }))
 
 const ORIGEM = "http://localhost:3000"
@@ -47,7 +49,7 @@ const cookieDe = (res: Response, nome: string) => res.headers.getSetCookie().fin
 const valorDe = (cookie: string) => cookie.slice(cookie.indexOf("=") + 1, cookie.indexOf(";"))
 
 function esperarOAuthLimpo(res: Response) {
-  expect(cookieDe(res, COOKIE_OAUTH)).toBe(`${COOKIE_OAUTH}=; Path=/auth/google; Max-Age=0; HttpOnly; SameSite=Lax`)
+  expect(cookieDe(res, COOKIE_OAUTH)).toBe(`${COOKIE_OAUTH}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`)
   expect(res.headers.get("cache-control")).toBe("no-store")
 }
 
@@ -83,7 +85,7 @@ describe("GET /auth/google", () => {
     expect(res.status).toBe(302)
     expect(res.headers.get("cache-control")).toBe("no-store")
     const cookie = cookieDe(res, COOKIE_OAUTH)!
-    expect(cookie).toMatch(/; Path=\/auth\/google; Max-Age=600; HttpOnly; SameSite=Lax$/)
+    expect(cookie).toMatch(/; Path=\/; Max-Age=600; HttpOnly; SameSite=Lax$/)
     const { state, verifier } = abrir(valorDe(cookie), SEGREDO)!
 
     const url = new URL(res.headers.get("location")!)
@@ -123,14 +125,22 @@ describe("GET /auth/google/callback", () => {
     expect((await acessoDaSessao(db, valorDe(sessao)))?.usuarioId).toBe(usuario.id)
   })
 
-  it("em https os cookies saem com Secure", async () => {
+  it("em https os cookies saem com Secure e o prefixo __Host-", async () => {
     vi.stubEnv("APP_FRONTEND_URL", "https://exemplo.com/planos")
     vi.stubEnv("GOOGLE_REDIRECT_URI", "https://exemplo.com/auth/google/callback")
     googleResponde()
-    const res = await pedirValido()
+    const oauth = assinar({ state: "estado", verifier: "verificador" }, SEGREDO)
+    const res = await pedir(`code=${CODE}&state=estado`, `${nomeDoCookie("oauth", true)}=${oauth}`)
     expect(res.headers.get("location")).toBe("https://exemplo.com/planos")
     expect(res.headers.getSetCookie()).toHaveLength(2)
-    for (const cookie of res.headers.getSetCookie()) expect(cookie).toMatch(/; Secure$/)
+    for (const cookie of res.headers.getSetCookie()) expect(cookie).toMatch(/^__Host-.*; Path=\/;.*; Secure$/)
+  })
+
+  it("em https o cookie sem o prefixo __Host- não vale", async () => {
+    vi.stubEnv("APP_FRONTEND_URL", "https://exemplo.com/planos")
+    vi.stubEnv("GOOGLE_REDIRECT_URI", "https://exemplo.com/auth/google/callback")
+    expect((await pedirValido()).status).toBe(403)
+    expect(buscar).not.toHaveBeenCalled()
   })
 
   it("troca o código por formulário com os 6 campos e consulta o perfil com o token", async () => {
@@ -163,16 +173,33 @@ describe("GET /auth/google/callback", () => {
   })
 
   it.each([
+    ["sem state", "error=access_denied"],
+    ["com state diferente", "error=access_denied&state=outro!"],
+  ])("erro do Google %s responde 403 e não apaga o cookie do login em andamento", async (_, query) => {
+    const res = await pedir(query, cookieOAuth())
+    expect(res.status).toBe(403)
+    expect(res.headers.getSetCookie()).toEqual([])
+  })
+
+  it.each([
     ["sem cookie", `code=${CODE}&state=estado`, false],
     ["sem state", `code=${CODE}`, true],
     ["com state diferente", `code=${CODE}&state=outro!`, true],
     ["com state de outro tamanho", `code=${CODE}&state=x`, true],
-    ["sem code", "state=estado", true],
-  ])("%s responde 403 sem chamar o Google nem gravar", async (_, query, comCookie) => {
+  ])("%s responde 403 sem chamar o Google, sem gravar e sem apagar o cookie", async (_, query, comCookie) => {
     const res = await pedir(query, comCookie ? cookieOAuth() : undefined)
     expect(res.status).toBe(403)
     expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8")
+    expect(res.headers.get("cache-control")).toBe("no-store")
     expect(await res.text()).toContain('href="/entrar"')
+    expect(res.headers.getSetCookie()).toEqual([])
+    expect(buscar).not.toHaveBeenCalled()
+    expect(await db.select().from(users)).toEqual([])
+  })
+
+  it("com state válido e sem code responde 403 e consome o cookie", async () => {
+    const res = await pedir("state=estado", cookieOAuth())
+    expect(res.status).toBe(403)
     esperarOAuthLimpo(res)
     expect(buscar).not.toHaveBeenCalled()
     expect(await db.select().from(users)).toEqual([])
@@ -245,13 +272,30 @@ describe("GET /auth/google/callback", () => {
     vi.stubEnv("AUTH_DESATIVADA", "1")
     const res = await pedirValido()
     expect(res.status).toBe(404)
-    esperarOAuthLimpo(res)
+    expect(res.headers.get("cache-control")).toBe("no-store")
   })
 })
 
 describe("POST /auth/logout", () => {
-  const pedirSaida = (cookie?: string) =>
-    sair(new Request("http://localhost/auth/logout", { method: "POST", headers: cookie ? { cookie } : {} }))
+  const pedirSaida = (cookie?: string, origem: string | null = ORIGEM) =>
+    sair(
+      new Request("http://localhost/auth/logout", {
+        method: "POST",
+        headers: { ...(cookie ? { cookie } : {}), ...(origem ? { origin: origem } : {}) },
+      }),
+    )
+
+  it.each([
+    ["de outra origem", "https://sub.exemplo.com"],
+    ["sem Origin", null],
+  ])("pedido %s responde 403 e não encerra a sessão", async (_, origem) => {
+    const [{ id }] = await db.insert(users).values({ email: perfil.email }).returning()
+    const token = await criarSessao(db, id)
+    const res = await pedirSaida(`${COOKIE_SESSAO}=${token}`, origem)
+    expect(res.status).toBe(403)
+    expect(res.headers.getSetCookie()).toEqual([])
+    expect((await acessoDaSessao(db, token))?.usuarioId).toBe(id)
+  })
 
   it("encerra a sessão no banco e limpa o cookie", async () => {
     const [{ id }] = await db.insert(users).values({ email: perfil.email }).returning()

@@ -40,7 +40,7 @@ limpar() {
     commit" >/dev/null
 }
 # Corpo da resposta e, na última linha, o código HTTP.
-criar_plano() { curl -s -w '\n%{http_code}' -X POST "$BASE/api/plans" -H "$COOKIE" -H 'content-type: application/json' -H "Idempotency-Key: $1" -d "{\"nome\":\"$2\"}"; }
+criar_plano() { curl -s -w '\n%{http_code}' -X POST "$BASE/api/plans" -H "$COOKIE" -H "Origin: $BASE" -H 'content-type: application/json' -H "Idempotency-Key: $1" -d "{\"nome\":\"$2\"}"; }
 id_do_plano() { sed -n 's/.*"id":"\([^"]*\)".*/\1/p' <<<"$1"; }
 # Código HTTP e destino do redirecionamento, sem seguir.
 destino() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$1"; }

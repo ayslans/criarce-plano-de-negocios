@@ -14,7 +14,7 @@ import { ErroOperacional } from "@/server/erro-operacional"
 import { abrirConta } from "@/server/seguranca/conta"
 import { selarJson } from "@/server/seguranca/envelope"
 import { comUsuario } from "../com-usuario"
-import { COOKIE_SESSAO } from "../cookies"
+import { nomeDoCookie } from "../cookies"
 import { hashToken } from "../cripto"
 import { criarSessao, encerrarSessao, type Acesso } from "../sessoes"
 
@@ -36,9 +36,10 @@ const env = {
 const log = vi.spyOn(console, "error")
 const tarefa = vi.fn(async (acesso: Acesso | null) => Response.json({ acesso }))
 
-const pedido = (token?: string, init: RequestInit = {}, chave: string = crypto.randomUUID()) => {
-  const cookie = token ? { cookie: `outro=1; ${COOKIE_SESSAO}=${token}` } : undefined
-  return new Request("http://localhost/api/plans", { ...init, headers: { "idempotency-key": chave, ...cookie } })
+const ORIGEM = "http://localhost:3000"
+const pedido = (token?: string, init: RequestInit = {}, chave: string = crypto.randomUUID(), origem: string | null = ORIGEM) => {
+  const cookie = token ? { cookie: `outro=1; ${nomeDoCookie("sessao", false)}=${token}` } : undefined
+  return new Request("http://localhost/api/plans", { ...init, headers: { "idempotency-key": chave, ...cookie, ...(origem ? { origin: origem } : {}) } })
 }
 
 async function entrar(email: string) {
@@ -75,6 +76,25 @@ describe("comUsuario", () => {
     const { id, token } = await entrar("ana@exemplo.com")
     const res = await comUsuario(pedido(token), tarefa)
     expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(await res.json()).toEqual({ acesso: { usuarioId: id, sessaoHash: hashToken(token) } })
+  })
+
+  it.each([
+    ["de outra origem", "https://sub.exemplo.com"],
+    ["sem Origin", null],
+  ])("escrita %s responde 403 e não roda a tarefa", async (_, origem) => {
+    const { token } = await entrar("ana@exemplo.com")
+    for (const method of ["POST", "PATCH", "DELETE"]) {
+      const res = await comUsuario(pedido(token, { method }, undefined, origem), tarefa)
+      expect(res.status).toBe(403)
+      expect(res.headers.get("cache-control")).toBe("no-store")
+    }
+    expect(tarefa).not.toHaveBeenCalled()
+  })
+
+  it("leitura não exige Origin", async () => {
+    const { id, token } = await entrar("ana@exemplo.com")
+    const res = await comUsuario(pedido(token, {}, undefined, null), tarefa)
     expect(await res.json()).toEqual({ acesso: { usuarioId: id, sessaoHash: hashToken(token) } })
   })
 
