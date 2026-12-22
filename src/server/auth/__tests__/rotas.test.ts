@@ -96,6 +96,7 @@ describe("GET /auth/google", () => {
       state,
       code_challenge: desafioDe(verifier),
       code_challenge_method: "S256",
+      prompt: "select_account",
     })
   })
 
@@ -124,6 +125,7 @@ describe("GET /auth/google/callback", () => {
 
   it("em https os cookies saem com Secure", async () => {
     vi.stubEnv("APP_FRONTEND_URL", "https://exemplo.com/planos")
+    vi.stubEnv("GOOGLE_REDIRECT_URI", "https://exemplo.com/auth/google/callback")
     googleResponde()
     const res = await pedirValido()
     expect(res.headers.get("location")).toBe("https://exemplo.com/planos")

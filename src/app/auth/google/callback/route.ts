@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto"
 import { lerConfigAuth, type ConfigAuth } from "@/server/auth/config"
 import { abrir, COOKIE_OAUTH, COOKIE_SESSAO, lerCookie, montarCookie } from "@/server/auth/cookies"
 import { CodigoInvalidoError, EmailNaoVerificadoError, GoogleIndisponivelError, trocarCodigo } from "@/server/auth/google"
-import { criarSessao } from "@/server/auth/sessoes"
+import { criarSessao, VALIDADE_SESSAO_S } from "@/server/auth/sessoes"
 import { ContaEmConflitoError, gravarLoginGoogle } from "@/server/auth/usuarios"
 import { criarDb } from "@/server/db/cliente"
 import { BancoIndisponivelError, traduzirConexao } from "@/server/plan-repository"
@@ -38,7 +38,7 @@ async function concluirLogin(request: Request, config: ConfigAuth): Promise<Resp
     const usuarioId = await traduzirConexao(gravarLoginGoogle(db, login, config.chaveTokens))
     const token = await traduzirConexao(criarSessao(db, usuarioId))
     const resposta = redirecionar(config.appUrl)
-    resposta.headers.append("Set-Cookie", montarCookie(COOKIE_SESSAO, token, { maxAge: 604_800, path: "/", seguro: config.cookieSeguro }))
+    resposta.headers.append("Set-Cookie", montarCookie(COOKIE_SESSAO, token, { maxAge: VALIDADE_SESSAO_S, path: "/", seguro: config.cookieSeguro }))
     return resposta
   } catch (erro) {
     if (erro instanceof CodigoInvalidoError) return aoLogin("tente-novamente")

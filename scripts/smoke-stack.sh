@@ -44,8 +44,9 @@ obtido=$(destino "$BASE/auth/google")
 echo "3) o code do Google não vai para o log do Nginx"
 code="code-$(openssl rand -hex 16)"
 marca="marca-$(openssl rand -hex 16)"
-codigo=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/auth/google/callback?code=$code&state=smoke")
-[ "$codigo" = 403 ] || falhar "callback sem cookie devolveu $codigo"
+resposta=$(curl -si "$BASE/auth/google/callback?code=$code&state=smoke")
+grep -q '^HTTP/[0-9.]* 403' <<<"$resposta" || falhar "callback sem cookie devolveu ${resposta%%$'\r'*}"
+grep -qi '^referrer-policy: no-referrer' <<<"$resposta" || falhar "callback sem Referrer-Policy: no-referrer"
 # A marca, pedida depois, prova que o log já foi escrito e está sendo lido.
 curl -fsS -o /dev/null "$BASE/api/health?$marca"
 for _ in $(seq 10); do

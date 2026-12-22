@@ -53,6 +53,8 @@ export function urlDeAutorizacao(config: ConfigAuth, state: string, challenge: s
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
+    // Sem isto, quem sai volta direto para a mesma conta, sem poder trocar.
+    prompt: "select_account",
   })
   return `https://accounts.google.com/o/oauth2/v2/auth?${parametros}`
 }

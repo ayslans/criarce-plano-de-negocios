@@ -235,6 +235,44 @@ describe("Sair", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Corrija os campos destacados antes de sair.")
   })
 
+  const sairSemSalvar = () => userEvent.click(screen.getByRole("button", { name: "Sair sem salvar" }))
+
+  it("Sair sem salvar só aparece quando o salvamento falha; encerra a sessão e descarta as pendências antes de navegar", async () => {
+    editarCapa()
+    fetchMock.mockResolvedValueOnce(falha)
+    let pendentesAoNavegar = -1
+    assign.mockImplementation(() => (pendentesAoNavegar = usePlanStore.getState().dirty.size))
+    render(<BotaoSair />)
+    expect(screen.queryByRole("button", { name: "Sair sem salvar" })).not.toBeInTheDocument()
+    await sair()
+    fetchMock.mockClear()
+    await sairSemSalvar()
+    expect(chamadas()).toEqual(["POST /auth/logout"])
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
+    // Com pendências, o beforeunload pediria uma segunda confirmação.
+    expect(pendentesAoNavegar).toBe(0)
+  })
+
+  it("Sair sem salvar também vale para valor inválido na tela", async () => {
+    usePlanStore.getState().marcarRascunhoInvalido(true)
+    render(<BotaoSair />)
+    await sair()
+    await sairSemSalvar()
+    expect(chamadas()).toEqual(["POST /auth/logout"])
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
+  })
+
+  it("se o logout de Sair sem salvar falhar, avisa e mantém a edição", async () => {
+    editarCapa()
+    fetchMock.mockResolvedValue(falha)
+    render(<BotaoSair />)
+    await sair()
+    await sairSemSalvar()
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível sair. Tente novamente.")
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
   it("na demonstração continua um link para a entrada", async () => {
     vi.stubEnv("NEXT_PUBLIC_MODO_DEMO", "1")
     vi.resetModules()

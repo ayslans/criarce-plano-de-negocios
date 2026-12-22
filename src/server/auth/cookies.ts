@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto"
 export const COOKIE_SESSAO = "criarce_sessao"
 export const COOKIE_OAUTH = "criarce_oauth"
 
-const VALIDADE_OAUTH_MS = 600_000
+export const VALIDADE_OAUTH_S = 600
 
 type DadosOAuth = { state: string; verifier: string }
 
@@ -21,7 +21,7 @@ export function montarCookie(nome: string, valor: string, opcoes: { maxAge: numb
 const hmac = (conteudo: string, segredo: string) => createHmac("sha256", segredo).update(conteudo).digest("base64url")
 
 export function assinar({ state, verifier }: DadosOAuth, segredo: string, agora = Date.now()): string {
-  const conteudo = Buffer.from(JSON.stringify({ state, verifier, expira: agora + VALIDADE_OAUTH_MS })).toString("base64url")
+  const conteudo = Buffer.from(JSON.stringify({ state, verifier, expira: agora + VALIDADE_OAUTH_S * 1000 })).toString("base64url")
   return `${conteudo}.${hmac(conteudo, segredo)}`
 }
 

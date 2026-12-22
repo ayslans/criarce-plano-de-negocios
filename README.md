@@ -16,7 +16,7 @@
 ![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
 ![React Hook Form](https://img.shields.io/badge/React_Hook_Form-7-EC5990?logo=reacthookform&logoColor=white)
 ![Recharts](https://img.shields.io/badge/Recharts-3-22B5BF)
-![Vitest](https://img.shields.io/badge/Vitest-1006_testes-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-1019_testes-6E9F18?logo=vitest&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-26-5FA04E?logo=nodedotjs&logoColor=white)
 
 </div>
@@ -66,7 +66,7 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 
 ```powershell
 npm install
-Add-Content .env.local "AUTH_DESATIVADA=1"
+Add-Content .env.local "`nAUTH_DESATIVADA=1"
 npm run dev
 ```
 
@@ -97,7 +97,7 @@ O app confere as variáveis ao iniciar e, se faltar alguma, encerra citando o no
 | `TOKEN_ENCRYPTION_KEY` | 64 caracteres hexadecimais; cifra os tokens do Google no banco |
 | `SESSION_SECRET` | Ao menos 32 caracteres; assina o cookie temporário do login |
 
-As duas URLs precisam ser `https`; `http` só é aceito em `localhost`. Gere um valor diferente para cada segredo com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. No `npm run dev` as variáveis ficam no `.env.local`; na stack Docker, no `.env`. O `.env.example` traz o modelo dos dois.
+`GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` precisam ter a mesma origem e ser `https`; `http` só é aceito em `localhost`. Na `DATABASE_URL`, codifique os caracteres especiais da senha (`#` vira `%23`). Gere um valor diferente para cada segredo com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. No `npm run dev` as variáveis ficam no `.env.local`; na stack Docker, no `.env`. O `.env.example` traz o modelo dos dois.
 
 **Criando a credencial no Google Cloud**
 
@@ -108,12 +108,20 @@ As duas URLs precisam ser `https`; `http` só é aceito em `localhost`. Gere um 
 5. Em **URIs de redirecionamento autorizados**, cadastre as que for usar: `http://localhost:3000/auth/google/callback` (`npm run dev`), `http://localhost:8080/auth/google/callback` (stack Docker) e a do endereço público.
 6. Copie o ID e a chave secreta do cliente para as variáveis. Nunca os envie ao repositório.
 
-**Planos anteriores ao login.** Eles continuam no banco sem dono e não aparecem para ninguém. O mesmo vale para os importados por `npm run db:importar` e os criados com o login desativado. Para atribuir um deles a quem já entrou ao menos uma vez:
+**Planos anteriores ao login.** Eles continuam no banco sem dono e não aparecem para ninguém. O mesmo vale para os importados por `npm run db:importar` e os criados com o login desativado. Liste os planos sem dono:
 
 ```sql
-update planos set usuario_id = (select id from users where email = 'pessoa@exemplo.com')
-where id = 'ID_DO_PLANO' and usuario_id is null;
+select id, nome, empresa from planos where usuario_id is null order by atualizado_em desc;
 ```
+
+Depois atribua cada um a quem já entrou ao menos uma vez:
+
+```sql
+update planos set usuario_id = users.id from users
+where users.email = lower('pessoa@exemplo.com') and planos.id = 'ID_DO_PLANO' and planos.usuario_id is null;
+```
+
+O resultado esperado é `UPDATE 1`. `UPDATE 0` indica que a pessoa ainda não entrou, que o id não existe ou que o plano já tem dono.
 
 ## Banco de dados
 
@@ -171,14 +179,14 @@ O `migrar` roda uma vez e aplica as migrações; o `app` só inicia depois do ba
 **Subindo no WSL** (Docker instalado na distribuição, sem Docker Desktop):
 
 ```bash
-cp .env.example .env   # obrigatório: preencha antes de subir (veja abaixo)
+cp -n .env.example .env   # -n mantém um .env existente; preencha antes de subir (veja abaixo)
 docker compose up -d --build --wait
 bash scripts/smoke-stack.sh
 ```
 
 No `.env`, descomente e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` e `SESSION_SECRET` ([como obter](#login-com-google)); sem elas as réplicas não iniciam. Deixe `DATABASE_URL`, `GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` comentadas: o `docker-compose.yml` já as define para `http://localhost:8080`. Só o banco (`docker compose up -d postgres`) dispensa o `.env`.
 
-Ao atualizar uma stack que já estava no ar, rode também `docker compose restart nginx`: o Compose não recria o Nginx quando só o `docker/nginx.conf` muda, e a configuração antiga registra no log o código de login do Google.
+Ao atualizar uma stack que já estava no ar, rode também `docker compose restart nginx`: o Compose não recria o Nginx quando só o `docker/nginx.conf` muda, e a configuração antiga registra no log o código de login do Google. Na atual, o endereço de retorno do login (`/auth/google/callback`) não gera log no Nginx, nem em falha de proxy: para investigar um erro nele, use `docker compose logs app`.
 
 - App: http://localhost:8080
 - pgAdmin: http://localhost:5050 abre direto, sem tela de login (modo desktop, só em 127.0.0.1). O servidor "CriarCE" já vem cadastrado, mas a primeira conexão pede a senha do banco (`POSTGRES_PASSWORD`, padrão `criarce`). O `docker/pgadmin/servers.json` assume usuário e banco `criarce`; ajuste-o se mudar `POSTGRES_USER` ou `POSTGRES_DB`.
@@ -315,6 +323,6 @@ docs/                    cálculos, tokens, guia, design e planos
 
 Governo do Ceará · Secitece · CriarCE
 
-<sub>Fotos e nomes das startups do portfólio usados com autorização. Repositório privado.</sub>
+<sub>Fotos e nomes das startups do portfólio usados com autorização. Repositório público.</sub>
 
 </div>

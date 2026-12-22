@@ -12,6 +12,8 @@ const porUrl = new Map<string, Db>()
 export function criarDb(url: string): Db {
   const existente = porUrl.get(url)
   if (existente) return existente
+  // O erro do new URL() guarda a URL inteira, com a senha, e iria para o log.
+  if (!URL.canParse(url)) throw new Error("DATABASE_URL não é uma URL válida")
   const timeout = new URL(url).searchParams.has("connect_timeout") ? {} : { connect_timeout: 10 }
   const db = drizzle(postgres(url, { max: 5, ...timeout }), { schema })
   porUrl.set(url, db)

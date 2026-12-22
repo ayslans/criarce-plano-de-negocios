@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { irParaEntrada, modoDemo, SessaoExpiradaError } from "@/features/plano/cliente-planos"
 import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
 import { RascunhoInvalidoError, salvarPendentes } from "@/features/plano/hooks"
+import { usePlanStore } from "@/stores/usePlanStore"
 
 const estilo = "size-11 px-0 sm:size-auto sm:min-h-10 sm:px-4"
 
@@ -53,11 +54,31 @@ export function BotaoSair() {
     try {
       await salvarPendentes(queryClient)
     } catch (falha) {
-      return falhar(mensagemDeFalha(falha))
+      return falhar(
+        <>
+          {mensagemDeFalha(falha)}
+          <Button variant="outline" className="mt-3 min-h-11 w-full" onClick={sairSemSalvar}>
+            Sair sem salvar
+          </Button>
+        </>,
+      )
     }
-    const saiu = await fetch("/auth/logout", { method: "POST" }).then((r) => r.ok, () => false)
-    if (!saiu) return falhar("Não foi possível sair. Tente novamente.")
+    if (await encerrarSessao()) irParaEntrada()
+  }
+
+  async function sairSemSalvar() {
+    setSaindo(true)
+    setErro(undefined)
+    if (!(await encerrarSessao())) return
+    // Sem pendências o beforeunload não pede uma segunda confirmação.
+    usePlanStore.setState({ dirty: new Set() })
     irParaEntrada()
+  }
+
+  async function encerrarSessao(): Promise<boolean> {
+    const saiu = await fetch("/auth/logout", { method: "POST" }).then((r) => r.ok, () => false)
+    if (!saiu) falhar("Não foi possível sair. Tente novamente.")
+    return saiu
   }
 
   return (

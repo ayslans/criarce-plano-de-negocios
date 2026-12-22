@@ -20,17 +20,23 @@ function urlPermitida(valor: string): boolean {
   return protocol === "https:" || (protocol === "http:" && LOCAIS.includes(hostname))
 }
 
-const url = texto.refine(urlPermitida, "precisa ser uma URL https (http só em localhost)")
+// `abort`: a comparação entre as duas URLs, no fim, só roda com ambas válidas.
+const url = texto.refine(urlPermitida, { error: "precisa ser uma URL https (http só em localhost)", abort: true })
+const urlDePostgres = (valor: string) => URL.canParse(valor) && ["postgres:", "postgresql:"].includes(new URL(valor).protocol)
+const callbackDoApp = (appUrl: string) => new URL("/auth/google/callback", appUrl).href
 
 // As mensagens do zod nunca incluem o valor recebido: segredo não chega ao log.
 const esquema = z.object({
   GOOGLE_CLIENT_ID: texto,
   GOOGLE_CLIENT_SECRET: texto,
   GOOGLE_REDIRECT_URI: url,
-  DATABASE_URL: texto,
+  DATABASE_URL: texto.refine(urlDePostgres, "precisa ser uma URL postgres:// (caracteres especiais da senha codificados)"),
   TOKEN_ENCRYPTION_KEY: texto.regex(/^[0-9a-f]{64}$/i, "precisa ter 64 caracteres hexadecimais"),
   SESSION_SECRET: texto.min(32, "precisa ter ao menos 32 caracteres"),
   APP_FRONTEND_URL: url,
+}).refine((v) => new URL(v.GOOGLE_REDIRECT_URI).href === callbackDoApp(v.APP_FRONTEND_URL), {
+  path: ["GOOGLE_REDIRECT_URI"],
+  error: "precisa ser a origem de APP_FRONTEND_URL seguida de /auth/google/callback",
 })
 
 export function lerConfigAuth(env: Record<string, string | undefined> = process.env): ConfigAuth | null {

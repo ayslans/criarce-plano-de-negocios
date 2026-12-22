@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { inspect } from "node:util"
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { PORTFOLIO_PADRAO, STARTUPS_PORTFOLIO } from "@/features/entrada/startups-portfolio"
-import type { Db } from "@/server/db/cliente"
+import { criarDb, type Db } from "@/server/db/cliente"
 import { startupsPortfolio } from "@/server/db/schema"
 import { criarDbTeste } from "@/server/db/teste"
 import { listarPortfolio, portfolioDaEntrada, semearPortfolio } from "@/server/portfolio"
@@ -38,5 +39,29 @@ describe("portfólio no banco", () => {
 
   it("sem DATABASE_URL a tela de entrada usa a lista padrão", async () => {
     expect(await portfolioDaEntrada()).toBe(STARTUPS_PORTFOLIO)
+  })
+
+  it("com DATABASE_URL malformada usa a lista padrão e não leva a senha ao log", async () => {
+    vi.stubEnv("DATABASE_URL", "postgres://u:senha-sigilosa#1@localhost/app")
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+      log.mockRestore()
+    })
+    expect(await portfolioDaEntrada()).toBe(STARTUPS_PORTFOLIO)
+    expect(log).toHaveBeenCalledOnce()
+    expect(inspect(log.mock.calls)).not.toContain("sigilosa")
+  })
+
+  it("criarDb recusa URL malformada sem levar o valor no erro", () => {
+    let erro: unknown
+    try {
+      criarDb("postgres://u:senha-sigilosa#1@localhost/app")
+    } catch (e) {
+      erro = e
+    }
+    expect(erro).toBeInstanceOf(Error)
+    expect(inspect(erro)).toContain("DATABASE_URL")
+    expect(inspect(erro)).not.toContain("sigilosa")
   })
 })

@@ -1,5 +1,5 @@
 import { lerConfigAuth } from "@/server/auth/config"
-import { assinar, COOKIE_OAUTH, montarCookie } from "@/server/auth/cookies"
+import { assinar, COOKIE_OAUTH, montarCookie, VALIDADE_OAUTH_S } from "@/server/auth/cookies"
 import { urlDeAutorizacao } from "@/server/auth/google"
 import { gerarPkce, gerarState } from "@/server/auth/pkce"
 
@@ -17,7 +17,7 @@ export function GET() {
   headers.set(
     "Set-Cookie",
     montarCookie(COOKIE_OAUTH, assinar({ state, verifier }, config.segredoSessao), {
-      maxAge: 600,
+      maxAge: VALIDADE_OAUTH_S,
       path: "/auth/google",
       seguro: config.cookieSeguro,
     }),
