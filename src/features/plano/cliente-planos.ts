@@ -10,8 +10,18 @@ export interface ClientePlanos {
   salvarSecao(id: string, secao: SecaoSalvavel, dados: unknown, keepalive?: boolean): Promise<BusinessPlan>
 }
 
+export class SessaoExpiradaError extends Error {}
+
+/** Navegação de página inteira: descarta o cache do Query e a store, para a próxima pessoa não ver os planos desta conta. */
+// eslint-disable-next-line @next/next/no-location-assign-relative-destination
+export const irParaEntrada = () => window.location.assign("/entrar")
+
+/** O padrão do Query (3 repetições), menos quando a sessão acabou. */
+export const repetirConsulta = (falhas: number, erro: Error) => !(erro instanceof SessaoExpiradaError) && falhas < 3
+
 async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
   const resposta = await fetch(url, init)
+  if (resposta.status === 401) throw new SessaoExpiradaError("Sessão expirada")
   if (!resposta.ok) throw new Error(`Falha ${resposta.status} em ${url}`)
   return resposta.json() as Promise<T>
 }

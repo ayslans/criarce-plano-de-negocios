@@ -4,9 +4,10 @@ import { FileText, Plus } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { formatarData } from "@/lib/formatters"
-import { clientePlanos, IDS_DEMO, modoDemo } from "@/features/plano/cliente-planos"
+import { clientePlanos, IDS_DEMO, irParaEntrada, modoDemo, repetirConsulta, SessaoExpiradaError } from "@/features/plano/cliente-planos"
 
 const listar = () => clientePlanos.listar()
 const criar = (nome: string) => clientePlanos.criar(nome)
@@ -14,14 +15,21 @@ const criar = (nome: string) => clientePlanos.criar(nome)
 export function ListaPlanos() {
   const router = useRouter()
   const queryClient = useQueryClient()
-  const { data: planos, isPending, isError } = useQuery({ queryKey: ["plans"], queryFn: listar })
+  const { data: planos, isPending, isError, error } = useQuery({ queryKey: ["plans"], queryFn: listar, retry: repetirConsulta })
   const novo = useMutation({
     mutationFn: () => criar("Novo plano"),
     onSuccess: (plano) => {
       void queryClient.invalidateQueries({ queryKey: ["plans"] })
       router.push(`/planos/${plano.id}/capa`)
     },
+    onError: (erro) => {
+      if (erro instanceof SessaoExpiradaError) irParaEntrada()
+    },
   })
+
+  useEffect(() => {
+    if (error instanceof SessaoExpiradaError) irParaEntrada()
+  }, [error])
 
   return (
     <section className="flex flex-col gap-6">

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TelaEntrada } from "@/features/entrada/components/TelaEntrada"
 import { validarEntrada } from "@/features/entrada/components/FormularioEntrada"
 import { STARTUPS_PORTFOLIO } from "@/features/entrada/startups-portfolio"
@@ -85,8 +85,48 @@ describe("TelaEntrada", () => {
     expect(nomes).toEqual(STARTUPS_PORTFOLIO.map((s) => s.nome).sort((a, b) => a.localeCompare(b, "pt-BR")))
   })
 
-  it("não avança com campos inválidos e anuncia os erros", async () => {
+  it("oferece só a entrada com Google, sem campos de e-mail e senha", () => {
     render(<TelaEntrada />)
+    expect(screen.getByRole("link", { name: "Entrar com Google" })).toHaveAttribute("href", "/auth/google")
+    expect(screen.queryByLabelText("E-mail")).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ["cancelado", "Login cancelado."],
+    ["tente-novamente", "Não foi possível entrar. Tente novamente."],
+    ["email", "Confirme o e-mail da sua conta Google antes de entrar."],
+    ["conta", "Este e-mail já está ligado a outra conta Google. Fale com a equipe do CriarCE."],
+  ])("erro=%s aparece como alerta", (erro, mensagem) => {
+    render(<TelaEntrada erro={erro} />)
+    expect(screen.getByRole("alert")).toHaveTextContent(mensagem)
+  })
+
+  it.each(["outro", "toString"])("erro=%s não mostra nada", (erro) => {
+    render(<TelaEntrada erro={erro} />)
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+})
+
+describe("TelaEntrada em modo demonstração", () => {
+  beforeEach(() => {
+    push.mockClear()
+    vi.stubEnv("NEXT_PUBLIC_MODO_DEMO", "1")
+    vi.resetModules()
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const renderizarDemo = async () => {
+    const { TelaEntrada: Demo } = await import("@/features/entrada/components/TelaEntrada")
+    render(<Demo />)
+  }
+
+  it("não avança com campos inválidos e anuncia os erros", async () => {
+    await renderizarDemo()
+    expect(screen.queryByRole("link", { name: "Entrar com Google" })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }))
     expect(screen.getByLabelText("E-mail")).toHaveAttribute("aria-invalid", "true")
     expect(screen.getAllByRole("alert")).toHaveLength(2)
@@ -94,7 +134,7 @@ describe("TelaEntrada", () => {
   })
 
   it("segue para os planos com dados válidos", async () => {
-    render(<TelaEntrada />)
+    await renderizarDemo()
     await userEvent.type(screen.getByLabelText("E-mail"), "ana@startup.com.br")
     await userEvent.type(screen.getByLabelText("Senha"), "segredo")
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }))

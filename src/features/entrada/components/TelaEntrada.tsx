@@ -1,14 +1,16 @@
 import Image from "next/image"
 import { caminhoPublico } from "@/lib/caminho-publico"
+import { EntrarComGoogle } from "@/features/entrada/components/EntrarComGoogle"
 import { FormularioEntrada } from "@/features/entrada/components/FormularioEntrada"
 import { VitrinePortfolio } from "@/features/entrada/components/VitrinePortfolio"
 import type { StartupPortfolio } from "@/features/entrada/startups-portfolio"
+import { modoDemo } from "@/features/plano/cliente-planos"
 
 /**
  * T0.01 no estilo do portfólio criarce.info: fundo preto fixo, independente do tema do app.
  * Mobile em coluna única; desktop em duas colunas. Nos dois, a vitrine do portfólio corre em fluxo horizontal.
  */
-export function TelaEntrada({ startups }: { startups?: readonly StartupPortfolio[] }) {
+export function TelaEntrada({ startups, erro }: { startups?: readonly StartupPortfolio[]; erro?: string }) {
   return (
     <div className="dark flex min-h-dvh flex-col bg-black text-white">
       <header className="flex items-center justify-end gap-3 px-6 pt-6 lg:px-12">
@@ -30,7 +32,7 @@ export function TelaEntrada({ startups }: { startups?: readonly StartupPortfolio
             Acesse o plano de negócios da sua startup e acompanhe cada etapa com a equipe do CriarCE.
           </p>
           <div className="entrar-cascata rounded-2xl border border-white/15 bg-white/5 p-6" style={{ animationDelay: "160ms" }}>
-            <FormularioEntrada />
+            {modoDemo ? <FormularioEntrada /> : <EntrarComGoogle erro={erro} />}
           </div>
         </section>
 

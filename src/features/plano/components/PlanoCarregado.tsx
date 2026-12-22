@@ -3,17 +3,22 @@
 import { WarningCircle } from "@phosphor-icons/react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import type { ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import { buttonVariants } from "@/components/ui/button"
+import { irParaEntrada, SessaoExpiradaError } from "@/features/plano/cliente-planos"
 import { useAutosave, usePlano } from "@/features/plano/hooks"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 /** Carrega o plano da rota, hidrata a store e liga o salvamento automático. */
 export function PlanoCarregado({ children }: { children: ReactNode }) {
   const { id } = useParams<{ id: string }>()
-  const { isError, isPending } = usePlano(id)
+  const { isError, isPending, error } = usePlano(id)
   const hidratado = usePlanStore((s) => s.plano?.id === id)
   useAutosave(id)
+
+  useEffect(() => {
+    if (error instanceof SessaoExpiradaError) irParaEntrada()
+  }, [error])
 
   if (isError) {
     return (
