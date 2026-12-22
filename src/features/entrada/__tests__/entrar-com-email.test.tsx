@@ -26,9 +26,12 @@ afterEach(() => vi.unstubAllGlobals())
 
 const clicar = (nome: string) => userEvent.click(screen.getByRole("button", { name: nome }))
 
-async function chegarAoCodigo() {
+async function chegarAoCodigo(atalho = "Entrar com código") {
   render(<TelaEntrada comEmail />)
+  // O e-mail já digitado acompanha a troca de tela.
   await userEvent.type(screen.getByLabelText("E-mail"), "ana@exemplo.com")
+  await clicar(atalho)
+  expect(screen.getByLabelText("E-mail")).toHaveFocus()
   await clicar("Receber código")
   return screen.findByLabelText("Código de 6 números")
 }
@@ -48,6 +51,43 @@ describe("EntrarComEmail", () => {
     ])
   })
 
+  it("entra com e-mail e senha", async () => {
+    render(<TelaEntrada comEmail />)
+    await userEvent.type(screen.getByLabelText("E-mail"), "ana@exemplo.com")
+    await userEvent.type(screen.getByLabelText("Senha"), " minha senha{Enter}")
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/planos"))
+    expect(corpos()).toEqual([["/auth/senha", { email: "ana@exemplo.com", senha: " minha senha" }]])
+  })
+
+  it("com a senha errada avisa e mantém o que foi digitado", async () => {
+    buscar.mockResolvedValueOnce(recusa("E-mail ou senha incorretos."))
+    render(<TelaEntrada comEmail />)
+    await userEvent.type(screen.getByLabelText("E-mail"), "ana@exemplo.com")
+    await userEvent.type(screen.getByLabelText("Senha"), "errada{Enter}")
+    expect(await screen.findByRole("alert")).toHaveTextContent("E-mail ou senha incorretos.")
+    expect(screen.getByLabelText("Senha")).toHaveValue("errada")
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("mostra e esconde a senha", async () => {
+    render(<TelaEntrada comEmail />)
+    const senha = screen.getByLabelText("Senha")
+    expect(senha).toHaveAttribute("type", "password")
+    await clicar("Mostrar senha")
+    expect(senha).toHaveAttribute("type", "text")
+    expect(screen.getByRole("button", { name: "Mostrar senha" })).toHaveAttribute("aria-pressed", "true")
+    expect(buscar).not.toHaveBeenCalled()
+  })
+
+  it("cria a senha com o código recebido", async () => {
+    const campo = await chegarAoCodigo("Criar ou trocar senha")
+    await userEvent.type(campo, "012345")
+    await userEvent.type(screen.getByLabelText(/^Nova senha/), "senha-nova-1")
+    await clicar("Salvar e entrar")
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/planos"))
+    expect(corpos()[1]).toEqual(["/auth/email/verificar", { email: "ana@exemplo.com", codigo: "012345", senha: "senha-nova-1" }])
+  })
+
   it("mostra o erro do servidor e continua na mesma etapa", async () => {
     const campo = await chegarAoCodigo()
     buscar.mockResolvedValueOnce(recusa("Código incorreto."))
@@ -60,6 +100,7 @@ describe("EntrarComEmail", () => {
   it("sem rede avisa e não avança", async () => {
     buscar.mockRejectedValueOnce(new TypeError("fetch failed"))
     render(<TelaEntrada comEmail />)
+    await clicar("Entrar com código")
     await clicar("Receber código")
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível falar com o servidor.")
     expect(screen.getByLabelText("E-mail")).toBeInTheDocument()

@@ -3,8 +3,9 @@ import { sql } from "drizzle-orm"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST as pedirCodigo } from "@/app/auth/email/route"
 import { POST as verificar } from "@/app/auth/email/verificar/route"
+import { POST as entrarComSenha } from "@/app/auth/senha/route"
 import type { Db } from "@/server/db/cliente"
-import { codigosLogin, sessoes, users } from "@/server/db/schema"
+import { codigosLogin, senhasLogin, sessoes, users } from "@/server/db/schema"
 import { criarDbTeste } from "@/server/db/teste"
 import { acessoDaSessao } from "../sessoes"
 
@@ -13,6 +14,7 @@ vi.mock("@/server/db/cliente", () => ({ criarDb: () => db }))
 
 const ORIGEM = "http://localhost:3000"
 const EMAIL = "ana@exemplo.com"
+const SENHA = "senha-de-teste-é"
 const env = {
   AUTH_DESATIVADA: "",
   GOOGLE_CLIENT_ID: "cliente-ficticio.apps.googleusercontent.com",
@@ -52,7 +54,7 @@ afterEach(() => {
   const saida = JSON.stringify(log.mock.calls)
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
-  for (const segredo of [EMAIL, env.RESEND_API_KEY]) expect(saida).not.toContain(segredo)
+  for (const segredo of [EMAIL, SENHA, env.RESEND_API_KEY]) expect(saida).not.toContain(segredo)
 })
 
 describe("POST /auth/email", () => {
@@ -170,11 +172,71 @@ describe("POST /auth/email/verificar", () => {
   })
 })
 
+describe("POST /auth/senha", () => {
+  const entrar = (senha: string, email = EMAIL) => post(entrarComSenha, { email, senha })
+  const definir = async (senha = SENHA) => {
+    const res = await post(verificar, { email: EMAIL, codigo: await receberCodigo(), senha })
+    expect(res.status).toBe(204)
+    return res.headers.get("set-cookie")!.split(/[=;]/)[1]
+  }
+
+  it("entra com a senha criada, na mesma conta, e o banco guarda só o hash", async () => {
+    await definir()
+    const res = await entrar(SENHA.normalize("NFD"), " ANA@exemplo.com")
+    expect(res.status).toBe(204)
+    const token = res.headers.get("set-cookie")!.split(/[=;]/)[1]
+    const [usuario] = await db.select().from(users)
+    expect((await acessoDaSessao(db, token))?.usuarioId).toBe(usuario.id)
+    const [linha] = await db.select().from(senhasLogin)
+    expect(linha).toMatchObject({ userId: usuario.id, tentativas: 0, senhaHash: expect.stringMatching(/^scrypt-15-8-3:/) })
+    expect(JSON.stringify(linha)).not.toContain(SENHA)
+  })
+
+  it("trocar a senha invalida a anterior e encerra as sessões abertas", async () => {
+    const antiga = await definir()
+    await passar("2 minutes")
+    const nova = await definir("outra-senha-1")
+    expect(await acessoDaSessao(db, antiga)).toBeNull()
+    expect(await acessoDaSessao(db, nova)).not.toBeNull()
+    expect((await entrar(SENHA)).status).toBe(401)
+    expect((await entrar("outra-senha-1")).status).toBe(204)
+  })
+
+  it("senha errada, conta inexistente e conta sem senha recebem a mesma resposta", async () => {
+    await definir()
+    await db.insert(users).values({ email: "bia@exemplo.com", emailVerified: true })
+    const respostas = [await entrar("errada"), await entrar(SENHA, "caio@exemplo.com"), await entrar(SENHA, "bia@exemplo.com")]
+    expect(respostas.map((r) => [r.status, r.headers.getSetCookie()])).toEqual(Array(3).fill([401, []]))
+    expect(new Set(await Promise.all(respostas.map((r) => r.text()))).size).toBe(1)
+  })
+
+  it("depois de dez erros simultâneos nem a senha certa entra, até passarem 15 minutos", async () => {
+    await definir()
+    await Promise.all(Array.from({ length: 10 }, () => entrar("errada")))
+    expect((await entrar(SENHA)).status).toBe(401)
+    await db.execute(sql`update senhas_login set janela_em = janela_em - interval '16 minutes'`)
+    expect((await entrar(SENHA)).status).toBe(204)
+  })
+
+  it("senha nova curta ou longa demais é recusada sem gastar o código", async () => {
+    const codigo = await receberCodigo()
+    for (const senha of ["1234567", "a".repeat(129)]) expect((await post(verificar, { email: EMAIL, codigo, senha })).status).toBe(400)
+    expect((await post(verificar, { email: EMAIL, codigo, senha: SENHA })).status).toBe(204)
+  })
+
+  it("código errado não grava senha", async () => {
+    const codigo = await receberCodigo()
+    expect((await post(verificar, { email: EMAIL, codigo: outro(codigo), senha: SENHA })).status).toBe(400)
+    expect(await db.select().from(senhasLogin)).toEqual([])
+  })
+})
+
 describe.each([
   ["/auth/email", pedirCodigo],
   ["/auth/email/verificar", verificar],
+  ["/auth/senha", entrarComSenha],
 ])("%s", (_, rota) => {
-  const corpo = { email: EMAIL, codigo: "123456" }
+  const corpo = { email: EMAIL, codigo: "123456", senha: SENHA }
 
   it("recusa outra origem", async () => {
     expect((await post(rota, corpo, "https://sub.exemplo.com")).status).toBe(403)

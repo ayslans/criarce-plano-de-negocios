@@ -80,6 +80,16 @@ export const codigosLogin = pgTable("codigos_login", {
   janelaEm: instante("janela_em").notNull().defaultNow(),
 })
 
+// Senha de quem escolheu ter uma; o e-mail fica em `users`. Guarda só o hash, fora de `users` para não sair nas leituras de perfil.
+export const senhasLogin = pgTable("senhas_login", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  senhaHash: text("senha_hash").notNull(),
+  // Tentativas sem acerto desde janela_em.
+  tentativas: integer("tentativas").notNull().default(0),
+  janelaEm: instante("janela_em").notNull().defaultNow(),
+  atualizadoEm: agora(),
+})
+
 export const planos = pgTable(
   "planos",
   {

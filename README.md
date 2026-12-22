@@ -29,7 +29,7 @@
 - [Funcionalidades](#funcionalidades)
 - [Começando](#começando)
 - [Login com Google](#login-com-google)
-- [Login com código por e-mail](#login-com-código-por-e-mail)
+- [Login com e-mail](#login-com-e-mail)
 - [Banco de dados](#banco-de-dados)
 - [Containers](#containers)
 - [Comandos](#comandos)
@@ -53,7 +53,7 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 
 | Área | O que oferece |
 | --- | --- |
-| Entrada | Login com Google ou com código por e-mail, em tela no estilo do portfólio [criarce.info](https://criarce.info), com as startups reais do programa |
+| Entrada | Login com Google, com e-mail e senha ou com código por e-mail, em tela no estilo do portfólio [criarce.info](https://criarce.info), com as startups reais do programa |
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
@@ -133,9 +133,9 @@ where u.email = lower('pessoa@exemplo.com') and t.status = 'committed' order by 
 
 `entity_id` identifica o plano no banco. O id que aparece no endereço fica só no conteúdo cifrado, então não serve de filtro em SQL. Importação, conversão, vínculo e gravações com o login desativado são registrados sem sessão e não entram nesta consulta. O conteúdo de cada versão fica cifrado em `entities.entity_versions`; ainda não há tela para voltar a uma versão anterior.
 
-## Login com código por e-mail
+## Login com e-mail
 
-Opção ao lado do Google: a pessoa informa o e-mail, recebe um código de 6 números pelo [Resend](https://resend.com) e entra com ele. No primeiro acesso a conta é criada. Quem usa o mesmo e-mail no Google e no código entra na mesma conta e vê os mesmos planos.
+Opção ao lado do Google: a pessoa entra com e-mail e senha ou com um código de 6 números enviado pelo [Resend](https://resend.com). No primeiro acesso por código a conta é criada. Para criar, trocar ou recuperar a senha, ela escolhe **Criar ou trocar senha**, confirma o e-mail com o código e define a senha. Quem usa o mesmo e-mail no Google, na senha e no código entra na mesma conta e vê os mesmos planos.
 
 | Variável | Valor |
 | --- | --- |
@@ -144,7 +144,9 @@ Opção ao lado do Google: a pessoa informa o e-mail, recebe um código de 6 nú
 
 O remetente padrão serve só para teste: o Resend entrega apenas ao e-mail da própria conta. Para enviar a outras pessoas, verifique um domínio em **Domains** e defina `RESEND_FROM` com um endereço dele. As variáveis do [login com Google](#login-com-google) continuam obrigatórias.
 
-O código vale por 10 minutos, funciona uma vez e aceita até 5 tentativas. Cada e-mail recebe no máximo um código por minuto e 5 por hora. O banco guarda só o HMAC do código. O limite é por e-mail, não por endereço IP: em um servidor público, limite também as requisições a `/auth/email` no proxy reverso.
+O código vale por 10 minutos, funciona uma vez e aceita até 5 tentativas. Cada e-mail recebe no máximo um código por minuto e 5 por hora. O banco guarda só o HMAC do código. O limite é por e-mail, não por endereço IP: em um servidor público, limite também as requisições a `/auth/email` e `/auth/senha` no proxy reverso.
+
+A senha tem de 8 a 128 caracteres, e o banco guarda só o hash (scrypt, com sal por pessoa). Depois de 10 tentativas sem acerto, a entrada com senha daquela conta para por 15 minutos; o código e o Google continuam funcionando. Trocar a senha encerra as sessões abertas da pessoa.
 
 ## Banco de dados
 
@@ -185,6 +187,7 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar npm run d
 - `security.accounts` guarda uma conta por pessoa, com a chave dela cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem banco, ou com a tabela vazia, a tela usa a lista padrão do código.
 - `codigos_login` guarda o código de entrada por e-mail em andamento (só o HMAC), até ser usado ou, depois de vencido, até um novo pedido de código.
+- `senhas_login` guarda o hash da senha de quem criou uma e as tentativas recentes.
 - `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (tokens cifrados) e as sessões (só o hash do token). A linha da sessão permanece depois de sair ou expirar, sem dar acesso.
 
 **Tabelas antigas.** `planos`, `plano_secoes`, `plano_avaliacoes` e `plano_alteracoes` não são mais usadas pelo app, mas **continuam com os dados em texto claro** até serem apagadas. Elas permitem voltar à versão anterior do app e guardam o histórico de alterações dela. Quando não precisar mais disso, confira que o último `db:migrar` terminou com `0 com falha`, vincule os planos sem dono e faça um backup. Depois apague as linhas, e não as tabelas, que o `db:migrar` ainda consulta:
