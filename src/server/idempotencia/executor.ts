@@ -15,7 +15,6 @@ export type Efeito = {
   delta?: Record<string, string>
   evento?: { tipo: string; payload: Record<string, string> }
 }
-// A recusa é confirmada no banco: o efeito deve recusar antes de escrever, ou a escrita parcial fica gravada.
 export type Recusa = { recusa: string; status: number }
 export type Resultado =
   | { tipo: "executado" | "repetido"; status: number; entityId: string; versao: number }
@@ -56,10 +55,26 @@ function codigoDoErro(erro: unknown): string {
   return typeof code === "string" ? code : erro.name
 }
 
+// O savepoint desfaz o que o efeito gravou antes de recusar, inclusive depois de um erro de SQL capturado por ele.
+async function tentar(tx: Db, efeito: Executar): Promise<Efeito | Recusa> {
+  let recusa: Recusa | undefined
+  try {
+    return await tx.transaction(async (ponto) => {
+      const r = await efeito(ponto)
+      if (!("recusa" in r)) return r
+      recusa = r
+      return ponto.rollback()
+    })
+  } catch (erro) {
+    if (recusa) return recusa
+    throw erro
+  }
+}
+
 // Efeito, ledger, evento, chave concluída e auditoria, na transação do claim.
 async function concluir(tx: Db, ctx: Contexto, efeito: Executar): Promise<Resultado> {
   const { conta, base, correlationId } = ctx
-  const r = await efeito(tx)
+  const r = await tentar(tx, efeito)
   const txId = randomUUID()
   const transacao = { ...base, txId, correlationId, actorType: conta.ator.tipo, actorId: conta.ator.id }
   const fechamento = { txId, responseStatus: r.status, lockedUntil: null }

@@ -4,7 +4,7 @@ import { asc, sql } from "drizzle-orm"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { Db } from "@/server/db/cliente"
 import { acoesAuditadas, chavesIdempotencia, entidades, eventosSaida, transacoes, versoesEntidade } from "@/server/db/schema"
-import { criarDbTeste } from "@/server/db/teste"
+import { criarDbTeste, linhas } from "@/server/db/teste"
 import { hashRequisicao } from "@/server/seguranca/canonico"
 import { derivarChaves } from "@/server/seguranca/chaves"
 import { abrirConta, type Conta } from "@/server/seguranca/conta"
@@ -208,6 +208,43 @@ describe("executar", () => {
       state: "failed_terminal", responseStatus: 404, responseBody: null, lastErrorCode: "plano_inexistente", txId: transacao.txId,
     })
     expect(await auditoria()).toEqual(["denied", "replayed"])
+  })
+
+  const recusasAposEscrita: [string, (tx: Db) => Promise<unknown>][] = [
+    ["insere uma entidade", (tx) => criarEntidade(conta)(tx)],
+    [
+      "captura um erro do banco",
+      async (tx) => {
+        await criarEntidade(conta)(tx)
+        // Versão de uma entidade que não existe: viola a chave estrangeira e aborta a transação.
+        const orfa = { accountHash: conta.accountHash, entityId: randomUUID(), version: 1, canonicalFingerprint: HASH }
+        const escrita = tx.insert(versoesEntidade).values({ ...orfa, payloadJsonb: {}, statusAtVersion: "active", createdByActor: "teste" })
+        await expect(escrita).rejects.toMatchObject({ cause: { code: "23503" } })
+      },
+    ],
+  ]
+  it.each(recusasAposEscrita)("efeito que %s e depois recusa não deixa nada gravado", async (_, escrever) => {
+    const efeito = vi.fn(async (tx: Db) => {
+      await escrever(tx)
+      return { recusa: "plano_inexistente", status: 404 }
+    })
+    const primeiro = await executar(db, conta, pedido, efeito)
+    expect(primeiro).toEqual({ tipo: "recusado", status: 404, motivo: "plano_inexistente" })
+    expect(await executar(db, conta, pedido, efeito)).toEqual(primeiro)
+    expect(efeito).toHaveBeenCalledTimes(1)
+    for (const tabela of [entidades, versoesEntidade]) expect(await db.select().from(tabela)).toEqual([])
+    expect(await db.select().from(transacoes)).toMatchObject([{ status: "rejected", entityId: null }])
+    expect(await chaveGravada()).toMatchObject({ state: "failed_terminal", responseStatus: 404 })
+    expect(await auditoria()).toEqual(["denied", "replayed"])
+  })
+
+  it("o efeito roda como app_agent_rw e com o hash da conta", async () => {
+    const contexto = vi.fn()
+    await executar(db, conta, pedido, async (tx) => {
+      contexto((await linhas(tx, sql`select current_user::text as usuario, current_setting('app.account_hash') as conta`))[0])
+      return { recusa: "teste", status: 404 }
+    })
+    expect(contexto).toHaveBeenCalledWith({ usuario: "app_agent_rw", conta: conta.accountHash })
   })
 
   it("exceção no efeito não deixa chave nem transação e registra error na auditoria", async () => {
