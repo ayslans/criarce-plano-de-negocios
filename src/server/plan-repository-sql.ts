@@ -29,7 +29,7 @@ const impressaoDoPlano = (conta: Conta, plano: BusinessPlan) =>
   hashEntidade(conta.dek, TIPO, { ...plano, criadoEm: undefined, atualizadoEm: undefined })
 
 // O alias vem antes: o id de um plano substituído leva ao canônico.
-async function localizar(tx: Db, conta: Conta, chaves: Chaves, id: string, travar: boolean) {
+async function localizar(tx: Db, conta: Conta, chaves: Chaves, id: string, travar: boolean, status = "active") {
   const { accountHash } = conta
   const natural = naturalKeyHash(chaves, TIPO, id)
   const [alias] = await tx
@@ -49,7 +49,7 @@ async function localizar(tx: Db, conta: Conta, chaves: Chaves, id: string, trava
       and(
         eq(entidades.accountHash, accountHash),
         eq(entidades.entityType, TIPO),
-        eq(entidades.status, "active"),
+        eq(entidades.status, status),
         alias ? eq(entidades.entityId, alias.entityId) : eq(entidades.naturalKeyHash, natural),
       ),
     )
@@ -70,9 +70,21 @@ export async function lerPlano(
   return { entityId, plano: businessPlanSchema.parse(abrirEnvelope(conta, { ...entidade, versao })) }
 }
 
+export const foiRemovido = async (tx: Db, conta: Conta, chaves: Chaves, id: string): Promise<boolean> =>
+  Boolean(await localizar(tx, conta, chaves, id, false, "tombstoned"))
+
 // Cria ou versiona. `plano.id` deve ser o id canônico, como `lerPlano` o devolve.
-export async function gravarPlano(tx: Db, conta: Conta, chaves: Chaves, plano: BusinessPlan, status: number): Promise<Efeito> {
+// Com `motivoRemocao`, a nova versão é o tombstone: o conteúdo fica guardado, e o plano deixa de ser lido.
+export async function gravarPlano(
+  tx: Db,
+  conta: Conta,
+  chaves: Chaves,
+  plano: BusinessPlan,
+  status: number,
+  motivoRemocao: string | null = null,
+): Promise<Efeito> {
   const { accountHash } = conta
+  const situacao = motivoRemocao ? "tombstoned" : "active"
   const atual = await localizar(tx, conta, chaves, plano.id, true)
   const entityId = atual?.entityId ?? randomUUID()
   const versao = (atual?.currentVersion ?? 0) + 1
@@ -87,14 +99,14 @@ export async function gravarPlano(tx: Db, conta: Conta, chaves: Chaves, plano: B
   if (atual) {
     await tx
       .update(entidades)
-      .set({ ...conteudo, currentVersion: versao })
+      .set({ ...conteudo, currentVersion: versao, status: situacao, tombstoneReason: motivoRemocao })
       .where(and(eq(entidades.accountHash, accountHash), eq(entidades.entityId, entityId)))
   } else {
     await tx.insert(entidades).values({ ...conteudo, accountHash, entityId, entityType: TIPO, naturalKeyHash: natural })
   }
   await tx
     .insert(versoesEntidade)
-    .values({ ...conteudo, accountHash, entityId, version: versao, statusAtVersion: "active", createdByActor: conta.ator.id })
+    .values({ ...conteudo, accountHash, entityId, version: versao, statusAtVersion: situacao, createdByActor: conta.ator.id })
   return { entityId, versao, status, antes: atual?.canonicalFingerprint ?? null, depois: canonicalFingerprint }
 }
 

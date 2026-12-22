@@ -125,7 +125,8 @@ describe("migração dos planos em arquivo para o banco", () => {
     expect(gravadas).toHaveLength(2)
     for (const t of gravadas) {
       expect(t).toMatchObject({ operation: "plano.importar", actorType: "system", status: "committed" })
-      expect(t.idempotencyKey).toMatch(/^importar:[0-9a-f]{64}$/)
+      // Com a chave da conta: um SHA-256 de id e data seria confirmável a partir de uma cópia do banco.
+      expect(t.idempotencyKey).toBe(`importar:${t.requestHash}`)
     }
   })
 
@@ -144,6 +145,13 @@ describe("migração dos planos em arquivo para o banco", () => {
     expect(await destino.listar()).toHaveLength(2)
     expect(await destino.obter(id)).toEqual(await origem.obter(id))
     expect(await destino.obter("quebrado")).toBeNull()
+  })
+
+  it("falha em avaliacoes não mostra as chaves, que são texto livre", async () => {
+    const plano = await origem.criar("A")
+    await writeFile(join(dir, `${plano.id}.json`), JSON.stringify({ ...plano, avaliacoes: { "Maria, CPF 123": "Péssimo" } }), "utf8")
+    const { falhas } = await migrarPlanos(origem, db, [plano.id], chaves)
+    expect(falhas).toEqual([{ id: plano.id, erro: "ZodError: avaliacoes" }])
   })
 
   it("diretório inexistente lança erro claro em vez de contagem zero", async () => {

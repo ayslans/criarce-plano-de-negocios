@@ -1,9 +1,17 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto"
-import { linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { closeSync, fsyncSync, linkSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
 
 export type Chaves = { hash: Buffer; cifra: Buffer }
 type Segredo = "mestra" | "senha-app"
+
+/** A mensagem nunca traz segredo nem valores de consulta: pode ir para o terminal e para o log. */
+export class SegredoError extends Error {
+  constructor(mensagem: string) {
+    super(mensagem)
+    this.name = "SegredoError"
+  }
+}
 
 // Os caminhos abaixo ficam fora do rastreio do build: ele copiaria o projeto inteiro, com as chaves, para a imagem.
 export const dirChaves = () => process.env.CHAVES_DIR ?? "data/chaves"
@@ -14,7 +22,7 @@ const codigo = (erro: unknown) => (erro as NodeJS.ErrnoException).code
 function ler(dir: string, nome: Segredo): string | null {
   try {
     const conteudo = readFileSync(join(/*turbopackIgnore: true*/ dir, nome), "utf8").trim()
-    if (!/^[0-9a-f]{64}$/.test(conteudo)) throw new Error(`Arquivo de chave inválido: ${nome}`)
+    if (!/^[0-9a-f]{64}$/.test(conteudo)) throw new SegredoError(`Arquivo de chave inválido: ${nome}`)
     return conteudo
   } catch (erro) {
     if (codigo(erro) === "ENOENT") return null
@@ -27,20 +35,41 @@ export function lerMestra(dir: string): Buffer | null {
   return conteudo ? Buffer.from(conteudo, "hex") : null
 }
 
+export const lerSenhaDoApp = (dir: string) => ler(dir, "senha-app")
+
+// O Windows e alguns volumes não sincronizam pastas.
+const SEM_SUPORTE = ["EISDIR", "EPERM", "EACCES", "EINVAL", "ENOTSUP"]
+
+// Sem isto, uma queda de energia pode levar o nome do arquivo, mesmo com o conteúdo já no disco.
+function sincronizarPasta(pasta: string) {
+  let aberta: number | undefined
+  try {
+    aberta = openSync(/*turbopackIgnore: true*/ pasta, "r")
+    fsyncSync(aberta)
+  } catch (erro) {
+    if (!SEM_SUPORTE.includes(codigo(erro) ?? "")) throw erro
+  } finally {
+    if (aberta !== undefined) closeSync(aberta)
+  }
+}
+
+// Ao voltar, o segredo já está no disco: o que for cifrado com ele nunca existe sem ele.
 export function criarSegredo(dir: string, nome: Segredo): string {
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const temporario = join(/*turbopackIgnore: true*/ dir, `.${nome}.${randomUUID()}`)
-  writeFileSync(temporario, randomBytes(32).toString("hex"), { mode: 0o600 })
   try {
+    writeFileSync(temporario, randomBytes(32).toString("hex"), { mode: 0o600, flush: true })
     // O link só cria o nome final já com o conteúdo completo, e nunca sobrescreve.
     linkSync(temporario, join(/*turbopackIgnore: true*/ dir, nome))
   } catch (erro) {
     if (codigo(erro) !== "EEXIST") throw erro
   } finally {
-    rmSync(temporario)
+    rmSync(temporario, { force: true })
   }
+  sincronizarPasta(dir)
+  sincronizarPasta(dirname(dir))
   const conteudo = ler(dir, nome)
-  if (!conteudo) throw new Error(`Arquivo de chave ausente: ${nome}`)
+  if (!conteudo) throw new SegredoError(`Arquivo de chave ausente: ${nome}`)
   return conteudo
 }
 

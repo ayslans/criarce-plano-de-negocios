@@ -6,6 +6,17 @@ import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { accountHash, criarSegredo, derivarChaves, dirChaves, impressaoDaChave, lerMestra, naturalKeyHash } from "../chaves"
 
+const gravacao = vi.hoisted(() => ({ falhar: false, opcoes: [] as unknown[] }))
+vi.mock("node:fs", async (original) => {
+  const fs = await original<typeof import("node:fs")>()
+  const writeFileSync: typeof fs.writeFileSync = (arquivo, dados, opcoes) => {
+    gravacao.opcoes.push(opcoes)
+    fs.writeFileSync(arquivo, dados, opcoes)
+    if (gravacao.falhar) throw Object.assign(new Error("disco cheio"), { code: "ENOSPC" })
+  }
+  return { ...fs, writeFileSync }
+})
+
 const hmac = (chave: Buffer, texto: string) => createHmac("sha256", chave).update(texto).digest("hex")
 
 let dir: string
@@ -38,6 +49,21 @@ describe("arquivos de chave", () => {
     expect(lerMestra(pasta)).toEqual(Buffer.from(valor, "hex"))
     expect(readdirSync(pasta)).toEqual(["mestra"])
     if (process.platform !== "win32") expect(statSync(join(pasta, "mestra")).mode & 0o777).toBe(0o600)
+  })
+
+  it("criarSegredo leva a chave ao disco antes de dar o nome final", () => {
+    criarSegredo(dir, "mestra")
+    expect(gravacao.opcoes.at(-1)).toMatchObject({ flush: true })
+  })
+
+  it("gravação que falha não deixa arquivo", () => {
+    gravacao.falhar = true
+    try {
+      expect(() => criarSegredo(dir, "mestra")).toThrow("disco cheio")
+    } finally {
+      gravacao.falhar = false
+    }
+    expect(readdirSync(dir)).toEqual([])
   })
 
   it("chamadas concorrentes convergem para um valor", async () => {
