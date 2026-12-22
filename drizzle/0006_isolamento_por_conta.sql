@@ -35,8 +35,9 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF OLD.status = 'tombstoned' AND NEW.status = 'active' THEN
-    RAISE EXCEPTION 'Entidade em tombstone não pode voltar a active sem fluxo de restauração'
+  -- Remoção é final: um estado intermediário (archived, superseded) permitiria voltar a active.
+  IF OLD.status = 'tombstoned' AND NEW.status <> 'tombstoned' THEN
+    RAISE EXCEPTION 'Entidade em tombstone não pode mudar de estado'
       USING ERRCODE = '22023';
   END IF;
 

@@ -172,7 +172,7 @@ describe("isolamento por conta", () => {
     expect(await sqlstate(agente(A, (tx) => tx.execute(repetida)))).toBe("ok")
   })
 
-  it("campos imutáveis da entidade falham com 42501 e tombstoned não volta a active (22023)", async () => {
+  it("campos imutáveis da entidade falham com 42501 e tombstoned não muda mais de estado (22023)", async () => {
     const mudar = (mudanca: SQL) => sql`update entities.entity_registry set ${mudanca} where entity_id = ${idDe(A, 1)}`
     const imutaveis = [
       sql`account_hash = ${B}`, sql`entity_id = gen_random_uuid()`, sql`entity_type = 'outro'`,
@@ -183,7 +183,8 @@ describe("isolamento por conta", () => {
       expect(await sqlstate(agente(A, (tx) => tx.execute(mudar(mudanca))))).toBe("42501")
     }
     await agente(A, (tx) => tx.execute(mudar(sql`status = 'tombstoned'`)))
-    expect(await sqlstate(agente(A, (tx) => tx.execute(mudar(sql`status = 'active'`))))).toBe("22023")
+    for (const estado of ["archived", "superseded", "active"])
+      expect(await sqlstate(agente(A, (tx) => tx.execute(mudar(sql`status = ${estado}`)))), estado).toBe("22023")
   })
 
   it("depois do commit, a mesma conexão sem set_config lê zero linhas", async () => {
