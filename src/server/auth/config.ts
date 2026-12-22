@@ -9,6 +9,9 @@ export type ConfigAuth = {
   segredoSessao: string
   appUrl: string
   cookieSeguro: boolean
+  // Sem a chave, a entrada por e-mail não é oferecida.
+  resendApiKey: string | null
+  resendFrom: string
 }
 
 const texto = z.string({ error: "ausente" })
@@ -34,6 +37,8 @@ const esquema = z.object({
   TOKEN_ENCRYPTION_KEY: texto.regex(/^[0-9a-f]{64}$/i, "precisa ter 64 caracteres hexadecimais"),
   SESSION_SECRET: texto.min(32, "precisa ter ao menos 32 caracteres"),
   APP_FRONTEND_URL: url,
+  RESEND_API_KEY: texto.optional(),
+  RESEND_FROM: texto.default("CriarCE <onboarding@resend.dev>"),
 }).refine((v) => new URL(v.GOOGLE_REDIRECT_URI).href === callbackDoApp(v.APP_FRONTEND_URL), {
   path: ["GOOGLE_REDIRECT_URI"],
   error: "precisa ser a origem de APP_FRONTEND_URL seguida de /auth/google/callback",
@@ -62,5 +67,7 @@ export function lerConfigAuth(env: Record<string, string | undefined> = process.
     segredoSessao: v.SESSION_SECRET,
     appUrl: v.APP_FRONTEND_URL,
     cookieSeguro: new URL(v.APP_FRONTEND_URL).protocol === "https:",
+    resendApiKey: v.RESEND_API_KEY ?? null,
+    resendFrom: v.RESEND_FROM,
   }
 }

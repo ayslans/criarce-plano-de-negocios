@@ -68,6 +68,18 @@ export const sessoes = pgTable(
   (t) => [index("sessoes_user_id_idx").on(t.userId)],
 )
 
+// Um código por e-mail; pedir outro substitui o anterior. Guarda só o HMAC do código.
+export const codigosLogin = pgTable("codigos_login", {
+  email: varchar("email", { length: 255 }).primaryKey(),
+  codigoHash: text("codigo_hash").notNull(),
+  tentativas: integer("tentativas").notNull().default(0),
+  expiraEm: instante("expira_em").notNull(),
+  enviadoEm: instante("enviado_em").notNull().defaultNow(),
+  // Envios desde janela_em, para o limite por hora.
+  envios: integer("envios").notNull().default(1),
+  janelaEm: instante("janela_em").notNull().defaultNow(),
+})
+
 export const planos = pgTable(
   "planos",
   {

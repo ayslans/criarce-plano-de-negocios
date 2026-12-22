@@ -23,6 +23,17 @@ export class ContaEmConflitoError extends Error {
   }
 }
 
+// Quem chama já conferiu o código enviado ao e-mail, o que prova a posse dele.
+export async function gravarLoginEmail(db: Db, email: string): Promise<string> {
+  const verificado = { emailVerified: true, updatedAt: new Date() }
+  const [{ id }] = await db
+    .insert(users)
+    .values({ email, ...verificado })
+    .onConflictDoUpdate({ target: users.email, set: verificado })
+    .returning({ id: users.id })
+  return id
+}
+
 // Quem chama já recusou e-mail não verificado pelo Google.
 export async function gravarLoginGoogle(db: Db, login: LoginGoogle, chave: Buffer): Promise<string> {
   const { sub, nome: name, avatarUrl, escopo: scope } = login

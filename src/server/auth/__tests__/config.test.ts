@@ -33,6 +33,10 @@ describe("lerConfigAuth", () => {
     const https = { GOOGLE_REDIRECT_URI: "https://exemplo.com/auth/google/callback", APP_FRONTEND_URL: "https://exemplo.com/planos" }
     expect(lerConfigAuth({ ...valido, ...https })!.cookieSeguro).toBe(true)
   })
+  it("sem RESEND_API_KEY, mesmo vazia, a entrada por e-mail fica desligada", () => {
+    expect(lerConfigAuth({ ...valido, RESEND_API_KEY: "", RESEND_FROM: "" })).toMatchObject({ resendApiKey: null, resendFrom: "CriarCE <onboarding@resend.dev>" })
+    expect(lerConfigAuth({ ...valido, RESEND_API_KEY: "chave" })!.resendApiKey).toBe("chave")
+  })
   it.each(OBRIGATORIAS)("sem %s, lança citando o nome", (nome) => {
     expect(() => lerConfigAuth({ ...valido, [nome]: "" })).toThrow(nome)
   })

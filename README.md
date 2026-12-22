@@ -16,7 +16,7 @@
 ![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
 ![React Hook Form](https://img.shields.io/badge/React_Hook_Form-7-EC5990?logo=reacthookform&logoColor=white)
 ![Recharts](https://img.shields.io/badge/Recharts-3-22B5BF)
-![Vitest](https://img.shields.io/badge/Vitest-1019_testes-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-1248_testes-6E9F18?logo=vitest&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-26-5FA04E?logo=nodedotjs&logoColor=white)
 
 </div>
@@ -29,6 +29,7 @@
 - [Funcionalidades](#funcionalidades)
 - [Começando](#começando)
 - [Login com Google](#login-com-google)
+- [Login com código por e-mail](#login-com-código-por-e-mail)
 - [Banco de dados](#banco-de-dados)
 - [Containers](#containers)
 - [Comandos](#comandos)
@@ -52,7 +53,7 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 
 | Área | O que oferece |
 | --- | --- |
-| Entrada | Login com Google em tela no estilo do portfólio [criarce.info](https://criarce.info), com as startups reais do programa |
+| Entrada | Login com Google ou com código por e-mail, em tela no estilo do portfólio [criarce.info](https://criarce.info), com as startups reais do programa |
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
@@ -132,6 +133,19 @@ where u.email = lower('pessoa@exemplo.com') and t.status = 'committed' order by 
 
 `entity_id` identifica o plano no banco. O id que aparece no endereço fica só no conteúdo cifrado, então não serve de filtro em SQL. Importação, conversão, vínculo e gravações com o login desativado são registrados sem sessão e não entram nesta consulta. O conteúdo de cada versão fica cifrado em `entities.entity_versions`; ainda não há tela para voltar a uma versão anterior.
 
+## Login com código por e-mail
+
+Opção ao lado do Google: a pessoa informa o e-mail, recebe um código de 6 números pelo [Resend](https://resend.com) e entra com ele. No primeiro acesso a conta é criada. Quem usa o mesmo e-mail no Google e no código entra na mesma conta e vê os mesmos planos.
+
+| Variável | Valor |
+| --- | --- |
+| `RESEND_API_KEY` | Chave criada em **API Keys** no Resend. Sem ela, a tela oferece só o Google |
+| `RESEND_FROM` | Remetente, como `CriarCE <acesso@seudominio.com>`. Padrão: `CriarCE <onboarding@resend.dev>` |
+
+O remetente padrão serve só para teste: o Resend entrega apenas ao e-mail da própria conta. Para enviar a outras pessoas, verifique um domínio em **Domains** e defina `RESEND_FROM` com um endereço dele. As variáveis do [login com Google](#login-com-google) continuam obrigatórias.
+
+O código vale por 10 minutos, funciona uma vez e aceita até 5 tentativas. Cada e-mail recebe no máximo um código por minuto e 5 por hora. O banco guarda só o HMAC do código. O limite é por e-mail, não por endereço IP: em um servidor público, limite também as requisições a `/auth/email` no proxy reverso.
+
 ## Banco de dados
 
 **Quando usar cada um.** Com o login ativo, o PostgreSQL é obrigatório. Com `AUTH_DESATIVADA=1` e sem `DATABASE_URL`, o app grava arquivos JSON em `data/plans`: é o caminho mais simples para desenvolver e para um único servidor. Com `DATABASE_URL`, os planos ficam em PostgreSQL, indicado para mais de uma instância ou para quem precisa de backup e consulta em SQL. O contrato `PlanRepository` é o mesmo nos dois casos.
@@ -170,6 +184,7 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar npm run d
 - `idempotency.keys`, `ledger.transactions` e `audit.agent_action_log` guardam as chaves de reenvio, as alterações e a auditoria, sem o conteúdo dos planos.
 - `security.accounts` guarda uma conta por pessoa, com a chave dela cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem banco, ou com a tabela vazia, a tela usa a lista padrão do código.
+- `codigos_login` guarda o código de entrada por e-mail em andamento (só o HMAC), até ser usado ou, depois de vencido, até um novo pedido de código.
 - `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (tokens cifrados) e as sessões (só o hash do token). A linha da sessão permanece depois de sair ou expirar, sem dar acesso.
 
 **Tabelas antigas.** `planos`, `plano_secoes`, `plano_avaliacoes` e `plano_alteracoes` não são mais usadas pelo app, mas **continuam com os dados em texto claro** até serem apagadas. Elas permitem voltar à versão anterior do app e guardam o histórico de alterações dela. Quando não precisar mais disso, confira que o último `db:migrar` terminou com `0 com falha`, vincule os planos sem dono e faça um backup. Depois apague as linhas, e não as tabelas, que o `db:migrar` ainda consulta:
