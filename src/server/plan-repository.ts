@@ -106,19 +106,20 @@ export function falhaDeConexao(erro: unknown, profundidade = 0): boolean {
 }
 
 // Traduz falhas de conexão em BancoIndisponivelError; qualquer outro erro passa intacto.
-function protegerConexao(repo: PlanRepository): PlanRepository {
-  const traduzir = async <T>(tarefa: Promise<T>): Promise<T> => {
-    try {
-      return await tarefa
-    } catch (erro) {
-      throw falhaDeConexao(erro) ? new BancoIndisponivelError(erro) : erro
-    }
+export async function traduzirConexao<T>(tarefa: Promise<T>): Promise<T> {
+  try {
+    return await tarefa
+  } catch (erro) {
+    throw falhaDeConexao(erro) ? new BancoIndisponivelError(erro) : erro
   }
+}
+
+function protegerConexao(repo: PlanRepository): PlanRepository {
   return {
-    listar: () => traduzir(repo.listar()),
-    obter: (id) => traduzir(repo.obter(id)),
-    criar: (nome) => traduzir(repo.criar(nome)),
-    salvarSecao: (id, secao, dados) => traduzir(repo.salvarSecao(id, secao, dados)),
+    listar: () => traduzirConexao(repo.listar()),
+    obter: (id) => traduzirConexao(repo.obter(id)),
+    criar: (nome) => traduzirConexao(repo.criar(nome)),
+    salvarSecao: (id, secao, dados) => traduzirConexao(repo.salvarSecao(id, secao, dados)),
   }
 }
 
