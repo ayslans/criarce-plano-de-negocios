@@ -7,13 +7,13 @@ const corpoSchema = z.object({ nome: z.string().trim().min(1).max(120) })
 
 export async function GET(request: Request) {
   await connection()
-  return comUsuario(request, async (usuarioId) => Response.json(await repositorioPadrao(usuarioId).listar()))
+  return comUsuario(request, async (acesso) => Response.json(await repositorioPadrao(acesso).listar()))
 }
 
 export async function POST(request: Request) {
-  return comUsuario(request, async (usuarioId) => {
+  return comUsuario(request, async (acesso) => {
     const corpo = corpoSchema.safeParse(await request.json().catch(() => null))
     if (!corpo.success) return Response.json({ issues: corpo.error.issues }, { status: 400 })
-    return Response.json(await repositorioPadrao(usuarioId).criar(corpo.data.nome), { status: 201 })
+    return Response.json(await repositorioPadrao(acesso).criar(corpo.data.nome), { status: 201 })
   })
 }

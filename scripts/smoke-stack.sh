@@ -72,6 +72,8 @@ for i in $(seq 5); do
   codigo=$(curl -s -o /dev/null -w '%{http_code}' -H "$COOKIE" "$BASE/api/plans/$id")
   [ "$codigo" = 200 ] || falhar "GET /api/plans/$id devolveu $codigo na leitura $i"
 done
+registros=$(psql_stack "select count(*) from plano_alteracoes where plano_id = '$id' and secao = 'criacao' and sessao_hash = encode(sha256('$TOKEN'::bytea), 'hex')")
+[ "$registros" = 1 ] || falhar "a criação do plano gerou $registros registros com o hash da sessão"
 
 echo "6) extensão pgvector"
 [ -n "$(psql_stack "select extversion from pg_extension where extname='vector'")" ] || falhar "extensão vector ausente"

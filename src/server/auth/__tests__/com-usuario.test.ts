@@ -5,12 +5,12 @@ import { GET as abrir } from "@/app/api/plans/[id]/route"
 import { PATCH as salvar } from "@/app/api/plans/[id]/sections/[section]/route"
 import { GET as listar, POST as criar } from "@/app/api/plans/route"
 import type { Db } from "@/server/db/cliente"
-import { users } from "@/server/db/schema"
+import { planoAlteracoes, users } from "@/server/db/schema"
 import { criarDbTeste } from "@/server/db/teste"
 import { comUsuario } from "../com-usuario"
 import { COOKIE_SESSAO } from "../cookies"
 import { hashToken } from "../cripto"
-import { criarSessao } from "../sessoes"
+import { criarSessao, encerrarSessao, type Acesso } from "../sessoes"
 
 let db: Db
 vi.mock("@/server/db/cliente", () => ({ criarDb: () => db }))
@@ -28,7 +28,7 @@ const env = {
 }
 
 const log = vi.spyOn(console, "error")
-const tarefa = vi.fn(async (usuarioId: string | null) => Response.json({ usuarioId }))
+const tarefa = vi.fn(async (acesso: Acesso | null) => Response.json({ acesso }))
 
 const pedido = (token?: string, init: RequestInit = {}) =>
   new Request("http://localhost/api/plans", { ...init, headers: token ? { cookie: `outro=1; ${COOKIE_SESSAO}=${token}` } : {} })
@@ -55,16 +55,16 @@ describe("comUsuario", () => {
     expect(tarefa).not.toHaveBeenCalled()
   })
 
-  it("com sessão, a tarefa recebe o id do usuário", async () => {
+  it("com sessão, a tarefa recebe o id do usuário e o hash da sessão", async () => {
     const { id, token } = await entrar("ana@exemplo.com")
     const res = await comUsuario(pedido(token), tarefa)
     expect(res.headers.get("cache-control")).toBe("no-store")
-    expect(await res.json()).toEqual({ usuarioId: id })
+    expect(await res.json()).toEqual({ acesso: { usuarioId: id, sessaoHash: hashToken(token) } })
   })
 
   it("com o login desativado, a tarefa recebe null", async () => {
     vi.stubEnv("AUTH_DESATIVADA", "1")
-    expect(await (await comUsuario(pedido(), tarefa)).json()).toEqual({ usuarioId: null })
+    expect(await (await comUsuario(pedido(), tarefa)).json()).toEqual({ acesso: null })
   })
 
   it("com o banco inalcançável responde 503 e não roda a tarefa", async () => {
@@ -122,6 +122,27 @@ describe("API de planos com login", () => {
     }
     expect(await (await abrir(pedido(ana.token), ctx(criado.id))).json()).toEqual(criado)
   })
+
+  it("sair e entrar de novo traz o plano de volta, com hash novo e sem expor nenhum hash", async () => {
+    const { id: usuarioId, token } = await entrar("ana@exemplo.com")
+    const respostas = [await criar(pedido(token, corpo({ nome: "Da Ana" }, "POST")))]
+    const criado = await respostas[0].clone().json()
+    await encerrarSessao(db, token)
+    expect((await listar(pedido(token))).status).toBe(401)
+    expect((await salvar(pedido(token, corpo(criado.capa, "PATCH")), ctx(criado.id))).status).toBe(401)
+
+    const novo = await criarSessao(db, usuarioId)
+    respostas.push(await listar(pedido(novo)), await salvar(pedido(novo, corpo({ ...criado.capa, empresa: "Nova" }, "PATCH")), ctx(criado.id)))
+    expect((await respostas[1].clone().json()).map((p: { id: string }) => p.id)).toEqual([criado.id])
+    expect(respostas.map((r) => r.status)).toEqual([201, 200, 200])
+    const historico = await db.select().from(planoAlteracoes).orderBy(planoAlteracoes.id)
+    expect(historico.map((a) => [a.secao, a.sessaoHash])).toEqual([["criacao", hashToken(token)], ["capa", hashToken(novo)]])
+    for (const r of respostas) {
+      const texto = await r.text()
+      for (const t of [token, novo]) expect(texto).not.toContain(hashToken(t))
+    }
+  })
+
   it.each([
     ["criar", "22021", (token: string) => criar(pedido(token, corpo({ nome: "Plano sigiloso\u0000" }, "POST")))],
     [

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -109,6 +110,26 @@ export const planoAvaliacoes = pgTable(
   (t) => [
     primaryKey({ columns: [t.planoId, t.bloco] }),
     check("plano_avaliacoes_nota_check", sql`${t.nota} in ('Regular','Bom','Ótimo')`),
+  ],
+)
+
+// Quem mudou o quê e quando, uma linha por gravação; o conteúdo anterior não é guardado.
+export const planoAlteracoes = pgTable(
+  "plano_alteracoes",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    planoId: text("plano_id").notNull().references(() => planos.id, { onDelete: "cascade" }),
+    secao: text("secao").notNull(),
+    sessaoHash: text("sessao_hash").notNull().references(() => sessoes.tokenHash, { onDelete: "restrict" }),
+    criadoEm: instante("criado_em").notNull().defaultNow(),
+  },
+  (t) => [
+    index("plano_alteracoes_plano_id_idx").on(t.planoId, t.criadoEm),
+    index("plano_alteracoes_sessao_hash_idx").on(t.sessaoHash),
+    check(
+      "plano_alteracoes_secao_check",
+      sql`${t.secao} in ('criacao','capa','sumario','mercado','fofa','marketing','operacional','financeiro','parecer','avaliacoes')`,
+    ),
   ],
 )
 
