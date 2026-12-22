@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { SignIn } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { estiloBotao, estiloCampo, estiloErro, estiloRotulo } from "@/features/entrada/components/estilos"
 
 type Erros = { email?: string; senha?: string }
 
@@ -17,15 +17,6 @@ export function validarEntrada(email: string, senha: string): Erros {
   return erros
 }
 
-// A entrada é sempre preta (estilo do portfólio). TelaEntrada força os tokens do tema escuro com a classe "dark".
-const estiloCampo = cn(
-  "min-h-11 w-full rounded-xl border border-white/20 bg-black px-4 py-2.5 text-base text-white",
-  "transition-colors duration-150 ease-padrao hover:border-white/40",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque",
-  "aria-invalid:border-negativo",
-)
-const estiloRotulo = "text-sm font-semibold text-white"
-const estiloErro = "text-sm text-negativo"
 
 /** Tela de demonstração: valida o formato e segue para os planos, sem contas reais. */
 export function FormularioEntrada() {
@@ -81,7 +72,7 @@ export function FormularioEntrada() {
           </p>
         )}
       </div>
-      <Button type="submit" size="lg" variant="outline" className="mt-2 min-h-12 w-full border-white/70 text-white hover:border-acao-hover hover:bg-acao-hover hover:text-black">
+      <Button type="submit" size="lg" variant="outline" className={`mt-2 ${estiloBotao}`}>
         <SignIn weight="bold" aria-hidden="true" />
         Entrar
       </Button>

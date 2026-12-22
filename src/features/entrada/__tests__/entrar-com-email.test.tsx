@@ -1,0 +1,86 @@
+import { render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { TelaEntrada } from "@/features/entrada/components/TelaEntrada"
+import { planoPadrao } from "@/features/plano/schema"
+import { usePlanStore } from "@/stores/usePlanStore"
+
+const push = vi.hoisted(() => vi.fn())
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
+
+const assign = vi.fn()
+const buscar = vi.fn()
+const ok = () => new Response(null, { status: 204 })
+const recusa = (erro: string) => Response.json({ erro }, { status: 400 })
+const corpos = () => buscar.mock.calls.map(([url, { body }]) => [url, JSON.parse(body)])
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", buscar.mockReset().mockImplementation(async () => ok()))
+  // URL completa: o next/image também lê window.location.
+  vi.stubGlobal("location", Object.assign(new URL("http://localhost:3000/entrar"), { assign }))
+  assign.mockReset()
+  push.mockReset()
+  usePlanStore.setState(usePlanStore.getInitialState())
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const clicar = (nome: string) => userEvent.click(screen.getByRole("button", { name: nome }))
+
+async function chegarAoCodigo() {
+  render(<TelaEntrada comEmail />)
+  await userEvent.type(screen.getByLabelText("E-mail"), "ana@exemplo.com")
+  await clicar("Receber código")
+  return screen.findByLabelText("Código de 6 números")
+}
+
+describe("EntrarComEmail", () => {
+  it("pede o código, confirma e abre os planos", async () => {
+    const campo = await chegarAoCodigo()
+    expect(screen.getByRole("link", { name: "Entrar com Google" })).toBeInTheDocument()
+    expect(campo).toHaveFocus()
+    expect(campo).toHaveValue("")
+    expect(screen.getByRole("status")).toHaveTextContent("ana@exemplo.com")
+    await userEvent.type(campo, "012345{Enter}")
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/planos"))
+    expect(corpos()).toEqual([
+      ["/auth/email", { email: "ana@exemplo.com" }],
+      ["/auth/email/verificar", { email: "ana@exemplo.com", codigo: "012345" }],
+    ])
+  })
+
+  it("mostra o erro do servidor e continua na mesma etapa", async () => {
+    const campo = await chegarAoCodigo()
+    buscar.mockResolvedValueOnce(recusa("Código incorreto."))
+    await userEvent.type(campo, "000000{Enter}")
+    expect(await screen.findByRole("alert")).toHaveTextContent("Código incorreto.")
+    expect(campo).toHaveAttribute("aria-invalid", "true")
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("sem rede avisa e não avança", async () => {
+    buscar.mockRejectedValueOnce(new TypeError("fetch failed"))
+    render(<TelaEntrada comEmail />)
+    await clicar("Receber código")
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível falar com o servidor.")
+    expect(screen.getByLabelText("E-mail")).toBeInTheDocument()
+  })
+
+  it("permite pedir outro código e trocar o e-mail", async () => {
+    await chegarAoCodigo()
+    await clicar("Enviar outro código")
+    await waitFor(() => expect(buscar).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.getByRole("button", { name: "Usar outro e-mail" })).toBeEnabled())
+    await clicar("Usar outro e-mail")
+    expect(screen.getByLabelText("E-mail")).toHaveValue("ana@exemplo.com")
+  })
+
+  it("com alterações não salvas volta ao plano sem recarregar a página", async () => {
+    const campo = await chegarAoCodigo()
+    const plano = { ...planoPadrao("Teste"), id: "p1" }
+    usePlanStore.getState().hidratar(plano)
+    usePlanStore.getState().atualizarSecao("capa", { ...plano.capa, empresa: "Pendente" })
+    await userEvent.type(campo, "012345{Enter}")
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/planos/p1/capa"))
+    expect(assign).not.toHaveBeenCalled()
+  })
+})

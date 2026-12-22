@@ -88,7 +88,7 @@ describe("TelaEntrada", () => {
     expect(nomes).toEqual(STARTUPS_PORTFOLIO.map((s) => s.nome).sort((a, b) => a.localeCompare(b, "pt-BR")))
   })
 
-  it("oferece só a entrada com Google, sem campos de e-mail e senha", () => {
+  it("sem a chave do Resend, oferece só a entrada com Google", () => {
     render(<TelaEntrada />)
     expect(screen.getByRole("link", { name: "Entrar com Google" })).toHaveAttribute("href", "/auth/google")
     expect(screen.queryByLabelText("E-mail")).not.toBeInTheDocument()

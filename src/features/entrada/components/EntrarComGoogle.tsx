@@ -2,6 +2,7 @@
 
 import { GoogleLogo } from "@phosphor-icons/react/dist/ssr"
 import { buttonVariants } from "@/components/ui/button"
+import { estiloBotao } from "@/features/entrada/components/estilos"
 import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -28,7 +29,7 @@ export function EntrarComGoogle({ erro }: { erro?: string }) {
       )}
       {planoPendente && <AvisoPendencias planoId={planoPendente} entrarEm="/auth/google" />}
       {/* <a>, e não Link: o Next não pode pré-carregar a rota que inicia o login. */}
-      <a href="/auth/google" {...outraAba} className={buttonVariants({ size: "lg", variant: "outline", className: "min-h-12 w-full border-white/70 text-white hover:border-acao-hover hover:bg-acao-hover hover:text-black" })}>
+      <a href="/auth/google" {...outraAba} className={buttonVariants({ size: "lg", variant: "outline", className: estiloBotao })}>
         <GoogleLogo weight="bold" aria-hidden="true" />
         Entrar com Google
       </a>

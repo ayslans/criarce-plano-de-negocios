@@ -46,6 +46,9 @@ services:
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:8080/planos}
+      # Opcionais: sem a chave, a tela oferece só o login com Google.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM: ${RESEND_FROM:-}
     volumes:
       - criarce-chaves:/app/data/chaves:ro
     deploy:

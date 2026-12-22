@@ -280,6 +280,7 @@ describe("isolamento por conta", () => {
     for (const tabela of ["planos", "plano_secoes", "plano_avaliacoes", "plano_alteracoes", ...COM_CONTA])
       expect(await sqlstate(como(db, "criarce_app", A, (tx) => tx.execute(sql`select 1 from ${sql.raw(tabela)}`))), tabela).toBe("42501")
     expect(await concessoes(db, "criarce_app")).toEqual([
+      ...["DELETE", "INSERT", "SELECT", "UPDATE"].map((p) => `public.codigos_login:${p}`),
       ...["oauth_accounts", "sessoes"].flatMap((t) => ["INSERT", "SELECT", "UPDATE"].map((p) => `public.${t}:${p}`)),
       "public.startups_portfolio:SELECT",
       ...["INSERT", "SELECT", "UPDATE"].map((p) => `public.users:${p}`),
