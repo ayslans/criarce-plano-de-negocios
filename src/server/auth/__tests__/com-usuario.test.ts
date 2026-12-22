@@ -37,14 +37,9 @@ const log = vi.spyOn(console, "error")
 const tarefa = vi.fn(async (acesso: Acesso | null) => Response.json({ acesso }))
 
 const ORIGEM = "http://localhost:3000"
-const pedido = (token?: string, init: RequestInit = {}, origem: string | null = ORIGEM) =>
-  new Request("http://localhost/api/plans", {
-    ...init,
-    headers: { ...(token ? { cookie: `outro=1; ${nomeDoCookie("sessao", false)}=${token}` } : {}), ...(origem ? { origin: origem } : {}) },
-  })
-const pedido = (token?: string, init: RequestInit = {}, chave: string = crypto.randomUUID()) => {
-  const cookie = token ? { cookie: `outro=1; ${COOKIE_SESSAO}=${token}` } : undefined
-  return new Request("http://localhost/api/plans", { ...init, headers: { "idempotency-key": chave, ...cookie } })
+const pedido = (token?: string, init: RequestInit = {}, chave: string = crypto.randomUUID(), origem: string | null = ORIGEM) => {
+  const cookie = token ? { cookie: `outro=1; ${nomeDoCookie("sessao", false)}=${token}` } : undefined
+  return new Request("http://localhost/api/plans", { ...init, headers: { "idempotency-key": chave, ...cookie, ...(origem ? { origin: origem } : {}) } })
 }
 
 async function entrar(email: string) {
@@ -90,7 +85,7 @@ describe("comUsuario", () => {
   ])("escrita %s responde 403 e não roda a tarefa", async (_, origem) => {
     const { token } = await entrar("ana@exemplo.com")
     for (const method of ["POST", "PATCH", "DELETE"]) {
-      const res = await comUsuario(pedido(token, { method }, origem), tarefa)
+      const res = await comUsuario(pedido(token, { method }, undefined, origem), tarefa)
       expect(res.status).toBe(403)
       expect(res.headers.get("cache-control")).toBe("no-store")
     }
@@ -99,7 +94,8 @@ describe("comUsuario", () => {
 
   it("leitura não exige Origin", async () => {
     const { id, token } = await entrar("ana@exemplo.com")
-    expect(await (await comUsuario(pedido(token, {}, null), tarefa)).json()).toEqual({ usuarioId: id })
+    const res = await comUsuario(pedido(token, {}, undefined, null), tarefa)
+    expect(await res.json()).toEqual({ acesso: { usuarioId: id, sessaoHash: hashToken(token) } })
   })
 
   it("com o login desativado, a tarefa recebe null", async () => {

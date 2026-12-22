@@ -40,7 +40,7 @@ limpar() {
     commit" >/dev/null
 }
 # Corpo da resposta e, na última linha, o código HTTP.
-criar_plano() { curl -s -w '\n%{http_code}' -X POST "$BASE/api/plans" -H "$COOKIE" -H 'content-type: application/json' -H "Idempotency-Key: $1" -d "{\"nome\":\"$2\"}"; }
+criar_plano() { curl -s -w '\n%{http_code}' -X POST "$BASE/api/plans" -H "$COOKIE" -H "Origin: $BASE" -H 'content-type: application/json' -H "Idempotency-Key: $1" -d "{\"nome\":\"$2\"}"; }
 id_do_plano() { sed -n 's/.*"id":"\([^"]*\)".*/\1/p' <<<"$1"; }
 # Código HTTP e destino do redirecionamento, sem seguir.
 destino() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$1"; }
@@ -85,8 +85,6 @@ echo "5) gravação idempotente e leitura pelo Nginx, com sessão"
 psql_stack "with u as (insert into users (email, email_verified) values ('$EMAIL', true) returning id)
   insert into sessoes (token_hash, user_id, expira_em)
   select encode(sha256('$TOKEN'::bytea), 'hex'), id, now() + interval '1 hour' from u" >/dev/null
-resposta=$(curl -fsS -X POST "$BASE/api/plans" -H "$COOKIE" -H "Origin: $BASE" -H 'content-type: application/json' -d '{"nome":"Smoke Containers"}')
-id=$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' <<<"$resposta")
 chave="smoke-$(openssl rand -hex 16)"
 resposta=$(criar_plano "$chave" "Smoke Containers")
 [ "${resposta##*$'\n'}" = 201 ] || falhar "POST /api/plans devolveu ${resposta##*$'\n'}"

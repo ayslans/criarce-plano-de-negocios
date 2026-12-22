@@ -22,10 +22,9 @@ const listar = () => new Request("http://localhost/api/plans")
 
 // A origem do app (APP_FRONTEND_URL nos testes com login): escritas de outra origem são recusadas.
 const ORIGEM = "http://localhost:3000"
-const json = (corpo: unknown, method = "POST") =>
-  new Request("http://localhost/api", { method, body: JSON.stringify(corpo), headers: { "content-type": "application/json", origin: ORIGEM } })
 const cabecalhos = (chave: string | null = crypto.randomUUID()): HeadersInit => ({
   "content-type": "application/json",
+  origin: ORIGEM,
   ...(chave === null ? {} : { "idempotency-key": chave }),
 })
 const json = (corpo: unknown, method = "POST", chave?: string | null) =>
@@ -67,7 +66,6 @@ describe("rotas de planos", () => {
   it("PATCH com JSON malformado devolve 400", async () => {
     const { colecao, secao } = await rotas()
     const plano = await (await colecao.POST(json({ nome: "A" }))).json()
-    const req = new Request("http://x", { method: "PATCH", body: "{nao-json", headers: { origin: ORIGEM } })
     const req = new Request("http://x", { method: "PATCH", body: "{nao-json", headers: cabecalhos() })
     expect((await secao.PATCH(req, ctx(plano.id, "capa"))).status).toBe(400)
   })

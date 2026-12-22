@@ -294,7 +294,7 @@ describe("POST /auth/logout", () => {
     const res = await pedirSaida(`${COOKIE_SESSAO}=${token}`, origem)
     expect(res.status).toBe(403)
     expect(res.headers.getSetCookie()).toEqual([])
-    expect(await usuarioDaSessao(db, token)).toBe(id)
+    expect((await acessoDaSessao(db, token))?.usuarioId).toBe(id)
   })
 
   it("encerra a sessão no banco e limpa o cookie", async () => {
