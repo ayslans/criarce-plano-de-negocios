@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
+import { ComQuery } from "@/features/__tests__/com-query"
 import { FormularioCustos } from "@/features/financeiro/components/FormularioCustos"
 import { FormularioFaturamento } from "@/features/financeiro/components/FormularioFaturamento"
 import { FormularioFinanciamento } from "@/features/financeiro/components/FormularioFinanciamento"
@@ -23,7 +24,7 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTh
 
 const emTela = (tela: ReactNode, slug: string) => {
   caminho.atual = `/planos/p1/financeiro/${slug}`
-  return render(<DashboardLayout>{tela}</DashboardLayout>)
+  return render(<DashboardLayout>{tela}</DashboardLayout>, { wrapper: ComQuery })
 }
 
 const limpo = (texto: string | null) => (texto ?? "").replace(/\s/g, " ")

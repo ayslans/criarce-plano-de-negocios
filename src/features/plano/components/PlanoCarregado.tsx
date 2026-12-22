@@ -12,15 +12,17 @@ import { usePlanStore } from "@/stores/usePlanStore"
 /** Carrega o plano da rota, hidrata a store e liga o salvamento automático. */
 export function PlanoCarregado({ children }: { children: ReactNode }) {
   const { id } = useParams<{ id: string }>()
-  const { isError, isPending, error } = usePlano(id)
+  // Só a falha do primeiro carregamento troca a tela: um refetch que falha não tira a pessoa da edição.
+  const { isLoadingError, isPending, error } = usePlano(id)
   const hidratado = usePlanStore((s) => s.plano?.id === id)
   useAutosave(id)
 
   useEffect(() => {
-    if (error instanceof SessaoExpiradaError) irParaEntrada()
-  }, [error])
+    // Com edições pendentes de outro plano, sair da página as perderia.
+    if (isLoadingError && error instanceof SessaoExpiradaError && usePlanStore.getState().dirty.size === 0) irParaEntrada()
+  }, [isLoadingError, error])
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
         <p className="inline-flex items-center gap-2 text-negativo">

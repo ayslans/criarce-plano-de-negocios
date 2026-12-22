@@ -3,6 +3,7 @@ import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
+import { ComQuery } from "@/features/__tests__/com-query"
 import type { ResultadoPlano } from "@/engine"
 import { TelaDreIndicadores } from "@/features/financeiro/components/TelaDreIndicadores"
 import { planoPadrao } from "@/features/plano/schema"
@@ -29,7 +30,7 @@ const comResultado = (alterar: (r: ResultadoPlano) => void) => {
   act(() => usePlanStore.setState({ resultado: r }))
 }
 
-const abrir = () => render(<DashboardLayout><TelaDreIndicadores /></DashboardLayout>)
+const abrir = () => render(<DashboardLayout><TelaDreIndicadores /></DashboardLayout>, { wrapper: ComQuery })
 const kpi = (titulo: string) => within(screen.getByRole("region", { name: "Indicadores principais" })).getByText(titulo).closest("div")!.parentElement!
 
 beforeEach(() => {

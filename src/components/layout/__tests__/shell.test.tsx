@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render as renderSemProvedor, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
@@ -16,6 +17,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }))
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }))
+
+const client = new QueryClient()
+const render = (tela: React.ReactElement) =>
+  renderSemProvedor(tela, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> })
 
 const renderizar = () => render(<DashboardLayout>conteudo</DashboardLayout>)
 
@@ -192,6 +197,7 @@ describe("Sair", () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).empresa).toBe("Pendente")
     expect(usePlanStore.getState().dirty.size).toBe(0)
     expect(assign).toHaveBeenCalledWith("/entrar")
+    expect(client.getQueryData(["plan", plano.id])).toEqual({})
   })
 
   it("se não der para gravar, avisa, mantém a sessão e a edição", async () => {
@@ -205,12 +211,28 @@ describe("Sair", () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
+  it("com a sessão expirada, orienta a entrar em outra aba e mantém a edição", async () => {
+    editarCapa()
+    fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({}) })
+    render(<BotaoSair />)
+    await sair()
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Sua sessão expirou. Entre de novo em outra aba e tente sair outra vez para salvar suas alterações.",
+    )
+    const outraAba = screen.getByRole("link", { name: "Entrar em outra aba" })
+    expect(outraAba).toHaveAttribute("href", "/entrar")
+    expect(outraAba).toHaveAttribute("target", "_blank")
+    expect(outraAba).toHaveAttribute("rel", "noopener")
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
   it("com valor inválido na tela, que nunca foi gravado, não encerra a sessão", async () => {
     usePlanStore.getState().marcarRascunhoInvalido(true)
     render(<BotaoSair />)
     await sair()
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações.")
+    expect(screen.getByRole("alert")).toHaveTextContent("Corrija os campos destacados antes de sair.")
   })
 
   it("na demonstração continua um link para a entrada", async () => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
 import { clientePlanos, repetirConsulta } from "@/features/plano/cliente-planos"
 import { calcularProgresso } from "@/features/plano/progresso"
@@ -26,10 +26,12 @@ export function usePlano(id: string) {
 const enviarSecao = (id: string, secao: ChaveSalvavel, dados: unknown, keepalive = false) =>
   clientePlanos.salvarSecao(id, secao, dados, keepalive)
 
+export class RascunhoInvalidoError extends Error {}
+
 /** Grava o que ainda está sujo e só resolve com tudo confirmado. Para antes de encerrar a sessão. */
-export async function salvarPendentes(): Promise<void> {
+export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
   // Valor fora do schema nunca chegou à store: sair agora o perderia.
-  if (usePlanStore.getState().rascunhoInvalido) throw new Error("Há um valor inválido na tela")
+  if (usePlanStore.getState().rascunhoInvalido) throw new RascunhoInvalidoError("Há um valor inválido na tela")
   // Repete enquanto houver edição feita durante o envio.
   while (usePlanStore.getState().dirty.size > 0) {
     const { plano, dirty, marcarSalvo, marcarErro } = usePlanStore.getState()
@@ -37,7 +39,7 @@ export async function salvarPendentes(): Promise<void> {
     await Promise.all(
       [...dirty].map(async (secao) => {
         const enviado = plano[secao]
-        await enviarSecao(plano.id, secao, enviado)
+        queryClient.setQueryData(["plan", plano.id], await enviarSecao(plano.id, secao, enviado))
         if (usePlanStore.getState().plano?.[secao] === enviado) marcarSalvo(secao, new Date())
       }),
     ).catch((erro) => {
@@ -113,6 +115,10 @@ export function useAutosave(id: string) {
         if (estado.plano?.[secao] !== anterior.plano?.[secao]) agendar(secao)
       })
     })
+
+    // Reabrindo o plano: o que ficou sem salvar (sessão expirada, falha de rede) é reenviado sem esperar nova edição.
+    const aberto = usePlanStore.getState()
+    if (aberto.plano?.id === id) aberto.dirty.forEach(agendar)
 
     return () => {
       cancelar()

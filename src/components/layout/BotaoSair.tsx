@@ -1,11 +1,13 @@
 "use client"
 
 import { SignOut } from "@phosphor-icons/react"
+import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { irParaEntrada, modoDemo } from "@/features/plano/cliente-planos"
-import { salvarPendentes } from "@/features/plano/hooks"
+import { irParaEntrada, modoDemo, SessaoExpiradaError } from "@/features/plano/cliente-planos"
+import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
+import { RascunhoInvalidoError, salvarPendentes } from "@/features/plano/hooks"
 
 const estilo = "size-11 px-0 sm:size-auto sm:min-h-10 sm:px-4"
 
@@ -16,9 +18,20 @@ const Conteudo = () => (
   </>
 )
 
+function mensagemDeFalha(erro: unknown): ReactNode {
+  if (erro instanceof RascunhoInvalidoError) return "Corrija os campos destacados antes de sair."
+  if (!(erro instanceof SessaoExpiradaError)) return "Não foi possível salvar suas alterações. Você continua conectado."
+  return (
+    <>
+      Sua sessão expirou. Entre de novo em outra aba e tente sair outra vez para salvar suas alterações. <LinkEntrarEmOutraAba />
+    </>
+  )
+}
+
 export function BotaoSair() {
+  const queryClient = useQueryClient()
   const [saindo, setSaindo] = useState(false)
-  const [erro, setErro] = useState<string>()
+  const [erro, setErro] = useState<ReactNode>()
 
   // A demonstração não tem sessão: sair só volta para a tela de entrada.
   if (modoDemo)
@@ -28,7 +41,7 @@ export function BotaoSair() {
       </Link>
     )
 
-  const falhar = (mensagem: string) => {
+  const falhar = (mensagem: ReactNode) => {
     setErro(mensagem)
     setSaindo(false)
   }
@@ -38,9 +51,9 @@ export function BotaoSair() {
     setErro(undefined)
     // Grava antes de encerrar: depois do logout a API recusa o texto ainda pendente.
     try {
-      await salvarPendentes()
-    } catch {
-      return falhar("Não foi possível salvar suas alterações. Você continua conectado.")
+      await salvarPendentes(queryClient)
+    } catch (falha) {
+      return falhar(mensagemDeFalha(falha))
     }
     const saiu = await fetch("/auth/logout", { method: "POST" }).then((r) => r.ok, () => false)
     if (!saiu) return falhar("Não foi possível sair. Tente novamente.")

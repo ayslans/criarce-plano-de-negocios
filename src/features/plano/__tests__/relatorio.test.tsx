@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
+import { ComQuery } from "@/features/__tests__/com-query"
 import { ChecklistCompletude } from "@/features/plano/components/ChecklistCompletude"
 import { Relatorio } from "@/features/plano/components/Relatorio"
 import { planoPadrao } from "@/features/plano/schema"
@@ -31,7 +32,7 @@ afterEach(() => vi.restoreAllMocks())
 
 describe("Relatório", () => {
   it("mostra os títulos das 6 etapas e o texto do parecer", () => {
-    render(<DashboardLayout><Relatorio /></DashboardLayout>)
+    render(<DashboardLayout><Relatorio /></DashboardLayout>, { wrapper: ComQuery })
     for (const { numero, nome } of ETAPAS) {
       expect(screen.getByRole("heading", { level: 2, name: `Etapa ${numero} · ${nome}` })).toBeInTheDocument()
     }
@@ -40,20 +41,20 @@ describe("Relatório", () => {
 
   it("o botão Imprimir ou salvar PDF chama window.print", async () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
-    render(<DashboardLayout><Relatorio /></DashboardLayout>)
+    render(<DashboardLayout><Relatorio /></DashboardLayout>, { wrapper: ComQuery })
     await userEvent.setup().click(screen.getByRole("button", { name: "Imprimir ou salvar PDF" }))
     expect(print).toHaveBeenCalledTimes(1)
   })
 
   it("inclui os indicadores de viabilidade e o DRE com o detalhe aberto", () => {
-    render(<DashboardLayout><Relatorio /></DashboardLayout>)
+    render(<DashboardLayout><Relatorio /></DashboardLayout>, { wrapper: ComQuery })
     expect(screen.getByRole("table", { name: "Indicadores de viabilidade" })).toBeInTheDocument()
     expect(screen.getByRole("table", { name: "Realização do previsto" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /1\. Receita Total/ })).toHaveAttribute("aria-expanded", "true")
   })
 
   it("a capa usa o nome do plano quando a empresa está em branco", () => {
-    render(<DashboardLayout><Relatorio /></DashboardLayout>)
+    render(<DashboardLayout><Relatorio /></DashboardLayout>, { wrapper: ComQuery })
     expect(screen.getByRole("heading", { level: 1, name: "Plano Teste" })).toBeInTheDocument()
   })
 })

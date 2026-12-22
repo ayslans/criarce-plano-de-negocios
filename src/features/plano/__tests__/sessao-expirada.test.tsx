@@ -1,15 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { PlanoCarregado } from "@/features/plano/components/PlanoCarregado"
+import { irParaEntrada } from "@/features/plano/cliente-planos"
 import { ListaPlanos } from "@/features/plano/ListaPlanos"
+import { planoPadrao } from "@/features/plano/schema"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const push = vi.hoisted(() => vi.fn())
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }), useRouter: () => ({ push }) }))
 
 const assign = vi.fn()
+const reload = vi.fn()
 const fetchMock = vi.fn()
 const resposta = (status: number, corpo: unknown = {}) => ({ ok: status < 400, status, json: async () => corpo })
 
@@ -18,9 +21,10 @@ const renderizar = (tela: React.ReactNode) => render(<QueryClientProvider client
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock)
-  vi.stubGlobal("location", { assign })
+  vi.stubGlobal("location", { assign, reload })
   fetchMock.mockReset()
   assign.mockReset()
+  reload.mockReset()
   usePlanStore.setState(usePlanStore.getInitialState())
 })
 afterEach(() => {
@@ -48,5 +52,77 @@ describe("sessão expirada", () => {
     await userEvent.click(screen.getByRole("button", { name: "Novo plano" }))
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/entrar"))
     expect(push).not.toHaveBeenCalled()
+  })
+
+  const plano = () => ({ ...planoPadrao("Teste"), id: "p1" })
+  const editarSemSalvar = () => {
+    const base = plano()
+    usePlanStore.getState().hidratar(base)
+    usePlanStore.getState().atualizarSecao("capa", { ...base.capa, empresa: "Pendente" })
+  }
+
+  it("com o plano aberto, um refetch com 401 mantém o formulário e não navega", async () => {
+    fetchMock.mockResolvedValueOnce(resposta(200, plano())).mockResolvedValue(resposta(401))
+    const client = new QueryClient()
+    render(
+      <QueryClientProvider client={client}>
+        <PlanoCarregado>conteudo</PlanoCarregado>
+      </QueryClientProvider>,
+    )
+    await screen.findByText("conteudo")
+    await act(() => client.refetchQueries({ queryKey: ["plan", "p1"] }))
+    // O Query avisa a tela num timer: sem esta espera o teste olharia antes do novo render.
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    expect(client.getQueryState(["plan", "p1"])?.status).toBe("error")
+    expect(screen.getByText("conteudo")).toBeInTheDocument()
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["na lista", () => resposta(401)],
+    ["ao criar um plano", (_url: string, init?: RequestInit) => (init?.method === "POST" ? resposta(401) : resposta(200, []))],
+  ])("%s, com alterações pendentes avisa em vez de navegar", async (caso, responder) => {
+    editarSemSalvar()
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => responder(url, init))
+    renderizar(<ListaPlanos />)
+    if (caso === "ao criar um plano") await userEvent.click(screen.getByRole("button", { name: "Novo plano" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Sua sessão expirou e há alterações não salvas. Entre de novo em outra aba e volte ao plano para salvar.",
+    )
+    const outraAba = screen.getByRole("link", { name: "Entrar em outra aba" })
+    expect(outraAba).toHaveAttribute("href", "/entrar")
+    expect(outraAba).toHaveAttribute("target", "_blank")
+    expect(outraAba).toHaveAttribute("rel", "noopener")
+    expect(screen.getByRole("link", { name: "Voltar ao plano" })).toHaveAttribute("href", "/planos/p1/capa")
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("ao abrir outro plano com alterações pendentes não navega", async () => {
+    editarSemSalvar()
+    usePlanStore.setState({ plano: { ...usePlanStore.getState().plano!, id: "p2" } })
+    fetchMock.mockResolvedValue(resposta(401))
+    renderizar(<PlanoCarregado>conteudo</PlanoCarregado>)
+    await screen.findByText("Não foi possível abrir este plano.")
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("ao reabrir o plano com sessão válida, mantém e reenvia as alterações pendentes", async () => {
+    editarSemSalvar()
+    fetchMock.mockResolvedValue(resposta(200, plano()))
+    renderizar(<PlanoCarregado>conteudo</PlanoCarregado>)
+    await waitFor(() => expect(usePlanStore.getState().dirty.size).toBe(0), { timeout: 3000 })
+    expect(usePlanStore.getState().plano?.capa.empresa).toBe("Pendente")
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")!
+    expect(patch[0]).toBe("/api/plans/p1/sections/capa")
+    expect(JSON.parse(patch[1].body).empresa).toBe("Pendente")
+  })
+
+  it("ao voltar pelo botão do navegador, a página restaurada da memória recarrega", () => {
+    irParaEntrada()
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: false }))
+    expect(reload).not.toHaveBeenCalled()
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }))
+    expect(reload).toHaveBeenCalled()
   })
 })

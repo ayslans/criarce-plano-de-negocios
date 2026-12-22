@@ -13,8 +13,14 @@ export interface ClientePlanos {
 export class SessaoExpiradaError extends Error {}
 
 /** Navegação de página inteira: descarta o cache do Query e a store, para a próxima pessoa não ver os planos desta conta. */
-// eslint-disable-next-line @next/next/no-location-assign-relative-destination
-export const irParaEntrada = () => window.location.assign("/entrar")
+export function irParaEntrada() {
+  // O botão voltar não pode restaurar da memória (bfcache) a tela da conta anterior.
+  window.addEventListener("pageshow", (evento) => {
+    if (evento.persisted) window.location.reload()
+  })
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign("/entrar")
+}
 
 /** O padrão do Query (3 repetições), menos quando a sessão acabou. */
 export const repetirConsulta = (falhas: number, erro: Error) => !(erro instanceof SessaoExpiradaError) && falhas < 3
