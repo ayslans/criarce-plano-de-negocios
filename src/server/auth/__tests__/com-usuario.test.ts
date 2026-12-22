@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { DrizzleQueryError } from "drizzle-orm"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { GET as abrir } from "@/app/api/plans/[id]/route"
 import { PATCH as salvar } from "@/app/api/plans/[id]/sections/[section]/route"
 import { GET as listar, POST as criar } from "@/app/api/plans/route"
@@ -50,13 +50,16 @@ describe("comUsuario", () => {
   it.each([undefined, "token-desconhecido"])("com o token %s responde 401 e não roda a tarefa", async (token) => {
     const res = await comUsuario(pedido(token), tarefa)
     expect(res.status).toBe(401)
+    expect(res.headers.get("cache-control")).toBe("no-store")
     expect(await res.json()).toEqual({ erro: "Entre para continuar." })
     expect(tarefa).not.toHaveBeenCalled()
   })
 
   it("com sessão, a tarefa recebe o id do usuário", async () => {
     const { id, token } = await entrar("ana@exemplo.com")
-    expect(await (await comUsuario(pedido(token), tarefa)).json()).toEqual({ usuarioId: id })
+    const res = await comUsuario(pedido(token), tarefa)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(await res.json()).toEqual({ usuarioId: id })
   })
 
   it("com o login desativado, a tarefa recebe null", async () => {
@@ -69,17 +72,21 @@ describe("comUsuario", () => {
     db = criarDb("postgres://x:y@127.0.0.1:1/x?connect_timeout=1")
     const res = await comUsuario(pedido("qualquer"), tarefa)
     expect(res.status).toBe(503)
+    expect(res.headers.get("cache-control")).toBe("no-store")
     expect(tarefa).not.toHaveBeenCalled()
   })
 
   it("falha na leitura da sessão responde 500 sem levar o hash do token ao log", async () => {
     const hash = hashToken("qualquer")
     const causa = Object.assign(new Error(`valor ${hash}`), { code: "42P01", name: "PostgresError" })
-    vi.spyOn(db, "select").mockImplementation(() => {
+    // No Postgres real o `db` é o mesmo entre testes: o spy precisa ser desfeito.
+    const select = vi.spyOn(db, "select").mockImplementation(() => {
       throw new DrizzleQueryError("select from sessoes", [hash], causa)
     })
+    onTestFinished(() => select.mockRestore())
     const res = await comUsuario(pedido("qualquer"), tarefa)
     expect(res.status).toBe(500)
+    expect(res.headers.get("cache-control")).toBe("no-store")
     expect(await res.json()).toEqual({ erro: "Não foi possível confirmar seu acesso. Tente novamente em instantes." })
     expect(tarefa).not.toHaveBeenCalled()
     expect(log.mock.calls).toEqual([["Erro inesperado ao ler a sessão", { code: "42P01", name: "PostgresError" }]])
@@ -114,5 +121,24 @@ describe("API de planos com login", () => {
       expect(await resposta(await salvar(avaliacoes, ctx(id, "avaliacoes")))).toEqual(inexistente)
     }
     expect(await (await abrir(pedido(ana.token), ctx(criado.id))).json()).toEqual(criado)
+  })
+  it.each([
+    ["criar", "22021", (token: string) => criar(pedido(token, corpo({ nome: "Plano sigiloso\u0000" }, "POST")))],
+    [
+      "salvar",
+      "22P05",
+      async (token: string) => {
+        const plano = await (await criar(pedido(token, corpo({ nome: "A" }, "POST")))).json()
+        return salvar(pedido(token, corpo({ ...plano.capa, empresa: "Plano sigiloso\u0000" }, "PATCH")), ctx(plano.id))
+      },
+    ],
+  ])("falha de consulta ao %s responde 500 sem levar o plano ao log", async (_, code, gravar) => {
+    // O Postgres recusa o byte nulo: é uma falha de consulta real, com o plano nos parâmetros.
+    const res = await gravar((await entrar("ana@exemplo.com")).token)
+    expect(res.status).toBe(500)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(await res.json()).toEqual({ erro: "Não foi possível concluir a operação. Tente novamente em instantes." })
+    expect(log.mock.calls).toEqual([["Erro inesperado na consulta ao banco", { code, name: expect.any(String) }]])
+    expect(JSON.stringify(log.mock.calls)).not.toContain("sigiloso")
   })
 })

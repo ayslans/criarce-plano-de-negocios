@@ -6,8 +6,8 @@ import { COOKIE_SESSAO, lerCookie } from "./cookies"
 import { usuarioDaSessao } from "./sessoes"
 
 // `usuarioId` null só existe com o login desativado.
-export function comUsuario(request: Request, tarefa: (usuarioId: string | null) => Promise<Response>): Promise<Response> {
-  return comTratamentoDeBanco(async () => {
+export async function comUsuario(request: Request, tarefa: (usuarioId: string | null) => Promise<Response>): Promise<Response> {
+  const resposta = await comTratamentoDeBanco(async () => {
     const config = lerConfigAuth()
     if (!config) return tarefa(null)
 
@@ -22,4 +22,6 @@ export function comUsuario(request: Request, tarefa: (usuarioId: string | null) 
     }
     return usuarioId ? tarefa(usuarioId) : Response.json({ erro: "Entre para continuar." }, { status: 401 })
   })
+  resposta.headers.set("Cache-Control", "no-store")
+  return resposta
 }

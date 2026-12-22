@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { DrizzleQueryError } from "drizzle-orm"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { GET as callback } from "@/app/auth/google/callback/route"
 import { GET as iniciar } from "@/app/auth/google/route"
 import { POST as sair } from "@/app/auth/logout/route"
@@ -277,9 +277,10 @@ describe("POST /auth/logout", () => {
 
   it("falha de consulta que não é de conexão responde 500, mantém o cookie e registra só código e nome", async () => {
     const causa = Object.assign(new Error("valor hash-da-sessao"), { code: "42P01", name: "PostgresError" })
-    vi.spyOn(db, "delete").mockImplementation(() => {
+    const apagar = vi.spyOn(db, "delete").mockImplementation(() => {
       throw new DrizzleQueryError("delete from sessoes", ["hash-da-sessao"], causa)
     })
+    onTestFinished(() => apagar.mockRestore())
     const res = await pedirSaida(`${COOKIE_SESSAO}=x`)
     expect(res.status).toBe(500)
     expect(res.headers.get("cache-control")).toBe("no-store")
