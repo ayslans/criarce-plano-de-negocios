@@ -3,13 +3,21 @@ import { criarDb, type Db } from "@/server/db/cliente"
 import { traduzirConexao } from "@/server/plan-repository"
 import { comTratamentoDeBanco } from "@/server/respostas-api"
 import { lerConfigAuth, type ConfigAuth } from "./config"
+import { montarCookie } from "./cookies"
 import { origemPermitida, origemRecusada } from "./origem"
+import { criarSessao, VALIDADE_SESSAO_S } from "./sessoes"
 
 export const emailSchema = z.string().trim().toLowerCase().max(255).pipe(z.email())
 
 type Contexto<T> = { dados: T; db: Db; config: ConfigAuth & { resendApiKey: string } }
 
-// Parte comum das duas rotas da entrada por e-mail. Sem a chave do Resend elas não existem.
+// Resposta de quem acabou de provar quem é.
+export async function abrirSessao(db: Db, userId: string, seguro: boolean): Promise<Response> {
+  const cookie = montarCookie("sessao", await criarSessao(db, userId), { maxAge: VALIDADE_SESSAO_S, seguro })
+  return new Response(null, { status: 204, headers: { "Set-Cookie": cookie } })
+}
+
+// Parte comum das rotas da entrada por e-mail. Sem a chave do Resend elas não existem.
 export async function rotaEmail<T>(
   request: Request,
   esquema: z.ZodType<T>,

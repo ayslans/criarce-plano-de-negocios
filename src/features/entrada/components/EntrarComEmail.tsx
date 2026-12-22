@@ -2,8 +2,9 @@
 
 import { EnvelopeSimple, SignIn } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
-import { useState, type FormEvent } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
+import { CampoSenha } from "@/features/entrada/components/CampoSenha"
 import { estiloBotao, estiloCampo, estiloErro, estiloRotulo } from "@/features/entrada/components/estilos"
 import { irParaPlanos } from "@/features/plano/cliente-planos"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -20,13 +21,28 @@ async function postar(url: string, dados: Record<string, string>): Promise<strin
   }
 }
 
+// Entrar com a senha; informar o e-mail para receber o código; digitar o código.
+type Tela = "senha" | "pedir" | "codigo"
+
 export function EntrarComEmail() {
   const router = useRouter()
   const [email, setEmail] = useState("")
-  const [etapa, setEtapa] = useState<"email" | "codigo">("email")
+  const [tela, setTela] = useState<Tela>("senha")
+  // O código serve para entrar uma vez ou, com `novaSenha`, para criar ou trocar a senha.
+  const [novaSenha, setNovaSenha] = useState(false)
+  // Ao trocar de tela, o foco vai para o primeiro campo; ao abrir a página, não.
+  const [trocou, setTrocou] = useState(false)
   const [erro, setErro] = useState<string>()
   const [aviso, setAviso] = useState<string>()
   const [enviando, setEnviando] = useState(false)
+
+  function irPara(proxima: Tela, comNovaSenha = novaSenha) {
+    setTela(proxima)
+    setNovaSenha(comNovaSenha)
+    setTrocou(true)
+    setErro(undefined)
+    setAviso(undefined)
+  }
 
   async function pedir(url: string, dados: Record<string, string>): Promise<boolean> {
     setEnviando(true)
@@ -40,12 +56,12 @@ export function EntrarComEmail() {
 
   async function enviarCodigo() {
     if (!(await pedir("/auth/email", { email }))) return
-    setEtapa("codigo")
+    irPara("codigo")
     setAviso(`Enviamos um código de 6 números para ${email.trim()}. Ele vale por 10 minutos.`)
   }
 
-  async function verificar(codigo: string) {
-    if (!(await pedir("/auth/email/verificar", { email, codigo }))) return
+  async function entrar(url: string, dados: Record<string, string>) {
+    if (!(await pedir(url, { email, ...dados }))) return
     // Com texto não salvo na store, a navegação completa o apagaria.
     const { dirty, plano } = usePlanStore.getState()
     if (dirty.size > 0 && plano) return router.push(`/planos/${plano.id}/capa`)
@@ -54,52 +70,68 @@ export function EntrarComEmail() {
 
   function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    if (etapa === "email") void enviarCodigo()
-    else void verificar(String(new FormData(evento.currentTarget).get("codigo") ?? ""))
-  }
-
-  function trocarEmail() {
-    setEtapa("email")
-    setErro(undefined)
-    setAviso(undefined)
+    if (tela === "pedir") return void enviarCodigo()
+    const dados = Object.fromEntries(new FormData(evento.currentTarget)) as Record<string, string>
+    void entrar(tela === "senha" ? "/auth/senha" : "/auth/email/verificar", dados)
   }
 
   const invalido = { "aria-invalid": Boolean(erro), "aria-describedby": erro ? "entrar-email-erro" : undefined }
+  const atalho = (texto: string, aoClicar: () => void): ReactNode => (
+    <button type="button" disabled={enviando} onClick={aoClicar} className="min-h-11 underline underline-offset-4">
+      {texto}
+    </button>
+  )
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
       <p role="status" className="text-sm text-white/75 empty:hidden">
         {aviso}
       </p>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={etapa} className={estiloRotulo}>
-          {etapa === "email" ? "E-mail" : "Código de 6 números"}
-        </label>
-        {/* key: sem ela o React reaproveita o campo e o e-mail aparece no lugar do código. */}
-        {etapa === "email" ? (
-          <input key="email" id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={estiloCampo} {...invalido} />
-        ) : (
-          <input key="codigo" id="codigo" name="codigo" type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus className={estiloCampo} {...invalido} />
-        )}
-        {erro && (
-          <p id="entrar-email-erro" role="alert" className={estiloErro}>
-            {erro}
-          </p>
-        )}
-      </div>
-      <Button type="submit" size="lg" variant="outline" disabled={enviando} className={estiloBotao}>
-        {etapa === "email" ? <EnvelopeSimple weight="bold" aria-hidden="true" /> : <SignIn weight="bold" aria-hidden="true" />}
-        {etapa === "email" ? "Receber código" : "Entrar"}
-      </Button>
-      {etapa === "codigo" && (
-        <div className="flex flex-wrap justify-between gap-x-4 text-sm font-semibold">
-          <button type="button" disabled={enviando} onClick={enviarCodigo} className="min-h-11 underline underline-offset-4">
-            Enviar outro código
-          </button>
-          <button type="button" disabled={enviando} onClick={trocarEmail} className="min-h-11 underline underline-offset-4">
-            Usar outro e-mail
-          </button>
+      {/* key: o campo é recriado a cada tela, e o autoFocus volta a valer. */}
+      {tela !== "codigo" && (
+        <div key={`email-${tela}`} className="flex flex-col gap-1.5">
+          <label htmlFor="email" className={estiloRotulo}>
+            E-mail
+          </label>
+          <input id="email" type="email" autoComplete="username" autoFocus={trocou} value={email} onChange={(e) => setEmail(e.target.value)} className={estiloCampo} {...invalido} />
+          {tela === "pedir" && (
+            <p className="text-sm text-white/75">
+              {novaSenha ? "Enviaremos um código para confirmar o e-mail. Depois você escolhe a senha." : "Enviaremos um código para você entrar sem senha."}
+            </p>
+          )}
         </div>
       )}
+      {tela === "codigo" && (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="codigo" className={estiloRotulo}>
+            Código de 6 números
+          </label>
+          <input id="codigo" name="codigo" type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus className={estiloCampo} {...invalido} />
+        </div>
+      )}
+      {tela === "senha" && <CampoSenha id="senha" rotulo="Senha" autoComplete="current-password" {...invalido} />}
+      {tela === "codigo" && novaSenha && (
+        <>
+          {/* Para o gerenciador de senhas saber de qual conta é a senha nova. */}
+          <input type="email" autoComplete="username" value={email} readOnly hidden />
+          <CampoSenha id="nova-senha" rotulo="Nova senha (mínimo de 8 caracteres)" autoComplete="new-password" {...invalido} />
+        </>
+      )}
+      {erro && (
+        <p id="entrar-email-erro" role="alert" className={estiloErro}>
+          {erro}
+        </p>
+      )}
+      <Button type="submit" size="lg" variant="outline" disabled={enviando} className={estiloBotao}>
+        {tela === "pedir" ? <EnvelopeSimple weight="bold" aria-hidden="true" /> : <SignIn weight="bold" aria-hidden="true" />}
+        {tela === "pedir" ? "Receber código" : tela === "codigo" && novaSenha ? "Salvar e entrar" : "Entrar"}
+      </Button>
+      <div className="flex flex-wrap justify-between gap-x-4 text-sm font-semibold">
+        {tela === "senha" && atalho("Criar ou trocar senha", () => irPara("pedir", true))}
+        {tela === "senha" && atalho("Entrar com código", () => irPara("pedir", false))}
+        {tela === "pedir" && atalho("Voltar", () => irPara("senha"))}
+        {tela === "codigo" && atalho("Enviar outro código", enviarCodigo)}
+        {tela === "codigo" && atalho("Usar outro e-mail", () => irPara("pedir"))}
+      </div>
     </form>
   )
 }
