@@ -1,4 +1,6 @@
 import { DrizzleQueryError } from "drizzle-orm"
+import { ZodError } from "zod"
+import { ErroOperacional } from "@/server/erro-operacional"
 import { FORMATO_CHAVE } from "@/server/idempotencia/executor"
 import { BancoIndisponivelError, IdempotenciaError } from "@/server/plan-repository"
 import { ChaveMestraError, ContaInativaError } from "@/server/seguranca/conta"
@@ -27,9 +29,11 @@ export function causaRaiz(erro: Error): { code?: unknown; message: string } {
 }
 
 // Para erro inesperado: a mensagem do Drizzle traz os parâmetros da consulta, e a do Postgres pode citar o valor recebido.
-export function semMensagem(erro: unknown): { code?: unknown; name: string } {
-  const { code, name } = raiz(erro as Error)
-  return { code, name }
+// A do ErroOperacional é escrita para quem opera o app, sem dado algum.
+export function semMensagem(erro: unknown): { code?: unknown; name: string; message?: string } {
+  const causa = raiz(erro as Error)
+  const { code, name, message } = causa
+  return causa instanceof ErroOperacional ? { code, name, message } : { code, name }
 }
 
 // Converte em resposta os erros conhecidos do banco, da conta e da idempotência; os demais seguem para o Next, com a pilha.
@@ -41,6 +45,11 @@ export async function comTratamentoDeBanco(tarefa: () => Promise<Response>): Pro
     // O log do Next levaria a mensagem do Drizzle, com o JSON do plano.
     if (erro instanceof DrizzleQueryError) {
       console.error("Erro inesperado na consulta ao banco", semMensagem(erro))
+      return falhaInesperada()
+    }
+    // As rotas validam o corpo sem lançar: aqui o plano gravado é que não confere, e o erro cita as chaves de `avaliacoes`, que são texto livre.
+    if (erro instanceof ZodError) {
+      console.error("Plano gravado fora do formato", semMensagem(erro))
       return falhaInesperada()
     }
     if (erro instanceof IdempotenciaError) {

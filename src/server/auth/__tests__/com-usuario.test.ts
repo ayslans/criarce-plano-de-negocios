@@ -8,8 +8,11 @@ import { GET as abrir } from "@/app/api/plans/[id]/route"
 import { PATCH as salvar } from "@/app/api/plans/[id]/sections/[section]/route"
 import { GET as listar, POST as criar } from "@/app/api/plans/route"
 import type { Db } from "@/server/db/cliente"
-import { acoesAuditadas, chaveMestra, chavesIdempotencia, contas, transacoes, users } from "@/server/db/schema"
-import { criarDbComChave, MESTRA_TESTE } from "@/server/db/teste"
+import { acoesAuditadas, chaveMestra, chavesIdempotencia, contas, entidades, transacoes, users } from "@/server/db/schema"
+import { CHAVES_TESTE, criarDbComChave, MESTRA_TESTE } from "@/server/db/teste"
+import { ErroOperacional } from "@/server/erro-operacional"
+import { abrirConta } from "@/server/seguranca/conta"
+import { selarJson } from "@/server/seguranca/envelope"
 import { comUsuario } from "../com-usuario"
 import { COOKIE_SESSAO } from "../cookies"
 import { hashToken } from "../cripto"
@@ -105,6 +108,19 @@ describe("comUsuario", () => {
     expect(log.mock.calls).toEqual([["Erro inesperado ao ler a sessão", { code: "42P01", name: "PostgresError" }]])
   })
 
+  it("erro operacional na leitura da sessão leva a causa ao log, e não à resposta", async () => {
+    const select = vi.spyOn(db, "select").mockImplementation(() => {
+      throw new ErroOperacional("Falta a senha do login criarce_app.")
+    })
+    onTestFinished(() => select.mockRestore())
+    const res = await comUsuario(pedido("qualquer"), tarefa)
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ erro: "Não foi possível confirmar seu acesso. Tente novamente em instantes." })
+    expect(log.mock.calls).toEqual([
+      ["Erro inesperado ao ler a sessão", { code: undefined, name: "ErroOperacional", message: "Falta a senha do login criarce_app." }],
+    ])
+  })
+
   it("erro da própria tarefa continua se propagando", async () => {
     const { token } = await entrar("ana@exemplo.com")
     await expect(comUsuario(pedido(token), async () => Promise.reject(new Error("falha da tarefa")))).rejects.toThrow("falha da tarefa")
@@ -169,6 +185,20 @@ describe("API de planos com login", () => {
     expect(res.headers.get("cache-control")).toBe("no-store")
     expect(await res.json()).toEqual({ erro: "Não foi possível concluir a operação. Tente novamente em instantes." })
     expect(log.mock.calls).toEqual([["Erro inesperado na consulta ao banco", { code: "22021", name: "PostgresError" }]])
+  })
+
+  it("plano gravado fora do formato responde 500 sem levar as chaves de avaliacoes ao log", async () => {
+    const { id: usuarioId, token } = await entrar("ana@exemplo.com")
+    const plano = await (await criar(pedido(token, corpo({ nome: "Da Ana" }, "POST")))).json()
+    const { accountHash, dek } = await abrirConta(db, CHAVES_TESTE, { usuarioId, sessaoHash: hashToken(token) })
+    const [{ naturalKeyHash }] = await db.select().from(entidades)
+    const invalido = { ...plano, avaliacoes: { "Maria, CPF 123": "Péssimo" } }
+    await db.update(entidades).set({ piiEnvelope: selarJson(invalido, dek, `${accountHash}|${naturalKeyHash}|1`) })
+    expect(await resposta(await abrir(pedido(token), ctx(plano.id)))).toEqual({
+      status: 500,
+      corpo: { erro: "Não foi possível concluir a operação. Tente novamente em instantes." },
+    })
+    expect(log.mock.calls).toEqual([["Plano gravado fora do formato", { code: undefined, name: "ZodError" }]])
   })
 
   it("reenviar o POST com a mesma chave devolve o mesmo plano; outro conteúdo devolve 409", async () => {
