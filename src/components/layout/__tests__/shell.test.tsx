@@ -191,6 +191,8 @@ describe("Sair", () => {
 
   it("grava as edições pendentes antes de encerrar a sessão", async () => {
     const plano = editarCapa()
+    // O plano aberto está no cache.
+    client.setQueryData(["plan", plano.id], plano)
     render(<BotaoSair />)
     await sair()
     expect(chamadas()).toEqual([`PATCH /api/plans/${plano.id}/sections/capa`, "POST /auth/logout"])

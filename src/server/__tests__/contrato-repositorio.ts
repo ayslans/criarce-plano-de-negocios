@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import type { PlanRepository } from "@/server/plan-repository"
 
 // Comportamento que qualquer PlanRepository precisa ter. `criar` devolve um repositório novo e vazio a cada teste.
@@ -29,6 +29,18 @@ export function contratoRepositorio(nome: string, criar: () => Promise<PlanRepos
       expect(salvo.capa.empresa).toBe("Padaria Sol")
       expect(salvo.atualizadoEm >= criado.atualizadoEm).toBe(true)
       expect((await repo.obter(criado.id))?.capa.empresa).toBe("Padaria Sol")
+    })
+
+    it("cada gravação avança atualizadoEm, mesmo no mesmo instante ou com o plano adiante do relógio", async () => {
+      const agora = Date.now()
+      vi.useFakeTimers({ toFake: ["Date"], now: agora })
+      onTestFinished(() => void vi.useRealTimers())
+      const criado = await repo.criar("Futuro")
+      const datas = [criado.atualizadoEm]
+      datas.push((await repo.salvarSecao(criado.id, "capa", criado.capa)).atualizadoEm)
+      vi.setSystemTime(agora - 1000)
+      datas.push((await repo.salvarSecao(criado.id, "capa", criado.capa)).atualizadoEm)
+      expect(datas.map((data) => Date.parse(data) - agora)).toEqual([0, 1, 2])
     })
 
     it("salva as avaliações do plano", async () => {

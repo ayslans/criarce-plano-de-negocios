@@ -1,14 +1,9 @@
 // @vitest-environment node
 import { sql } from "drizzle-orm"
 import { beforeEach, describe, expect, it } from "vitest"
+import { schemasSalvaveis } from "@/features/plano/secoes-salvaveis"
 import type { Db } from "../cliente"
-import { criarDbTeste } from "../teste"
-
-// PGlite devolve { rows }; postgres-js devolve o array direto.
-const linhas = async <T>(db: Db, consulta: ReturnType<typeof sql>): Promise<T[]> => {
-  const r: unknown = await db.execute(consulta)
-  return Array.isArray(r) ? r : (r as { rows: T[] }).rows
-}
+import { criarDbTeste, linhas } from "../teste"
 
 const colunas = async (db: Db, tabela: string) => {
   const rows = await linhas<{ column_name: string; data_type: string; is_nullable: string }>(db,
@@ -46,6 +41,13 @@ describe("esquema do banco", () => {
       "nota:text:NO",
       "atualizado_em:timestamp with time zone:NO",
     ])
+    expect(await colunas(db, "plano_alteracoes")).toEqual([
+      "id:bigint:NO",
+      "plano_id:text:NO",
+      "secao:text:NO",
+      "sessao_hash:text:NO",
+      "criado_em:timestamp with time zone:NO",
+    ])
   })
 
   it("cria as colunas de users, oauth_accounts e sessoes", async () => {
@@ -75,6 +77,7 @@ describe("esquema do banco", () => {
       "user_id:uuid:NO",
       "expira_em:timestamp with time zone:NO",
       "criado_em:timestamp with time zone:NO",
+      "encerrada_em:timestamp with time zone:YES",
     ])
   })
 
@@ -84,10 +87,22 @@ describe("esquema do banco", () => {
     await expect(db.execute(sql`delete from users`)).rejects.toThrow()
   })
 
+  it("alteração exige seção conhecida e impede apagar a sessão que a fez", async () => {
+    await db.execute(sql`insert into users (id, email) values ('00000000-0000-4000-8000-000000000001', 'ana@exemplo.com')`)
+    await db.execute(sql`insert into sessoes (token_hash, user_id, expira_em) values ('h1', '00000000-0000-4000-8000-000000000001', now())`)
+    await db.execute(sql`insert into planos (id, nome) values ('p1', 'a')`)
+    const alterar = (secao: string) => db.execute(sql`insert into plano_alteracoes (plano_id, secao, sessao_hash) values ('p1', ${secao}, 'h1')`)
+    await expect(alterar("outra")).rejects.toThrow()
+    for (const secao of ["criacao", ...Object.keys(schemasSalvaveis)]) await alterar(secao)
+    await expect(db.execute(sql`delete from sessoes`)).rejects.toThrow()
+    await db.execute(sql`delete from planos`)
+    await db.execute(sql`delete from sessoes`)
+  })
+
   it("indexa as chaves estrangeiras usadas no login", async () => {
     const rows = await linhas<{ indexname: string }>(db, sql`select indexname from pg_indexes where schemaname = 'public'`)
     expect(rows.map((r) => r.indexname)).toEqual(
-      expect.arrayContaining(["idx_oauth_accounts_user_id", "sessoes_user_id_idx", "planos_usuario_id_idx"]),
+      expect.arrayContaining(["idx_oauth_accounts_user_id", "sessoes_user_id_idx", "planos_usuario_id_idx", "plano_alteracoes_plano_id_idx", "plano_alteracoes_sessao_hash_idx"]),
     )
   })
 
