@@ -89,6 +89,18 @@ describe("shell na lista de planos", () => {
     expect(screen.queryByRole("button", { name: /Salvar/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Voltar" })).not.toBeInTheDocument()
   })
+
+  it("não tem barra lateral nem menu do celular, e a marca fica à esquerda, uma vez só", () => {
+    const { container } = renderizar()
+    expect(container.querySelector("aside")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Abrir menu" })).not.toBeInTheDocument()
+    expect(screen.getAllByText("Plano de Negócios")).toHaveLength(1)
+    expect(screen.getByText("Plano de Negócios")).toHaveClass("font-bold")
+    const topo = container.querySelector("header")!
+    const filhos = [...topo.children]
+    expect(filhos[0]).toContainElement(screen.getByAltText("CriarCE"))
+    expect(filhos.at(-1)).toContainElement(screen.getByRole("link", { name: "Sair" }))
+  })
 })
 
 describe("WizardNavigation", () => {
