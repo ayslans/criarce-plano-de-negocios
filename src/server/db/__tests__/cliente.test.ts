@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { criarDb, urlDoApp } from "../cliente"
+import { criarDb, encerrarDb, urlDoApp } from "../cliente"
 
 const SENHA = "ab".repeat(32)
 const DONO = ["postgres://criarce@h/db", "postgres://criarce:x%40y@h:5433/db?connect_timeout=1"]
@@ -49,6 +49,13 @@ describe("criarDb", () => {
     expect(() => criarDb(url)).toThrow(/npm run db:migrar/)
     comSenha()
     expect(conexao(url)).toEqual({ user: "criarce_app", pass: SENHA })
+  })
+
+  it("encerrarDb fecha as conexões, e a próxima chamada abre outra", async () => {
+    const url = "postgres://criarce:dono@h/encerrar"
+    const antes = criarDb(url)
+    await encerrarDb()
+    expect(criarDb(url)).not.toBe(antes)
   })
 
   it("usa a URL de outro usuário como foi dada", () => {

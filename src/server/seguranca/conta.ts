@@ -18,8 +18,11 @@ export class ContaInativaError extends Error {
 }
 
 export class ChaveMestraError extends Error {
-  constructor(causa?: unknown) {
-    super("A chave mestra não corresponde à do banco. Rode `npm run db:migrar` e confira a pasta indicada em CHAVES_DIR.", { cause: causa })
+  constructor(
+    causa?: unknown,
+    mensagem = "A chave mestra não corresponde à do banco. Rode `npm run db:migrar` e confira a pasta indicada em CHAVES_DIR.",
+  ) {
+    super(mensagem, { cause: causa })
     this.name = "ChaveMestraError"
   }
 }

@@ -38,6 +38,10 @@ export class IdempotenciaError extends Error {
   }
 }
 
+/** Sempre depois da anterior, mesmo com o plano adiante do relógio: importação e vínculo comparam estas datas. */
+export const proximaAtualizacao = (anterior: string) =>
+  new Date(Math.max(Date.now(), (Date.parse(anterior) || 0) + 1)).toISOString()
+
 export function criarRepositorioArquivo(dir = "data/plans"): PlanRepository {
   const caminho = (id: string) => join(dir, `${id}.json`)
   const filas = new Map<string, Promise<unknown>>()
@@ -91,7 +95,7 @@ export function criarRepositorioArquivo(dir = "data/plans"): PlanRepository {
         const atual = await ler(id)
         if (!atual) throw new PlanoNaoEncontradoError(id)
         const valor = schemasSalvaveis[secao].parse(dados)
-        const atualizado = businessPlanSchema.parse({ ...atual, [secao]: valor, atualizadoEm: new Date().toISOString() })
+        const atualizado = businessPlanSchema.parse({ ...atual, [secao]: valor, atualizadoEm: proximaAtualizacao(atual.atualizadoEm) })
         await gravar(atualizado)
         return atualizado
       }),

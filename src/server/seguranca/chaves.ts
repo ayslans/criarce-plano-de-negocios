@@ -1,17 +1,10 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto"
 import { closeSync, fsyncSync, linkSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
+import { ErroOperacional } from "@/server/erro-operacional"
 
 export type Chaves = { hash: Buffer; cifra: Buffer }
 type Segredo = "mestra" | "senha-app"
-
-/** A mensagem nunca traz segredo nem valores de consulta: pode ir para o terminal e para o log. */
-export class SegredoError extends Error {
-  constructor(mensagem: string) {
-    super(mensagem)
-    this.name = "SegredoError"
-  }
-}
 
 // Os caminhos abaixo ficam fora do rastreio do build: ele copiaria o projeto inteiro, com as chaves, para a imagem.
 export const dirChaves = () => process.env.CHAVES_DIR ?? "data/chaves"
@@ -22,7 +15,7 @@ const codigo = (erro: unknown) => (erro as NodeJS.ErrnoException).code
 function ler(dir: string, nome: Segredo): string | null {
   try {
     const conteudo = readFileSync(join(/*turbopackIgnore: true*/ dir, nome), "utf8").trim()
-    if (!/^[0-9a-f]{64}$/.test(conteudo)) throw new SegredoError(`Arquivo de chave inválido: ${nome}`)
+    if (!/^[0-9a-f]{64}$/.test(conteudo)) throw new ErroOperacional(`Arquivo de chave inválido: ${nome}`)
     return conteudo
   } catch (erro) {
     if (codigo(erro) === "ENOENT") return null
@@ -38,7 +31,7 @@ export function lerMestra(dir: string): Buffer | null {
 export const lerSenhaDoApp = (dir: string) => ler(dir, "senha-app")
 
 // O Windows e alguns volumes não sincronizam pastas.
-const SEM_SUPORTE = ["EISDIR", "EPERM", "EACCES", "EINVAL", "ENOTSUP"]
+const SEM_SUPORTE = ["EISDIR", "EPERM", "EACCES", "EINVAL", "ENOTSUP", "EROFS"]
 
 // Sem isto, uma queda de energia pode levar o nome do arquivo, mesmo com o conteúdo já no disco.
 function sincronizarPasta(pasta: string) {
@@ -51,6 +44,12 @@ function sincronizarPasta(pasta: string) {
   } finally {
     if (aberta !== undefined) closeSync(aberta)
   }
+}
+
+// `mkdirSync` pode ter criado vários níveis, e cada nome novo está gravado na pasta acima dele.
+function sincronizarCaminho(pasta: string) {
+  sincronizarPasta(pasta)
+  if (dirname(pasta) !== pasta) sincronizarCaminho(dirname(pasta))
 }
 
 // Ao voltar, o segredo já está no disco: o que for cifrado com ele nunca existe sem ele.
@@ -66,10 +65,9 @@ export function criarSegredo(dir: string, nome: Segredo): string {
   } finally {
     rmSync(temporario, { force: true })
   }
-  sincronizarPasta(dir)
-  sincronizarPasta(dirname(dir))
+  sincronizarCaminho(dir)
   const conteudo = ler(dir, nome)
-  if (!conteudo) throw new SegredoError(`Arquivo de chave ausente: ${nome}`)
+  if (!conteudo) throw new ErroOperacional(`Arquivo de chave ausente: ${nome}`)
   return conteudo
 }
 

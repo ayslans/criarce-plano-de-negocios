@@ -6,7 +6,7 @@ import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { accountHash, criarSegredo, derivarChaves, dirChaves, impressaoDaChave, lerMestra, naturalKeyHash } from "../chaves"
 
-const gravacao = vi.hoisted(() => ({ falhar: false, opcoes: [] as unknown[] }))
+const gravacao = vi.hoisted(() => ({ falhar: false, opcoes: [] as unknown[], pastas: [] as unknown[] }))
 vi.mock("node:fs", async (original) => {
   const fs = await original<typeof import("node:fs")>()
   const writeFileSync: typeof fs.writeFileSync = (arquivo, dados, opcoes) => {
@@ -14,7 +14,11 @@ vi.mock("node:fs", async (original) => {
     fs.writeFileSync(arquivo, dados, opcoes)
     if (gravacao.falhar) throw Object.assign(new Error("disco cheio"), { code: "ENOSPC" })
   }
-  return { ...fs, writeFileSync }
+  const openSync: typeof fs.openSync = (pasta, ...resto) => {
+    gravacao.pastas.push(pasta)
+    return fs.openSync(pasta, ...resto)
+  }
+  return { ...fs, writeFileSync, openSync }
 })
 
 const hmac = (chave: Buffer, texto: string) => createHmac("sha256", chave).update(texto).digest("hex")
@@ -54,6 +58,13 @@ describe("arquivos de chave", () => {
   it("criarSegredo leva a chave ao disco antes de dar o nome final", () => {
     criarSegredo(dir, "mestra")
     expect(gravacao.opcoes.at(-1)).toMatchObject({ flush: true })
+  })
+
+  it("criarSegredo sincroniza toda pasta criada e a que recebeu a primeira delas", () => {
+    const [a, b, c] = [join(dir, "a"), join(dir, "a", "b"), join(dir, "a", "b", "c")]
+    gravacao.pastas.length = 0
+    criarSegredo(c, "mestra")
+    expect(gravacao.pastas).toEqual(expect.arrayContaining([c, b, a, dir]))
   })
 
   it("gravação que falha não deixa arquivo", () => {

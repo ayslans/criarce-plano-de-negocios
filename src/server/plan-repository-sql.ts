@@ -6,7 +6,7 @@ import type { Acesso } from "@/server/auth/sessoes"
 import type { Db } from "@/server/db/cliente"
 import { aliasesEntidade, entidades, versoesEntidade } from "@/server/db/schema"
 import { auditarRecusa, executar, type Efeito, type Pedido, type Recusa, type Resultado } from "@/server/idempotencia/executor"
-import { IdempotenciaError, PlanoNaoEncontradoError, type PlanRepository } from "@/server/plan-repository"
+import { IdempotenciaError, PlanoNaoEncontradoError, proximaAtualizacao, type PlanRepository } from "@/server/plan-repository"
 import { hashEntidade } from "@/server/seguranca/canonico"
 import { naturalKeyHash, type Chaves } from "@/server/seguranca/chaves"
 import { abrirConta, comConta, conferirChaveMestra, type Conta } from "@/server/seguranca/conta"
@@ -63,11 +63,11 @@ export async function lerPlano(
   chaves: Chaves,
   id: string,
   travar = false,
-): Promise<{ entityId: string; plano: BusinessPlan } | null> {
+): Promise<{ entityId: string; versao: number; plano: BusinessPlan } | null> {
   const entidade = await localizar(tx, conta, chaves, id, travar)
   if (!entidade) return null
   const { entityId, currentVersion: versao } = entidade
-  return { entityId, plano: businessPlanSchema.parse(abrirEnvelope(conta, { ...entidade, versao })) }
+  return { entityId, versao, plano: businessPlanSchema.parse(abrirEnvelope(conta, { ...entidade, versao })) }
 }
 
 export const foiRemovido = async (tx: Db, conta: Conta, chaves: Chaves, id: string): Promise<boolean> =>
@@ -188,8 +188,7 @@ export function criarRepositorioSql(db: Db, chaves: Chaves, acesso: Acesso | nul
         // A trava vem antes da leitura: gravações do mesmo plano se enfileiram e nenhuma seção se perde.
         const atual = await lerPlano(tx, conta, chaves, id, true)
         if (!atual) return NAO_ENCONTRADO
-        const agora = new Date().toISOString()
-        const atualizadoEm = agora > atual.plano.atualizadoEm ? agora : atual.plano.atualizadoEm
+        const atualizadoEm = proximaAtualizacao(atual.plano.atualizadoEm)
         const efeito = await gravarPlano(tx, conta, chaves, { ...atual.plano, [secao]: valor, atualizadoEm }, 200)
         return { ...efeito, delta: { secao } }
       })

@@ -46,7 +46,11 @@ describe("prepararChaves", () => {
   it("com a impressão no banco e sem o arquivo, lança e não cria nada", async () => {
     await prepararChaves(db, dir)
     rmSync(dir, { recursive: true })
-    await expect(prepararChaves(db, dir)).rejects.toThrow(ChaveMestraError)
+    const erro: unknown = await prepararChaves(db, dir).catch((e: unknown) => e)
+    expect(erro).toBeInstanceOf(ChaveMestraError)
+    // Quem lê isto acabou de rodar db:migrar: repetir não resolve.
+    expect((erro as Error).message).toMatch(/`mestra`.*Restaure o arquivo do backup.*CHAVES_DIR/)
+    expect((erro as Error).message).not.toMatch(/Rode/)
     expect(existsSync(dir)).toBe(false)
   })
 
@@ -106,6 +110,25 @@ describe("prepararLoginDoApp", () => {
     expect(readdirSync(dir)).toEqual(["senha-app"])
   })
 
+  it("o comando com a senha não vai para o log do servidor", async () => {
+    const consultas: string[] = []
+    const observado = Object.create(db, {
+      transaction: {
+        value: (tarefa: (tx: Db) => Promise<void>) =>
+          db.transaction(async (tx) => {
+            await tarefa(tx)
+            const [linha] = await linhas<{ v: string }>(
+              tx,
+              sql`select concat_ws(',', current_setting('log_statement'), current_setting('log_min_error_statement'), current_setting('log_min_duration_statement')) as v`,
+            )
+            consultas.push(linha.v)
+          }),
+      },
+    }) as Db
+    await prepararLoginDoApp(observado, dir)
+    expect(consultas).toEqual(["none,panic,-1"])
+  })
+
   it("execuções simultâneas não falham", async () => {
     await Promise.all(Array.from({ length: 4 }, () => prepararLoginDoApp(db, dir)))
     expect(await senhaNoBanco()).toMatch(/^SCRAM-SHA-256\$/)
@@ -116,6 +139,7 @@ describe("prepararLoginDoApp", () => {
     const erro: unknown = await db
       .transaction(async (tx) => {
         await tx.execute(sql`grant all on security.chave_mestra to app_agent_rw`)
+        await tx.execute(sql`grant set on parameter log_statement, log_min_error_statement, log_min_duration_statement to app_agent_rw`)
         await tx.execute(sql`set local role app_agent_rw`)
         await prepararLoginDoApp(tx, dir)
       })

@@ -43,7 +43,7 @@ Adapta a [política normativa](2026-12-22-politica-idempotencia.md) (a "polític
 
 ## Dados existentes
 
-- `db:migrar` copia todos os planos das tabelas antigas para o novo formato, pelo mesmo executor, com chaves determinísticas: repetir não duplica. Planos sem dono vão para a conta `sem-login`.
+- `db:migrar` copia todos os planos das tabelas antigas para o novo formato, pelo mesmo executor, com chaves determinísticas: repetir não duplica. Planos sem dono vão para a conta `sem-login`. Um plano que não converte é avisado com o id e o motivo, continua intacto na tabela antiga e não muda o código de saída, porque um único plano com defeito ou uma conta suspensa não pode impedir o app inteiro de iniciar; falha nas migrações, nas chaves, no login ou na conexão termina com código 1.
 - As tabelas antigas (`planos`, `plano_secoes`, `plano_avaliacoes`, `plano_alteracoes`) ficam intactas e fora do alcance do app. Elas permitem voltar à versão anterior e ainda contêm os dados em texto claro; apagá-las depende de decisão do usuário.
 - A atribuição de dono em SQL deixa de funcionar. `npm run db:vincular -- <e-mail> <id>` copia o plano da conta `sem-login` para a pessoa e marca o original como `tombstoned`.
 
