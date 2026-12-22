@@ -75,6 +75,7 @@ describe("esquema do banco", () => {
       "user_id:uuid:NO",
       "expira_em:timestamp with time zone:NO",
       "criado_em:timestamp with time zone:NO",
+      "encerrada_em:timestamp with time zone:YES",
     ])
   })
 

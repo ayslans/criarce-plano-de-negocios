@@ -9,7 +9,7 @@ import { oauthAccounts, sessoes, users } from "@/server/db/schema"
 import { criarDbTeste } from "@/server/db/teste"
 import { abrir, assinar, COOKIE_OAUTH, COOKIE_SESSAO } from "../cookies"
 import { desafioDe } from "../pkce"
-import { criarSessao, usuarioDaSessao } from "../sessoes"
+import { acessoDaSessao, criarSessao } from "../sessoes"
 
 let db: Db
 vi.mock("@/server/db/cliente", () => ({ criarDb: () => db }))
@@ -120,7 +120,7 @@ describe("GET /auth/google/callback", () => {
     const [usuario, ...outros] = await db.select().from(users)
     expect(outros).toEqual([])
     expect(await db.select().from(oauthAccounts)).toHaveLength(1)
-    expect(await usuarioDaSessao(db, valorDe(sessao))).toBe(usuario.id)
+    expect((await acessoDaSessao(db, valorDe(sessao)))?.usuarioId).toBe(usuario.id)
   })
 
   it("em https os cookies saem com Secure", async () => {
@@ -260,7 +260,7 @@ describe("POST /auth/logout", () => {
     expect(res.status).toBe(204)
     expect(res.headers.get("cache-control")).toBe("no-store")
     expect(cookieDe(res, COOKIE_SESSAO)).toBe(`${COOKIE_SESSAO}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`)
-    expect(await usuarioDaSessao(db, token)).toBeNull()
+    expect(await acessoDaSessao(db, token)).toBeNull()
   })
 
   it("sem cookie, ou com o login desativado, responde 204", async () => {
@@ -279,10 +279,10 @@ describe("POST /auth/logout", () => {
 
   it("falha de consulta que não é de conexão responde 500, mantém o cookie e registra só código e nome", async () => {
     const causa = Object.assign(new Error("valor hash-da-sessao"), { code: "42P01", name: "PostgresError" })
-    const apagar = vi.spyOn(db, "delete").mockImplementation(() => {
-      throw new DrizzleQueryError("delete from sessoes", ["hash-da-sessao"], causa)
+    const encerrar = vi.spyOn(db, "update").mockImplementation(() => {
+      throw new DrizzleQueryError("update sessoes", ["hash-da-sessao"], causa)
     })
-    onTestFinished(() => apagar.mockRestore())
+    onTestFinished(() => encerrar.mockRestore())
     const res = await pedirSaida(`${COOKIE_SESSAO}=x`)
     expect(res.status).toBe(500)
     expect(res.headers.get("cache-control")).toBe("no-store")

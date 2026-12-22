@@ -49,6 +49,7 @@ export const oauthAccounts = pgTable(
 )
 
 // Guarda só o hash do token: quem ler o banco não consegue usar a sessão.
+// Uma linha por login, mantida depois de sair ou expirar: as alterações dos planos apontam para ela.
 export const sessoes = pgTable(
   "sessoes",
   {
@@ -56,6 +57,7 @@ export const sessoes = pgTable(
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     expiraEm: instante("expira_em").notNull(),
     criadoEm: instante("criado_em").notNull().defaultNow(),
+    encerradaEm: instante("encerrada_em"),
   },
   (t) => [index("sessoes_user_id_idx").on(t.userId)],
 )
