@@ -7,7 +7,7 @@ const INVALIDO = Symbol("json-invalido")
 const naoEncontrado = (erro: string) => Response.json({ erro }, { status: 404 })
 
 export async function PATCH(request: Request, { params }: Contexto) {
-  return comUsuario(request, async (usuarioId) => {
+  return comUsuario(request, async (acesso) => {
     const { id, section } = await params
     if (!idValido(id)) return naoEncontrado("Plano não encontrado")
     if (!secaoSalvavel(section)) return naoEncontrado("Seção desconhecida")
@@ -19,7 +19,7 @@ export async function PATCH(request: Request, { params }: Contexto) {
     if (!validacao.success) return Response.json({ issues: validacao.error.issues }, { status: 400 })
 
     try {
-      return Response.json(await repositorioPadrao(usuarioId).salvarSecao(id, section, validacao.data))
+      return Response.json(await repositorioPadrao(acesso).salvarSecao(id, section, validacao.data))
     } catch (erro) {
       if (erro instanceof PlanoNaoEncontradoError) return naoEncontrado("Plano não encontrado")
       throw erro

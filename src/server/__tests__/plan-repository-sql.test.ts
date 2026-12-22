@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { planoPadrao } from "@/features/plano/schema"
 import type { Db } from "@/server/db/cliente"
 import { criarDbTeste } from "@/server/db/teste"
-import { planos, planoSecoes, users } from "@/server/db/schema"
+import type { Acesso } from "@/server/auth/sessoes"
+import { planoAlteracoes, planos, planoSecoes, sessoes, users } from "@/server/db/schema"
 import { criarRepositorioArquivo, type PlanRepository } from "@/server/plan-repository"
 import { criarRepositorioSql } from "@/server/plan-repository-sql"
 import type { BusinessPlan } from "@/types/business-plan"
@@ -94,14 +95,27 @@ describe("repositório de planos em SQL", () => {
 
 describe("planos por usuário", () => {
   let db: Db
-  let ana: string
-  let bia: string
+  let ana: Acesso
+  let ana2: Acesso
+  let bia: Acesso
+
+  const entrar = async (usuarioId: string, sessaoHash: string): Promise<Acesso> => {
+    await db.insert(sessoes).values({ tokenHash: sessaoHash, userId: usuarioId, expiraEm: new Date(Date.now() + 60_000) })
+    return { usuarioId, sessaoHash }
+  }
+  const historico = () =>
+    db
+      .select({ planoId: planoAlteracoes.planoId, secao: planoAlteracoes.secao, sessaoHash: planoAlteracoes.sessaoHash })
+      .from(planoAlteracoes)
+      .orderBy(planoAlteracoes.id)
 
   beforeEach(async () => {
     db = await criarDbTeste()
     const linhas = await db.insert(users).values([{ email: "ana@exemplo.com" }, { email: "bia@exemplo.com" }]).returning()
-    ana = linhas.find((u) => u.email === "ana@exemplo.com")!.id
-    bia = linhas.find((u) => u.email === "bia@exemplo.com")!.id
+    const idDe = (email: string) => linhas.find((u) => u.email === email)!.id
+    ana = await entrar(idDe("ana@exemplo.com"), "hash-ana-1")
+    ana2 = await entrar(idDe("ana@exemplo.com"), "hash-ana-2")
+    bia = await entrar(idDe("bia@exemplo.com"), "hash-bia")
   })
 
   it("cada usuário só lista, abre e altera os próprios planos", async () => {
@@ -142,6 +156,44 @@ describe("planos por usuário", () => {
 
   it("criar grava o dono do plano", async () => {
     const { id } = await criarRepositorioSql(db, ana).criar("Da Ana")
-    expect(await db.select({ id: planos.id, usuarioId: planos.usuarioId }).from(planos)).toEqual([{ id, usuarioId: ana }])
+    expect(await db.select({ id: planos.id, usuarioId: planos.usuarioId }).from(planos)).toEqual([{ id, usuarioId: ana.usuarioId }])
+  })
+
+  it("novo login recupera o plano, e cada alteração leva o hash da sessão que a fez", async () => {
+    const { id, capa } = await criarRepositorioSql(db, ana).criar("Da Ana")
+    const depois = criarRepositorioSql(db, ana2)
+    expect((await depois.listar()).map((p) => p.id)).toEqual([id])
+    await depois.salvarSecao(id, "capa", { ...capa, empresa: "Nova" })
+    await criarRepositorioSql(db, ana).salvarSecao(id, "avaliacoes", { mercado: "Bom" })
+    expect(await historico()).toEqual([
+      { planoId: id, secao: "criacao", sessaoHash: ana.sessaoHash },
+      { planoId: id, secao: "capa", sessaoHash: ana2.sessaoHash },
+      { planoId: id, secao: "avaliacoes", sessaoHash: ana.sessaoHash },
+    ])
+  })
+
+  it("gravação recusada não deixa registro", async () => {
+    const deAna = criarRepositorioSql(db, ana)
+    const { id, capa } = await deAna.criar("Da Ana")
+    await expect(criarRepositorioSql(db, bia).salvarSecao(id, "capa", capa)).rejects.toThrow(/não encontrado/)
+    await expect(deAna.salvarSecao(id, "capa", { empresa: 42 })).rejects.toThrow()
+    expect(await historico()).toHaveLength(1)
+  })
+
+  it("se o registro falhar, a alteração é desfeita", async () => {
+    const deAna = criarRepositorioSql(db, ana)
+    const { id, capa } = await deAna.criar("Da Ana")
+    const semSessao = criarRepositorioSql(db, { ...ana, sessaoHash: "inexistente" })
+    await expect(semSessao.salvarSecao(id, "capa", { ...capa, empresa: "Nova" })).rejects.toThrow()
+    await expect(semSessao.criar("Outro")).rejects.toThrow()
+    expect((await deAna.obter(id))?.capa.empresa).toBe("")
+    expect(await deAna.listar()).toHaveLength(1)
+  })
+
+  it("com o login desativado, salva sem registro", async () => {
+    const semLogin = criarRepositorioSql(db)
+    const { id, capa } = await semLogin.criar("Local")
+    expect((await semLogin.salvarSecao(id, "capa", { ...capa, empresa: "Nova" })).capa.empresa).toBe("Nova")
+    expect(await historico()).toEqual([])
   })
 })

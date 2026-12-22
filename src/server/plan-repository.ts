@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { businessPlanSchema, planoPadrao } from "@/features/plano/schema"
 import { idValido, resumoDoPlano, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
+import type { Acesso } from "@/server/auth/sessoes"
 import { criarDb } from "@/server/db/cliente"
 import { criarRepositorioSql } from "@/server/plan-repository-sql"
 import type { BusinessPlan } from "@/types/business-plan"
@@ -126,10 +127,10 @@ function protegerConexao(repo: PlanRepository): PlanRepository {
 // O repositório em arquivo é um por diretório, para a fila de gravação ser compartilhada entre requisições.
 const porDiretorio = new Map<string, PlanRepository>()
 
-// O SQL nasce a cada requisição, preso ao dono; a conexão é compartilhada por `criarDb`.
-export function repositorioPadrao(usuarioId: string | null): PlanRepository {
+// O SQL nasce a cada requisição, preso ao acesso de quem pede; a conexão é compartilhada por `criarDb`.
+export function repositorioPadrao(acesso: Acesso | null): PlanRepository {
   const url = process.env.DATABASE_URL
-  if (url) return protegerConexao(criarRepositorioSql(criarDb(url), usuarioId))
+  if (url) return protegerConexao(criarRepositorioSql(criarDb(url), acesso))
   const dir = process.env.PLANS_DIR ?? "data/plans"
   const repo = porDiretorio.get(dir) ?? criarRepositorioArquivo(dir)
   porDiretorio.set(dir, repo)

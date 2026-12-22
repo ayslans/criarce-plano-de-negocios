@@ -123,6 +123,16 @@ where users.email = lower('pessoa@exemplo.com') and planos.id = 'ID_DO_PLANO' an
 
 O resultado esperado é `UPDATE 1`. `UPDATE 0` indica que a pessoa ainda não entrou, que o id não existe ou que o plano já tem dono.
 
+**Histórico de alterações.** Cada login gera um hash de sessão, ligado ao UUID da pessoa. Criar um plano ou salvar uma parte dele registra em `plano_alteracoes` a parte alterada, o horário e o hash da sessão. Ao entrar de novo, a pessoa encontra os mesmos planos, e as mudanças seguintes levam o hash novo. O histórico não guarda o conteúdo anterior, então não serve para desfazer uma alteração. Para consultar:
+
+```sql
+select a.criado_em, a.secao, u.email, left(a.sessao_hash, 12) as sessao
+from plano_alteracoes a join sessoes s on s.token_hash = a.sessao_hash join users u on u.id = s.user_id
+where a.plano_id = 'ID_DO_PLANO' order by a.id desc;
+```
+
+Planos importados, criados com o login desativado ou alterados antes desta versão não têm esses registros.
+
 ## Banco de dados
 
 **Quando usar cada um.** Com o login ativo, o PostgreSQL é obrigatório. Com `AUTH_DESATIVADA=1` e sem `DATABASE_URL`, o app grava arquivos JSON em `data/plans`: é o caminho mais simples para desenvolver e para um único servidor. Com `DATABASE_URL`, os planos ficam em PostgreSQL, indicado para mais de uma instância ou para quem precisa de backup e consulta em SQL. O contrato `PlanRepository` é o mesmo nos dois casos.
@@ -136,18 +146,19 @@ npm run db:migrar
 npm run dev
 ```
 
-Em um banco novo, ou ao atualizar um banco criado antes do login, rode `npm run db:migrar` antes de iniciar o app; sem as tabelas ele responde 500. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
+Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes de iniciá-lo; sem as tabelas e colunas da versão ele responde 500. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
 
 Para não repetir a variável a cada terminal, copie a linha `DATABASE_URL` do `.env.example` para o `.env.local`, sem o `#`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
 
 **Migrando os planos existentes.** Com `DATABASE_URL` definida, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada.
 
-**Modelo híbrido.** Sete tabelas:
+**Modelo híbrido.** Oito tabelas:
 - `planos` guarda identificação, dono, empresa, datas e a versão do schema, para listar sem abrir documentos.
 - `plano_secoes` guarda cada seção do plano como `jsonb`, validada por Zod antes de gravar.
 - `plano_avaliacoes` guarda a nota de cada bloco, uma linha por bloco.
+- `plano_alteracoes` guarda uma linha por gravação: plano, parte alterada, hash da sessão e horário.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem banco, ou com a tabela vazia, a tela usa a lista padrão do código.
-- `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (tokens cifrados) e as sessões (só o hash do token).
+- `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (tokens cifrados) e as sessões (só o hash do token). A linha da sessão permanece depois de sair ou expirar, sem dar acesso.
 
 **Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. No CI, o job `contrato-postgres` roda o mesmo contrato num PostgreSQL 17 real, com `TEST_DATABASE_URL` e `npx vitest run src/server --no-file-parallelism`.
 
