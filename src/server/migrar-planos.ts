@@ -1,4 +1,5 @@
 import { readdir } from "node:fs/promises"
+import { ZodError } from "zod"
 import { idValido } from "@/features/plano/secoes-salvaveis"
 import type { Acesso } from "@/server/auth/sessoes"
 import type { Db } from "@/server/db/cliente"
@@ -30,8 +31,9 @@ export async function idsDoDiretorio(dir: string): Promise<string[]> {
 // O banco já tem o plano, igual ou mais novo que a origem.
 const JA_ATUAL: Recusa = { recusa: "destino_atual", status: 409 }
 
-// Só código e nome: a mensagem do JSON.parse cita o arquivo, e a do Drizzle, os valores da consulta.
+// Só código, nome e, no Zod, os campos: a mensagem do JSON.parse cita o arquivo, e a do Drizzle, os valores da consulta.
 function descrever(erro: unknown): string {
+  if (erro instanceof ZodError) return `${erro.name}: ${erro.issues.map(({ path }) => path.join(".")).join(", ")}`
   const { code, name } = semMensagem(erro)
   return code ? `${name} (${code})` : name
 }

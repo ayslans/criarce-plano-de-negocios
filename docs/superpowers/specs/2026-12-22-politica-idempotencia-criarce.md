@@ -19,7 +19,8 @@ Adapta a [política normativa](2026-12-22-politica-idempotencia.md) (a "polític
 ## Plano como entidade
 
 - Um plano é uma linha de `entities.entity_registry`, com `entity_type = 'plano'`. A chave natural é o id do plano, então ids antigos que não são UUID continuam válidos. O `natural_key_hash` é o HMAC de `v1|plano|<id>`.
-- O plano inteiro, inclusive nome e empresa, vai comprimido e cifrado em `pii_envelope` (AES-256-GCM com a DEK; dados autenticados: `account_hash|natural_key_hash`). `payload_jsonb` leva só `{"versaoSchema": n}`.
+- O plano inteiro, inclusive nome e empresa, vai comprimido e cifrado em `pii_envelope` (AES-256-GCM com a DEK; dados autenticados: `account_hash|natural_key_hash|versão`). A versão entra para que um envelope antigo, copiado sobre um novo, não abra. `payload_jsonb` leva só `{"versaoSchema": n}`.
+- `request_hash`, `canonical_fingerprint` e os hashes de estado do ledger são HMAC-SHA256 com a DEK da conta, cada domínio com o próprio prefixo. O conteúdo é previsível, como o nome de um plano, e um SHA-256 simples permitiria confirmá-lo por dicionário a partir de uma cópia do banco.
 - `canonical_fingerprint` cobre o plano sem as datas e com o id. Planos distintos nunca colidem, por causa da decisão 3.
 - Cada gravação aceita incrementa `current_version` e grava o retrato em `entity_versions`.
 - A lista de planos decifra os envelopes da conta e ordena por `atualizadoEm`.

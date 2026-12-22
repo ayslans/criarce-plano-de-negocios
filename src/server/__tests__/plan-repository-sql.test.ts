@@ -2,6 +2,7 @@
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { gunzipSync } from "node:zlib"
 import { and, asc, eq, is, sql } from "drizzle-orm"
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
@@ -10,13 +11,14 @@ import type { Db } from "@/server/db/cliente"
 import { CHAVES_TESTE as chaves, criarDbComChave, linhas } from "@/server/db/teste"
 import type { Acesso } from "@/server/auth/sessoes"
 import * as schema from "@/server/db/schema"
-import { acoesAuditadas, aliasesEntidade, entidades, planoAvaliacoes, planos, planoSecoes, transacoes, versoesEntidade } from "@/server/db/schema"
+import { acoesAuditadas, aliasesEntidade, chavesIdempotencia, entidades, planoAvaliacoes, planos, planoSecoes, transacoes, versoesEntidade } from "@/server/db/schema"
 import { criarRepositorioArquivo, IdempotenciaError, PlanoNaoEncontradoError, type PlanRepository } from "@/server/plan-repository"
-import { criarRepositorioSql } from "@/server/plan-repository-sql"
+import { criarRepositorioSql, gravarPlano } from "@/server/plan-repository-sql"
 import { lerPlanoLegado, linhasDoPlano } from "@/server/planos-legados"
 import { accountHash, derivarChaves, naturalKeyHash } from "@/server/seguranca/chaves"
-import { abrirConta, ChaveMestraError, SEM_LOGIN } from "@/server/seguranca/conta"
-import { selarJson } from "@/server/seguranca/envelope"
+import { canonicalizar, sha256 } from "@/server/seguranca/canonico"
+import { abrirConta, ChaveMestraError, comConta, SEM_LOGIN } from "@/server/seguranca/conta"
+import { abrirJson, selarJson } from "@/server/seguranca/envelope"
 import type { BusinessPlan } from "@/types/business-plan"
 import { contratoRepositorio } from "./contrato-repositorio"
 
@@ -60,6 +62,34 @@ describe("repositório de planos em SQL", () => {
       for (const forma of formas) expect(conteudo).not.toContain(forma)
     }
     expect(await db.select({ payload: entidades.payloadJsonb }).from(entidades)).toEqual([{ payload: { versaoSchema: 1 } }])
+  })
+
+  // A compressão já esconde o texto: só abrir o envelope prova que ele está cifrado.
+  it("sem a DEK da conta, nenhum envelope abre", async () => {
+    await repo.criar("Padaria")
+    const { accountHash: conta, dek } = await abrirConta(db, chaves, null)
+    const [{ naturalKeyHash: natural, piiEnvelope }] = await db.select().from(entidades)
+    const envelope = piiEnvelope ?? Buffer.alloc(0)
+    const contexto = `${conta}|${natural}|1`
+    expect(abrirJson(envelope, dek, contexto)).toMatchObject({ nome: "Padaria" })
+    expect(() => abrirJson(envelope, Buffer.alloc(32, 9), contexto)).toThrow()
+    // Com e sem os 28 bytes de iv e tag.
+    for (const inicio of [0, 28]) expect(() => gunzipSync(envelope.subarray(inicio))).toThrow()
+  })
+
+  it("envelope da versão 1 não abre no lugar da versão 2, no registro nem no histórico", async () => {
+    const chave = "chave-de-teste-0001"
+    const { id, capa } = await repo.criar("Padaria")
+    const salvar = () => repo.salvarSecao(id, "capa", { ...capa, empresa: "Nova" }, chave)
+    await salvar()
+    const [primeira] = await db.select().from(versoesEntidade).where(eq(versoesEntidade.version, 1))
+    await db.update(entidades).set({ piiEnvelope: primeira.piiEnvelope })
+    await expect(repo.obter(id)).rejects.toThrow()
+    await expect(repo.listar()).rejects.toThrow()
+    // O histórico não aceita UPDATE: a cópia entra como versão 3, e o replay passa a apontar para ela.
+    await db.insert(versoesEntidade).values({ ...primeira, version: 3 })
+    await db.update(chavesIdempotencia).set({ responseBody: { entityId: primeira.entityId, versao: 3 } }).where(eq(chavesIdempotencia.idempotencyKey, chave))
+    await expect(salvar()).rejects.toThrow()
   })
 
   it("criar duas vezes com a mesma chave devolve o mesmo plano e lista só um", async () => {
@@ -140,7 +170,7 @@ describe("repositório de planos em SQL", () => {
     const conta = await abrirConta(db, chaves, null)
     const [{ naturalKeyHash: natural }] = await db.select().from(entidades)
     const semMarketing = { ...criado, marketing: undefined }
-    await db.update(entidades).set({ piiEnvelope: selarJson(semMarketing, conta.dek, `${conta.accountHash}|${natural}`) })
+    await db.update(entidades).set({ piiEnvelope: selarJson(semMarketing, conta.dek, `${conta.accountHash}|${natural}|1`) })
     expect(await repo.obter(criado.id)).toEqual(criado)
   })
 
@@ -276,6 +306,24 @@ describe("planos por usuário", () => {
     expect(gravadas).toHaveLength(2)
     expect(gravadas[1]).toMatchObject({ accountHash: accountHash(chaves, bia.usuarioId), status: "rejected", actorId: bia.sessaoHash, entityId: null })
     expect(await db.select().from(versoesEntidade)).toHaveLength(1)
+  })
+
+  it("o mesmo conteúdo em duas contas tem hashes diferentes, e nenhum é o SHA-256 puro", async () => {
+    const plano = planoPadrao("Padaria")
+    for (const acesso of [ana, bia]) {
+      await criarRepositorioSql(db, chaves, acesso).criar("Padaria")
+      const conta = await abrirConta(db, chaves, acesso)
+      await db.update(entidades).set({ status: "tombstoned" }).where(eq(entidades.accountHash, conta.accountHash))
+      await comConta(db, conta, (tx) => gravarPlano(tx, conta, chaves, plano, 201))
+    }
+    const pedidos = (await db.select().from(transacoes)).map((t) => t.requestHash)
+    const impressoes = (await db.select().from(entidades).where(eq(entidades.status, "active"))).map((e) => e.canonicalFingerprint)
+    expect(new Set(pedidos).size).toBe(2)
+    expect(pedidos).not.toContain(sha256(`v1|plano.criar|${canonicalizar({ nome: "Padaria" })}`))
+    const conteudo = canonicalizar({ ...plano, criadoEm: undefined, atualizadoEm: undefined })
+    for (const prefixo of ["v1|plano|", "v1|entidade|plano|"]) expect(impressoes).not.toContain(sha256(prefixo + conteudo))
+    expect(impressoes).toHaveLength(2)
+    expect(new Set(impressoes).size).toBe(2)
   })
 
   it("seção inválida não abre transação no ledger", async () => {

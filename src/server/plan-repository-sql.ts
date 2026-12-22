@@ -7,7 +7,7 @@ import type { Db } from "@/server/db/cliente"
 import { aliasesEntidade, entidades, versoesEntidade } from "@/server/db/schema"
 import { auditarRecusa, executar, type Efeito, type Pedido, type Recusa, type Resultado } from "@/server/idempotencia/executor"
 import { IdempotenciaError, PlanoNaoEncontradoError, type PlanRepository } from "@/server/plan-repository"
-import { canonicalizar, sha256 } from "@/server/seguranca/canonico"
+import { hashEntidade } from "@/server/seguranca/canonico"
 import { naturalKeyHash, type Chaves } from "@/server/seguranca/chaves"
 import { abrirConta, comConta, conferirChaveMestra, type Conta } from "@/server/seguranca/conta"
 import { abrirJson, selarJson } from "@/server/seguranca/envelope"
@@ -17,15 +17,16 @@ const TIPO = "plano"
 const VERSAO_SCHEMA = 1
 const NAO_ENCONTRADO: Recusa = { recusa: "plano_nao_encontrado", status: 404 }
 
-type Selado = { naturalKeyHash: string; piiEnvelope: Buffer | null }
+type Selado = { naturalKeyHash: string; versao: number; piiEnvelope: Buffer | null }
 
-const contexto = (conta: Conta, natural: string) => `${conta.accountHash}|${natural}`
-const abrirEnvelope = (conta: Conta, { naturalKeyHash: natural, piiEnvelope }: Selado) =>
-  abrirJson(piiEnvelope ?? Buffer.alloc(0), conta.dek, contexto(conta, natural))
+// A versão entra para que um envelope antigo não abra no lugar de um novo.
+const contexto = (conta: Conta, natural: string, versao: number) => `${conta.accountHash}|${natural}|${versao}`
+const abrirEnvelope = (conta: Conta, { naturalKeyHash: natural, versao, piiEnvelope }: Selado) =>
+  abrirJson(piiEnvelope ?? Buffer.alloc(0), conta.dek, contexto(conta, natural, versao))
 
 // O id entra e as datas não: planos distintos nunca colidem, e regravar o mesmo conteúdo dá a mesma impressão.
-const impressaoDoPlano = (plano: BusinessPlan) =>
-  sha256(`v1|${TIPO}|${canonicalizar({ ...plano, criadoEm: undefined, atualizadoEm: undefined })}`)
+const impressaoDoPlano = (conta: Conta, plano: BusinessPlan) =>
+  hashEntidade(conta.dek, TIPO, { ...plano, criadoEm: undefined, atualizadoEm: undefined })
 
 // O alias vem antes: o id de um plano substituído leva ao canônico.
 async function localizar(tx: Db, conta: Conta, chaves: Chaves, id: string, travar: boolean) {
@@ -65,7 +66,8 @@ export async function lerPlano(
 ): Promise<{ entityId: string; plano: BusinessPlan } | null> {
   const entidade = await localizar(tx, conta, chaves, id, travar)
   if (!entidade) return null
-  return { entityId: entidade.entityId, plano: businessPlanSchema.parse(abrirEnvelope(conta, entidade)) }
+  const { entityId, currentVersion: versao } = entidade
+  return { entityId, plano: businessPlanSchema.parse(abrirEnvelope(conta, { ...entidade, versao })) }
 }
 
 // Cria ou versiona. `plano.id` deve ser o id canônico, como `lerPlano` o devolve.
@@ -75,11 +77,11 @@ export async function gravarPlano(tx: Db, conta: Conta, chaves: Chaves, plano: B
   const entityId = atual?.entityId ?? randomUUID()
   const versao = (atual?.currentVersion ?? 0) + 1
   const natural = atual?.naturalKeyHash ?? naturalKeyHash(chaves, TIPO, plano.id)
-  const canonicalFingerprint = impressaoDoPlano(plano)
+  const canonicalFingerprint = impressaoDoPlano(conta, plano)
   const conteudo = {
     canonicalFingerprint,
     payloadJsonb: { versaoSchema: VERSAO_SCHEMA },
-    piiEnvelope: selarJson(plano, conta.dek, contexto(conta, natural)),
+    piiEnvelope: selarJson(plano, conta.dek, contexto(conta, natural, versao)),
   }
 
   if (atual) {
@@ -99,7 +101,7 @@ export async function gravarPlano(tx: Db, conta: Conta, chaves: Chaves, plano: B
 // A resposta sai da versão que o pedido gravou: no replay, o plano pode já ter mudado.
 async function lerVersao(tx: Db, conta: Conta, entityId: string, versao: number): Promise<BusinessPlan> {
   const [linha] = await tx
-    .select({ naturalKeyHash: entidades.naturalKeyHash, piiEnvelope: versoesEntidade.piiEnvelope })
+    .select({ naturalKeyHash: entidades.naturalKeyHash, versao: versoesEntidade.version, piiEnvelope: versoesEntidade.piiEnvelope })
     .from(versoesEntidade)
     .innerJoin(
       entidades,
@@ -142,7 +144,7 @@ export function criarRepositorioSql(db: Db, chaves: Chaves, acesso: Acesso | nul
       const conta = await entrar()
       const linhas = await comConta(db, conta, (tx) =>
         tx
-          .select({ naturalKeyHash: entidades.naturalKeyHash, piiEnvelope: entidades.piiEnvelope })
+          .select({ naturalKeyHash: entidades.naturalKeyHash, versao: entidades.currentVersion, piiEnvelope: entidades.piiEnvelope })
           .from(entidades)
           .where(and(eq(entidades.accountHash, conta.accountHash), eq(entidades.entityType, TIPO), eq(entidades.status, "active"))),
       )

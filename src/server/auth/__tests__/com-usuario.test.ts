@@ -193,6 +193,16 @@ describe("API de planos com login", () => {
     expect(Number(res.headers.get("retry-after"))).toBeLessThanOrEqual(120)
   })
 
+  it("gravação que aguarda aprovação responde 202, sem o plano", async () => {
+    const { token } = await entrar("ana@exemplo.com")
+    const enviar = () => criar(pedido(token, corpo({ nome: "Padaria" }, "POST"), "chave-de-teste-0001"))
+    await enviar()
+    await db.update(chavesIdempotencia).set({ state: "awaiting_approval" })
+    const res = await enviar()
+    expect(res.headers.get("retry-after")).toBeNull()
+    expect(await resposta(res)).toEqual({ status: 202, corpo: { erro: expect.any(String) } })
+  })
+
   it("chave que esgotou as tentativas responde 409, e o plano inexistente repete o 404", async () => {
     const { token } = await entrar("ana@exemplo.com")
     const enviar = () => salvar(pedido(token, corpo({ empresa: "X" }, "PATCH"), "chave-de-teste-0001"), ctx("nao-existe"))
@@ -236,6 +246,6 @@ describe("API de planos com login", () => {
     db = Object.create(db) as Db
     const res = await resposta(await listar(pedido(token)))
     expect(res).toEqual({ status: 500, corpo: { erro: "Não foi possível concluir a operação. Tente novamente em instantes." } })
-    expect(log.mock.calls).toEqual([["Chave mestra recusada", expect.stringContaining("npm run db:migrar")]])
+    expect(log.mock.calls).toEqual([["Chave mestra recusada", { code: undefined, message: expect.stringContaining("npm run db:migrar") }]])
   })
 })

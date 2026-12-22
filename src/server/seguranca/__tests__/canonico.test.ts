@@ -1,6 +1,7 @@
 // @vitest-environment node
+import { createHmac } from "node:crypto"
 import { describe, expect, it } from "vitest"
-import { canonicalizar, hashRequisicao, sha256 } from "../canonico"
+import { canonicalizar, hashEntidade, hashRequisicao, sha256 } from "../canonico"
 
 const igual = (a: unknown, b: unknown) => expect(canonicalizar(a)).toBe(canonicalizar(b))
 const difere = (a: unknown, b: unknown) => expect(canonicalizar(a)).not.toBe(canonicalizar(b))
@@ -40,8 +41,22 @@ describe("hashes", () => {
     expect(sha256("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
   })
 
-  it("hashRequisicao inclui versão e operação", () => {
-    expect(hashRequisicao("a", { n: 1 })).toBe(sha256('v1|a|{"n":1.0000000000}'))
-    expect(hashRequisicao("a", 1)).not.toBe(hashRequisicao("b", 1))
+  const chave = Buffer.alloc(32, 1)
+  const hmac = (texto: string) => createHmac("sha256", chave).update(texto).digest("hex")
+
+  it("hashRequisicao é o HMAC de versão, operação e conteúdo", () => {
+    expect(hashRequisicao(chave, "a", { n: 1 })).toBe(hmac('v1|a|{"n":1.0000000000}'))
+    expect(hashRequisicao(chave, "a", 1)).not.toBe(hashRequisicao(chave, "b", 1))
+  })
+
+  it("hashEntidade tem prefixo próprio: nunca coincide com o hash de um pedido", () => {
+    expect(hashEntidade(chave, "a", { n: 1 })).toBe(hmac('v1|entidade|a|{"n":1.0000000000}'))
+    expect(hashEntidade(chave, "a", 1)).not.toBe(hashRequisicao(chave, "a", 1))
+  })
+
+  it("chaves diferentes dão hashes diferentes para o mesmo conteúdo", () => {
+    const outra = Buffer.alloc(32, 2)
+    expect(hashRequisicao(chave, "a", 1)).not.toBe(hashRequisicao(outra, "a", 1))
+    expect(hashEntidade(chave, "a", 1)).not.toBe(hashEntidade(outra, "a", 1))
   })
 })

@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -45,6 +45,26 @@ describe("repositorioPadrao", () => {
     const { repositorioPadrao } = await import("@/server/plan-repository")
     const { ChaveMestraError } = await import("@/server/seguranca/conta")
     expect(() => repositorioPadrao(null)).toThrow(ChaveMestraError)
+  })
+
+  it("arquivo da chave malformado ou ilegível lança ChaveMestraError com a causa", async () => {
+    process.env.DATABASE_URL = "postgres://x:y@127.0.0.1:1/x?connect_timeout=1"
+    const { repositorioPadrao } = await import("@/server/plan-repository")
+    const { ChaveMestraError } = await import("@/server/seguranca/conta")
+    const lancado = () => {
+      try {
+        return repositorioPadrao(null)
+      } catch (erro) {
+        return erro
+      }
+    }
+    await writeFile(join(dirChaves, "mestra"), "curta")
+    expect(lancado()).toBeInstanceOf(ChaveMestraError)
+    expect(lancado()).toMatchObject({ cause: { message: "Arquivo de chave inválido: mestra" } })
+    await rm(join(dirChaves, "mestra"))
+    await mkdir(join(dirChaves, "mestra"))
+    expect(lancado()).toBeInstanceOf(ChaveMestraError)
+    expect(lancado()).toMatchObject({ cause: { code: "EISDIR" } })
   })
 
   it("lê a chave mestra uma vez por processo, e a ausência não fica memorizada", async () => {

@@ -141,12 +141,20 @@ function protegerConexao(repo: PlanRepository): PlanRepository {
 // O repositório em arquivo é um por diretório, para a fila de gravação ser compartilhada entre requisições.
 const porDiretorio = new Map<string, PlanRepository>()
 
+function lerMestraDoApp(): Buffer | null {
+  try {
+    return lerMestra(dirChaves())
+  } catch (erro) {
+    throw new ChaveMestraError(erro)
+  }
+}
+
 let chavesDoProcesso: Chaves | undefined
 
 // Lê o arquivo uma vez por processo. A ausência não fica memorizada: depois do `db:migrar`, a próxima chamada já funciona.
 export function chavesDoApp(): Chaves {
   if (chavesDoProcesso) return chavesDoProcesso
-  const mestra = lerMestra(dirChaves())
+  const mestra = lerMestraDoApp()
   if (!mestra) throw new ChaveMestraError()
   return (chavesDoProcesso = derivarChaves(mestra))
 }

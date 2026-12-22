@@ -170,7 +170,7 @@ async function reivindicar(tx: Db, ctx: Contexto, efeito: Executar): Promise<Res
 export async function executar(db: Db, conta: Conta, pedido: Pedido, efeito: Executar): Promise<Resultado> {
   const { operacao, chave, conteudo, correlationId = randomUUID() } = pedido
   if (!FORMATO_CHAVE.test(chave)) throw new Error("Chave de idempotência fora do formato")
-  const requestHash = hashRequisicao(operacao, conteudo)
+  const requestHash = hashRequisicao(conta.dek, operacao, conteudo)
   const ctx: Contexto = {
     conta,
     base: { accountHash: conta.accountHash, operation: operacao, idempotencyKey: chave, requestHash },

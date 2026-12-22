@@ -38,7 +38,7 @@ describe("executar", () => {
       accountHash: conta.accountHash,
       operation: pedido.operacao,
       idempotencyKey: pedido.chave,
-      requestHash: hashRequisicao(pedido.operacao, pedido.conteudo),
+      requestHash: hashRequisicao(conta.dek, pedido.operacao, pedido.conteudo),
       lockedUntil: prazo ? sql`now() + ${prazo}::interval` : null,
       ...campos,
     })

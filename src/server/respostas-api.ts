@@ -49,7 +49,7 @@ export async function comTratamentoDeBanco(tarefa: () => Promise<Response>): Pro
     }
     if (erro instanceof ContaInativaError) return Response.json({ erro: "Esta conta não está ativa." }, { status: 403 })
     if (erro instanceof ChaveMestraError) {
-      console.error("Chave mestra recusada", erro.message)
+      console.error("Chave mestra recusada", causaRaiz(erro))
       return falhaInesperada()
     }
     if (!(erro instanceof BancoIndisponivelError)) throw erro
