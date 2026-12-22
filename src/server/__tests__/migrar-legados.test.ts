@@ -99,6 +99,22 @@ describe("planos que já existem no banco", () => {
       expect(await migrarLegados(db, chaves)).toEqual({ ...NADA, inseridos: 2, falhas: [{ id: daAna.id, erro: "A conta não está ativa" }] })
     })
 
+    it("falha geral do banco interrompe, em vez de contar como defeito de cada plano", async () => {
+      await db.execute(sql`create function public.sem_disco() returns trigger language plpgsql as $$ begin raise exception 'x' using errcode = 'disk_full'; end $$`)
+      await db.execute(sql`create trigger sem_disco before insert on entities.entity_registry for each row execute function public.sem_disco()`)
+      try {
+        await expect(migrarLegados(db, chaves)).rejects.toMatchObject({ cause: { code: "53100" } })
+      } finally {
+        await db.execute(sql`drop function public.sem_disco() cascade`)
+      }
+      expect(await migrarLegados(db, chaves)).toEqual({ ...NADA, inseridos: 3 })
+    })
+
+    it("conta criada com outra chave mestra interrompe", async () => {
+      await db.insert(contas).values({ accountHash: "0".repeat(64), externalSubjectRef: ANA })
+      await expect(migrarLegados(db, chaves)).rejects.toThrow(ChaveMestraError)
+    })
+
     it("as tabelas antigas não mudam", async () => {
       await db.insert(sessoes).values({ tokenHash: SESSAO, userId: ANA, expiraEm: new Date() })
       await db.insert(planoAlteracoes).values({ planoId: daAna.id, secao: "capa", sessaoHash: SESSAO })

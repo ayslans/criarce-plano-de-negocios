@@ -8,7 +8,7 @@ import type { Db } from "@/server/db/cliente"
 import { planos, users } from "@/server/db/schema"
 import { ErroOperacional } from "@/server/erro-operacional"
 import { executar, type Recusa } from "@/server/idempotencia/executor"
-import { falhaDeConexao, type PlanRepository } from "@/server/plan-repository"
+import type { PlanRepository } from "@/server/plan-repository"
 import { foiRemovido, gravarPlano, lerPlano } from "@/server/plan-repository-sql"
 import { lerPlanoLegado } from "@/server/planos-legados"
 import { semMensagem } from "@/server/respostas-api"
@@ -54,6 +54,8 @@ export function descrever(erro: unknown): string {
   return code ? `${name} (${code})` : name
 }
 
+const datasValidas = ({ criadoEm, atualizadoEm }: BusinessPlan) => [criadoEm, atualizadoEm].every((data) => !Number.isNaN(Date.parse(data)))
+
 const normalizar = (plano: BusinessPlan): BusinessPlan => ({
   ...plano,
   criadoEm: new Date(plano.criadoEm).toISOString(),
@@ -94,7 +96,10 @@ async function copiar(db: Db, conta: Conta, chaves: Chaves, plano: BusinessPlan,
   return r.tipo === "repetido" || (r.tipo === "recusado" && SEM_NOVIDADE.includes(r.motivo)) ? "ignorados" : null
 }
 
-// Cada plano roda em transação própria, com a linha bloqueada; falha em um plano não interrompe os demais.
+// Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON e conta suspensa.
+const DO_PLANO = [ZodError, SyntaxError, ContaInativaError]
+
+// Cada plano roda em transação própria, com a linha bloqueada; defeito em um plano não interrompe os demais.
 async function copiarCada(
   ids: Iterable<string>,
   obter: (id: string) => Promise<BusinessPlan | null>,
@@ -107,14 +112,15 @@ async function copiarCada(
       const plano = await obter(id)
       if (!plano) falhar(id, "plano não encontrado na origem")
       else if (!idValido(plano.id)) falhar(id, "id de plano inválido")
+      else if (!datasValidas(plano)) falhar(id, "data inválida")
       else {
         const situacao = await gravar(normalizar(plano))
         if (situacao) resultado[situacao]++
         else falhar(id, "gravação recusada")
       }
     } catch (erro) {
-      // Sem banco, a falha não é do plano: seguir daria uma conversão incompleta por concluída.
-      if (falhaDeConexao(erro)) throw erro
+      // Sem banco, sem disco ou com outra chave, a falha não é do plano: seguir daria uma conversão incompleta por concluída.
+      if (!DO_PLANO.some((tipo) => erro instanceof tipo)) throw erro
       falhar(id, descrever(erro))
     }
   }

@@ -154,6 +154,14 @@ describe("migração dos planos em arquivo para o banco", () => {
     expect(falhas).toEqual([{ id: plano.id, erro: "ZodError: avaliacoes" }])
   })
 
+  it("data inválida é defeito do plano e não impede os demais", async () => {
+    const [ruim] = await origemComDoisPlanos()
+    await writeFile(join(dir, `${ruim}.json`), JSON.stringify({ ...(await origem.obter(ruim)), criadoEm: "ontem" }), "utf8")
+    expect(await migrarPlanos(origem, db, await idsDoDiretorio(dir), chaves)).toEqual({
+      inseridos: 1, atualizados: 0, ignorados: 0, falhas: [{ id: ruim, erro: "data inválida" }],
+    })
+  })
+
   it("diretório inexistente lança erro claro em vez de contagem zero", async () => {
     await expect(idsDoDiretorio(join(dir, "nao-existe"))).rejects.toThrow(/Diretório de planos não encontrado/)
   })

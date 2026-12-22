@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { planoPadrao } from "@/features/plano/schema"
 import type { Db } from "@/server/db/cliente"
-import { planos, planoSecoes } from "@/server/db/schema"
+import { contas, planos, planoSecoes } from "@/server/db/schema"
 import { criarDbTeste } from "@/server/db/teste"
 import { linhasDoPlano } from "@/server/planos-legados"
 
@@ -61,6 +61,13 @@ it("plano com defeito é avisado e não impede o início; os demais são convert
   expect(await rodar()).toBe(0)
   expect(erros).toEqual(["Falha no plano ruim: ZodError: capa", expect.stringMatching(/tabela antiga.*npm run db:migrar/)])
   expect(console.log).toHaveBeenCalledWith(expect.stringContaining("1 inseridos"))
+})
+
+it("falha geral na conversão termina com código 1, sem culpar o plano", async () => {
+  await db.insert(planos).values(linhasDoPlano({ ...planoPadrao("Plano"), id: "bom" }).plano)
+  await db.insert(contas).values({ accountHash: "0".repeat(64), externalSubjectRef: "sem-login" })
+  expect(await rodar()).toBe(1)
+  expect(erros).toEqual([expect.stringMatching(/^Preparo interrompido: A chave mestra não corresponde/)])
 })
 
 it("falha no preparo das chaves termina com código 1", async () => {
