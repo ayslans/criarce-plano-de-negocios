@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { formatarData } from "@/lib/formatters"
-import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
+import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
 import { usePlanStore } from "@/stores/usePlanStore"
 import { clientePlanos, IDS_DEMO, irParaEntrada, modoDemo, repetirConsulta, SessaoExpiradaError } from "@/features/plano/cliente-planos"
 
@@ -49,13 +49,7 @@ export function ListaPlanos() {
         </p>
       )}
       {sessaoExpirada && planoPendente ? (
-        <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border border-borda bg-superficie px-4 py-3 text-sm">
-          <p className="text-negativo">Sua sessão expirou e há alterações não salvas. Entre de novo em outra aba e volte ao plano para salvar.</p>
-          <LinkEntrarEmOutraAba />
-          <Link href={`/planos/${planoPendente}/capa`} className="font-semibold underline underline-offset-4">
-            Voltar ao plano
-          </Link>
-        </div>
+        <AvisoPendencias planoId={planoPendente} />
       ) : (
         <>
           {novo.isError && <p role="alert" className="text-negativo">{modoDemo ? novo.error.message : "Não foi possível criar o plano."}</p>}

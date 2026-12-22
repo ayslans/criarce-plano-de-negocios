@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { renderToString } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TelaEntrada } from "@/features/entrada/components/TelaEntrada"
+import { planoPadrao } from "@/features/plano/schema"
+import { usePlanStore } from "@/stores/usePlanStore"
 import { validarEntrada } from "@/features/entrada/components/FormularioEntrada"
 import { STARTUPS_PORTFOLIO } from "@/features/entrada/startups-portfolio"
 
@@ -109,6 +112,43 @@ describe("TelaEntrada", () => {
   })
 })
 
+const editarSemSalvar = (store: typeof usePlanStore) => {
+  const plano = { ...planoPadrao("Teste"), id: "p1" }
+  store.getState().hidratar(plano)
+  store.getState().atualizarSecao("capa", { ...plano.capa, empresa: "Pendente" })
+}
+
+describe("TelaEntrada com alterações não salvas", () => {
+  afterEach(() => usePlanStore.setState(usePlanStore.getInitialState()))
+
+  it("sem pendências, o Google abre na mesma aba e não há aviso", () => {
+    render(<TelaEntrada />)
+    expect(screen.getByRole("link", { name: "Entrar com Google" })).not.toHaveAttribute("target")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Voltar ao plano" })).not.toBeInTheDocument()
+  })
+
+  it("com pendências, avisa e nenhum caminho do login descarta o texto nesta aba", () => {
+    editarSemSalvar(usePlanStore)
+    render(<TelaEntrada />)
+    expect(screen.getByRole("alert")).toHaveTextContent("Sua sessão expirou e há alterações não salvas.")
+    for (const nome of ["Entrar com Google", "Entrar em outra aba"]) {
+      const link = screen.getByRole("link", { name: nome })
+      expect(link).toHaveAttribute("href", "/auth/google")
+      expect(link).toHaveAttribute("target", "_blank")
+      expect(link).toHaveAttribute("rel", "noopener")
+    }
+    expect(screen.getByRole("link", { name: "Voltar ao plano" })).toHaveAttribute("href", "/planos/p1/capa")
+  })
+
+  it("o HTML do servidor não depende da store, para a hidratação não divergir", () => {
+    editarSemSalvar(usePlanStore)
+    const html = renderToString(<TelaEntrada />)
+    expect(html).not.toContain("alterações não salvas")
+    expect(html).not.toContain('target="_blank" rel="noopener"')
+  })
+})
+
 describe("TelaEntrada em modo demonstração", () => {
   beforeEach(() => {
     push.mockClear()
@@ -131,6 +171,15 @@ describe("TelaEntrada em modo demonstração", () => {
     expect(screen.getByLabelText("E-mail")).toHaveAttribute("aria-invalid", "true")
     expect(screen.getAllByRole("alert")).toHaveLength(2)
     expect(push).not.toHaveBeenCalled()
+  })
+
+  it("com alterações não salvas continua só o formulário", async () => {
+    const { usePlanStore: store } = await import("@/stores/usePlanStore")
+    editarSemSalvar(store)
+    await renderizarDemo()
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Voltar ao plano" })).not.toBeInTheDocument()
   })
 
   it("segue para os planos com dados válidos", async () => {
