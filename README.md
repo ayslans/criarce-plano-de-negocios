@@ -108,30 +108,29 @@ O app confere as variáveis ao iniciar e, se faltar alguma, encerra citando o no
 5. Em **URIs de redirecionamento autorizados**, cadastre as que for usar: `http://localhost:3000/auth/google/callback` (`npm run dev`), `http://localhost:8080/auth/google/callback` (stack Docker) e a do endereço público.
 6. Copie o ID e a chave secreta do cliente para as variáveis. Nunca os envie ao repositório.
 
-**Planos anteriores ao login.** Eles continuam no banco sem dono e não aparecem para ninguém. O mesmo vale para os importados por `npm run db:importar` e os criados com o login desativado. Liste os planos sem dono:
+**Planos sem dono.** São os anteriores ao login, os importados por `npm run db:importar` sem e-mail e os criados com o login desativado. Eles continuam no banco e não aparecem para ninguém que entre com login. Para dar um deles a quem já entrou ao menos uma vez:
+
+```powershell
+npm run db:vincular -- pessoa@exemplo.com ID_DO_PLANO
+```
+
+O comando responde `Plano vinculado.` ou explica por que não concluiu. Na stack Docker, rode-o no container: `docker compose run --rm migrar npm run db:vincular -- pessoa@exemplo.com ID_DO_PLANO`.
+
+O id é o nome do arquivo `.json` importado ou o trecho depois de `/planos/` no endereço do plano. Os anteriores ao login continuam nas tabelas antigas e podem ser listados em SQL; a lista não muda depois do vínculo:
 
 ```sql
 select id, nome, empresa from planos where usuario_id is null order by atualizado_em desc;
 ```
 
-Depois atribua cada um a quem já entrou ao menos uma vez:
+**Histórico de alterações.** Cada login gera um hash de sessão, ligado ao UUID da pessoa. Criar um plano ou salvar uma parte dele registra em `ledger.transactions` a operação, a parte alterada, o horário e o hash da sessão. Ao entrar de novo, a pessoa encontra os mesmos planos, e as mudanças seguintes levam o hash novo. Para consultar as alterações de uma pessoa:
 
 ```sql
-update planos set usuario_id = users.id from users
-where users.email = lower('pessoa@exemplo.com') and planos.id = 'ID_DO_PLANO' and planos.usuario_id is null;
+select t.created_at, t.operation, t.payload_delta->>'secao' as secao, t.entity_id, left(t.actor_id, 12) as sessao
+from ledger.transactions t join sessoes s on s.token_hash = t.actor_id join users u on u.id = s.user_id
+where u.email = lower('pessoa@exemplo.com') and t.status = 'committed' order by t.created_at desc;
 ```
 
-O resultado esperado é `UPDATE 1`. `UPDATE 0` indica que a pessoa ainda não entrou, que o id não existe ou que o plano já tem dono.
-
-**Histórico de alterações.** Cada login gera um hash de sessão, ligado ao UUID da pessoa. Criar um plano ou salvar uma parte dele registra em `plano_alteracoes` a parte alterada, o horário e o hash da sessão. Ao entrar de novo, a pessoa encontra os mesmos planos, e as mudanças seguintes levam o hash novo. O histórico não guarda o conteúdo anterior, então não serve para desfazer uma alteração. Para consultar:
-
-```sql
-select a.criado_em, a.secao, u.email, left(a.sessao_hash, 12) as sessao
-from plano_alteracoes a join sessoes s on s.token_hash = a.sessao_hash join users u on u.id = s.user_id
-where a.plano_id = 'ID_DO_PLANO' order by a.id desc;
-```
-
-Planos importados, criados com o login desativado ou alterados antes desta versão não têm esses registros.
+`entity_id` identifica o plano no banco. O id que aparece no endereço fica só no conteúdo cifrado, então não serve de filtro em SQL. Importação, conversão, vínculo e gravações com o login desativado são registrados sem sessão e não entram nesta consulta. O conteúdo de cada versão fica cifrado em `entities.entity_versions`; ainda não há tela para voltar a uma versão anterior.
 
 ## Banco de dados
 
@@ -146,19 +145,38 @@ npm run db:migrar
 npm run dev
 ```
 
-Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes de iniciá-lo; sem as tabelas e colunas da versão ele responde 500. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
+Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes de iniciá-lo; sem as tabelas e a chave da versão ele responde 500. O comando precisa de um superusuário do PostgreSQL, porque cria papéis de acesso. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
 
 Para não repetir a variável a cada terminal, copie a linha `DATABASE_URL` do `.env.example` para o `.env.local`, sem o `#`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
 
-**Migrando os planos existentes.** Com `DATABASE_URL` definida, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada.
+**Chaves.** Os planos ficam cifrados no banco. `npm run db:migrar` cria a pasta `data/chaves` (fora do Git; mude com `CHAVES_DIR`) com dois arquivos:
+- `mestra` abre todos os planos. **Sem ela, os planos do banco ficam ilegíveis, e não há como recuperá-la.** O `db:migrar` nunca a substitui: se o arquivo faltar ou for de outro banco, ele para e pede o backup.
+- `senha-app` é a senha do `criarce_app`, o login sem superusuário que o app usa nos containers.
 
-**Modelo híbrido.** Oito tabelas:
-- `planos` guarda identificação, dono, empresa, datas e a versão do schema, para listar sem abrir documentos.
-- `plano_secoes` guarda cada seção do plano como `jsonb`, validada por Zod antes de gravar.
-- `plano_avaliacoes` guarda a nota de cada bloco, uma linha por bloco.
-- `plano_alteracoes` guarda uma linha por gravação: plano, parte alterada, hash da sessão e horário.
+Use uma única pasta de chaves por servidor PostgreSQL. O `criarce_app` vale para o servidor inteiro, então dois bancos com pastas diferentes trocam a senha um do outro. Veja em [Containers](#containers) como fazer backup e como usar o banco da stack no `npm run dev`.
+
+**O que o `db:migrar` faz.** Ele aplica as migrações, confere as chaves, define a senha do `criarce_app` e copia os planos das tabelas antigas para o formato cifrado. Pode ser repetido sem duplicar. Um plano que não converte aparece na saída com o id e o motivo, continua na tabela antiga e é tentado de novo na próxima execução, sem impedir o app de iniciar. Falha nas migrações, nas chaves ou no login encerra com erro.
+
+**Importando planos em arquivo.** Com `DATABASE_URL` definida e depois do `db:migrar`, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Sem e-mail, os planos ficam sem dono; com `npm run db:importar -- pessoa@exemplo.com`, vão para a pessoa, que precisa ter entrado ao menos uma vez. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada. Na stack Docker:
+
+```bash
+docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar npm run db:importar -- pessoa@exemplo.com
+```
+
+**Gravação idempotente.** Criar um plano e salvar uma parte exigem o cabeçalho `Idempotency-Key`, que o navegador envia sozinho. A mesma ação reenviada com a mesma chave devolve o resultado da primeira, sem duplicar; a mesma chave com outro conteúdo recebe 409. Dois planos podem ter o mesmo nome.
+
+**Tabelas em uso**
+- `entities.entity_registry` guarda cada plano, com nome, empresa e conteúdo cifrados, e `entities.entity_versions`, todas as suas versões.
+- `idempotency.keys`, `ledger.transactions` e `audit.agent_action_log` guardam as chaves de reenvio, as alterações e a auditoria, sem o conteúdo dos planos.
+- `security.accounts` guarda uma conta por pessoa, com a chave dela cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem banco, ou com a tabela vazia, a tela usa a lista padrão do código.
 - `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (tokens cifrados) e as sessões (só o hash do token). A linha da sessão permanece depois de sair ou expirar, sem dar acesso.
+
+**Tabelas antigas.** `planos`, `plano_secoes`, `plano_avaliacoes` e `plano_alteracoes` não são mais usadas pelo app, mas **continuam com os dados em texto claro** até serem apagadas. Elas permitem voltar à versão anterior do app e guardam o histórico de alterações dela. Quando não precisar mais disso, confira que o último `db:migrar` terminou com `0 com falha`, vincule os planos sem dono e faça um backup. Depois apague as linhas, e não as tabelas, que o `db:migrar` ainda consulta:
+
+```sql
+truncate planos cascade;
+```
 
 **Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. No CI, o job `contrato-postgres` roda o mesmo contrato num PostgreSQL 17 real, com `TEST_DATABASE_URL` e `npx vitest run src/server --no-file-parallelism`.
 
@@ -185,7 +203,7 @@ Os arquivos rodam em série porque cada teste limpa as tabelas.
      PostgreSQL + pgvector (127.0.0.1:5432)
 ```
 
-O `migrar` roda uma vez e aplica as migrações; o `app` só inicia depois do banco saudável e da migração concluída. As réplicas não publicam porta: todo o tráfego passa pelo Nginx, que reparte as requisições pela réplica com menos conexões e limita o corpo a 2 MB.
+O `migrar` roda uma vez a cada `up`: aplica as migrações, prepara as chaves e converte os planos antigos. O `app` só inicia depois do banco saudável e da migração concluída. As réplicas não publicam porta: todo o tráfego passa pelo Nginx, que reparte as requisições pela réplica com menos conexões e limita o corpo a 2 MB. As chaves ficam no volume `criarce-chaves`, que o `migrar` grava e o `app` só lê. O app entra no banco como `criarce_app`, sem superusuário.
 
 **Subindo no WSL** (Docker instalado na distribuição, sem Docker Desktop):
 
@@ -202,13 +220,59 @@ Ao atualizar uma stack que já estava no ar, rode também `docker compose restar
 - App: http://localhost:8080
 - pgAdmin: http://localhost:5050 abre direto, sem tela de login (modo desktop, só em 127.0.0.1). O servidor "CriarCE" já vem cadastrado, mas a primeira conexão pede a senha do banco (`POSTGRES_PASSWORD`, padrão `criarce`). O `docker/pgadmin/servers.json` assume usuário e banco `criarce`; ajuste-o se mudar `POSTGRES_USER` ou `POSTGRES_DB`.
 - Escalar: `docker compose up -d --scale app=5`
-- Parar: `docker compose down` (mantém os dados; `-v` apaga o volume `criarce_criarce-pgdata`)
+- Parar: `docker compose down` (mantém os dados; `-v` apaga os volumes, com o banco **e as chaves**)
 
-Trocar `POSTGRES_PASSWORD` com o volume já criado não altera a senha do banco: rode `docker compose down -v` (apaga os dados) ou `ALTER USER` no Postgres.
+Trocar `POSTGRES_PASSWORD` com o volume já criado não altera a senha do banco: rode `docker compose down -v` (apaga os dados e as chaves) ou `ALTER USER` no Postgres.
+
+**Backup.** O banco e as chaves formam um par: um backup do banco sem a chave `mestra` não abre nenhum plano. Guarde os dois arquivos em local protegido e fora da pasta do projeto, porque juntos eles dão acesso a todos os planos. Troque `criarce` se mudou `POSTGRES_USER` ou `POSTGRES_DB`.
+
+```bash
+umask 077   # só você lê os arquivos
+mkdir -p ~/criarce-backup
+docker compose exec -T postgres pg_dump -U criarce -Fc criarce > ~/criarce-backup/criarce.dump
+docker compose run --rm --no-deps -T migrar tar -C /app/data -cf - chaves > ~/criarce-backup/criarce-chaves.tar
+```
+
+**Restauração.** Substitui o banco e as chaves atuais pelos do backup. O `migrar` entra no meio porque recria os papéis de acesso, que o `pg_dump` não inclui.
+
+```bash
+docker compose stop app
+docker compose up -d --wait postgres
+docker compose run --rm --no-deps -T migrar tar -C /app/data -xf - < ~/criarce-backup/criarce-chaves.tar
+docker compose exec postgres dropdb -U criarce --if-exists --force criarce
+docker compose exec postgres createdb -U criarce criarce
+docker compose run --rm migrar
+docker compose exec -T postgres pg_restore -U criarce -d criarce --clean --if-exists --single-transaction < ~/criarce-backup/criarce.dump
+docker compose up -d --wait
+```
+
+**Atualizando da versão com planos em texto claro.** Pare o app antes do backup, para nenhuma gravação ficar só nas tabelas antigas. Essa versão ainda não tem chaves, então basta copiar o banco:
+
+```bash
+docker compose stop app
+umask 077
+mkdir -p ~/criarce-backup
+docker compose exec -T postgres pg_dump -U criarce -Fc criarce > ~/criarce-backup/criarce-antes.dump
+docker compose up -d --build --wait
+docker compose logs migrar   # planos convertidos e, se houver, os que falharam
+```
+
+Em seguida, faça um backup completo, agora com as chaves. As [tabelas antigas](#banco-de-dados) continuam com texto claro até serem apagadas.
 
 A extensão `vector` é criada por um script de inicialização, que só roda em volume vazio. Em um volume já existente, crie a extensão manualmente com `create extension vector`.
 
-Para desenvolver com `npm run dev`, suba só o banco com `docker compose up -d postgres`; o `docker compose up -d` sem argumentos constrói e sobe a stack inteira.
+Para desenvolver com `npm run dev`, suba só o banco com `docker compose up -d postgres`; o `docker compose up -d` sem argumentos constrói e sobe a stack inteira. As duas formas usam o mesmo banco e precisam da mesma chave. Se a stack já rodou, copie as chaves dela antes do `npm run db:migrar` local:
+
+```bash
+mkdir -p data && docker compose run --rm --no-deps -T migrar tar -C /app/data -cf - chaves | tar -C data -xf -
+```
+
+Se o `db:migrar` local rodou primeiro, leve as chaves para a stack antes de subi-la:
+
+```bash
+docker compose build migrar
+tar -C data -cf - chaves | docker compose run --rm --no-deps -T migrar tar -C /app/data -xf -
+```
 
 ## Comandos
 
@@ -224,8 +288,9 @@ Para desenvolver com `npm run dev`, suba só o banco com `docker compose up -d p
 | `docker compose up -d --build --wait` | Sobe a stack completa: Nginx, 3 réplicas, PostgreSQL com pgvector e pgAdmin |
 | `bash scripts/smoke-stack.sh` | Teste de fumaça da stack em containers |
 | `npm run db:gerar` | Gera a migração SQL após mudar `src/server/db/schema.ts` |
-| `npm run db:migrar` | Aplica as migrações em `DATABASE_URL` |
-| `npm run db:importar` | Importa os planos de `PLANS_DIR` e o portfólio da tela de entrada para o banco |
+| `npm run db:migrar` | Aplica as migrações em `DATABASE_URL`, prepara as chaves e converte os planos das tabelas antigas |
+| `npm run db:vincular -- <e-mail> <id>` | Dá a uma pessoa um plano sem dono |
+| `npm run db:importar -- [e-mail]` | Importa os planos de `PLANS_DIR`, para a pessoa ou sem dono, e o portfólio da tela de entrada para o banco |
 | `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API (só com `AUTH_DESATIVADA=1`) |
 | `pwsh scripts/gerar-golden.ps1 -Cenario <nome>` | Recalcula um cenário no Excel e grava a fixture |
 | `python scripts/dump-formulas.py <xlsx> <pasta>` | Exporta as fórmulas da planilha por aba |
@@ -243,7 +308,7 @@ flowchart LR
   Query -->|PATCH /api/plans/:id/sections/:secao| API["Route Handlers"]
   API --> Repo["PlanRepository"]
   Repo -->|sem DATABASE_URL| Arq["Arquivos JSON<br/>data/plans"]
-  Repo -->|com DATABASE_URL| Pg[("PostgreSQL<br/>Drizzle")]
+  Repo -->|com DATABASE_URL| Pg[("PostgreSQL<br/>planos cifrados")]
 ```
 
 ```
@@ -255,7 +320,7 @@ src/
 │   └── ui/              componentes base (shadcn/ui sobre Base UI)
 ├── engine/              motor de cálculo puro, tabelas da planilha e testes golden
 ├── features/            domínios: entrada, estratégico, mercado, financeiro, plano
-├── server/              PlanRepository: arquivo (gravação atômica) e PostgreSQL (db/, Drizzle); auth/ (login e sessões)
+├── server/              PlanRepository: arquivo (gravação atômica) e PostgreSQL (db/, Drizzle); auth/ (login e sessões); seguranca/ (chaves e cifra); idempotencia/ (reenvio, histórico e auditoria)
 ├── stores/              estado do plano em edição (Zustand)
 └── lib/                 etapas, formatadores pt-BR, utilitários
 reference/               planilha original, fórmulas exportadas e cenários golden
@@ -267,7 +332,8 @@ docs/                    cálculos, tokens, guia, design e planos
 - **Uma fonte para os números.** Telas nunca recalculam; leem `resultado` do store, produzido por `calcularPlano`.
 - **Persistência trocável.** As rotas falam com a interface `PlanRepository`; arquivo e PostgreSQL implementam o mesmo contrato e a escolha vem de `DATABASE_URL`, sem tocar nas telas. No navegador, `ClientePlanos` escolhe entre a API e o `localStorage` (demonstração estática).
 - **Validação nas duas pontas.** Os mesmos schemas Zod validam formulários e o corpo das requisições.
-- **Escrita segura.** Gravação atômica (arquivo temporário e `rename`), fila por plano e ids validados contra path traversal.
+- **Escrita segura.** Em arquivo, gravação atômica (arquivo temporário e `rename`) e fila por plano; no banco, conteúdo, versão, histórico e auditoria na mesma transação. Ids validados contra path traversal.
+- **Isolamento por conta.** Cada consulta aos planos roda com um papel restrito, e a RLS do PostgreSQL limita as linhas à conta da sessão. Detalhes na [política de idempotência](docs/superpowers/specs/2026-12-22-politica-idempotencia-criarce.md).
 
 ## Motor de cálculo
 
@@ -326,6 +392,9 @@ docs/                    cálculos, tokens, guia, design e planos
 
 - **Sem papéis:** cada pessoa vê só os próprios planos, inclusive consultores; papéis e envio ao consultor ficam para uma próxima etapa.
 - **Persistência:** sem `DATABASE_URL`, os planos ficam em arquivos JSON, adequados a um único servidor; para mais de uma instância, use PostgreSQL.
+- **Versões sem prazo de retenção:** no banco, cada salvamento automático grava uma versão completa e cifrada do plano, e nenhuma é apagada. O banco cresce com o uso.
+- **Chave mestra sem troca:** ainda não há comando para substituí-la. Proteja o arquivo e o backup dele.
+- **Senha do `criarce_app` em extensões:** o `db:migrar` a mantém fora do log do PostgreSQL, mas `pg_stat_statements` ou `pgaudit`, se ativadas, podem registrá-la.
 - **Legislação da planilha:** regras tributárias desatualizadas são mantidas por fidelidade e listadas em `docs/calculos.md`.
 
 ---
