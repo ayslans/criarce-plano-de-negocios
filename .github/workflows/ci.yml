@@ -76,6 +76,7 @@ jobs:
         run: npm run db:migrar
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          CHAVES_DIR: ${{ runner.temp }}/chaves
 
       # Em série: cada teste esvazia as tabelas, então os arquivos não podem rodar em paralelo.
       - name: Contrato do repositório

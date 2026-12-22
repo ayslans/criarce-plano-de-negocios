@@ -1,7 +1,5 @@
 name: criarce
 
-x-database-url: &database-url postgres://${POSTGRES_USER:-criarce}:${POSTGRES_PASSWORD:-criarce}@postgres:5432/${POSTGRES_DB:-criarce}
-
 services:
   postgres:
     image: pgvector/pgvector:pg17
@@ -27,7 +25,9 @@ services:
       target: builder
     command: npm run db:migrar
     environment:
-      DATABASE_URL: *database-url
+      DATABASE_URL: postgres://${POSTGRES_USER:-criarce}:${POSTGRES_PASSWORD:-criarce}@postgres:5432/${POSTGRES_DB:-criarce}
+    volumes:
+      - criarce-chaves:/app/data/chaves
     depends_on:
       postgres:
         condition: service_healthy
@@ -37,7 +37,8 @@ services:
     build:
       context: .
     environment:
-      DATABASE_URL: *database-url
+      # Sem superusuário e sem senha na URL: o app a lê no volume de chaves.
+      DATABASE_URL: postgres://criarce_app@postgres:5432/${POSTGRES_DB:-criarce}
       # Vazias quando não há .env: o Postgres sobe sozinho sem elas, e o app se recusa a iniciar citando os nomes.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
@@ -45,6 +46,8 @@ services:
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:8080/planos}
+    volumes:
+      - criarce-chaves:/app/data/chaves:ro
     deploy:
       replicas: 3
     depends_on:
@@ -84,4 +87,5 @@ services:
 
 volumes:
   criarce-pgdata:
+  criarce-chaves:
   criarce-pgadmin:

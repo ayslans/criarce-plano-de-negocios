@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, renderHook } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { useAutosave } from "@/features/plano/hooks"
+import { salvarPendentes, useAutosave } from "@/features/plano/hooks"
 import { planoPadrao } from "@/features/plano/schema"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -171,5 +171,58 @@ describe("store", () => {
     editar("Z")
     expect(usePlanStore.getState().resultado).not.toBe(antes)
     expect(usePlanStore.getState().estadoSalvamento).toBe("pendente")
+  })
+})
+
+describe("resposta repetida de uma gravação antiga", () => {
+  const T1 = "2030-01-01T00:00:01.000Z"
+  const T2 = "2030-01-01T00:00:02.000Z"
+
+  // capa é gravada e a resposta se perde; fofa é gravada; o reenvio da capa recebe a versão de antes da fofa.
+  async function capaPerdidaEFofaSalva(client: QueryClient) {
+    const base = usePlanStore.getState().plano!
+    const antiga = { ...base, atualizadoEm: T1 }
+    const nova = { ...base, fofa: { ...base.fofa, forcas: ["Equipe"] }, atualizadoEm: T2 }
+    client.setQueryData(["plan", base.id], base)
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(ok(nova)).mockResolvedValue(ok(antiga))
+    const tela = renderHook(() => useAutosave(base.id), { wrapper: wrapper(client) })
+
+    editar("Capa")
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    act(() => usePlanStore.getState().atualizarSecao("fofa", nova.fofa))
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+    const emCache = () => client.getQueryData<typeof base>(["plan", base.id])!
+    return { ...tela, emCache }
+  }
+
+  const conferir = (plano: { fofa: { forcas: string[] }; atualizadoEm: string }) => {
+    expect(plano.fofa.forcas).toEqual(["Equipe"])
+    expect(plano.atualizadoEm).toBe(T2)
+  }
+
+  it("ao salvar as pendências, não troca o plano do cache por um mais antigo", async () => {
+    const client = new QueryClient()
+    const { emCache } = await capaPerdidaEFofaSalva(client)
+    await act(() => salvarPendentes(client))
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    conferir(emCache())
+  })
+
+  it("ao sair da tela, o reenvio não traz de volta a versão antiga", async () => {
+    const { emCache, unmount } = await capaPerdidaEFofaSalva(new QueryClient())
+    await act(async () => unmount())
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    conferir(emCache())
+    expect((emCache() as unknown as { capa: { empresa: string } }).capa.empresa).toBe("Capa")
+  })
+
+  it("sem plano no cache, a resposta não cria um: a próxima abertura consulta o servidor", async () => {
+    const plano = usePlanStore.getState().plano!
+    fetchMock.mockResolvedValue(ok({ ...plano, atualizadoEm: T1 }))
+    const client = new QueryClient()
+    editar("Sem cache")
+    await act(() => salvarPendentes(client))
+    expect(client.getQueryData(["plan", plano.id])).toBeUndefined()
   })
 })

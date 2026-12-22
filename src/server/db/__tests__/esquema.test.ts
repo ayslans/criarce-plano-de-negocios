@@ -3,13 +3,7 @@ import { sql } from "drizzle-orm"
 import { beforeEach, describe, expect, it } from "vitest"
 import { schemasSalvaveis } from "@/features/plano/secoes-salvaveis"
 import type { Db } from "../cliente"
-import { criarDbTeste } from "../teste"
-
-// PGlite devolve { rows }; postgres-js devolve o array direto.
-const linhas = async <T>(db: Db, consulta: ReturnType<typeof sql>): Promise<T[]> => {
-  const r: unknown = await db.execute(consulta)
-  return Array.isArray(r) ? r : (r as { rows: T[] }).rows
-}
+import { criarDbTeste, linhas } from "../teste"
 
 const colunas = async (db: Db, tabela: string) => {
   const rows = await linhas<{ column_name: string; data_type: string; is_nullable: string }>(db,

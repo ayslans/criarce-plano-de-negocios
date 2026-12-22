@@ -1,7 +1,8 @@
-import { mkdtemp, readdir, rm } from "node:fs/promises"
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { MESTRA_TESTE } from "@/server/db/teste"
 
 vi.mock("next/server", () => ({ connection: async () => {} }))
 
@@ -19,8 +20,12 @@ afterEach(async () => {
 
 const listar = () => new Request("http://localhost/api/plans")
 
-const json = (corpo: unknown, method = "POST") =>
-  new Request("http://localhost/api", { method, body: JSON.stringify(corpo), headers: { "content-type": "application/json" } })
+const cabecalhos = (chave: string | null = crypto.randomUUID()): HeadersInit => ({
+  "content-type": "application/json",
+  ...(chave === null ? {} : { "idempotency-key": chave }),
+})
+const json = (corpo: unknown, method = "POST", chave?: string | null) =>
+  new Request("http://localhost/api", { method, body: JSON.stringify(corpo), headers: cabecalhos(chave) })
 const ctx = (id: string, section = "") => ({ params: Promise.resolve({ id, section }) })
 
 async function rotas() {
@@ -58,7 +63,7 @@ describe("rotas de planos", () => {
   it("PATCH com JSON malformado devolve 400", async () => {
     const { colecao, secao } = await rotas()
     const plano = await (await colecao.POST(json({ nome: "A" }))).json()
-    const req = new Request("http://x", { method: "PATCH", body: "{nao-json" })
+    const req = new Request("http://x", { method: "PATCH", body: "{nao-json", headers: cabecalhos() })
     expect((await secao.PATCH(req, ctx(plano.id, "capa"))).status).toBe(400)
   })
 
@@ -87,11 +92,33 @@ describe("rotas de planos", () => {
     expect(res.status).toBe(200)
     expect((await res.json()).avaliacoes).toEqual({ mercado: "Bom" })
   })
+
+  it.each([null, "a".repeat(15)])("POST e PATCH com a Idempotency-Key %s devolvem 400 citando o cabeçalho", async (chave) => {
+    const { colecao, item, secao } = await rotas()
+    const plano = await (await colecao.POST(json({ nome: "A" }))).json()
+    const respostas = [
+      await colecao.POST(json({ nome: "B" }, "POST", chave)),
+      await secao.PATCH(json({ ...plano.capa, empresa: "Nova" }, "PATCH", chave), ctx(plano.id, "capa")),
+    ]
+    for (const res of respostas) {
+      expect(res.status).toBe(400)
+      expect((await res.json()).erro).toContain("Idempotency-Key")
+    }
+    expect(await (await colecao.GET(listar())).json()).toHaveLength(1)
+    expect(await (await item.GET(new Request("http://x"), ctx(plano.id))).json()).toEqual(plano)
+  })
 })
 
 describe("banco indisponível", () => {
   const urlAnterior = process.env.DATABASE_URL
-  afterEach(() => {
+  let dirChaves: string
+  beforeEach(async () => {
+    dirChaves = await mkdtemp(join(tmpdir(), "criarce-chaves-"))
+    await writeFile(join(dirChaves, "mestra"), MESTRA_TESTE)
+    vi.stubEnv("CHAVES_DIR", dirChaves)
+  })
+  afterEach(async () => {
+    await rm(dirChaves, { recursive: true, force: true })
     if (urlAnterior === undefined) delete process.env.DATABASE_URL
     else process.env.DATABASE_URL = urlAnterior
   })

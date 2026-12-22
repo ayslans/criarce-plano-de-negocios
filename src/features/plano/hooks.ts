@@ -26,6 +26,11 @@ export function usePlano(id: string) {
 const enviarSecao = (id: string, secao: ChaveSalvavel, dados: unknown, keepalive = false) =>
   clientePlanos.salvarSecao(id, secao, dados, keepalive)
 
+// A resposta repetida de um reenvio traz a versão daquela gravação: não pode apagar o que foi salvo depois.
+// Sem entrada no cache não há como comparar, e a próxima abertura consulta o servidor.
+const guardarResposta = (queryClient: QueryClient, id: string, salvo: BusinessPlan) =>
+  queryClient.setQueryData<BusinessPlan>(["plan", id], (atual) => (atual && salvo.atualizadoEm < atual.atualizadoEm ? atual : atual && salvo))
+
 export class RascunhoInvalidoError extends Error {}
 
 /** Grava o que ainda está sujo e só resolve com tudo confirmado. Para antes de encerrar a sessão. */
@@ -39,7 +44,7 @@ export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
     await Promise.all(
       [...dirty].map(async (secao) => {
         const enviado = plano[secao]
-        queryClient.setQueryData(["plan", plano.id], await enviarSecao(plano.id, secao, enviado))
+        guardarResposta(queryClient, plano.id, await enviarSecao(plano.id, secao, enviado))
         if (usePlanStore.getState().plano?.[secao] === enviado) marcarSalvo(secao, new Date())
       }),
     ).catch((erro) => {
@@ -58,7 +63,7 @@ export function useAutosave(id: string) {
   useEffect(() => {
     const timers = new Map<ChaveSalvavel, ReturnType<typeof setTimeout>>()
     const emVoo = new Set<ChaveSalvavel>()
-    const guardarNoCache = (plano: BusinessPlan) => queryClient.setQueryData(["plan", id], plano)
+    const guardarNoCache = (salvo: BusinessPlan) => guardarResposta(queryClient, id, salvo)
 
     const agendar = (secao: ChaveSalvavel) => {
       clearTimeout(timers.get(secao))
@@ -125,7 +130,11 @@ export function useAutosave(id: string) {
       window.removeEventListener("beforeunload", antesDeFechar)
       const { plano, dirty } = usePlanStore.getState()
       // Cache local coerente com a store, caso a volta ao plano ocorra antes da resposta do servidor.
-      if (plano?.id === id && dirty.size > 0) guardarNoCache(plano)
+      // A store guarda a data da abertura: a do cache, mais nova, fica para barrar respostas repetidas.
+      if (plano?.id === id && dirty.size > 0)
+        queryClient.setQueryData<BusinessPlan>(["plan", id], (atual) =>
+          atual && atual.atualizadoEm > plano.atualizadoEm ? { ...plano, atualizadoEm: atual.atualizadoEm } : plano,
+        )
       descarregar(false)
     }
   }, [id, mutateAsync, queryClient])
