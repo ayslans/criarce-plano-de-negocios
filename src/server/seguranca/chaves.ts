@@ -5,6 +5,7 @@ import { join } from "node:path"
 export type Chaves = { hash: Buffer; cifra: Buffer }
 type Segredo = "mestra" | "senha-app"
 
+// Os caminhos abaixo ficam fora do rastreio do build: ele copiaria o projeto inteiro, com as chaves, para a imagem.
 export const dirChaves = () => process.env.CHAVES_DIR ?? "data/chaves"
 
 const hmac = (chave: Buffer, entrada: string) => createHmac("sha256", chave).update(entrada).digest()
@@ -12,7 +13,7 @@ const codigo = (erro: unknown) => (erro as NodeJS.ErrnoException).code
 
 function ler(dir: string, nome: Segredo): string | null {
   try {
-    const conteudo = readFileSync(join(dir, nome), "utf8").trim()
+    const conteudo = readFileSync(join(/*turbopackIgnore: true*/ dir, nome), "utf8").trim()
     if (!/^[0-9a-f]{64}$/.test(conteudo)) throw new Error(`Arquivo de chave inválido: ${nome}`)
     return conteudo
   } catch (erro) {
@@ -28,11 +29,11 @@ export function lerMestra(dir: string): Buffer | null {
 
 export function criarSegredo(dir: string, nome: Segredo): string {
   mkdirSync(dir, { recursive: true, mode: 0o700 })
-  const temporario = join(dir, `.${nome}.${randomUUID()}`)
+  const temporario = join(/*turbopackIgnore: true*/ dir, `.${nome}.${randomUUID()}`)
   writeFileSync(temporario, randomBytes(32).toString("hex"), { mode: 0o600 })
   try {
     // O link só cria o nome final já com o conteúdo completo, e nunca sobrescreve.
-    linkSync(temporario, join(dir, nome))
+    linkSync(temporario, join(/*turbopackIgnore: true*/ dir, nome))
   } catch (erro) {
     if (codigo(erro) !== "EEXIST") throw erro
   } finally {
