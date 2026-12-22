@@ -84,6 +84,22 @@ describe("autosave", () => {
     expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
   })
 
+  it("401 não navega: estado erro, seção segue dirty e sem repetir o envio", async () => {
+    const assign = vi.fn()
+    vi.stubGlobal("location", { assign })
+    fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({ erro: "Entre para continuar." }) })
+    const plano = usePlanStore.getState().plano!
+    renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
+
+    editar("Expirada")
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(usePlanStore.getState().estadoSalvamento).toBe("erro")
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
   it("edição durante o salvamento não é perdida: continua dirty e salva de novo", async () => {
     let resolver: (v: unknown) => void = () => {}
     fetchMock.mockImplementationOnce(() => new Promise((r) => (resolver = r)))

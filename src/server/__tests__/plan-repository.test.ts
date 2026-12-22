@@ -37,13 +37,13 @@ describe("repositório de planos em arquivo", () => {
 
   it("repositorioPadrao compartilha a fila entre chamadas (requisições)", async () => {
     process.env.PLANS_DIR = dir
-    expect(repositorioPadrao()).toBe(repositorioPadrao())
-    const criado = await repositorioPadrao().criar("A")
+    expect(repositorioPadrao(null)).toBe(repositorioPadrao(null))
+    const criado = await repositorioPadrao(null).criar("A")
     await Promise.all([
-      repositorioPadrao().salvarSecao(criado.id, "capa", { ...criado.capa, empresa: "Empresa" }),
-      repositorioPadrao().salvarSecao(criado.id, "sumario", { ...criado.sumario, setor: "Setor" }),
+      repositorioPadrao(null).salvarSecao(criado.id, "capa", { ...criado.capa, empresa: "Empresa" }),
+      repositorioPadrao(null).salvarSecao(criado.id, "sumario", { ...criado.sumario, setor: "Setor" }),
     ])
-    const lido = await repositorioPadrao().obter(criado.id)
+    const lido = await repositorioPadrao(null).obter(criado.id)
     expect(lido?.capa.empresa).toBe("Empresa")
     expect(lido?.sumario.setor).toBe("Setor")
   })

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { planoPadrao } from "@/features/plano/schema"
 import type { Db } from "@/server/db/cliente"
 import { criarDbTeste } from "@/server/db/teste"
-import { planoSecoes } from "@/server/db/schema"
+import { planos, planoSecoes, users } from "@/server/db/schema"
 import { criarRepositorioArquivo, type PlanRepository } from "@/server/plan-repository"
 import { criarRepositorioSql } from "@/server/plan-repository-sql"
 import type { BusinessPlan } from "@/types/business-plan"
@@ -89,5 +89,59 @@ describe("repositório de planos em SQL", () => {
       expect(comIdentidadeDe(doArquivo, doSql)).toEqual(doSql)
       expect(doSql.atualizadoEm).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
     })
+  })
+})
+
+describe("planos por usuário", () => {
+  let db: Db
+  let ana: string
+  let bia: string
+
+  beforeEach(async () => {
+    db = await criarDbTeste()
+    const linhas = await db.insert(users).values([{ email: "ana@exemplo.com" }, { email: "bia@exemplo.com" }]).returning()
+    ana = linhas.find((u) => u.email === "ana@exemplo.com")!.id
+    bia = linhas.find((u) => u.email === "bia@exemplo.com")!.id
+  })
+
+  it("cada usuário só lista, abre e altera os próprios planos", async () => {
+    const deAna = criarRepositorioSql(db, ana), deBia = criarRepositorioSql(db, bia)
+    const plano = await deAna.criar("Da Ana")
+    expect(await deBia.listar()).toEqual([])
+    expect(await deBia.obter(plano.id)).toBeNull()
+    await expect(deBia.salvarSecao(plano.id, "capa", plano.capa)).rejects.toThrow(/não encontrado/)
+    expect((await deAna.listar()).map((p) => p.id)).toEqual([plano.id])
+  })
+
+  it("gravação recusada de outro usuário não muda seção, avaliações nem horário", async () => {
+    const deAna = criarRepositorioSql(db, ana)
+    const { id, capa } = await deAna.criar("Da Ana")
+    const antes = await deAna.salvarSecao(id, "avaliacoes", { mercado: "Bom" })
+    for (const intruso of [criarRepositorioSql(db, bia), criarRepositorioSql(db)]) {
+      await expect(intruso.salvarSecao(id, "capa", { ...capa, empresa: "Invadida" })).rejects.toThrow(/não encontrado/)
+      await expect(intruso.salvarSecao(id, "avaliacoes", {})).rejects.toThrow(/não encontrado/)
+    }
+    expect(await deAna.obter(id)).toEqual(antes)
+  })
+
+  it("plano sem dono não aparece para quem entrou", async () => {
+    const antigo = await criarRepositorioSql(db).criar("Antigo")
+    const deAna = criarRepositorioSql(db, ana)
+    expect(await deAna.obter(antigo.id)).toBeNull()
+    expect(await deAna.listar()).toEqual([])
+    await expect(deAna.salvarSecao(antigo.id, "capa", antigo.capa)).rejects.toThrow(/não encontrado/)
+  })
+
+  it("sem usuário enxerga só os planos sem dono", async () => {
+    const daAna = await criarRepositorioSql(db, ana).criar("Da Ana")
+    const semDono = criarRepositorioSql(db)
+    const antigo = await semDono.criar("Antigo")
+    expect((await semDono.listar()).map((p) => p.id)).toEqual([antigo.id])
+    expect(await semDono.obter(daAna.id)).toBeNull()
+  })
+
+  it("criar grava o dono do plano", async () => {
+    const { id } = await criarRepositorioSql(db, ana).criar("Da Ana")
+    expect(await db.select({ id: planos.id, usuarioId: planos.usuarioId }).from(planos)).toEqual([{ id, usuarioId: ana }])
   })
 })

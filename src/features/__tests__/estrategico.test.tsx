@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
+import { ComQuery } from "@/features/__tests__/com-query"
 import { AvaliacaoConsultor } from "@/components/shared/AvaliacaoConsultor"
 import { FormularioFofa } from "@/features/estrategico/components/FormularioFofa"
 import { FormularioSumario } from "@/features/estrategico/components/FormularioSumario"
@@ -22,7 +23,7 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTh
 
 const emTela = (tela: ReactNode, rota: string) => {
   caminho.atual = rota
-  return render(<DashboardLayout>{tela}</DashboardLayout>)
+  return render(<DashboardLayout>{tela}</DashboardLayout>, { wrapper: ComQuery })
 }
 
 beforeEach(() => {

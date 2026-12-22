@@ -4,9 +4,12 @@ import { FileText, Plus } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { formatarData } from "@/lib/formatters"
-import { clientePlanos, IDS_DEMO, modoDemo } from "@/features/plano/cliente-planos"
+import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
+import { usePlanStore } from "@/stores/usePlanStore"
+import { clientePlanos, IDS_DEMO, irParaEntrada, modoDemo, repetirConsulta, SessaoExpiradaError } from "@/features/plano/cliente-planos"
 
 const listar = () => clientePlanos.listar()
 const criar = (nome: string) => clientePlanos.criar(nome)
@@ -14,7 +17,7 @@ const criar = (nome: string) => clientePlanos.criar(nome)
 export function ListaPlanos() {
   const router = useRouter()
   const queryClient = useQueryClient()
-  const { data: planos, isPending, isError } = useQuery({ queryKey: ["plans"], queryFn: listar })
+  const { data: planos, isPending, isError, error } = useQuery({ queryKey: ["plans"], queryFn: listar, retry: repetirConsulta })
   const novo = useMutation({
     mutationFn: () => criar("Novo plano"),
     onSuccess: (plano) => {
@@ -22,6 +25,14 @@ export function ListaPlanos() {
       router.push(`/planos/${plano.id}/capa`)
     },
   })
+
+  const sessaoExpirada = [error, novo.error].some((e) => e instanceof SessaoExpiradaError)
+  const planoPendente = usePlanStore((s) => (s.dirty.size > 0 ? s.plano?.id : undefined))
+
+  // Com edições pendentes a navegação completa as apagaria: nesse caso a tela só avisa.
+  useEffect(() => {
+    if (sessaoExpirada && !planoPendente) irParaEntrada()
+  }, [sessaoExpirada, planoPendente])
 
   return (
     <section className="flex flex-col gap-6">
@@ -37,8 +48,14 @@ export function ListaPlanos() {
           Versão de demonstração: os planos ficam salvos apenas neste navegador, até {IDS_DEMO.length} por vez.
         </p>
       )}
-      {novo.isError && <p role="alert" className="text-negativo">{modoDemo ? novo.error.message : "Não foi possível criar o plano."}</p>}
-      {isError && <p role="alert" className="text-negativo">Não foi possível carregar os planos.</p>}
+      {sessaoExpirada && planoPendente ? (
+        <AvisoPendencias planoId={planoPendente} />
+      ) : (
+        <>
+          {novo.isError && <p role="alert" className="text-negativo">{modoDemo ? novo.error.message : "Não foi possível criar o plano."}</p>}
+          {isError && <p role="alert" className="text-negativo">Não foi possível carregar os planos.</p>}
+        </>
+      )}
       {isPending && <p className="text-texto-suave">Carregando planos</p>}
       {planos?.length === 0 && <p className="text-texto-suave">Nenhum plano ainda. Crie o primeiro.</p>}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

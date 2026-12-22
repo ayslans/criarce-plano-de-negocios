@@ -1,0 +1,41 @@
+// @vitest-environment node
+import { NextRequest } from "next/server"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { config, proxy } from "@/proxy"
+
+const pedido = (cookie?: string) => new NextRequest("http://localhost/planos/x", { headers: cookie ? { cookie } : {} })
+
+beforeEach(() => {
+  vi.stubEnv("AUTH_DESATIVADA", "")
+  vi.stubEnv("GOOGLE_CLIENT_ID", "id-de-teste")
+  vi.stubEnv("GOOGLE_CLIENT_SECRET", "segredo-de-teste")
+  vi.stubEnv("GOOGLE_REDIRECT_URI", "http://localhost:3000/auth/google/callback")
+  vi.stubEnv("DATABASE_URL", "postgres://teste")
+  vi.stubEnv("TOKEN_ENCRYPTION_KEY", "0".repeat(64))
+  vi.stubEnv("SESSION_SECRET", "s".repeat(32))
+  vi.stubEnv("APP_FRONTEND_URL", "http://localhost:3000")
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
+describe("proxy", () => {
+  it("só cobre as telas de planos", () => {
+    expect(config.matcher).toEqual(["/planos/:path*"])
+  })
+
+  it("sem cookie de sessão redireciona para /entrar na origem de APP_FRONTEND_URL", () => {
+    const resposta = proxy(pedido())
+    expect(resposta.status).toBe(307)
+    expect(resposta.headers.get("location")).toBe("http://localhost:3000/entrar")
+  })
+
+  it("com o cookie segue adiante", () => {
+    expect(proxy(pedido("criarce_sessao=abc")).headers.get("x-middleware-next")).toBe("1")
+  })
+
+  it("com o login desativado segue adiante", () => {
+    vi.stubEnv("AUTH_DESATIVADA", "1")
+    expect(proxy(pedido()).headers.get("x-middleware-next")).toBe("1")
+  })
+})

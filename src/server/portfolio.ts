@@ -47,9 +47,12 @@ export async function portfolioDaEntrada(): Promise<readonly StartupPortfolio[]>
   if (process.env.NEXT_PUBLIC_MODO_DEMO !== "1") await connection()
   const url = process.env.DATABASE_URL
   if (!url) return STARTUPS_PORTFOLIO
-  const linhas = await listarPortfolio(criarDb(url)).catch((erro: { code?: string; message?: string }) => {
-    console.error("Portfólio indisponível no banco; usando a lista padrão", { code: erro.code, message: erro.message })
-    return []
-  })
-  return linhas.length > 0 ? linhas.map(paraStartup) : STARTUPS_PORTFOLIO
+  try {
+    const linhas = await listarPortfolio(criarDb(url))
+    return linhas.length > 0 ? linhas.map(paraStartup) : STARTUPS_PORTFOLIO
+  } catch (erro) {
+    const { code, message } = erro as { code?: string; message?: string }
+    console.error("Portfólio indisponível no banco; usando a lista padrão", { code, message })
+    return STARTUPS_PORTFOLIO
+  }
 }

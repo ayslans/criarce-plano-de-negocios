@@ -106,31 +106,32 @@ export function falhaDeConexao(erro: unknown, profundidade = 0): boolean {
 }
 
 // Traduz falhas de conexão em BancoIndisponivelError; qualquer outro erro passa intacto.
-function protegerConexao(repo: PlanRepository): PlanRepository {
-  const traduzir = async <T>(tarefa: Promise<T>): Promise<T> => {
-    try {
-      return await tarefa
-    } catch (erro) {
-      throw falhaDeConexao(erro) ? new BancoIndisponivelError(erro) : erro
-    }
-  }
-  return {
-    listar: () => traduzir(repo.listar()),
-    obter: (id) => traduzir(repo.obter(id)),
-    criar: (nome) => traduzir(repo.criar(nome)),
-    salvarSecao: (id, secao, dados) => traduzir(repo.salvarSecao(id, secao, dados)),
+export async function traduzirConexao<T>(tarefa: Promise<T>): Promise<T> {
+  try {
+    return await tarefa
+  } catch (erro) {
+    throw falhaDeConexao(erro) ? new BancoIndisponivelError(erro) : erro
   }
 }
 
-// Uma instância por destino (URL do banco ou diretório): a fila/conexão precisa ser compartilhada entre requisições.
-const instancias = new Map<string, PlanRepository>()
+function protegerConexao(repo: PlanRepository): PlanRepository {
+  return {
+    listar: () => traduzirConexao(repo.listar()),
+    obter: (id) => traduzirConexao(repo.obter(id)),
+    criar: (nome) => traduzirConexao(repo.criar(nome)),
+    salvarSecao: (id, secao, dados) => traduzirConexao(repo.salvarSecao(id, secao, dados)),
+  }
+}
 
-export function repositorioPadrao(): PlanRepository {
+// O repositório em arquivo é um por diretório, para a fila de gravação ser compartilhada entre requisições.
+const porDiretorio = new Map<string, PlanRepository>()
+
+// O SQL nasce a cada requisição, preso ao dono; a conexão é compartilhada por `criarDb`.
+export function repositorioPadrao(usuarioId: string | null): PlanRepository {
   const url = process.env.DATABASE_URL
-  const chave = url ? `sql:${url}` : `arquivo:${process.env.PLANS_DIR ?? "data/plans"}`
-  const existente = instancias.get(chave)
-  if (existente) return existente
-  const novo = url ? protegerConexao(criarRepositorioSql(criarDb(url))) : criarRepositorioArquivo(process.env.PLANS_DIR ?? "data/plans")
-  instancias.set(chave, novo)
-  return novo
+  if (url) return protegerConexao(criarRepositorioSql(criarDb(url), usuarioId))
+  const dir = process.env.PLANS_DIR ?? "data/plans"
+  const repo = porDiretorio.get(dir) ?? criarRepositorioArquivo(dir)
+  porDiretorio.set(dir, repo)
+  return repo
 }

@@ -1,4 +1,5 @@
 // Cria um plano de exemplo com dados fictícios pela API do app.
+// Só funciona com o login desativado (AUTH_DESATIVADA=1 no .env.local): com login, a API responde 401.
 // Uso: com `npm run dev` ativo, `node scripts/criar-plano-exemplo.mjs [http://localhost:3000]`
 const base = process.argv[2] ?? "http://localhost:3000"
 

@@ -22,22 +22,21 @@ describe("repositorioPadrao", () => {
   it("sem DATABASE_URL usa o repositório em arquivo do PLANS_DIR", async () => {
     const { repositorioPadrao, criarRepositorioArquivo } = await import("@/server/plan-repository")
     const criado = await criarRepositorioArquivo(dir).criar("Padaria")
-    expect((await repositorioPadrao().listar()).map((p) => p.id)).toEqual([criado.id])
+    expect((await repositorioPadrao(null).listar()).map((p) => p.id)).toEqual([criado.id])
   })
 
   it("com DATABASE_URL inalcançável lança BancoIndisponivelError e não grava em arquivo", async () => {
     process.env.DATABASE_URL = "postgres://x:y@127.0.0.1:1/x?connect_timeout=1"
     const { repositorioPadrao, criarRepositorioArquivo, BancoIndisponivelError } = await import("@/server/plan-repository")
-    const repo = repositorioPadrao()
+    const repo = repositorioPadrao(null)
     await expect(repo.listar()).rejects.toBeInstanceOf(BancoIndisponivelError)
     await expect(repo.criar("A")).rejects.toBeInstanceOf(BancoIndisponivelError)
     expect(await criarRepositorioArquivo(dir).listar()).toEqual([])
   })
 
-  it("devolve a mesma instância por processo", async () => {
-    process.env.DATABASE_URL = "postgres://x:y@127.0.0.1:1/x?connect_timeout=1"
+  it("em arquivo devolve a mesma instância por processo, para manter a fila", async () => {
     const { repositorioPadrao } = await import("@/server/plan-repository")
-    expect(repositorioPadrao()).toBe(repositorioPadrao())
+    expect(repositorioPadrao(null)).toBe(repositorioPadrao(null))
   })
 })
 

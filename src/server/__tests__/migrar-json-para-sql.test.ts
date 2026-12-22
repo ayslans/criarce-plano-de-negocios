@@ -2,8 +2,10 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { eq } from "drizzle-orm"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import type { Db } from "@/server/db/cliente"
+import { planos, users } from "@/server/db/schema"
 import { criarDbTeste } from "@/server/db/teste"
 import { idsDoDiretorio, migrarPlanos } from "@/server/migrar-planos"
 import { criarRepositorioArquivo, type PlanRepository } from "@/server/plan-repository"
@@ -62,6 +64,20 @@ describe("migração dos planos em arquivo para o banco", () => {
     await origem.salvarSecao(id, "avaliacoes", { mercado: "Regular", produto: "Ótimo" })
     expect(await migrarPlanos(origem, db, await idsDoDiretorio(dir))).toEqual({ inseridos: 0, atualizados: 1, ignorados: 1, falhas: [] })
     expect(await destino.obter(id)).toEqual(await origem.obter(id))
+  })
+
+  it("reimportar um plano não apaga nem troca o dono", async () => {
+    const [id] = await origemComDoisPlanos()
+    await migrarPlanos(origem, db, await idsDoDiretorio(dir))
+    const [ana] = await db.insert(users).values({ email: "ana@exemplo.com" }).returning()
+    await db.update(planos).set({ usuarioId: ana.id }).where(eq(planos.id, id))
+    const atual = await origem.obter(id)
+    // Garante uma origem mais nova que o banco: é o caminho que regrava a linha do plano.
+    await new Promise((r) => setTimeout(r, 20))
+    await origem.salvarSecao(id, "capa", { ...atual!.capa, empresa: "Nova" })
+    expect(await migrarPlanos(origem, db, await idsDoDiretorio(dir))).toMatchObject({ atualizados: 1, falhas: [] })
+    const [linha] = await db.select().from(planos).where(eq(planos.id, id))
+    expect(linha).toMatchObject({ empresa: "Nova", usuarioId: ana.id })
   })
 
   it("arquivo corrompido é reportado com o id e não impede os demais", async () => {

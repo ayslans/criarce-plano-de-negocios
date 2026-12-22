@@ -1,10 +1,14 @@
-import { render, screen, within } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render as renderSemProvedor, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
+import { BotaoSair } from "@/components/layout/BotaoSair"
 import { SaveStatus } from "@/components/shared/SaveStatus"
 import { WizardNavigation } from "@/components/layout/WizardNavigation"
+import { planoPadrao } from "@/features/plano/schema"
 import { ETAPAS, proximaTela, telaAnterior, telaPorSlug } from "@/lib/etapas"
+import { usePlanStore } from "@/stores/usePlanStore"
 
 const push = vi.hoisted(() => vi.fn())
 const caminho = vi.hoisted(() => ({ atual: "/planos/p1/financeiro/dre-indicadores" }))
@@ -13,6 +17,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }))
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }))
+
+const client = new QueryClient()
+const render = (tela: React.ReactElement) =>
+  renderSemProvedor(tela, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> })
 
 const renderizar = () => render(<DashboardLayout>conteudo</DashboardLayout>)
 
@@ -45,9 +53,9 @@ describe("shell da aplicação", () => {
     expect(screen.getByText("Governo do Ceará · Secitece")).toBeInTheDocument()
   })
 
-  it("oferece o botão de sair, que volta para a entrada", () => {
+  it("oferece o botão de sair", () => {
     renderizar()
-    expect(screen.getByRole("link", { name: "Sair" })).toHaveAttribute("href", "/entrar")
+    expect(screen.getByRole("button", { name: "Sair" })).toBeInTheDocument()
   })
 
   it("oferece o alternador de tema", () => {
@@ -99,7 +107,7 @@ describe("shell na lista de planos", () => {
     const topo = container.querySelector("header")!
     const filhos = [...topo.children]
     expect(filhos[0]).toContainElement(screen.getByAltText("CriarCE"))
-    expect(filhos.at(-1)).toContainElement(screen.getByRole("link", { name: "Sair" }))
+    expect(filhos.at(-1)).toContainElement(screen.getByRole("button", { name: "Sair" }))
   })
 })
 
@@ -131,6 +139,147 @@ describe("WizardNavigation", () => {
     render(<WizardNavigation slug="parecer" planId="p1" />)
     await userEvent.click(screen.getByRole("button", { name: "Salvar e continuar" }))
     expect(push).toHaveBeenCalledExactlyOnceWith("/planos/p1/relatorio")
+  })
+})
+
+describe("Sair", () => {
+  const assign = vi.fn()
+  const fetchMock = vi.fn()
+  const ok = { ok: true, status: 204, json: async () => ({}) }
+  const falha = { ok: false, status: 500, json: async () => ({}) }
+  const chamadas = () => fetchMock.mock.calls.map(([url, init]) => `${init.method} ${url}`)
+  const sair = () => userEvent.click(screen.getByRole("button", { name: "Sair" }))
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock)
+    vi.stubGlobal("location", { assign })
+    fetchMock.mockReset().mockResolvedValue(ok)
+    assign.mockReset()
+    usePlanStore.setState(usePlanStore.getInitialState())
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    usePlanStore.setState(usePlanStore.getInitialState())
+  })
+
+  const editarCapa = () => {
+    const { hidratar, atualizarSecao } = usePlanStore.getState()
+    const plano = planoPadrao("Teste")
+    hidratar(plano)
+    atualizarSecao("capa", { ...plano.capa, empresa: "Pendente" })
+    return plano
+  }
+
+  it("faz POST /auth/logout e vai para /entrar com navegação de página inteira", async () => {
+    render(<BotaoSair />)
+    await sair()
+    expect(chamadas()).toEqual(["POST /auth/logout"])
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
+  })
+
+  it.each([
+    ["resposta de erro", () => fetchMock.mockResolvedValue(falha)],
+    ["rede fora", () => fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))],
+  ])("com %s avisa e permanece na tela", async (_caso, preparar) => {
+    preparar()
+    render(<BotaoSair />)
+    await sair()
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível sair. Tente novamente.")
+    expect(assign).not.toHaveBeenCalled()
+    expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled()
+  })
+
+  it("grava as edições pendentes antes de encerrar a sessão", async () => {
+    const plano = editarCapa()
+    render(<BotaoSair />)
+    await sair()
+    expect(chamadas()).toEqual([`PATCH /api/plans/${plano.id}/sections/capa`, "POST /auth/logout"])
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).empresa).toBe("Pendente")
+    expect(usePlanStore.getState().dirty.size).toBe(0)
+    expect(assign).toHaveBeenCalledWith("/entrar")
+    expect(client.getQueryData(["plan", plano.id])).toEqual({})
+  })
+
+  it("se não der para gravar, avisa, mantém a sessão e a edição", async () => {
+    const plano = editarCapa()
+    fetchMock.mockResolvedValue(falha)
+    render(<BotaoSair />)
+    await sair()
+    expect(chamadas()).toEqual([`PATCH /api/plans/${plano.id}/sections/capa`])
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações. Você continua conectado.")
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("com a sessão expirada, orienta a entrar em outra aba e mantém a edição", async () => {
+    editarCapa()
+    fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({}) })
+    render(<BotaoSair />)
+    await sair()
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Sua sessão expirou. Entre de novo em outra aba e tente sair outra vez para salvar suas alterações.",
+    )
+    const outraAba = screen.getByRole("link", { name: "Entrar em outra aba" })
+    expect(outraAba).toHaveAttribute("href", "/entrar")
+    expect(outraAba).toHaveAttribute("target", "_blank")
+    expect(outraAba).toHaveAttribute("rel", "noopener")
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("com valor inválido na tela, que nunca foi gravado, não encerra a sessão", async () => {
+    usePlanStore.getState().marcarRascunhoInvalido(true)
+    render(<BotaoSair />)
+    await sair()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.getByRole("alert")).toHaveTextContent("Corrija os campos destacados antes de sair.")
+  })
+
+  const sairSemSalvar = () => userEvent.click(screen.getByRole("button", { name: "Sair sem salvar" }))
+
+  it("Sair sem salvar só aparece quando o salvamento falha; encerra a sessão e descarta as pendências antes de navegar", async () => {
+    editarCapa()
+    fetchMock.mockResolvedValueOnce(falha)
+    let pendentesAoNavegar = -1
+    assign.mockImplementation(() => (pendentesAoNavegar = usePlanStore.getState().dirty.size))
+    render(<BotaoSair />)
+    expect(screen.queryByRole("button", { name: "Sair sem salvar" })).not.toBeInTheDocument()
+    await sair()
+    fetchMock.mockClear()
+    await sairSemSalvar()
+    expect(chamadas()).toEqual(["POST /auth/logout"])
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
+    // Com pendências, o beforeunload pediria uma segunda confirmação.
+    expect(pendentesAoNavegar).toBe(0)
+  })
+
+  it("Sair sem salvar também vale para valor inválido na tela", async () => {
+    usePlanStore.getState().marcarRascunhoInvalido(true)
+    render(<BotaoSair />)
+    await sair()
+    await sairSemSalvar()
+    expect(chamadas()).toEqual(["POST /auth/logout"])
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
+  })
+
+  it("se o logout de Sair sem salvar falhar, avisa e mantém a edição", async () => {
+    editarCapa()
+    fetchMock.mockResolvedValue(falha)
+    render(<BotaoSair />)
+    await sair()
+    await sairSemSalvar()
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível sair. Tente novamente.")
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("na demonstração continua um link para a entrada", async () => {
+    vi.stubEnv("NEXT_PUBLIC_MODO_DEMO", "1")
+    vi.resetModules()
+    const { BotaoSair: Demo } = await import("@/components/layout/BotaoSair")
+    render(<Demo />)
+    expect(screen.getByRole("link", { name: "Sair" })).toHaveAttribute("href", "/entrar")
+    vi.unstubAllEnvs()
   })
 })
 
