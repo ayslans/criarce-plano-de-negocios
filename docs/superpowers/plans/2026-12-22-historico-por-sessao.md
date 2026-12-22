@@ -171,4 +171,14 @@ where a.plano_id = 'ID_DO_PLANO' order by a.id desc;
 
 Depois do merge, e só com o pedido do usuário: backup com `pg_dump`, `docker compose up -d --build --wait` e `docker compose restart nginx`. O `.env` não muda, o login atual continua válido e nenhum plano fica oculto. Conferir salvando um campo, saindo, entrando de novo e lendo a consulta do README.
 
-**Volta à versão anterior:** ela apaga sessões ao sair e ao entrar, o que a nova FK recusa. Antes de voltar, remover só essa restrição com `alter table plano_alteracoes drop constraint <nome gerado na migração>`; os registros ficam.
+**Volta à versão anterior:** ela não conhece `encerrada_em`, então aceitaria de novo as sessões já encerradas, e apaga sessões ao sair e ao entrar, o que a nova FK recusa. Com o app novo parado e antes de iniciar o antigo:
+
+```sql
+begin;
+create table sessoes_historico as select token_hash, user_id, criado_em, encerrada_em from sessoes;
+alter table plano_alteracoes drop constraint plano_alteracoes_sessao_hash_sessoes_token_hash_fk;
+delete from sessoes where encerrada_em is not null;
+commit;
+```
+
+`sessoes_historico` preserva de quem é cada hash. Para adotar de novo a versão nova, devolver a `sessoes` as linhas que faltarem antes de recriar a FK.

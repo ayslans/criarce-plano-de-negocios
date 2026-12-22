@@ -146,7 +146,7 @@ npm run db:migrar
 npm run dev
 ```
 
-Em um banco novo, ou ao atualizar um banco criado antes do login, rode `npm run db:migrar` antes de iniciar o app; sem as tabelas ele responde 500. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
+Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes de iniciá-lo; sem as tabelas e colunas da versão ele responde 500. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
 
 Para não repetir a variável a cada terminal, copie a linha `DATABASE_URL` do `.env.example` para o `.env.local`, sem o `#`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
 
