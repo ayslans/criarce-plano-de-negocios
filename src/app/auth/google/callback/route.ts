@@ -5,8 +5,8 @@ import { CodigoInvalidoError, EmailNaoVerificadoError, GoogleIndisponivelError, 
 import { criarSessao } from "@/server/auth/sessoes"
 import { ContaEmConflitoError, gravarLoginGoogle } from "@/server/auth/usuarios"
 import { criarDb } from "@/server/db/cliente"
-import { traduzirConexao } from "@/server/plan-repository"
-import { comTratamentoDeBanco } from "@/server/respostas-api"
+import { BancoIndisponivelError, traduzirConexao } from "@/server/plan-repository"
+import { causaRaiz } from "@/server/respostas-api"
 
 const redirecionar = (destino: string) => new Response(null, { status: 302, headers: { Location: destino } })
 
@@ -44,19 +44,25 @@ async function concluirLogin(request: Request, config: ConfigAuth): Promise<Resp
     if (erro instanceof CodigoInvalidoError) return aoLogin("tente-novamente")
     if (erro instanceof EmailNaoVerificadoError) return aoLogin("email")
     if (erro instanceof ContaEmConflitoError) return aoLogin("conta")
-    if (!(erro instanceof GoogleIndisponivelError)) throw erro
-    console.error(erro.message)
-    return pagina(502, "O Google não respondeu como esperado. Tente entrar de novo em instantes.")
+    if (erro instanceof GoogleIndisponivelError) {
+      console.error(erro.message)
+      return pagina(502, "O Google não respondeu como esperado. Tente entrar de novo em instantes.")
+    }
+    if (erro instanceof BancoIndisponivelError) {
+      console.error("Banco de dados indisponível", causaRaiz(erro))
+      return pagina(503, "O sistema está indisponível no momento. Tente entrar de novo em instantes.")
+    }
+    // Só o código: a mensagem do Drizzle traz os parâmetros, e a do Postgres pode citar o valor recebido.
+    console.error("Erro inesperado no login", { code: causaRaiz(erro as Error).code })
+    return pagina(500, "Não foi possível concluir o login. Tente entrar de novo em instantes.")
   }
 }
 
 export async function GET(request: Request) {
   const config = lerConfigAuth()
-  if (!config) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } })
-
-  const resposta = await comTratamentoDeBanco(() => concluirLogin(request, config))
+  const resposta = config ? await concluirLogin(request, config) : new Response(null, { status: 404 })
   // `code` e `state` são de uso único: toda saída apaga o cookie temporário.
-  resposta.headers.append("Set-Cookie", montarCookie(COOKIE_OAUTH, "", { maxAge: 0, path: "/auth/google", seguro: config.cookieSeguro }))
+  resposta.headers.append("Set-Cookie", montarCookie(COOKIE_OAUTH, "", { maxAge: 0, path: "/auth/google", seguro: config?.cookieSeguro ?? false }))
   resposta.headers.set("Cache-Control", "no-store")
   return resposta
 }

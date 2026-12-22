@@ -3,9 +3,6 @@ import { assinar, COOKIE_OAUTH, montarCookie } from "@/server/auth/cookies"
 import { urlDeAutorizacao } from "@/server/auth/google"
 import { gerarPkce, gerarState } from "@/server/auth/pkce"
 
-// Sem ler a requisição, a rota poderia ser gerada no build, com o mesmo state para todos.
-export const dynamic = "force-dynamic"
-
 export function GET() {
   const headers = new Headers({ "Cache-Control": "no-store" })
   const config = lerConfigAuth()

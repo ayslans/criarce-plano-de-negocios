@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { DrizzleQueryError } from "drizzle-orm"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GET as callback } from "@/app/auth/google/callback/route"
 import { GET as iniciar } from "@/app/auth/google/route"
@@ -73,7 +74,7 @@ afterEach(() => {
   const saida = log.mock.calls.flat().map((a) => (a instanceof Error ? `${a.stack} ${a.cause}` : JSON.stringify(a))).join("\n")
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
-  for (const segredo of [CODE, TOKEN, env.GOOGLE_CLIENT_SECRET]) expect(saida).not.toContain(segredo)
+  for (const segredo of [CODE, TOKEN, env.GOOGLE_CLIENT_SECRET, perfil.email]) expect(saida).not.toContain(segredo)
 })
 
 describe("GET /auth/google", () => {
@@ -219,13 +220,29 @@ describe("GET /auth/google/callback", () => {
     googleResponde()
     const res = await pedirValido()
     expect(res.status).toBe(503)
+    expect(await res.text()).toContain('href="/entrar"')
     esperarOAuthLimpo(res)
     expect(cookieDe(res, COOKIE_SESSAO)).toBeUndefined()
+    expect(log.mock.calls).toEqual([["Banco de dados indisponível", { code: "ECONNREFUSED", message: expect.any(String) }]])
+  })
+
+  it("falha de consulta que não é de conexão responde 500 e registra só o código", async () => {
+    // O Postgres recusa o byte nulo em texto.
+    googleResponde({ ...perfil, name: "Ana\u0000" })
+    const res = await pedirValido()
+    expect(res.status).toBe(500)
+    expect(await res.text()).toContain('href="/entrar"')
+    esperarOAuthLimpo(res)
+    expect(cookieDe(res, COOKIE_SESSAO)).toBeUndefined()
+    expect(log.mock.calls).toEqual([["Erro inesperado no login", { code: "22021" }]])
+    expect(await db.select().from(users)).toEqual([])
   })
 
   it("com o login desativado responde 404", async () => {
     vi.stubEnv("AUTH_DESATIVADA", "1")
-    expect((await pedirValido()).status).toBe(404)
+    const res = await pedirValido()
+    expect(res.status).toBe(404)
+    esperarOAuthLimpo(res)
   })
 })
 
@@ -255,5 +272,17 @@ describe("POST /auth/logout", () => {
     expect(res.status).toBe(503)
     expect(res.headers.get("cache-control")).toBe("no-store")
     expect(res.headers.getSetCookie()).toEqual([])
+  })
+
+  it("falha de consulta que não é de conexão responde 500, mantém o cookie e registra só o código", async () => {
+    const causa = Object.assign(new Error("valor hash-da-sessao"), { code: "42P01" })
+    vi.spyOn(db, "delete").mockImplementation(() => {
+      throw new DrizzleQueryError("delete from sessoes", ["hash-da-sessao"], causa)
+    })
+    const res = await pedirSaida(`${COOKIE_SESSAO}=x`)
+    expect(res.status).toBe(500)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(res.headers.getSetCookie()).toEqual([])
+    expect(log.mock.calls).toEqual([["Erro inesperado no logout", { code: "42P01" }]])
   })
 })
