@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { abrir, assinar, lerCookie, montarCookie } from "../cookies"
+import { abrir, assinar, lerCookie, montarCookie, nomeDoCookie } from "../cookies"
 
 const segredo = "segredo-de-teste"
 
@@ -20,17 +20,26 @@ describe("cookies", () => {
       expect(abrir(ruim, segredo, 0)).toBeNull()
   })
 
-  it("montarCookie inclui os atributos e Secure só quando pedido", () => {
-    expect(montarCookie("a", "b", { maxAge: 600, path: "/auth/google", seguro: false })).toBe(
-      "a=b; Path=/auth/google; Max-Age=600; HttpOnly; SameSite=Lax",
-    )
-    expect(montarCookie("a", "b", { maxAge: 0, path: "/", seguro: true })).toMatch(/; Secure$/)
+  it("em https os nomes levam o prefixo __Host-", () => {
+    expect([nomeDoCookie("sessao", false), nomeDoCookie("oauth", false)]).toEqual(["criarce_sessao", "criarce_oauth"])
+    expect([nomeDoCookie("sessao", true), nomeDoCookie("oauth", true)]).toEqual(["__Host-criarce_sessao", "__Host-criarce_oauth"])
+  })
+
+  it("montarCookie usa Path=/ e Secure só quando pedido", () => {
+    expect(montarCookie("oauth", "b", { maxAge: 600, seguro: false })).toBe("criarce_oauth=b; Path=/; Max-Age=600; HttpOnly; SameSite=Lax")
+    expect(montarCookie("sessao", "b", { maxAge: 0, seguro: true })).toBe("__Host-criarce_sessao=b; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure")
   })
 
   it("lerCookie acha pelo nome exato", () => {
-    const request = new Request("http://localhost", { headers: { cookie: "xa=1; a=2=3; b=4" } })
-    expect(lerCookie(request, "a")).toBe("2=3")
-    expect(lerCookie(request, "c")).toBeNull()
-    expect(lerCookie(new Request("http://localhost"), "a")).toBeNull()
+    const request = new Request("http://localhost", { headers: { cookie: "xcriarce_sessao=1; criarce_sessao=2=3; b=4" } })
+    expect(lerCookie(request, "sessao", false)).toBe("2=3")
+    expect(lerCookie(request, "oauth", false)).toBeNull()
+    expect(lerCookie(request, "sessao", true)).toBeNull()
+    expect(lerCookie(new Request("http://localhost"), "sessao", false)).toBeNull()
+  })
+
+  it("lerCookie recusa o nome repetido, sinal de cookie plantado", () => {
+    const request = new Request("http://localhost", { headers: { cookie: "criarce_sessao=do-atacante; criarce_sessao=da-vitima" } })
+    expect(lerCookie(request, "sessao", false)).toBeNull()
   })
 })

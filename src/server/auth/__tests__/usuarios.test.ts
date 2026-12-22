@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { randomBytes } from "node:crypto"
-import { sql } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { Db } from "@/server/db/cliente"
 import { oauthAccounts, users } from "@/server/db/schema"
@@ -55,10 +55,27 @@ describe("gravarLoginGoogle", () => {
     expect(await gravarLoginGoogle(db, { ...login, email: "Ana@Exemplo.com" }, chave)).toBe(u.id)
   })
 
-  it("mesmo sub com outro e-mail continua sendo o mesmo usuário", async () => {
+  it("usuário de mesmo e-mail ainda não verificado não é assumido, e nada é gravado", async () => {
+    await db.insert(users).values({ email: "ana@exemplo.com", emailVerified: false })
+    const antes = await db.select().from(users)
+    await expect(gravarLoginGoogle(db, login, chave)).rejects.toBeInstanceOf(ContaEmConflitoError)
+    expect(await db.select().from(users)).toEqual(antes)
+    expect(await db.select().from(oauthAccounts)).toEqual([])
+  })
+
+  it("mesmo sub com outro e-mail continua sendo o mesmo usuário, e o e-mail acompanha", async () => {
     const id = await gravarLoginGoogle(db, login, chave)
-    expect(await gravarLoginGoogle(db, { ...login, email: "novo@exemplo.com" }, chave)).toBe(id)
-    expect(await db.select().from(users)).toHaveLength(1)
+    expect(await gravarLoginGoogle(db, { ...login, email: "Novo@Exemplo.com" }, chave)).toBe(id)
+    const usuarios = await db.select().from(users)
+    expect(usuarios.map((u) => u.email)).toEqual(["novo@exemplo.com"])
+  })
+
+  it("e-mail novo que já é de outro usuário não é copiado", async () => {
+    const id = await gravarLoginGoogle(db, login, chave)
+    await db.insert(users).values({ email: "bia@exemplo.com", emailVerified: true })
+    expect(await gravarLoginGoogle(db, { ...login, email: "bia@exemplo.com", nome: "Ana B" }, chave)).toBe(id)
+    const [ana] = await db.select().from(users).where(eq(users.id, id))
+    expect([ana.email, ana.name]).toEqual(["ana@exemplo.com", "Ana B"])
   })
 
   it("outra conta Google com o mesmo e-mail não assume o usuário, e nada é gravado", async () => {

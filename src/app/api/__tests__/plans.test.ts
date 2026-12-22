@@ -19,8 +19,10 @@ afterEach(async () => {
 
 const listar = () => new Request("http://localhost/api/plans")
 
+// A origem do app (APP_FRONTEND_URL nos testes com login): escritas de outra origem são recusadas.
+const ORIGEM = "http://localhost:3000"
 const json = (corpo: unknown, method = "POST") =>
-  new Request("http://localhost/api", { method, body: JSON.stringify(corpo), headers: { "content-type": "application/json" } })
+  new Request("http://localhost/api", { method, body: JSON.stringify(corpo), headers: { "content-type": "application/json", origin: ORIGEM } })
 const ctx = (id: string, section = "") => ({ params: Promise.resolve({ id, section }) })
 
 async function rotas() {
@@ -58,7 +60,7 @@ describe("rotas de planos", () => {
   it("PATCH com JSON malformado devolve 400", async () => {
     const { colecao, secao } = await rotas()
     const plano = await (await colecao.POST(json({ nome: "A" }))).json()
-    const req = new Request("http://x", { method: "PATCH", body: "{nao-json" })
+    const req = new Request("http://x", { method: "PATCH", body: "{nao-json", headers: { origin: ORIGEM } })
     expect((await secao.PATCH(req, ctx(plano.id, "capa"))).status).toBe(400)
   })
 
@@ -149,7 +151,7 @@ describe("login ativo", () => {
 
   it("sem cookie, o 401 vem antes de qualquer resposta sobre o plano ou o corpo", async () => {
     const { colecao, secao } = await rotas()
-    const malformado = () => new Request("http://x", { method: "PATCH", body: "{nao-json" })
+    const malformado = () => new Request("http://x", { method: "PATCH", body: "{nao-json", headers: { origin: ORIGEM } })
     const respostas = [
       await colecao.POST(json({})),
       await secao.PATCH(malformado(), ctx("abc", "capa")),
@@ -158,5 +160,13 @@ describe("login ativo", () => {
       await secao.PATCH(json({}, "PATCH"), ctx("../x", "capa")),
     ]
     expect(respostas.map((r) => r.status)).toEqual([401, 401, 401, 401, 401])
+  })
+
+  it("escrita de outra origem responde 403 antes de qualquer consulta", async () => {
+    const { colecao } = await rotas()
+    const deFora = new Request("http://localhost/api", { method: "POST", body: "{}", headers: { origin: "https://sub.exemplo.com" } })
+    const res = await colecao.POST(deFora)
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ erro: "Origem não permitida." })
   })
 })

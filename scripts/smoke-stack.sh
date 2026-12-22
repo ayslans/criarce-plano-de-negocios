@@ -65,7 +65,7 @@ echo "5) gravação e leitura pelo Nginx, com sessão"
 psql_stack "with u as (insert into users (email, email_verified) values ('$EMAIL', true) returning id)
   insert into sessoes (token_hash, user_id, expira_em)
   select encode(sha256('$TOKEN'::bytea), 'hex'), id, now() + interval '1 hour' from u" >/dev/null
-resposta=$(curl -fsS -X POST "$BASE/api/plans" -H "$COOKIE" -H 'content-type: application/json' -d '{"nome":"Smoke Containers"}')
+resposta=$(curl -fsS -X POST "$BASE/api/plans" -H "$COOKIE" -H "Origin: $BASE" -H 'content-type: application/json' -d '{"nome":"Smoke Containers"}')
 id=$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' <<<"$resposta")
 [ -n "$id" ] || falhar "POST /api/plans não devolveu id"
 for i in $(seq 5); do

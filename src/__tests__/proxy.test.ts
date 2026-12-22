@@ -34,6 +34,13 @@ describe("proxy", () => {
     expect(proxy(pedido("criarce_sessao=abc")).headers.get("x-middleware-next")).toBe("1")
   })
 
+  it("em https só vale o cookie com o prefixo __Host-", () => {
+    vi.stubEnv("APP_FRONTEND_URL", "https://exemplo.com")
+    vi.stubEnv("GOOGLE_REDIRECT_URI", "https://exemplo.com/auth/google/callback")
+    expect(proxy(pedido("criarce_sessao=abc")).status).toBe(307)
+    expect(proxy(pedido("__Host-criarce_sessao=abc")).headers.get("x-middleware-next")).toBe("1")
+  })
+
   it("com o login desativado segue adiante", () => {
     vi.stubEnv("AUTH_DESATIVADA", "1")
     expect(proxy(pedido()).headers.get("x-middleware-next")).toBe("1")
