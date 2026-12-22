@@ -1,22 +1,8 @@
 import { eq } from "drizzle-orm"
-import { businessPlanSchema, secaoSchemas, type SecaoPlano } from "@/features/plano/schema"
+import { businessPlanSchema } from "@/features/plano/schema"
 import type { Db } from "@/server/db/cliente"
 import { planoAvaliacoes, planos, planoSecoes } from "@/server/db/schema"
 import type { BusinessPlan } from "@/types/business-plan"
-
-const SECOES = Object.keys(secaoSchemas) as SecaoPlano[]
-
-// Linhas das três tabelas para um plano completo, com os horários do próprio plano.
-export function linhasDoPlano(plano: BusinessPlan) {
-  const criadoEm = new Date(plano.criadoEm)
-  const atualizadoEm = new Date(plano.atualizadoEm)
-  const planoId = plano.id
-  return {
-    plano: { id: planoId, nome: plano.nome, empresa: plano.capa.empresa, criadoEm, atualizadoEm },
-    secoes: SECOES.map((secao) => ({ planoId, secao, dados: plano[secao], atualizadoEm })),
-    avaliacoes: Object.entries(plano.avaliacoes).map(([bloco, nota]) => ({ planoId, bloco, nota, atualizadoEm })),
-  }
-}
 
 // Sem filtro de dono: só a migração usa, nunca uma rota.
 export async function lerPlanoLegado(db: Db, id: string): Promise<BusinessPlan | null> {

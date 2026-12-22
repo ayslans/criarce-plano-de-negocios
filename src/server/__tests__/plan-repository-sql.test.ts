@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from "node:crypto"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -8,15 +9,15 @@ import { getTableConfig, PgTable } from "drizzle-orm/pg-core"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { planoPadrao } from "@/features/plano/schema"
 import type { Db } from "@/server/db/cliente"
-import { CHAVES_TESTE as chaves, criarDbComChave, linhas } from "@/server/db/teste"
+import { CHAVES_TESTE as chaves, criarDbComChave, linhas, linhasDoPlano } from "@/server/db/teste"
 import type { Acesso } from "@/server/auth/sessoes"
 import * as schema from "@/server/db/schema"
 import { acoesAuditadas, aliasesEntidade, chavesIdempotencia, entidades, planoAvaliacoes, planos, planoSecoes, transacoes, versoesEntidade } from "@/server/db/schema"
 import { criarRepositorioArquivo, IdempotenciaError, PlanoNaoEncontradoError, type PlanRepository } from "@/server/plan-repository"
 import { criarRepositorioSql, gravarPlano } from "@/server/plan-repository-sql"
-import { lerPlanoLegado, linhasDoPlano } from "@/server/planos-legados"
+import { lerPlanoLegado } from "@/server/planos-legados"
 import { accountHash, derivarChaves, naturalKeyHash } from "@/server/seguranca/chaves"
-import { canonicalizar, sha256 } from "@/server/seguranca/canonico"
+import { canonicalizar } from "@/server/seguranca/canonico"
 import { abrirConta, ChaveMestraError, comConta, SEM_LOGIN } from "@/server/seguranca/conta"
 import { abrirJson, selarJson } from "@/server/seguranca/envelope"
 import type { BusinessPlan } from "@/types/business-plan"
@@ -316,6 +317,7 @@ describe("planos por usuário", () => {
       await db.update(entidades).set({ status: "tombstoned" }).where(eq(entidades.accountHash, conta.accountHash))
       await comConta(db, conta, (tx) => gravarPlano(tx, conta, chaves, plano, 201))
     }
+    const sha256 = (entrada: string) => createHash("sha256").update(entrada).digest("hex")
     const pedidos = (await db.select().from(transacoes)).map((t) => t.requestHash)
     const impressoes = (await db.select().from(entidades).where(eq(entidades.status, "active"))).map((e) => e.canonicalFingerprint)
     expect(new Set(pedidos).size).toBe(2)

@@ -2,7 +2,9 @@
 import type { SQL } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
+import { secaoSchemas, type SecaoPlano } from "@/features/plano/schema"
 import { derivarChaves, impressaoDaChave } from "@/server/seguranca/chaves"
+import type { BusinessPlan } from "@/types/business-plan"
 import type { Db } from "./cliente"
 import * as schema from "./schema"
 
@@ -47,6 +49,20 @@ export async function criarDbTeste(): Promise<Db> {
   const db = drizzlePglite(new PGlite(), { schema })
   await migrate(db, { migrationsFolder: "./drizzle" })
   return db
+}
+
+const SECOES = Object.keys(secaoSchemas) as SecaoPlano[]
+
+// Linhas das três tabelas antigas para um plano completo, com os horários do próprio plano.
+export function linhasDoPlano(plano: BusinessPlan) {
+  const criadoEm = new Date(plano.criadoEm)
+  const atualizadoEm = new Date(plano.atualizadoEm)
+  const planoId = plano.id
+  return {
+    plano: { id: planoId, nome: plano.nome, empresa: plano.capa.empresa, criadoEm, atualizadoEm },
+    secoes: SECOES.map((secao) => ({ planoId, secao, dados: plano[secao], atualizadoEm })),
+    avaliacoes: Object.entries(plano.avaliacoes).map(([bloco, nota]) => ({ planoId, bloco, nota, atualizadoEm })),
+  }
 }
 
 // Conteúdo do arquivo `mestra` nos testes e as chaves que saem dele.

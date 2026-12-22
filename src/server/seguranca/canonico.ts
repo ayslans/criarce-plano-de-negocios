@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto"
+import { createHmac } from "node:crypto"
 
 // Metadados de envio mudam a cada tentativa e não fazem parte do pedido.
 const IGNORADOS = ["trace_id", "sent_at", "attempt_number", "user_agent"]
@@ -17,8 +17,6 @@ function escrever(valor: unknown, ignorados: string[] = []): string {
 }
 
 export const canonicalizar = (valor: unknown) => escrever(valor, IGNORADOS)
-
-export const sha256 = (entrada: string) => createHash("sha256").update(entrada).digest("hex")
 
 // Com a chave da conta: um hash simples de conteúdo previsível, como o nome do plano, seria confirmado por dicionário.
 const assinar = (chave: Buffer, entrada: string) => createHmac("sha256", chave).update(entrada).digest("hex")

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { createHmac } from "node:crypto"
 import { describe, expect, it } from "vitest"
-import { canonicalizar, hashEntidade, hashRequisicao, sha256 } from "../canonico"
+import { canonicalizar, hashEntidade, hashRequisicao } from "../canonico"
 
 const igual = (a: unknown, b: unknown) => expect(canonicalizar(a)).toBe(canonicalizar(b))
 const difere = (a: unknown, b: unknown) => expect(canonicalizar(a)).not.toBe(canonicalizar(b))
@@ -37,10 +37,6 @@ describe("canonicalizar", () => {
 })
 
 describe("hashes", () => {
-  it("sha256 em hex", () => {
-    expect(sha256("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
-  })
-
   const chave = Buffer.alloc(32, 1)
   const hmac = (texto: string) => createHmac("sha256", chave).update(texto).digest("hex")
 

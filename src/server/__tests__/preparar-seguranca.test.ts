@@ -7,8 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { planoPadrao } from "@/features/plano/schema"
 import type { Db } from "@/server/db/cliente"
 import { contas, planos, planoSecoes } from "@/server/db/schema"
-import { criarDbTeste } from "@/server/db/teste"
-import { linhasDoPlano } from "@/server/planos-legados"
+import { criarDbTeste, linhasDoPlano } from "@/server/db/teste"
 
 // O script roda inteiro, só com a conexão trocada pelo banco de teste.
 const banco = vi.hoisted(() => ({ db: undefined as unknown, encerrar: vi.fn() }))
