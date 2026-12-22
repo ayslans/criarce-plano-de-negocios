@@ -105,6 +105,13 @@ describe("chave de idempotência", () => {
     for (const status of [401, 500, 503]) expect(await repetiu(status), `${status}`).toBe(true)
   })
 
+  it("404 é recusa final gravada no servidor: descarta a chave", async () => {
+    fetchMock.mockResolvedValueOnce(resposta(404))
+    await falhar(() => salvar())
+    await salvar()
+    expect(chaves()[1]).not.toBe(chaves()[0])
+  })
+
   it("409 com Retry-After mantém a chave", async () => {
     fetchMock.mockResolvedValueOnce(resposta(409, { "Retry-After": "30" }))
     await falhar(() => cliente.criar("Plano"))

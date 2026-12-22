@@ -41,7 +41,7 @@ const semConfirmacao = new Map<string, { corpo: string; chave: string }>()
 const novaChave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
 
 // Recusa definitiva. O 409 com Retry-After ainda está em andamento e pode se concluir.
-const recusada = ({ status, headers }: Response) => status === 400 || (status === 409 && !headers.has("retry-after"))
+const recusada = ({ status, headers }: Response) => status === 400 || status === 404 || (status === 409 && !headers.has("retry-after"))
 
 async function gravar<T>(method: "POST" | "PATCH", url: string, dados: unknown, keepalive?: boolean): Promise<T> {
   const alvo = `${method} ${url}`
