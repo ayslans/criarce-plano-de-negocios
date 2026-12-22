@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { randomBytes } from "node:crypto"
+import { sql } from "drizzle-orm"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { Db } from "@/server/db/cliente"
 import { oauthAccounts, users } from "@/server/db/schema"
 import { criarDbTeste } from "@/server/db/teste"
 import { decifrar } from "../cripto"
-import { gravarLoginGoogle, type LoginGoogle } from "../usuarios"
+import { ContaEmConflitoError, gravarLoginGoogle, type LoginGoogle } from "../usuarios"
 
 const chave = randomBytes(32)
 const login: LoginGoogle = {
@@ -60,9 +61,20 @@ describe("gravarLoginGoogle", () => {
     expect(await db.select().from(users)).toHaveLength(1)
   })
 
-  it("dois primeiros logins simultâneos geram um usuário e um vínculo", async () => {
-    const ids = await Promise.all([gravarLoginGoogle(db, login, chave), gravarLoginGoogle(db, login, chave)])
-    expect(ids[0]).toBe(ids[1])
+  it("outra conta Google com o mesmo e-mail não assume o usuário, e nada é gravado", async () => {
+    await gravarLoginGoogle(db, login, chave)
+    const antes = [await db.select().from(users), await db.select().from(oauthAccounts)]
+    const erro = await gravarLoginGoogle(db, { ...login, sub: "sub-2", nome: "Outra", avatarUrl: null }, chave).catch((e) => e)
+    expect(erro).toBeInstanceOf(ContaEmConflitoError)
+    expect(erro.message).not.toMatch(/sub-|@/)
+    expect([await db.select().from(users), await db.select().from(oauthAccounts)]).toEqual(antes)
+  })
+
+  it("primeiros logins simultâneos do mesmo sub geram um usuário e um vínculo", async () => {
+    // Abre as conexões do pool antes: sem isso o Postgres real pode atender os logins em fila.
+    await Promise.all(Array.from({ length: 5 }, () => db.execute(sql`select pg_sleep(0.05)`)))
+    const ids = await Promise.all(Array.from({ length: 5 }, () => gravarLoginGoogle(db, login, chave)))
+    expect(new Set(ids).size).toBe(1)
     expect(await db.select().from(users)).toHaveLength(1)
     expect(await db.select().from(oauthAccounts)).toHaveLength(1)
   })

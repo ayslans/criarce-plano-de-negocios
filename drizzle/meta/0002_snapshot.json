@@ -1,5 +1,5 @@
 {
-  "id": "33c46df8-2d88-4efd-b1bb-30a062a71694",
+  "id": "11316e81-ad48-4c30-8e88-f7d94a64141f",
   "prevId": "89abc7be-9e5c-4fe1-81d7-630a8dd38b8c",
   "version": "7",
   "dialect": "postgresql",
@@ -388,7 +388,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "sessoes_user_id_idx": {
+          "name": "sessoes_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "sessoes_user_id_users_id_fk": {
           "name": "sessoes_user_id_users_id_fk",

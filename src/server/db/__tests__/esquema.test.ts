@@ -84,6 +84,13 @@ describe("esquema do banco", () => {
     await expect(db.execute(sql`delete from users`)).rejects.toThrow()
   })
 
+  it("indexa as chaves estrangeiras usadas no login", async () => {
+    const rows = await linhas<{ indexname: string }>(db, sql`select indexname from pg_indexes where schemaname = 'public'`)
+    expect(rows.map((r) => r.indexname)).toEqual(
+      expect.arrayContaining(["idx_oauth_accounts_user_id", "sessoes_user_id_idx", "planos_usuario_id_idx"]),
+    )
+  })
+
   it("rejeita id de plano fora do padrão", async () => {
     await expect(db.execute(sql`insert into planos (id, nome) values ('../x', 'a')`)).rejects.toThrow()
   })

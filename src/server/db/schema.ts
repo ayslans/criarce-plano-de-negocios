@@ -49,12 +49,16 @@ export const oauthAccounts = pgTable(
 )
 
 // Guarda só o hash do token: quem ler o banco não consegue usar a sessão.
-export const sessoes = pgTable("sessoes", {
-  tokenHash: text("token_hash").primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  expiraEm: instante("expira_em").notNull(),
-  criadoEm: instante("criado_em").notNull().defaultNow(),
-})
+export const sessoes = pgTable(
+  "sessoes",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    expiraEm: instante("expira_em").notNull(),
+    criadoEm: instante("criado_em").notNull().defaultNow(),
+  },
+  (t) => [index("sessoes_user_id_idx").on(t.userId)],
+)
 
 export const planos = pgTable(
   "planos",
