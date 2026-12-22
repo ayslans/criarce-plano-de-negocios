@@ -35,7 +35,7 @@ async function lerResposta<T>(url: string, resposta: Response): Promise<T> {
 const pedir = async <T>(url: string) => lerResposta<T>(url, await fetch(url))
 
 /** Gravação sem confirmação, por método e URL: reenviar o mesmo corpo repete a chave, e o servidor não duplica. */
-const semConfirmacao = new Map<string, { corpo: string; chave: string }>()
+const semConfirmacao = new Map<string, { corpo: string; chave: string; emVoo: number }>()
 
 // randomUUID não existe em página HTTP fora de localhost.
 const novaChave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
@@ -47,23 +47,44 @@ async function gravar<T>(method: "POST" | "PATCH", url: string, dados: unknown, 
   const alvo = `${method} ${url}`
   const corpo = JSON.stringify(dados)
   const anterior = semConfirmacao.get(alvo)
-  const chave = anterior?.corpo === corpo ? anterior.chave : novaChave()
-  semConfirmacao.set(alvo, { corpo, chave })
+  const { chave, emVoo } = anterior?.corpo === corpo ? anterior : { chave: novaChave(), emVoo: 0 }
+  // Objeto novo a cada envio: `listar` reconhece por ele se houve reenvio.
+  semConfirmacao.set(alvo, { corpo, chave, emVoo: emVoo + 1 })
   // Um corpo mais novo pode ter ocupado a entrada durante o envio.
-  const descartar = () => {
-    if (semConfirmacao.get(alvo)?.chave === chave) semConfirmacao.delete(alvo)
+  const entrada = () => {
+    const atual = semConfirmacao.get(alvo)
+    return atual?.chave === chave ? atual : undefined
   }
+  const descartar = () => entrada() && semConfirmacao.delete(alvo)
 
-  const headers = { "content-type": "application/json", "idempotency-key": chave }
-  const resposta = await fetch(url, { method, headers, body: corpo, keepalive })
-  if (recusada(resposta)) descartar()
-  const salvo = await lerResposta<T>(url, resposta)
-  descartar()
-  return salvo
+  try {
+    const headers = { "content-type": "application/json", "idempotency-key": chave }
+    const resposta = await fetch(url, { method, headers, body: corpo, keepalive })
+    if (recusada(resposta)) descartar()
+    const salvo = await lerResposta<T>(url, resposta)
+    descartar()
+    return salvo
+  } finally {
+    const atual = entrada()
+    if (atual) atual.emVoo--
+  }
+}
+
+/**
+ * Criação sem resposta pode ter dado certo. Com a lista recarregada depois da falha, a pessoa já vê o plano,
+ * e o próximo clique é um pedido novo. Lista pedida antes da falha, ou reenvio durante ela, mantém a chave.
+ */
+async function listar(): Promise<ResumoPlano[]> {
+  const alvo = "POST /api/plans"
+  const pendente = semConfirmacao.get(alvo)
+  const falhouAntes = pendente?.emVoo === 0
+  const lista = await pedir<ResumoPlano[]>("/api/plans")
+  if (falhouAntes && semConfirmacao.get(alvo) === pendente) semConfirmacao.delete(alvo)
+  return lista
 }
 
 export const clienteHttp: ClientePlanos = {
-  listar: () => pedir("/api/plans"),
+  listar,
   obter: (id) => pedir(`/api/plans/${id}`),
   criar: (nome) => gravar("POST", "/api/plans", { nome }),
   salvarSecao: (id, secao, dados, keepalive = false) => gravar("PATCH", `/api/plans/${id}/sections/${secao}`, dados, keepalive),

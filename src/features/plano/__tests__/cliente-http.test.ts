@@ -119,6 +119,68 @@ describe("chave de idempotência", () => {
     expect(chaves()[1]).toBe(chaves()[0])
   })
 
+  describe("recarregar a lista depois de criar sem resposta", () => {
+    const semRede = () => Promise.reject(new TypeError("Failed to fetch"))
+    const adiar = () => {
+      let concluir: (r: unknown) => void = () => {}
+      fetchMock.mockImplementationOnce(() => new Promise((r) => (concluir = r)))
+      return () => concluir(resposta(200))
+    }
+    const chavesDeCriacao = () => fetchMock.mock.calls.filter(([, init]) => init).map(([, init]) => init.headers["idempotency-key"])
+    const criarSemRede = () => {
+      fetchMock.mockImplementationOnce(semRede)
+      return falhar(() => cliente.criar("Plano"))
+    }
+
+    it("a próxima criação leva chave nova", async () => {
+      await criarSemRede()
+      await cliente.listar()
+      await cliente.criar("Plano")
+      expect(new Set(chavesDeCriacao()).size).toBe(2)
+    })
+
+    it("lista que falha mantém a chave", async () => {
+      await criarSemRede()
+      fetchMock.mockResolvedValueOnce(resposta(503))
+      await falhar(() => cliente.listar())
+      await cliente.criar("Plano")
+      expect(new Set(chavesDeCriacao()).size).toBe(1)
+    })
+
+    it("lista pedida antes da falha mantém a chave: ela pode não trazer o plano", async () => {
+      const concluirLista = adiar()
+      const lista = cliente.listar()
+      await criarSemRede()
+      concluirLista()
+      await lista
+      await cliente.criar("Plano")
+      expect(new Set(chavesDeCriacao()).size).toBe(1)
+    })
+
+    it("lista recarregada durante um reenvio não tira a chave dele", async () => {
+      await criarSemRede()
+      const concluirLista = adiar()
+      const lista = cliente.listar()
+      await criarSemRede()
+      concluirLista()
+      await lista
+      await criarSemRede()
+      expect(new Set(chavesDeCriacao()).size).toBe(1)
+    })
+
+    it("com dois envios simultâneos, a falha de um não solta a chave do outro", async () => {
+      let derrubar: (e: Error) => void = () => {}
+      fetchMock.mockImplementationOnce(() => new Promise((_, r) => (derrubar = r)))
+      const primeiro = falhar(() => cliente.criar("Plano"))
+      await criarSemRede()
+      await cliente.listar()
+      derrubar(new TypeError("Failed to fetch"))
+      await primeiro
+      await cliente.criar("Plano")
+      expect(new Set(chavesDeCriacao()).size).toBe(1)
+    })
+  })
+
   it("202 não é tratado como plano salvo e mantém a chave", async () => {
     fetchMock.mockResolvedValueOnce(resposta(202))
     await expect(salvar()).rejects.toThrow("Falha 202")
