@@ -19,7 +19,11 @@ const renderizar = () => render(<DashboardLayout>conteudo</DashboardLayout>)
 describe("shell da aplicação", () => {
   it("mostra o breadcrumb da tela atual", () => {
     renderizar()
-    expect(screen.getByText("Etapa 5 · Financeiro › DRE e indicadores")).toBeInTheDocument()
+    const trilha = screen.getByRole("navigation", { name: "Trilha" })
+    expect(trilha).toHaveTextContent("Início › Etapa 5 · Financeiro › DRE e indicadores")
+    expect(within(trilha).getByRole("link", { name: "Início" })).toHaveAttribute("href", "/planos")
+    expect(within(trilha).getByRole("link", { name: "Etapa 5 · Financeiro" })).toHaveAttribute("href", "/planos/p1/financeiro/investimentos")
+    expect(within(trilha).getByText("DRE e indicadores")).toHaveAttribute("aria-current", "page")
   })
 
   it("lista as seis etapas no menu", () => {

@@ -6,21 +6,27 @@ import { caminhoPublico } from "@/lib/caminho-publico"
 import type { ReactNode } from "react"
 import { telaPorSlug } from "@/lib/etapas"
 
-export function Topbar({ slug, menu }: { slug: string; menu?: ReactNode }) {
+const estiloLink = "rounded underline-offset-4 hover:text-texto hover:underline focus-visible:outline-2 focus-visible:outline-acao"
+
+export function Topbar({ planId, slug, menu }: { planId: string; slug: string; menu?: ReactNode }) {
   const posicao = telaPorSlug(slug)
   return (
     <header data-barra-fixa="topo" className="sticky top-0 z-30 flex items-center gap-3 border-b border-borda bg-fundo/95 px-4 py-2.5 backdrop-blur sm:px-6 lg:static lg:bg-fundo lg:py-3 print:hidden">
       {menu}
-      <p className="min-w-0 truncate text-sm text-texto-suave">
-        {posicao ? (
-          <>
-            <span className="hidden sm:inline">{`Etapa ${posicao.etapa.numero} · ${posicao.etapa.nome} › ${posicao.tela.nome}`}</span>
-            <span className="sm:hidden">{`Etapa ${posicao.etapa.numero} › ${posicao.tela.nome}`}</span>
-          </>
-        ) : (
-          "Plano de Negócios"
-        )}
-      </p>
+      {posicao ? (
+        <nav aria-label="Trilha" className="min-w-0 truncate text-sm text-texto-suave">
+          <Link href="/planos" className={estiloLink}>Início</Link>
+          {" › "}
+          <Link href={`/planos/${planId}/${posicao.etapa.telas[0].slug}`} className={estiloLink}>
+            {`Etapa ${posicao.etapa.numero} `}
+            <span className="hidden sm:inline">{`· ${posicao.etapa.nome}`}</span>
+          </Link>
+          {" › "}
+          <span aria-current="page">{posicao.tela.nome}</span>
+        </nav>
+      ) : (
+        <p className="min-w-0 truncate text-sm text-texto-suave">Plano de Negócios</p>
+      )}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <span className="hidden text-sm font-bold sm:inline">Plano de Negócios</span>
         <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={40} height={40} className="h-9 w-auto sm:h-10" priority />
