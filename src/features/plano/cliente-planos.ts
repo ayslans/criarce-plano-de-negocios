@@ -25,21 +25,48 @@ export function irParaEntrada() {
 /** O padrão do Query (3 repetições), menos quando a sessão acabou. */
 export const repetirConsulta = (falhas: number, erro: Error) => !(erro instanceof SessaoExpiradaError) && falhas < 3
 
-async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
-  const resposta = await fetch(url, init)
+async function lerResposta<T>(url: string, resposta: Response): Promise<T> {
   if (resposta.status === 401) throw new SessaoExpiradaError("Sessão expirada")
-  if (!resposta.ok) throw new Error(`Falha ${resposta.status} em ${url}`)
+  // 202 é gravação pendente: o corpo é um aviso, não o plano.
+  if (!resposta.ok || resposta.status === 202) throw new Error(`Falha ${resposta.status} em ${url}`)
   return resposta.json() as Promise<T>
 }
 
-const json = { "content-type": "application/json" }
+const pedir = async <T>(url: string) => lerResposta<T>(url, await fetch(url))
+
+/** Gravação sem confirmação, por método e URL: reenviar o mesmo corpo repete a chave, e o servidor não duplica. */
+const semConfirmacao = new Map<string, { corpo: string; chave: string }>()
+
+// randomUUID não existe em página HTTP fora de localhost.
+const novaChave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
+
+// Recusa definitiva. O 409 com Retry-After ainda está em andamento e pode se concluir.
+const recusada = ({ status, headers }: Response) => status === 400 || (status === 409 && !headers.has("retry-after"))
+
+async function gravar<T>(method: "POST" | "PATCH", url: string, dados: unknown, keepalive?: boolean): Promise<T> {
+  const alvo = `${method} ${url}`
+  const corpo = JSON.stringify(dados)
+  const anterior = semConfirmacao.get(alvo)
+  const chave = anterior?.corpo === corpo ? anterior.chave : novaChave()
+  semConfirmacao.set(alvo, { corpo, chave })
+  // Um corpo mais novo pode ter ocupado a entrada durante o envio.
+  const descartar = () => {
+    if (semConfirmacao.get(alvo)?.chave === chave) semConfirmacao.delete(alvo)
+  }
+
+  const headers = { "content-type": "application/json", "idempotency-key": chave }
+  const resposta = await fetch(url, { method, headers, body: corpo, keepalive })
+  if (recusada(resposta)) descartar()
+  const salvo = await lerResposta<T>(url, resposta)
+  descartar()
+  return salvo
+}
 
 export const clienteHttp: ClientePlanos = {
   listar: () => pedir("/api/plans"),
   obter: (id) => pedir(`/api/plans/${id}`),
-  criar: (nome) => pedir("/api/plans", { method: "POST", headers: json, body: JSON.stringify({ nome }) }),
-  salvarSecao: (id, secao, dados, keepalive = false) =>
-    pedir(`/api/plans/${id}/sections/${secao}`, { method: "PATCH", headers: json, body: JSON.stringify(dados), keepalive }),
+  criar: (nome) => gravar("POST", "/api/plans", { nome }),
+  salvarSecao: (id, secao, dados, keepalive = false) => gravar("PATCH", `/api/plans/${id}/sections/${secao}`, dados, keepalive),
 }
 
 /**
