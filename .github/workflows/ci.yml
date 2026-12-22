@@ -88,6 +88,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # O app não inicia sem as variáveis do login; aqui bastam valores fictícios, sem secret do GitHub.
+      - name: Variáveis fictícias do login
+        run: |
+          {
+            echo "GOOGLE_CLIENT_ID=ci-ficticio.apps.googleusercontent.com"
+            echo "GOOGLE_CLIENT_SECRET=ci-ficticio"
+            echo "TOKEN_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "SESSION_SECRET=$(openssl rand -hex 32)"
+          } >> "$GITHUB_ENV"
+
       - name: Subir a stack
         run: docker compose up -d --build --wait
 

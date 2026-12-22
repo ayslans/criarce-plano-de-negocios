@@ -14,21 +14,23 @@ export type ConfigAuth = {
 const texto = z.string({ error: "ausente" })
 const LOCAIS = ["localhost", "127.0.0.1", "[::1]"]
 
-function urlDoAppPermitida(valor: string): boolean {
+function urlPermitida(valor: string): boolean {
   if (!URL.canParse(valor)) return false
   const { protocol, hostname } = new URL(valor)
   return protocol === "https:" || (protocol === "http:" && LOCAIS.includes(hostname))
 }
 
+const url = texto.refine(urlPermitida, "precisa ser uma URL https (http só em localhost)")
+
 // As mensagens do zod nunca incluem o valor recebido: segredo não chega ao log.
 const esquema = z.object({
   GOOGLE_CLIENT_ID: texto,
   GOOGLE_CLIENT_SECRET: texto,
-  GOOGLE_REDIRECT_URI: texto.pipe(z.url({ error: "não é uma URL" })),
+  GOOGLE_REDIRECT_URI: url,
   DATABASE_URL: texto,
   TOKEN_ENCRYPTION_KEY: texto.regex(/^[0-9a-f]{64}$/i, "precisa ter 64 caracteres hexadecimais"),
   SESSION_SECRET: texto.min(32, "precisa ter ao menos 32 caracteres"),
-  APP_FRONTEND_URL: texto.refine(urlDoAppPermitida, "precisa ser uma URL https (http só em localhost)"),
+  APP_FRONTEND_URL: url,
 })
 
 export function lerConfigAuth(env: Record<string, string | undefined> = process.env): ConfigAuth | null {

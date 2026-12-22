@@ -16,7 +16,7 @@
 ![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
 ![React Hook Form](https://img.shields.io/badge/React_Hook_Form-7-EC5990?logo=reacthookform&logoColor=white)
 ![Recharts](https://img.shields.io/badge/Recharts-3-22B5BF)
-![Vitest](https://img.shields.io/badge/Vitest-785_testes-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-1006_testes-6E9F18?logo=vitest&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-26-5FA04E?logo=nodedotjs&logoColor=white)
 
 </div>
@@ -28,6 +28,7 @@
 - [Visão geral](#visão-geral)
 - [Funcionalidades](#funcionalidades)
 - [Começando](#começando)
+- [Login com Google](#login-com-google)
 - [Banco de dados](#banco-de-dados)
 - [Containers](#containers)
 - [Comandos](#comandos)
@@ -51,7 +52,7 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 
 | Área | O que oferece |
 | --- | --- |
-| Entrada | Tela no estilo do portfólio [criarce.info](https://criarce.info), com as startups reais do programa |
+| Entrada | Login com Google em tela no estilo do portfólio [criarce.info](https://criarce.info), com as startups reais do programa |
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
@@ -65,46 +66,80 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 
 ```powershell
 npm install
+Add-Content .env.local "AUTH_DESATIVADA=1"
 npm run dev
 ```
 
-O app abre em `http://localhost:3000`, na tela de entrada. A entrada é de demonstração: qualquer e-mail válido e senha preenchida levam à lista de planos.
+O app abre em `http://localhost:3000`, na tela de entrada. Com `AUTH_DESATIVADA=1`, o botão "Entrar com Google" leva direto à lista de planos, sem conta nem banco. Sem essa linha, o app só inicia com as variáveis do [login](#login-com-google) definidas. Ela vale só para desenvolvimento: em produção (`npm run start` e containers) o app se recusa a iniciar com ela.
 
-**Plano de exemplo.** Com o servidor rodando, crie um plano fictício completo:
+**Plano de exemplo.** Com o servidor rodando e o login desativado (com login, a API responde 401 ao script), crie um plano fictício completo:
 
 ```powershell
 node scripts/criar-plano-exemplo.mjs
 ```
 
-**Onde ficam os dados.** Cada plano é um arquivo JSON em `data/plans` (fora do Git). Para usar outra pasta, defina `PLANS_DIR` antes de iniciar o servidor.
+**Onde ficam os dados.** Sem banco, cada plano é um arquivo JSON em `data/plans` (fora do Git). Para usar outra pasta, defina `PLANS_DIR` antes de iniciar o servidor.
 
-**Demonstração online.** Uma versão estática roda no GitHub Pages: <https://ayslans.github.io/criarce-plano-de-negocios/>. Sem servidor, os planos ficam salvos no navegador de quem usa (até 12 por navegador). A publicação acontece a cada push na `main` pelo workflow `.github/workflows/pages.yml`; para gerar localmente, rode `npx next build` com `GITHUB_PAGES=1` e veja a pasta `out/`.
+**Demonstração online.** Uma versão estática roda no GitHub Pages: <https://ayslans.github.io/criarce-plano-de-negocios/>. Ela mantém a entrada própria, sem login com Google: qualquer e-mail válido e senha preenchida levam à lista. Sem servidor, os planos ficam salvos no navegador de quem usa (até 12 por navegador). A publicação acontece a cada push na `main` pelo workflow `.github/workflows/pages.yml`; para gerar localmente, rode `npx next build` com `GITHUB_PAGES=1` e veja a pasta `out/`.
+
+## Login com Google
+
+Cada pessoa entra com a conta Google e vê só os planos que criou. A sessão dura 7 dias. **Consultores também só veem os próprios planos** até existirem papéis no sistema.
+
+O app confere as variáveis ao iniciar e, se faltar alguma, encerra citando o nome dela:
+
+| Variável | Valor |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` | Credencial criada no Google Cloud (passos abaixo) |
+| `GOOGLE_REDIRECT_URI` | `<origem do app>/auth/google/callback`, igual à cadastrada no Google |
+| `APP_FRONTEND_URL` | `<origem do app>/planos`, para onde a pessoa vai depois de entrar |
+| `DATABASE_URL` | PostgreSQL com as migrações aplicadas |
+| `TOKEN_ENCRYPTION_KEY` | 64 caracteres hexadecimais; cifra os tokens do Google no banco |
+| `SESSION_SECRET` | Ao menos 32 caracteres; assina o cookie temporário do login |
+
+As duas URLs precisam ser `https`; `http` só é aceito em `localhost`. Gere um valor diferente para cada segredo com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. No `npm run dev` as variáveis ficam no `.env.local`; na stack Docker, no `.env`. O `.env.example` traz o modelo dos dois.
+
+**Criando a credencial no Google Cloud**
+
+1. Em [console.cloud.google.com](https://console.cloud.google.com), crie ou escolha um projeto.
+2. Em **APIs e serviços > Tela de permissão OAuth**, informe o nome do app e o e-mail de suporte e escolha o público **Externo**. Os escopos usados são `openid`, `email` e `profile`.
+3. Enquanto o app estiver em teste, cadastre em **Usuários de teste** as contas que vão entrar.
+4. Em **Credenciais > Criar credenciais > ID do cliente OAuth**, escolha **Aplicativo da Web**.
+5. Em **URIs de redirecionamento autorizados**, cadastre as que for usar: `http://localhost:3000/auth/google/callback` (`npm run dev`), `http://localhost:8080/auth/google/callback` (stack Docker) e a do endereço público.
+6. Copie o ID e a chave secreta do cliente para as variáveis. Nunca os envie ao repositório.
+
+**Planos anteriores ao login.** Eles continuam no banco sem dono e não aparecem para ninguém. O mesmo vale para os importados por `npm run db:importar` e os criados com o login desativado. Para atribuir um deles a quem já entrou ao menos uma vez:
+
+```sql
+update planos set usuario_id = (select id from users where email = 'pessoa@exemplo.com')
+where id = 'ID_DO_PLANO' and usuario_id is null;
+```
 
 ## Banco de dados
 
-**Quando usar cada um.** Sem `DATABASE_URL`, o app grava arquivos JSON em `data/plans`: é o caminho mais simples para desenvolver e para um único servidor. Com `DATABASE_URL`, os planos ficam em PostgreSQL, indicado para mais de uma instância ou para quem precisa de backup e consulta em SQL. O contrato `PlanRepository` é o mesmo nos dois casos.
+**Quando usar cada um.** Com o login ativo, o PostgreSQL é obrigatório. Com `AUTH_DESATIVADA=1` e sem `DATABASE_URL`, o app grava arquivos JSON em `data/plans`: é o caminho mais simples para desenvolver e para um único servidor. Com `DATABASE_URL`, os planos ficam em PostgreSQL, indicado para mais de uma instância ou para quem precisa de backup e consulta em SQL. O contrato `PlanRepository` é o mesmo nos dois casos.
 
 **Usando PostgreSQL localmente**
 
 ```powershell
-Copy-Item .env.example .env.local
 docker compose up -d postgres
 $env:DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce"
 npm run db:migrar
 npm run dev
 ```
 
-Em um banco novo, rode `npm run db:migrar` antes de `npm run start`; sem as tabelas o app responde 500. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
+Em um banco novo, ou ao atualizar um banco criado antes do login, rode `npm run db:migrar` antes de iniciar o app; sem as tabelas ele responde 500. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
 
-O `.env.example` traz a `DATABASE_URL` do banco do `docker-compose.yml` comentada (descomente para o `npm run dev` usar o Postgres). O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
+Para não repetir a variável a cada terminal, copie a linha `DATABASE_URL` do `.env.example` para o `.env.local`, sem o `#`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
 
 **Migrando os planos existentes.** Com `DATABASE_URL` definida, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada.
 
-**Modelo híbrido.** Quatro tabelas:
-- `planos` guarda identificação, empresa, datas e a versão do schema, para listar sem abrir documentos.
+**Modelo híbrido.** Sete tabelas:
+- `planos` guarda identificação, dono, empresa, datas e a versão do schema, para listar sem abrir documentos.
 - `plano_secoes` guarda cada seção do plano como `jsonb`, validada por Zod antes de gravar.
 - `plano_avaliacoes` guarda a nota de cada bloco, uma linha por bloco.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem banco, ou com a tabela vazia, a tela usa a lista padrão do código.
+- `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (tokens cifrados) e as sessões (só o hash do token).
 
 **Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. No CI, o job `contrato-postgres` roda o mesmo contrato num PostgreSQL 17 real, com `TEST_DATABASE_URL` e `npx vitest run src/server --no-file-parallelism`.
 
@@ -136,10 +171,14 @@ O `migrar` roda uma vez e aplica as migrações; o `app` só inicia depois do ba
 **Subindo no WSL** (Docker instalado na distribuição, sem Docker Desktop):
 
 ```bash
-cp .env.example .env   # opcional, só para trocar as senhas do compose (DATABASE_URL fica comentada)
+cp .env.example .env   # obrigatório: preencha antes de subir (veja abaixo)
 docker compose up -d --build --wait
 bash scripts/smoke-stack.sh
 ```
+
+No `.env`, descomente e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` e `SESSION_SECRET` ([como obter](#login-com-google)); sem elas as réplicas não iniciam. Deixe `DATABASE_URL`, `GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` comentadas: o `docker-compose.yml` já as define para `http://localhost:8080`. Só o banco (`docker compose up -d postgres`) dispensa o `.env`.
+
+Ao atualizar uma stack que já estava no ar, rode também `docker compose restart nginx`: o Compose não recria o Nginx quando só o `docker/nginx.conf` muda, e a configuração antiga registra no log o código de login do Google.
 
 - App: http://localhost:8080
 - pgAdmin: http://localhost:5050 abre direto, sem tela de login (modo desktop, só em 127.0.0.1). O servidor "CriarCE" já vem cadastrado, mas a primeira conexão pede a senha do banco (`POSTGRES_PASSWORD`, padrão `criarce`). O `docker/pgadmin/servers.json` assume usuário e banco `criarce`; ajuste-o se mudar `POSTGRES_USER` ou `POSTGRES_DB`.
@@ -168,7 +207,7 @@ Para desenvolver com `npm run dev`, suba só o banco com `docker compose up -d p
 | `npm run db:gerar` | Gera a migração SQL após mudar `src/server/db/schema.ts` |
 | `npm run db:migrar` | Aplica as migrações em `DATABASE_URL` |
 | `npm run db:importar` | Importa os planos de `PLANS_DIR` e o portfólio da tela de entrada para o banco |
-| `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API |
+| `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API (só com `AUTH_DESATIVADA=1`) |
 | `pwsh scripts/gerar-golden.ps1 -Cenario <nome>` | Recalcula um cenário no Excel e grava a fixture |
 | `python scripts/dump-formulas.py <xlsx> <pasta>` | Exporta as fórmulas da planilha por aba |
 
@@ -190,14 +229,14 @@ flowchart LR
 
 ```
 src/
-├── app/                 rotas (App Router): entrada, (dashboard) com planos e telas, api/
+├── app/                 rotas (App Router): entrada, auth/ (login), (dashboard) com planos e telas, api/
 ├── components/
 │   ├── layout/          shell: menu, gaveta móvel, topo, navegação entre telas
 │   ├── shared/          campos de moeda e percentual, tabela editável, cartões
 │   └── ui/              componentes base (shadcn/ui sobre Base UI)
 ├── engine/              motor de cálculo puro, tabelas da planilha e testes golden
 ├── features/            domínios: entrada, estratégico, mercado, financeiro, plano
-├── server/              PlanRepository: arquivo (gravação atômica) e PostgreSQL (db/, Drizzle)
+├── server/              PlanRepository: arquivo (gravação atômica) e PostgreSQL (db/, Drizzle); auth/ (login e sessões)
 ├── stores/              estado do plano em edição (Zustand)
 └── lib/                 etapas, formatadores pt-BR, utilitários
 reference/               planilha original, fórmulas exportadas e cenários golden
@@ -266,7 +305,7 @@ docs/                    cálculos, tokens, guia, design e planos
 
 ## Limitações conhecidas
 
-- **Sem autenticação real:** a entrada é de demonstração; contas, papéis e envio ao consultor ficam para uma próxima etapa.
+- **Sem papéis:** cada pessoa vê só os próprios planos, inclusive consultores; papéis e envio ao consultor ficam para uma próxima etapa.
 - **Persistência:** sem `DATABASE_URL`, os planos ficam em arquivos JSON, adequados a um único servidor; para mais de uma instância, use PostgreSQL.
 - **Legislação da planilha:** regras tributárias desatualizadas são mantidas por fidelidade e listadas em `docs/calculos.md`.
 

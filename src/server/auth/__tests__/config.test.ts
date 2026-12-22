@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { lerConfigAuth } from "../config"
 
@@ -39,11 +40,14 @@ describe("lerConfigAuth", () => {
     expect(erro.message).toMatch(/GOOGLE_CLIENT_ID[\s\S]*TOKEN_ENCRYPTION_KEY/)
     expect(erro.message).not.toContain("curta")
   })
-  it("recusa http fora de localhost", () => {
-    expect(() => lerConfigAuth({ ...valido, APP_FRONTEND_URL: "http://exemplo.com/planos" })).toThrow("APP_FRONTEND_URL")
+  it.each(["APP_FRONTEND_URL", "GOOGLE_REDIRECT_URI"])("%s só aceita https ou http local", (nome) => {
+    expect(() => lerConfigAuth({ ...valido, [nome]: "https://exemplo.com/caminho" })).not.toThrow()
+    for (const url of ["http://exemplo.com/caminho", "ftp://localhost/caminho", "caminho"])
+      expect(() => lerConfigAuth({ ...valido, [nome]: url })).toThrow(nome)
   })
-  it("recusa URL malformada", () => {
-    expect(() => lerConfigAuth({ ...valido, APP_FRONTEND_URL: "planos" })).toThrow("APP_FRONTEND_URL")
+  it.each(["SESSION_SECRET", "TOKEN_ENCRYPTION_KEY"])("recusa o %s de exemplo do .env.example", (nome) => {
+    const exemplo = new RegExp(`^# ${nome}=(.+)$`, "m").exec(readFileSync(".env.example", "utf8"))![1].trim()
+    expect(() => lerConfigAuth({ ...valido, [nome]: exemplo })).toThrow(nome)
   })
   it("AUTH_DESATIVADA=1 devolve null em desenvolvimento e lança em produção", () => {
     expect(lerConfigAuth({ AUTH_DESATIVADA: "1", NODE_ENV: "development" })).toBeNull()
