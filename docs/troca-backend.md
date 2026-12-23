@@ -2,7 +2,7 @@
 
 Roteiro para atualizar a stack `criarce` desta máquina, em que a API sai do Next.js e passa para a FastAPI, e para voltar à versão anterior. O banco e as chaves são os mesmos nas duas versões: nenhum dado é convertido, e o que uma grava a outra abre. A exceção é a migração `0009`, aplicada na troca: ela apaga do banco os tokens do Google.
 
-Cada comando foi executado antes em uma stack de teste (projeto `criarce-teste`, com dados fictícios e outra porta). Os [resultados](#resultados-do-ensaio) estão no fim.
+Os comandos foram executados antes em uma stack de teste (projeto `criarce-teste`, com dados fictícios e outra porta), menos os da migração `0009`. Os [resultados](#resultados-do-ensaio) estão no fim.
 
 **Onde rodar.** Tudo na pasta do projeto. Os blocos `powershell` são do PowerShell, e os blocos `bash`, do WSL: digite `wsl` no PowerShell, na mesma pasta, para abri-lo. Rode os passos na ordem e só siga se o anterior terminou sem erro. Se você mudou `POSTGRES_USER` ou `POSTGRES_DB` no `.env`, troque `criarce` nos comandos do banco.
 
@@ -135,7 +135,18 @@ No navegador, abra `http://localhost:8080/planos`. A sessão continua, sem novo 
 
 A volta não restaura o backup: o banco segue o mesmo, e o que foi gravado pela FastAPI continua lá. Feche as abas do app, como no passo 6.
 
-**Após a migração `0009`, a versão anterior só aceita login por e-mail** (que depende de `RESEND_API_KEY`): o login com Google dela grava nas colunas apagadas. As sessões abertas continuam valendo. Mantenha a linha `TOKEN_ENCRYPTION_KEY` no `.env` enquanto a volta interessar, porque a versão anterior não inicia o login sem ela.
+**Após a migração `0009`, devolva antes as colunas que ela apagou.** O login com Google da versão anterior grava nelas. Sem este comando, essa versão só aceita login por e-mail, que depende de `RESEND_API_KEY`. As colunas voltam vazias, e cada login com Google grava um token novo. O comando pode rodar com o app no ar:
+
+```bash
+docker compose -p criarce exec -T postgres psql -U criarce -d criarce -v ON_ERROR_STOP=1 -c '
+  alter table oauth_accounts
+    add column if not exists access_token_encrypted text,
+    add column if not exists refresh_token_encrypted text,
+    add column if not exists token_expires_at timestamptz,
+    add column if not exists scope text'
+```
+
+As sessões abertas continuam valendo. Mantenha a linha `TOKEN_ENCRYPTION_KEY` no `.env` enquanto a volta interessar, porque a versão anterior não inicia o login sem ela.
 
 ```powershell
 git switch --detach ed3f192
@@ -156,13 +167,22 @@ Se as imagens `antes-fastapi` não existirem mais, troque as duas linhas `docker
 
 O `--remove-orphans` retira os containers da API, que não existem na versão anterior. Para verificar, abra um plano no navegador: `curl -si http://localhost:8080/api/health` passa a trazer `X-Upstream` terminado em `:3000`.
 
-**Trocar de novo.** Repita o roteiro desde o passo 1. O build do passo 4 é necessário, porque a volta devolveu às imagens a versão anterior, e é rápido, porque reaproveita o anterior.
+**Trocar de novo.** Repita o roteiro desde o passo 1. O build do passo 4 é necessário, porque a volta devolveu às imagens a versão anterior, e é rápido, porque reaproveita o anterior. A migração `0009` não roda outra vez: se você devolveu as colunas na volta, apague-as depois da troca, com os tokens gravados nesse intervalo.
+
+```bash
+docker compose -p criarce exec -T postgres psql -U criarce -d criarce -v ON_ERROR_STOP=1 -c '
+  alter table oauth_accounts
+    drop column if exists access_token_encrypted,
+    drop column if exists refresh_token_encrypted,
+    drop column if exists token_expires_at,
+    drop column if exists scope'
+```
 
 **Restaurar o backup** só é preciso se os dados do banco se perderem, e descarta o que foi gravado depois dele. Use o bloco de restauração em [Containers, no README](../README.md#containers), ensaiado com a versão nova no ar. Para terminar na versão anterior, restaure primeiro e faça a volta em seguida.
 
 ## Resultados do ensaio
 
-Em 23/12/2026, no projeto `criarce-teste`, da `main` em `ed3f192` para esta versão, com os mesmos volumes. O código da imagem em uso na stack `criarce` foi comparado arquivo a arquivo e é o de `ed3f192`. Em cada etapa, o JSON completo do plano foi comparado com o esperado.
+Em 23/12/2026, no projeto `criarce-teste`, da `main` em `ed3f192` para esta versão, com os mesmos volumes. O código da imagem em uso na stack `criarce` foi comparado arquivo a arquivo e é o de `ed3f192`. Em cada etapa, o JSON completo do plano foi comparado com o esperado. O ensaio é anterior à migração `0009`: ela e os dois comandos de colunas da [volta](#volta) foram testados só em um banco à parte.
 
 | Etapa | Resultado | Tempo |
 | --- | --- | --- |

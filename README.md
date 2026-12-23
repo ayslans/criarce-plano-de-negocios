@@ -117,7 +117,7 @@ A API confere as variáveis ao iniciar e, se faltar alguma, encerra citando o no
 | `DATABASE_URL` | PostgreSQL com as migrações aplicadas, com o login `criarce_app` e sem senha na URL |
 | `SESSION_SECRET` | Ao menos 32 caracteres; assina o cookie temporário do login |
 
-`GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` precisam ter a mesma origem e ser `https`; `http` só é aceito em `localhost`. Na `DATABASE_URL`, codifique os caracteres especiais da senha (`#` vira `%23`). Gere um valor diferente para cada segredo com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. No `npm run dev` as variáveis ficam no `.env.local`; na stack Docker, no `.env`. O `.env.example` traz o modelo dos dois.
+`GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` precisam ter a mesma origem e ser `https`; `http` só é aceito em `localhost`. Na `DATABASE_URL`, codifique os caracteres especiais da senha (`#` vira `%23`). Gere o `SESSION_SECRET` com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. No `npm run dev` as variáveis ficam no `.env.local`; na stack Docker, no `.env`. O `.env.example` traz o modelo dos dois.
 
 **Criando a credencial no Google Cloud**
 
@@ -268,7 +268,7 @@ No `.env`, descomente e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `S
 
 Ao atualizar uma stack que já estava no ar, rode também `docker compose restart nginx`: o Compose não recria o Nginx quando só o `docker/nginx.conf` muda, e ele seguiria com a configuração antiga. Para sair de uma versão em que o Next.js ainda era a API, ou voltar a ela, siga o [roteiro de troca do backend](docs/troca-backend.md), com backup e verificação.
 
-**Atualização com a migração `0009`.** Ela apaga do banco os tokens do Google, e isso não tem volta. Faça o [backup](#containers) do banco e das chaves antes de atualizar. O login com Google pode falhar por alguns segundos, entre a migração e a troca das réplicas da API. A API não usa mais a `TOKEN_ENCRYPTION_KEY`, mas mantenha a linha no `.env` enquanto a volta à versão anterior interessar: sem ela, a versão anterior não inicia. Mesmo com ela, depois da migração essa versão só aceita login por e-mail.
+**Atualização com a migração `0009`.** Ela apaga do banco os tokens do Google, e isso não tem volta. Faça o [backup](#containers) do banco e das chaves antes de atualizar. O login com Google pode falhar por alguns segundos, entre a migração e a troca das réplicas da API. A API não usa mais a `TOKEN_ENCRYPTION_KEY`, mas mantenha a linha no `.env` enquanto a volta à versão anterior interessar: sem ela, a versão anterior não inicia. Para o login com Google funcionar nela depois da migração, siga a [volta](docs/troca-backend.md#volta).
 
 O endereço de retorno do login (`/auth/google/callback`) não gera log no Nginx, nem em falha de proxy: para investigar um erro nele, use `docker compose logs api`.
 
