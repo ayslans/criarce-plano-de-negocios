@@ -240,8 +240,7 @@ async def _ler[T: BaseModel](request: Request, modelo: type[T], erro: str) -> T:
         raise HTTPException(400, erro) from None
 
 
-# shortcut: o limite é por e-mail, e a fila do scrypt (`/auth/senha`) não tem limite por IP; se robôs gastarem a cota
-# do Resend ou atrasarem os logins, limitar também por IP no proxy reverso.
+# Aqui o limite é por e-mail; o limite por IP destas rotas fica em docker/nginx.conf.
 @rotas.post("/auth/email")
 async def pedir_codigo(request: Request) -> Response:
     config = _login_por_email(request)

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:api": "uv run --project backend --env-file .env.local python -c \"import os, uvicorn; os.environ.setdefault('CHAVES_DIR', os.path.abspath('data/chaves')); uvicorn.run('criarce.app:criar_app', factory=True, host='127.0.0.1', port=8000, reload=True, reload_dirs=['backend/src'], access_log=False)\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

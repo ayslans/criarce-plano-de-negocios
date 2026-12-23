@@ -1,6 +1,6 @@
 // Cria um plano de exemplo com dados fictícios pela API do app.
-// Só funciona com o login desativado (AUTH_DESATIVADA=1 no .env.local): com login, a API responde 401.
-// Uso: com `npm run dev` ativo, `node scripts/criar-plano-exemplo.mjs [http://localhost:3000]`
+// Uso: com `npm run dev` e `npm run dev:api` ativos, `node scripts/criar-plano-exemplo.mjs [http://localhost:3000]`
+// Com login, defina CRIARCE_SESSAO com o valor do cookie `criarce_sessao` do navegador; o plano fica na conta dele.
 const base = process.argv[2] ?? "http://localhost:3000"
 
 const secoes = {
@@ -167,7 +167,14 @@ const secoes = {
   avaliacoes: { sumario: "Ótimo", mercado: "Bom", fofa: "Bom", "financeiro/investimentos": "Bom" },
 }
 
-const cabecalhos = () => ({ "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() })
+const Origin = new URL(base).origin
+const Cookie = `criarce_sessao=${process.env.CRIARCE_SESSAO ?? ""}`
+const acesso = await fetch(`${base}/auth/token`, { method: "POST", headers: { Origin, Cookie } })
+if (!acesso.ok) throw new Error(`POST /auth/token: ${acesso.status} ${await acesso.text()}`)
+// 204: login desativado, sem token.
+const autorizacao = acesso.status === 204 ? {} : { Authorization: `Bearer ${(await acesso.json()).access_token}` }
+
+const cabecalhos = () => ({ "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID(), Origin, ...autorizacao })
 const criado = await fetch(`${base}/api/plans`, { method: "POST", headers: cabecalhos(), body: JSON.stringify({ nome: "Sensora Agro (exemplo)" }) })
 if (!criado.ok) throw new Error(`POST /api/plans: ${criado.status} ${await criado.text()}`)
 const { id } = await criado.json()
