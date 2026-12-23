@@ -10,6 +10,7 @@ from criarce.erros import ErroOperacional
 _LOCAIS = ("localhost", "127.0.0.1", "::1")
 _PORTAS = {"http": 80, "https": 443}
 _REMETENTE = "CriarCE <onboarding@resend.dev>"
+_MODELO_IA = "gpt-4o-mini"
 
 
 @dataclass(frozen=True)
@@ -26,12 +27,22 @@ class ConfigLogin:
 
 
 @dataclass(frozen=True)
+class ConfigIa:
+    openai_api_key: str = field(repr=False)
+    # Sem a base de conhecimento, há sugestões sem fontes.
+    database_url: str | None = field(repr=False)
+    modelo: str
+
+
+@dataclass(frozen=True)
 class Config:
     database_url: str = field(repr=False)
     # `None` com o login desativado.
     login: ConfigLogin | None
     producao: bool
     chaves_dir: str
+    # `None` sem a chave da OpenAI: o app funciona sem as sugestões.
+    ia: ConfigIa | None = None
 
 
 def _partes(url: str) -> SplitResult | None:
@@ -68,17 +79,27 @@ def _callback_do_app(redirect: str, app_url: str) -> bool:
 
 
 _URL: tuple[Callable[[str], bool], str] = (_url_permitida, "precisa ser uma URL https (http só em localhost)")
+_POSTGRES: tuple[Callable[[str], bool], str] = (
+    _url_de_postgres,
+    "precisa ser uma URL postgres:// (caracteres especiais da senha codificados)",
+)
 _REGRAS: dict[str, tuple[Callable[[str], bool], str] | None] = {
     "GOOGLE_CLIENT_ID": None,
     "GOOGLE_CLIENT_SECRET": None,
     "GOOGLE_REDIRECT_URI": _URL,
-    "DATABASE_URL": (
-        _url_de_postgres,
-        "precisa ser uma URL postgres:// (caracteres especiais da senha codificados)",
-    ),
+    "DATABASE_URL": _POSTGRES,
     "SESSION_SECRET": (lambda v: len(v) >= 32, "precisa ter ao menos 32 caracteres"),
     "APP_FRONTEND_URL": _URL,
 }
+
+
+def _ler_ia(lido: Mapping[str, str]) -> ConfigIa | None:
+    if "OPENAI_API_KEY" not in lido:
+        return None
+    url = lido.get("IA_DATABASE_URL")
+    if url and not _url_de_postgres(url):
+        raise ErroOperacional(f"Configuração da IA inválida:\n- IA_DATABASE_URL: {_POSTGRES[1]}")
+    return ConfigIa(lido["OPENAI_API_KEY"], url, lido.get("IA_MODELO", _MODELO_IA))
 
 
 def ler_config(env: Mapping[str, str] | None = None) -> Config:
@@ -120,4 +141,4 @@ def ler_config(env: Mapping[str, str] | None = None) -> Config:
             resend_api_key=lido.get("RESEND_API_KEY"),
             resend_from=lido.get("RESEND_FROM", _REMETENTE),
         )
-    return Config(lido["DATABASE_URL"], login, producao, env.get("CHAVES_DIR", "data/chaves"))
+    return Config(lido["DATABASE_URL"], login, producao, env.get("CHAVES_DIR", "data/chaves"), _ler_ia(lido))
