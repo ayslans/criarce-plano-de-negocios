@@ -27,7 +27,7 @@ Conversa guiada, envio de documentos pelo empreendedor, curadoria por IA e model
 
 - **Situação atual:** [milestone da fase](https://github.com/ayslans/criarce-plano-de-negocios/milestone/9)
 - **Issues:** [#59](https://github.com/ayslans/criarce-plano-de-negocios/issues/59), [#60](https://github.com/ayslans/criarce-plano-de-negocios/issues/60), [#61](https://github.com/ayslans/criarce-plano-de-negocios/issues/61), [#62](https://github.com/ayslans/criarce-plano-de-negocios/issues/62), [#63](https://github.com/ayslans/criarce-plano-de-negocios/issues/63), [#64](https://github.com/ayslans/criarce-plano-de-negocios/issues/64), [#65](https://github.com/ayslans/criarce-plano-de-negocios/issues/65)
-- **Pull requests:** [#93](https://github.com/ayslans/criarce-plano-de-negocios/pull/93), [#94](https://github.com/ayslans/criarce-plano-de-negocios/pull/94)
+- **Pull requests:** [#93](https://github.com/ayslans/criarce-plano-de-negocios/pull/93), [#94](https://github.com/ayslans/criarce-plano-de-negocios/pull/94), [#96](https://github.com/ayslans/criarce-plano-de-negocios/pull/96)
 
 ## Referências
 
