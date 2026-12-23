@@ -38,6 +38,7 @@
 - [Design system](#design-system)
 - [Boas práticas](#boas-práticas)
 - [Fluxo de contribuição](#fluxo-de-contribuição)
+- [Contribuidores](#contribuidores)
 - [Documentação](#documentação)
 - [Limitações conhecidas](#limitações-conhecidas)
 
@@ -466,6 +467,12 @@ docs/                    cálculos, tokens, guia, design e planos
 2. Commits pequenos e descritivos, em português.
 3. Abra um pull request com o que mudou, por quê e como foi verificado.
 4. `main` é protegida (somente leitura, inclusive para administradores): o merge exige liberar a proteção e reativá-la em seguida.
+
+## Contribuidores
+
+- [Ayslan Regino](https://github.com/ayslans)
+- [Bryan S. Sousa](https://github.com/bryandefender)
+- [Lucas-Leite](https://github.com/Lucas-Leite)
 
 ## Documentação
 
