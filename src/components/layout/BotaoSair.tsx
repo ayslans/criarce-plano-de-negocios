@@ -72,7 +72,7 @@ export function BotaoSair() {
     setErro(undefined)
     if (!(await encerrarSessao())) return
     // Sem pendências o beforeunload não pede uma segunda confirmação.
-    usePlanStore.setState({ dirty: new Set() })
+    usePlanStore.setState({ dirty: new Set(), rascunhoInvalido: false })
     irParaEntrada()
   }
 

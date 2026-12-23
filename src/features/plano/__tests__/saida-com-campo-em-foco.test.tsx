@@ -4,7 +4,9 @@ import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { ComQuery } from "@/features/__tests__/com-query"
+import { POSICOES_CONCORRENCIA } from "@/features/estrategico/campos-marketing"
 import { FormularioCapa } from "@/features/estrategico/components/FormularioCapa"
+import { FormularioMarketing } from "@/features/estrategico/components/FormularioMarketing"
 import { FormularioInvestimentos } from "@/features/financeiro/components/FormularioInvestimentos"
 import { useAutosave } from "@/features/plano/hooks"
 import { planoPadrao } from "@/features/plano/schema"
@@ -79,6 +81,21 @@ describe("saída com o cursor ainda no campo", () => {
 
     expect(enviados()).toHaveLength(1)
     expect(enviados()[0].dados.prazosEstoques.percentualPrazoVenda).toBe(40)
+  })
+
+  it("opção escolhida em uma lista ainda em foco também é gravada", async () => {
+    const user = userEvent.setup()
+    abrir(<FormularioMarketing />)
+    const [lista] = screen.getAllByRole("combobox", { name: /posição frente à concorrência/ })
+    const { valor } = POSICOES_CONCORRENCIA[0]
+    await user.click(lista)
+    await user.selectOptions(lista, valor)
+    expect(lista).toHaveFocus()
+
+    recarregar()
+
+    expect(enviados()).toHaveLength(1)
+    expect(JSON.stringify(enviados()[0].dados.produto)).toContain(`"posicao":"${valor}"`)
   })
 
   it("rascunho inválido não é gravado, mostra Não salvo e pede confirmação", async () => {

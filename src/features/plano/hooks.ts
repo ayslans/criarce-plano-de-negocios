@@ -66,7 +66,7 @@ export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
  */
 const gravarCampoEmFoco = () => {
   const campo = document.activeElement
-  if (campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement) campo.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
+  if (campo?.matches("input, textarea, select")) campo.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
 }
 
 export function useAutosave(id: string) {

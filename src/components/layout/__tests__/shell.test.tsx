@@ -259,11 +259,15 @@ describe("Sair", () => {
 
   it("Sair sem salvar também vale para valor inválido na tela", async () => {
     usePlanStore.getState().marcarRascunhoInvalido(true)
+    let invalidoAoNavegar = true
+    assign.mockImplementation(() => (invalidoAoNavegar = usePlanStore.getState().rascunhoInvalido))
     render(<BotaoSair />)
     await sair()
     await sairSemSalvar()
     expect(chamadas()).toEqual(["POST /auth/logout"])
     expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
+    // O beforeunload também pede confirmação com valor inválido na tela.
+    expect(invalidoAoNavegar).toBe(false)
   })
 
   it("se o logout de Sair sem salvar falhar, avisa e mantém a edição", async () => {
