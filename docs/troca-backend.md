@@ -178,7 +178,7 @@ docker compose -p criarce exec -T postgres psql -U criarce -d criarce -v ON_ERRO
     drop column if exists scope'
 ```
 
-**Restaurar o backup** só é preciso se os dados do banco se perderem, e descarta o que foi gravado depois dele. Use o bloco de restauração em [Containers, no README](../README.md#containers), ensaiado com a versão nova no ar. Para terminar na versão anterior, restaure primeiro e faça a volta em seguida.
+**Restaurar o backup** só é preciso se os dados do banco se perderem, e descarta o que foi gravado depois dele. Use o bloco de restauração em [Containers, no guia de operação](operacao.md#containers), ensaiado com a versão nova no ar. Para terminar na versão anterior, restaure primeiro e faça a volta em seguida.
 
 ## Resultados do ensaio
 
