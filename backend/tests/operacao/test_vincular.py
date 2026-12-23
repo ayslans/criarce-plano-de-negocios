@@ -2,17 +2,19 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
-import asyncpg
 import pytest
 from conftest import Con, tabela
 
-from criarce.banco import Pool, com_conta
-from criarce.erros import ErroOperacional, descrever
+from criarce.banco import Pool, com_conta, criar_pool
+from criarce.config import Config
+from criarce.erros import ErroOperacional
+from criarce.login.sessoes import Acesso
 from criarce.operacao import vincular
 from criarce.operacao.__main__ import main
-from criarce.operacao.copiar import Resultado
+from criarce.operacao.copiar import Resultado, descrever
 from criarce.operacao.importar import importar_planos
 from criarce.operacao.legados import migrar_legados
 from criarce.operacao.vincular import vincular_plano
@@ -21,13 +23,15 @@ from criarce.planos.schema import Plano
 from criarce.seguranca.chaves import Chaves, account_hash
 from criarce.seguranca.conta import SEM_LOGIN, abrir_conta
 
-from .conftest import ANA, EMAIL, ENTIDADES, LEDGER, Legado, plano
+from .conftest import ANA, BIA, EMAIL, ENTIDADES, LEDGER, SESSAO, Legado, plano
 
 pytestmark = pytest.mark.usefixtures("pessoas")
 
 DADO = plano("p1", "Sem dono")
 MAIS_NOVA, FUTURO = "2026-06-01T00:00:00.000Z", "2099-01-01T00:00:00.000Z"
 RECUSA = "mesma data.*conteúdo diferente"
+REPETIR = "Repita o comando com o mesmo e-mail até concluir"
+EMAIL_BIA = "bia@exemplo.com"
 
 type Importar = Callable[..., Awaitable[Resultado]]
 type Vincular = Callable[[], Awaitable[str]]
@@ -65,7 +69,7 @@ async def cair_antes_de_remover(con: Con, vincular_p1: Vincular) -> None:
         f"create trigger queda before update on {ENTIDADES} for each row when (new.status = 'tombstoned')"
         " execute function public.queda()"
     )
-    with pytest.raises(asyncpg.RaiseError):
+    with pytest.raises(ErroOperacional, match=REPETIR):
         await vincular_p1()
     await con.execute("drop function public.queda() cascade")
 
@@ -257,6 +261,124 @@ async def test_a_mudanca_da_origem_depois_de_uma_queda_nao_repete_o_resultado_an
     with pytest.raises(ErroOperacional, match=RECUSA):
         await vincular_p1()
     assert await sem_login.obter("p1") == OUTRO
+
+
+# Comandos simultâneos
+
+
+@pytest.fixture
+def de_bia(pool: Pool, chaves: Chaves) -> RepositorioPlanos:
+    return RepositorioPlanos(pool, chaves, Acesso(BIA, SESSAO))
+
+
+async def test_vinculos_simultaneos_para_pessoas_diferentes_entregam_o_plano_a_uma_so(
+    importar: Importar,
+    pool: Pool,
+    chaves: Chaves,
+    de_ana: RepositorioPlanos,
+    de_bia: RepositorioPlanos,
+    sem_login: RepositorioPlanos,
+) -> None:
+    await importar(DADO)
+    resultados = await asyncio.gather(*(vincular_plano(pool, chaves, email, "p1") for email in (EMAIL, EMAIL_BIA)))
+    assert sorted(resultados) == ["plano_inexistente", "vinculado"]
+    esperado = [DADO, None] if resultados[0] == "vinculado" else [None, DADO]
+    assert [await de_ana.obter("p1"), await de_bia.obter("p1")] == esperado
+    assert await sem_login.obter("p1") is None
+
+
+# Como na operação: cada comando com o seu pool, com uma conexão presa na trava.
+async def test_muitos_comandos_simultaneos_terminam(
+    banco: str, importar: Importar, chaves: Chaves, pasta_de_chaves: Path
+) -> None:
+    ids = [f"p{n}" for n in range(8)]
+    for plano_id in ids:
+        await importar(com(id=plano_id))
+
+    async def comando(plano_id: str) -> str:
+        async with criar_pool(Config(banco, None, False, str(pasta_de_chaves))) as pool:
+            return await vincular_plano(pool, chaves, EMAIL, plano_id)
+
+    async with asyncio.timeout(30):
+        assert await asyncio.gather(*map(comando, ids)) == ["vinculado"] * 8
+
+
+async def test_importar_durante_o_vinculo_nao_devolve_o_plano_a_conta_sem_dono(
+    importar: Importar,
+    pool: Pool,
+    chaves: Chaves,
+    monkeypatch: pytest.MonkeyPatch,
+    de_ana: RepositorioPlanos,
+    sem_login: RepositorioPlanos,
+) -> None:
+    # A versão nova chega entre a cópia e a remoção: acompanha o plano.
+    await importar(DADO)
+    mais_nova = com(atualizadoEm=MAIS_NOVA, nome="Mais nova")
+    with monkeypatch.context() as m:
+        editar_no_meio(m, lambda: importar(mais_nova))
+        assert await vincular_plano(pool, chaves, EMAIL, "p1") == "vinculado"
+    assert (await de_ana.obter("p1"), await sem_login.listar()) == (mais_nova, [])
+
+    # Sem ordem definida, a conta sem dono nunca fica com o plano.
+    for n in range(10):
+        dado = com(id=f"corrida-{n}")
+        await importar(dado)
+        r, _ = await asyncio.gather(
+            vincular_plano(pool, chaves, EMAIL, dado.id), importar(dado.model_copy(update={"atualizadoEm": MAIS_NOVA}))
+        )
+        assert r == "vinculado"
+        assert await de_ana.obter(dado.id)
+    assert await sem_login.listar() == []
+
+
+# Queda, cancelamento (Ctrl+C) e recusa depois da cópia.
+@pytest.mark.parametrize(
+    ("etapa", "falha"),
+    [
+        ("copiar", ConnectionResetError("sigiloso")),
+        ("_remover", asyncio.CancelledError()),
+        ("_remover", ErroOperacional("x")),
+    ],
+    ids=["queda depois do commit da copia", "cancelamento", "recusa da remocao"],
+)
+async def test_falha_depois_da_copia_manda_repetir_com_o_mesmo_email_e_solta_a_trava(
+    etapa: str,
+    falha: BaseException,
+    importar: Importar,
+    vincular_p1: Vincular,
+    con: Con,
+    monkeypatch: pytest.MonkeyPatch,
+    de_ana: RepositorioPlanos,
+    sem_login: RepositorioPlanos,
+) -> None:
+    original = vincular.copiar
+
+    async def cair(*argumentos: Any) -> None:
+        if etapa == "copiar":
+            await original(*argumentos)
+        raise falha
+
+    await importar(DADO)
+    with monkeypatch.context() as m, pytest.raises(ErroOperacional, match=REPETIR) as erro:
+        m.setattr(vincular, etapa, cair)
+        await vincular_p1()
+    assert "sigiloso" not in descrever(erro.value) and "exemplo.com" not in descrever(erro.value)
+    assert await de_ana.obter("p1") == await sem_login.obter("p1") == DADO
+    travas = "select count(*) from pg_locks where locktype = 'advisory' and database = (select oid from pg_database"
+    assert await con.fetchval(f"{travas} where datname = current_database())") == 0
+    assert await vincular_p1() == "vinculado"
+
+
+async def test_falha_antes_da_copia_nao_manda_repetir(
+    importar: Importar, vincular_p1: Vincular, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def recusada(*_: Any) -> None:
+        return None
+
+    await importar(DADO)
+    monkeypatch.setattr(vincular, "copiar", recusada)
+    with pytest.raises(ErroOperacional, match="^A cópia para a conta da pessoa foi recusada. Nada foi removido.$"):
+        await vincular_p1()
 
 
 async def test_comando_vincula_e_explica_cada_recusa_sem_repetir_os_argumentos(

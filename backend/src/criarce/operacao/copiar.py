@@ -9,11 +9,11 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from criarce.banco import Conexao, Pool
-from criarce.erros import ContaInativaError, ErroOperacional, JsonInvalido, descrever
+from criarce.erros import ContaInativaError, ErroOperacional, JsonInvalido, sem_mensagem
 from criarce.idempotencia import Efeito, Gravado, Pedido, Recusa, executar
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import foi_removido, gravar_plano, ler_plano
-from criarce.planos.schema import Plano, id_valido, iso, serializar
+from criarce.planos.schema import Plano, campos_recusados, id_valido, iso, serializar
 from criarce.seguranca.canonico import hash_requisicao
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import Conta, abrir_conta
@@ -28,6 +28,17 @@ _JA_ATUAL = Recusa("destino_atual", 409)
 _REMOVIDO = Recusa("destino_removido", 409)
 # Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON e conta suspensa.
 _DO_PLANO = (ValidationError, JsonInvalido, ContaInativaError)
+
+
+def descrever(erro: BaseException) -> str:
+    if isinstance(erro, ErroOperacional | ContaInativaError):
+        return str(erro)
+    if isinstance(erro, ValidationError):
+        # As chaves de `avaliacoes` são texto livre.
+        campos = (c[:1] if c[:1] == ("avaliacoes",) else c for c in campos_recusados(erro))
+        return f"ValidationError: {', '.join(dict.fromkeys('.'.join(map(str, c)) for c in campos))}"
+    dados = sem_mensagem(erro)
+    return f"{dados['name']} ({dados['code']})" if "code" in dados else dados["name"]
 
 
 @dataclass
@@ -82,7 +93,7 @@ async def copiar(
             and {**serializar(atual), "id": plano.id} != serializar(plano)
         ):
             raise ErroOperacional(
-                "A pessoa já tem este plano com a mesma data e conteúdo diferente. Nada foi alterado. "
+                "A pessoa já tem este plano com a mesma data e conteúdo diferente. O plano sem dono não foi alterado. "
                 "Para manter a versão dela, a pessoa salva o plano uma vez e você repete o comando."
             )
         if atual and plano.atualizadoEm <= atual.atualizadoEm:

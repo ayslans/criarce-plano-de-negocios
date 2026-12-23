@@ -5,12 +5,12 @@ from typing import Annotated, Any
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, ValidationError
 
-from criarce.erros import JsonInvalido, PlanoNaoEncontrado, campos_recusados
+from criarce.erros import JsonInvalido, PlanoNaoEncontrado
 from criarce.idempotencia import FORMATO_CHAVE
 from criarce.login.dependencias import AcessoAtual
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import RepositorioPlanos
-from criarce.planos.schema import SECOES, id_valido, ler_json, serializar
+from criarce.planos.schema import SECOES, campos_recusados, id_valido, ler_json, serializar
 from criarce.seguranca.canonico import ESPACOS_JS, json_js
 from criarce.seguranca.chaves import Chaves, ler_chaves
 

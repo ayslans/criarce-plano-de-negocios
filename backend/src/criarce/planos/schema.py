@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter, ValidationError
 
 from criarce.erros import JsonInvalido
 from criarce.seguranca.canonico import ESPACOS_JS
@@ -559,6 +559,17 @@ SECOES: dict[str, TypeAdapter[Any]] = {
     "parecer": TypeAdapter(Parecer),
     "avaliacoes": TypeAdapter(Avaliacoes, config=ConfigDict(strict=True)),
 }
+
+
+# As opções das uniões entram no caminho do erro do Pydantic, e não no do Zod. Nenhum campo tem estes nomes.
+_OPCOES = {"MEI", "SIMPLES", "PRESUMIDO", "REAL", "constrained-float", "literal['NA']"}
+
+
+# Só o caminho: a mensagem do Pydantic pode citar o valor recebido.
+def campos_recusados(erro: ValidationError, secao: str = "") -> list[tuple[int | str, ...]]:
+    fora = set() if secao == "avaliacoes" else _OPCOES
+    caminhos = (tuple(p for p in e["loc"] if p not in fora) for e in erro.errors(include_input=False))
+    return list(dict.fromkeys(caminhos))
 
 
 def serializar(modelo: BaseModel | dict[str, Any]) -> dict[str, Any]:

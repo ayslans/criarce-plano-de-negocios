@@ -1,16 +1,17 @@
 """Passa um plano sem dono para a conta de uma pessoa."""
 
+import asyncio
 from typing import Literal
 from uuid import UUID
 
 from criarce.banco import Conexao, Pool, com_conta, conexao
 from criarce.erros import ErroOperacional
 from criarce.idempotencia import Efeito, Gravado, Recusa, executar
-from criarce.operacao.copiar import conta_do_sistema, copiar, pedido_da_versao
-from criarce.planos.repositorio import gravar_plano, ler_plano
+from criarce.operacao.copiar import conta_do_sistema, copiar, descrever, pedido_da_versao
+from criarce.planos.repositorio import PlanoLido, gravar_plano, ler_plano
 from criarce.seguranca.canonico import ESPACOS_JS
 from criarce.seguranca.chaves import Chaves
-from criarce.seguranca.conta import conferir_chave_mestra
+from criarce.seguranca.conta import Conta, conferir_chave_mestra
 
 _MUDOU = Recusa("origem_mudou", 409)
 
@@ -21,7 +22,23 @@ async def dono_por_email(pool: Pool, email: str) -> UUID | None:
         return dono
 
 
-# Destino primeiro, origem depois: uma queda no meio deixa o plano nas duas contas, e repetir conclui.
+# Falso se o plano mudou depois de lido.
+async def _remover(pool: Pool, origem: Conta, chaves: Chaves, lido: PlanoLido) -> bool:
+    async def efeito(con: Conexao) -> Efeito | Recusa:
+        atual = await ler_plano(con, origem, chaves, lido.plano.id, travar=True)
+        if not atual or (atual.entity_id, atual.versao) != (lido.entity_id, lido.versao):
+            return _MUDOU
+        return await gravar_plano(con, origem, chaves, lido.plano, 200, "vinculado")
+
+    pedido = pedido_da_versao(origem, "remover", "plano.remover", lido.plano, lido.versao)
+    r = await executar(pool, origem, pedido, efeito)
+    if isinstance(r, Gravado):
+        return True
+    if isinstance(r, Recusa) and r.motivo == _MUDOU.motivo:
+        return False
+    raise ErroOperacional("A remoção na conta sem dono foi recusada.")
+
+
 async def vincular_plano(
     pool: Pool, chaves: Chaves, email: str, plano_id: str
 ) -> Literal["vinculado", "usuario_inexistente", "plano_inexistente"]:
@@ -29,30 +46,33 @@ async def vincular_plano(
     dono = await dono_por_email(pool, email)
     if not dono:
         return "usuario_inexistente"
-    origem = await conta_do_sistema(pool, chaves, None, "vinculo")
-    async with com_conta(pool, origem.account_hash) as con:
-        lido = await ler_plano(con, origem, chaves, plano_id)
-    if not lido:
-        return "plano_inexistente"
-
-    plano, versao, entity_id = lido.plano, lido.versao, lido.entity_id
-    destino = await conta_do_sistema(pool, chaves, dono, "vinculo")
-    if not await copiar(pool, destino, chaves, plano, "vincular", versao):
-        raise ErroOperacional("A cópia para a conta da pessoa foi recusada. Nada foi removido.")
-
-    async def remover(con: Conexao) -> Efeito | Recusa:
-        atual = await ler_plano(con, origem, chaves, plano.id, travar=True)
-        if not atual or (atual.entity_id, atual.versao) != (entity_id, versao):
-            return _MUDOU
-        return await gravar_plano(con, origem, chaves, plano, 200, "vinculado")
-
-    pedido = pedido_da_versao(origem, "remover", "plano.remover", plano, versao)
-    r = await executar(pool, origem, pedido, remover)
-    if isinstance(r, Gravado):
-        return "vinculado"
-    # Gravado depois da cópia: a versão nova também precisa chegar ao destino.
-    if isinstance(r, Recusa) and r.motivo == _MUDOU.motivo:
-        return await vincular_plano(pool, chaves, email, plano_id)
-    raise ErroOperacional(
-        "O plano foi copiado para a pessoa, mas a remoção na conta sem dono foi recusada. Rode o comando de novo."
-    )
+    tentou = copiou = False
+    try:
+        # Um vínculo por vez: dois ao mesmo tempo, para pessoas diferentes, dariam o plano às duas.
+        # A trava é da sessão e ocupa uma conexão do pool; ao recebê-la de volta, o asyncpg a solta, também em erro.
+        async with conexao(pool) as trava:
+            await trava.execute("select pg_advisory_lock(hashtext('criarce.vincular'))")
+            origem = await conta_do_sistema(pool, chaves, None, "vinculo")
+            # Destino primeiro, origem depois: uma queda no meio deixa o plano nas duas contas, e repetir conclui.
+            while True:
+                async with com_conta(pool, origem.account_hash) as con:
+                    lido = await ler_plano(con, origem, chaves, plano_id)
+                if not lido:
+                    return "plano_inexistente"
+                destino = await conta_do_sistema(pool, chaves, dono, "vinculo")
+                tentou = True
+                if not await copiar(pool, destino, chaves, lido.plano, "vincular", lido.versao):
+                    raise ErroOperacional("A cópia para a conta da pessoa foi recusada. Nada foi removido.")
+                copiou = True
+                if await _remover(pool, origem, chaves, lido):
+                    return "vinculado"
+                # Gravado depois da cópia: a versão nova também precisa chegar ao destino.
+    except (Exception, asyncio.CancelledError) as erro:
+        # Uma recusa não grava nada; qualquer outra falha na cópia pode ter vindo depois do COMMIT.
+        if not tentou or (not copiou and isinstance(erro, ErroOperacional)):
+            raise
+        raise ErroOperacional(
+            "O vínculo parou no meio, e o plano pode estar na conta da pessoa e também na conta sem dono. "
+            "Repita o comando com o mesmo e-mail até concluir: com outro, o plano ficaria com as duas pessoas. "
+            f"Causa: {descrever(erro)}"
+        ) from erro

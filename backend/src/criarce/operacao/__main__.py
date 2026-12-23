@@ -7,8 +7,8 @@ from contextlib import AbstractAsyncContextManager
 
 from criarce.banco import Pool, conexao, criar_pool
 from criarce.config import Config
-from criarce.erros import ErroOperacional, descrever
-from criarce.operacao.copiar import Resultado
+from criarce.erros import ErroOperacional
+from criarce.operacao.copiar import Resultado, descrever
 from criarce.operacao.importar import ids_do_diretorio, importar_planos, ler_arquivo
 from criarce.operacao.legados import migrar_legados
 from criarce.operacao.migrar import migrar
