@@ -2,23 +2,17 @@
 
 import { z } from "zod"
 import { TelaFormulario } from "@/components/shared/TelaFormulario"
+import { QUADRANTES_FOFA } from "@/features/estrategico/campos-estrategico"
 import { CartaoFofa } from "@/features/estrategico/components/CartaoFofa"
 import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 import type { Fofa } from "@/types/business-plan"
 
-const QUADRANTES = [
-  { nome: "forcas", titulo: "Forças", ajuda: "O que o seu negócio faz melhor do que os concorrentes. Pense em equipe, localização, preço e relacionamento." },
-  { nome: "fraquezas", titulo: "Fraquezas", ajuda: "O que ainda precisa melhorar dentro do negócio, como recursos, experiência ou processos." },
-  { nome: "oportunidades", titulo: "Oportunidades", ajuda: "Fatores externos favoráveis: tendências de consumo, mudanças no mercado ou parcerias possíveis." },
-  { nome: "ameacas", titulo: "Ameaças", ajuda: "Fatores externos que podem atrapalhar, como novos concorrentes, regras e mudanças na economia." },
-] as const
-
 // useFieldArray exige objetos: cada texto vira { texto } no formulário e volta a string na seção.
 type ItemFofa = { texto: string }
-type FofaFormulario = Record<(typeof QUADRANTES)[number]["nome"], ItemFofa[]>
+type FofaFormulario = Record<(typeof QUADRANTES_FOFA)[number]["nome"], ItemFofa[]>
 
-const schemaFormulario = z.object(Object.fromEntries(QUADRANTES.map((q) => [q.nome, z.array(z.object({ texto: z.string() }))])))
+const schemaFormulario = z.object(Object.fromEntries(QUADRANTES_FOFA.map((q) => [q.nome, z.array(z.object({ texto: z.string() }))])))
 
 const paraFormulario = (fofa: Fofa): FofaFormulario => ({
   forcas: fofa.forcas.map((texto) => ({ texto })),
@@ -46,7 +40,7 @@ export function FormularioFofa() {
       blocoAvaliacao="fofa"
     >
       <div className="grid gap-6 md:grid-cols-2">
-        {QUADRANTES.map((q) => (
+        {QUADRANTES_FOFA.map((q) => (
           <CartaoFofa key={q.nome} {...q} orientacao={ORIENTACOES_ESTRATEGICO[q.nome]} />
         ))}
       </div>

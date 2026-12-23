@@ -40,6 +40,9 @@ jobs:
       - name: Casos de paridade do schema do plano
         run: npx tsx scripts/gerar-paridade.ts && git diff --exit-code backend/tests/paridade
 
+      - name: Catálogo da IA
+        run: npx tsx scripts/gerar-catalogo-ia.ts && git diff --exit-code backend/src/criarce/ia/catalogo.json
+
       - name: Build
         run: npm run build
 

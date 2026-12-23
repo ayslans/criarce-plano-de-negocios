@@ -20,6 +20,9 @@ _TEMPO_DA_OPENAI_S = 45
 _MAX_TOKENS = 4000
 _MAX_CARACTERES = 1500
 _MAX_ITENS = 5
+# Limites do que é enviado.
+MAX_TEXTO = 4000
+MAX_ATUAIS = 5
 _PROMPT = """\
 Você ajuda empreendedores do Ceará a escrever um plano de negócios em português do Brasil.
 Proponha texto para cada campo pedido, na primeira pessoa do plural, em linguagem simples e afirmativa, com no máximo \
@@ -36,14 +39,14 @@ def _sem_surrogate(texto: Any) -> Any:
     return texto.encode("utf-8", "replace").decode("utf-8") if isinstance(texto, str) else texto
 
 
-type _Texto = Annotated[str, BeforeValidator(_sem_surrogate), Field(max_length=4000)]
+type _Texto = Annotated[str, BeforeValidator(_sem_surrogate), Field(max_length=MAX_TEXTO)]
 
 
 class CampoPedido(BaseModel):
     id: str
     rotulo: str
     orientacao: str
-    atual: Annotated[list[_Texto], Field(max_length=5)]
+    atual: Annotated[list[_Texto], Field(max_length=MAX_ATUAIS)]
     lista: bool
 
 
