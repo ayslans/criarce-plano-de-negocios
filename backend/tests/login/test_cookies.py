@@ -5,7 +5,7 @@ import re
 import pytest
 from starlette.requests import Request
 
-from criarce.login.cookies import DadosOAuth, abrir, assinar, ler_cookie, montar_cookie, nome_do_cookie
+from criarce.login.cookies import Cookie, DadosOAuth, abrir, assinar, ler_cookie, montar_cookie, nome_do_cookie
 from criarce.login.google import desafio_de, gerar_pkce, gerar_state
 
 SEGREDO = "segredo-de-teste"
@@ -65,6 +65,18 @@ def test_ler_cookie_acha_pelo_nome_exato() -> None:
 @pytest.mark.parametrize("cookies", [["criarce_sessao=a; criarce_sessao=b"], ["criarce_sessao=a", "criarce_sessao=b"]])
 def test_ler_cookie_recusa_o_nome_repetido_sinal_de_cookie_plantado(cookies: list[str]) -> None:
     assert ler_cookie(pedido(*cookies), "sessao", False) is None
+
+
+# O navegador não vê o prefixo `__Host-` neste nome e aceita o cookie de um subdomínio irmão.
+@pytest.mark.parametrize("cookie", ["sessao", "oauth"])
+@pytest.mark.parametrize("espaco", ["\x85", "\xa0", "\x1c", "\x1f", "\x0b"])
+def test_ler_cookie_ignora_nome_precedido_de_espaco_que_o_protocolo_nao_preve(cookie: Cookie, espaco: str) -> None:
+    nome = nome_do_cookie(cookie, True)
+    plantado = f"{espaco}{nome}=do-atacante"
+    assert ler_cookie(pedido(plantado), cookie, True) is None
+    assert ler_cookie(pedido(f"a=1; {plantado}"), cookie, True) is None
+    assert ler_cookie(pedido(f"{plantado}; \t{nome}=da-vitima \t"), cookie, True) == "da-vitima"
+    assert ler_cookie(pedido(f"{nome}=da-vitima; {plantado}"), cookie, True) == "da-vitima"
 
 
 def test_state_tem_64_hex_e_o_challenge_confere_com_o_vetor_da_rfc_7636() -> None:

@@ -27,7 +27,8 @@ def nome_do_cookie(cookie: Cookie, seguro: bool) -> str:
 # Cabeçalho bruto: `request.cookies` ficaria com o último dos repetidos.
 def ler_cookie(request: Request, cookie: Cookie, seguro: bool) -> str | None:
     prefixo = f"{nome_do_cookie(cookie, seguro)}="
-    pares = (par.strip() for cabecalho in request.headers.getlist("cookie") for par in cabecalho.split(";"))
+    # Só espaço e tab: com outro caractere antes do nome, o navegador não aplica as regras do `__Host-`.
+    pares = (par.strip(" \t") for cabecalho in request.headers.getlist("cookie") for par in cabecalho.split(";"))
     achados = [par.removeprefix(prefixo) for par in pares if par.startswith(prefixo)]
     # Dois cookies com o mesmo nome indicam que alguém plantou um deles: nenhum é aceito.
     return achados[0] if len(achados) == 1 else None
