@@ -22,8 +22,11 @@ const CANONICOS = [
 ]
 
 const chaves = derivarChaves(Buffer.from(MESTRA, "hex"))
+const padrao = planoPadrao("Ação empreendedora 🚀")
 const plano = {
-  ...planoPadrao("Ação empreendedora 🚀"),
+  ...padrao,
+  // O padrão é o dia atual, e o arquivo versionado não pode depender dele.
+  financeiro: { ...padrao.financeiro, dataInicio: "2026-12-22" },
   id: "00000000-0000-4000-8000-000000000001",
   criadoEm: "2026-01-02T03:04:05.006Z",
   atualizadoEm: "2026-01-02T03:04:05.006Z",

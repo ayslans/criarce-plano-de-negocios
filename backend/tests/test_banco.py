@@ -12,7 +12,7 @@ from conftest import validar_url_teste
 from fastapi import FastAPI
 
 from criarce.app import criar_app
-from criarce.banco import com_conta, com_provisionamento, conexao, criar_pool, destino, url_do_app
+from criarce.banco import _fechada, com_conta, com_provisionamento, conexao, criar_pool, destino, url_do_app
 from criarce.config import Config, ler_config
 from criarce.erros import BancoIndisponivel, ChaveMestraError, ContaInativaError, ErroOperacional, sem_mensagem
 from criarce.operacao.preparar import preparar_login_do_app
@@ -174,17 +174,20 @@ async def test_queda_ja_percebida_vira_banco_indisponivel(
     papel: bool, consulta: bool, banco: str, con: "asyncpg.Connection[asyncpg.Record]", pasta_de_chaves: Path
 ) -> None:
     async with criar_pool(config(banco, pasta_de_chaves)) as pool:
-        with pytest.raises(BancoIndisponivel):
+        with pytest.raises(BancoIndisponivel) as erro:
             async with com_conta(pool, A) if papel else conexao(pool) as tx:
                 if not papel:
                     transacao = tx.transaction()
                     await transacao.start()
                 await con.execute("select pg_terminate_backend($1)", tx.get_server_pid())
-                await asyncio.sleep(0.3)
+                async with asyncio.timeout(10):
+                    while not _fechada(tx):
+                        await asyncio.sleep(0.01)
                 if consulta:
                     await tx.fetch("select 1")
                 elif not papel:
                     await transacao.commit()
+        assert isinstance(erro.value.__cause__, asyncpg.InterfaceError)
 
 
 async def test_erro_de_uso_com_a_conexao_aberta_nao_vira_banco_indisponivel(banco: str, pasta_de_chaves: Path) -> None:

@@ -9,8 +9,10 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+import asyncpg
 import pytest
 from conftest import Con, tabela
+from cryptography.exceptions import InvalidTag
 from pydantic import ValidationError
 
 from criarce.banco import Pool, com_conta
@@ -194,7 +196,7 @@ async def test_sem_a_dek_da_conta_nenhum_envelope_abre(
     (entidade,) = await tabela(con, ENTIDADES)
     envelope, contexto = entidade["pii_envelope"], f"{conta.account_hash}|{entidade['natural_key_hash']}|1"
     assert abrir_json(envelope, conta.dek, contexto) == serializar(criado)
-    with pytest.raises(Exception):  # noqa: B017
+    with pytest.raises(InvalidTag):
         abrir_json(envelope, b"\x09" * 32, contexto)
     # Com e sem os 28 bytes de iv e tag.
     for inicio in (0, 28):
@@ -208,9 +210,9 @@ async def test_envelope_da_versao_1_nao_abre_no_lugar_da_versao_2_no_registro_ne
     criado = await repo.criar("Padaria")
     await repo.salvar_secao(criado.id, "capa", {"empresa": "Nova"}, CHAVE)
     await con.execute(f"update {ENTIDADES} set pii_envelope = (select pii_envelope from {VERSOES} where version = 1)")
-    with pytest.raises(Exception):  # noqa: B017
+    with pytest.raises(InvalidTag):
         await repo.obter(criado.id)
-    with pytest.raises(Exception):  # noqa: B017
+    with pytest.raises(InvalidTag):
         await repo.listar()
     # O histórico não aceita UPDATE: a cópia entra como versão 3, e o replay passa a apontar para ela.
     await con.execute(
@@ -221,7 +223,7 @@ async def test_envelope_da_versao_1_nao_abre_no_lugar_da_versao_2_no_registro_ne
         "update idempotency.keys set response_body = response_body || '{\"versao\": 3}' where idempotency_key = $1",
         CHAVE,
     )
-    with pytest.raises(Exception):  # noqa: B017
+    with pytest.raises(InvalidTag):
         await repo.salvar_secao(criado.id, "capa", {"empresa": "Nova"}, CHAVE)
 
 
@@ -471,9 +473,9 @@ async def test_se_o_registro_falhar_a_alteracao_e_desfeita(
     criado = await de_ana.criar("Da Ana")
     # O Postgres recusa o byte nulo no ator da versão e da transação.
     sem_registro = RepositorioPlanos(pool, chaves, Acesso(USUARIO_ANA, "\0"))
-    with pytest.raises(Exception):  # noqa: B017
+    with pytest.raises(asyncpg.CharacterNotInRepertoireError):
         await sem_registro.salvar_secao(criado.id, "capa", {"empresa": "Nova"})
-    with pytest.raises(Exception):  # noqa: B017
+    with pytest.raises(asyncpg.CharacterNotInRepertoireError):
         await sem_registro.criar("Outro")
     assert await de_ana.obter(criado.id) == criado
     assert len(await de_ana.listar()) == 1

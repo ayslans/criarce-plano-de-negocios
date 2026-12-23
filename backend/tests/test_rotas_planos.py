@@ -133,7 +133,8 @@ async def test_post_cria_201_e_get_lista(api: Cliente) -> None:
 async def test_get_devolve_404_para_inexistente_e_para_id_com_path_traversal(api: Cliente) -> None:
     for plano_id in ("inexistente", "..%252Fsegredo", "a.b"):
         assert resposta(await api.abrir(plano_id)) == NAO_ENCONTRADO
-    assert (await api.abrir("%2E%2E%2Fsegredo")).status_code == 404
+    # A barra decodificada muda o caminho: quem responde é o 404 geral, e não a rota do plano.
+    assert resposta(await api.abrir("%2E%2E%2Fsegredo")) == (404, {"erro": "Não encontrado."})
 
 
 @pytest.mark.parametrize("corpo", [{"empresa": 42}, b"{nao-json", b"", b"null"])
