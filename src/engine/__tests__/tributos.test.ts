@@ -7,10 +7,14 @@ import { calcularPessoal } from "../encargos"
 import { calcularFaturamento } from "../faturamento"
 import { calcularFinanciamento } from "../financiamento"
 import { calcularInvestimento } from "../investimento"
-import { type BaseTributos, type ColunaTributos, calcularTributos } from "../tributos"
+import { anosDosMeses } from "../sazonalidade"
+import { type BaseTributos, type ColunaTributos, calcularTributos as calcularTributosDosAnos } from "../tributos"
 import { TABELAS_ALIQUOTAS } from "../tabelas/aliquotas"
 import { CENARIOS, carregarFixture, celulas } from "./helpers/celulas"
 import { financeiroDeCelulas } from "./helpers/financeiro-de-celulas"
+
+const calcularTributos = (f: Financeiro, b: BaseTributos, anos = anosDosMeses(f.dataInicio)) =>
+  calcularTributosDosAnos(f, b, anos)
 
 /** Base dos tributos a partir do motor. `Financ.Parcela` (Financiamento!C115) vem de `calcularFinanciamento`. */
 function baseDe(f: Financeiro, parcelaFinanciamento = calcularFinanciamento(f).parcelaDre): BaseTributos {
@@ -276,6 +280,21 @@ describe("Lucro Real (sintético, ImpostoDetalhado!F23:F31, H23:I24 e TributosRe
     expect(c.ir).toBe(0)
     expect(c.csll).toBe(0)
     expect(c.totalImpostos).toBeCloseTo(142500, 2)
+  })
+})
+
+describe("ano-calendário", () => {
+  const anos = [2026, 2026, 2027]
+  const comRegime = (tipo: string) =>
+    calcularTributos(
+      financeiro({ tipo, atividades: [{ atividade: "Comércio", receitaMensal: 10000 }] }), base({ faturamento: 10000 }), anos,
+    )
+
+  it.each(["SIMPLES", "PRESUMIDO", "REAL"])("%s: um valor por mês, e o primeiro é o do DRE", (tipo) => {
+    const r = comRegime(tipo)
+    expect(r.federaisPorMes).toHaveLength(anos.length)
+    expect(r.dre.federais).toBeGreaterThan(0)
+    expect(r.federaisPorMes[0]).toBe(r.dre.federais)
   })
 })
 

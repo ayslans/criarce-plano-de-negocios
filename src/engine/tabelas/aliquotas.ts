@@ -26,6 +26,26 @@ const INICIO_FAIXAS_LC123 = [0, 180000.01, 360000.01, 720000.01, 1800000.01, 360
 const faixasLc123 = (aliquotas: number[], deducoes: number[]): FaixaSimples[] =>
   INICIO_FAIXAS_LC123.map((de, i) => ({ de, aliquota: aliquotas[i], deducao: deducoes[i] }))
 
+/**
+ * Anexos III, IV e V da LC 123/2006 por ano-calendário, só para as atividades que a planilha põe no anexo V. Cada item
+ * vale do ano `desde` até o do item seguinte.
+ * shortcut: só a redação da LC 155/2016 (2018 em diante); falta a redução da 6ª faixa em 2027 e 2028 (LC 214/2025).
+ */
+const VIGENCIAS_LC123 = [
+  {
+    desde: 2018,
+    anexos: {
+      3: faixasLc123([0.06, 0.112, 0.135, 0.16, 0.21, 0.33], [0, 9360, 17640, 35640, 125640, 648000]),
+      4: faixasLc123([0.045, 0.09, 0.102, 0.14, 0.22, 0.33], [0, 8100, 12420, 39780, 183780, 828000]),
+      5: faixasLc123([0.155, 0.18, 0.195, 0.205, 0.23, 0.305], [0, 4500, 9900, 17100, 62100, 540000]),
+    },
+  },
+]
+
+/** Anexos vigentes no ano-calendário. Ano anterior à primeira vigência usa a primeira. */
+export const anexosLc123DoAno = (ano: number) =>
+  (VIGENCIAS_LC123.findLast(({ desde }) => desde <= ano) ?? VIGENCIAS_LC123[0]).anexos
+
 /** TabPres (Aliquotas!B214:F217): índice = coluna do VLOOKUP (2 = C, 3 = D vazia, 4 = E, 5 = F). */
 const presumido = (c: number, e: number, f: number): Record<2 | 3 | 4 | 5, number> => ({ 2: c, 3: 0, 4: e, 5: f })
 
@@ -47,16 +67,6 @@ export const TABELAS_ALIQUOTAS = {
     Tab4Serv: faixas([0.155, 0.18, 0.195, 0.205, 0.23, 0.305], [0, 4500, 9900, 17100, 62100, 540000]),
   },
 
-  /**
-   * Anexos III, IV e V da LC 123/2006 (redação da LC 155/2016), só para as atividades que a planilha põe no anexo V.
-   * shortcut: vigência de 2018 a 2026; em 2027 e 2028 a LC 214/2025 reduz só a 6ª faixa em 0,1 ponto. Trocar se o
-   * motor passar a calcular por ano-calendário.
-   */
-  simplesLc123: {
-    3: faixasLc123([0.06, 0.112, 0.135, 0.16, 0.21, 0.33], [0, 9360, 17640, 35640, 125640, 648000]),
-    4: faixasLc123([0.045, 0.09, 0.102, 0.14, 0.22, 0.33], [0, 8100, 12420, 39780, 183780, 828000]),
-    5: faixasLc123([0.155, 0.18, 0.195, 0.205, 0.23, 0.305], [0, 4500, 9900, 17100, 62100, 540000]),
-  },
   /** LC 123/2006, art. 18, §§ 5º-J e 5º-M: a partir desta razão folha / receita vale o Anexo III, abaixo dela o V. */
   fatorR: 0.28,
 

@@ -18,6 +18,8 @@ const DIAS_POR_ANO = [
 
 export interface EntradaSazonalidade {
   dre: ResultadoDre
+  /** `Tributos.federaisPorMes`, 60 meses: ajusta o custo variável quando a alíquota muda com o ano. */
+  federaisPorMes: number[]
   /** `Plan1!B8:BI8`, 60 meses (Task 8). */
   parcelasMensais: number[]
   /** Nome `InvestimentoTotal` (Indicadores!C11). */
@@ -88,13 +90,25 @@ function datasDosMeses(dataInicio: string): string[] {
     return isoDe(atual)
   })
 }
+
+/**
+ * Ano-calendário de cada um dos 60 meses, contado em meses de calendário a partir do início do plano. Não usa a linha 9,
+ * que soma 30 ou 31 dias fixos e pode cair no ano errado (início em 31/01/2026 põe o 12º mês em 07/01/2027).
+ */
+export function anosDosMeses(dataInicio: string): number[] {
+  const [ano, mes] = dataInicialValida(dataInicio).split("-").map(Number)
+  return DIAS_POR_ANO.flat().map((_, i) => ano + Math.floor((mes - 1 + i) / MESES_POR_ANO))
+}
+
 /**
  * Abas Sazonalidade a Sazonalidade5 e Plan1!B1:BI2. Cada ano usa o próprio estágio, índice e variação do custo fixo
  * (na planilha, os anos 2 a 5 seguem o ano 1; o domínio guarda os 5 anos). Aporte de capital fica em 0 (fomento fora do MVP).
  */
-export function calcularSazonalidade({ dre, parcelasMensais, investimentoTotal, sazonalidade, dataInicio }: EntradaSazonalidade): ResultadoSazonalidade {
+export function calcularSazonalidade({ dre, federaisPorMes, parcelasMensais, investimentoTotal, sazonalidade, dataInicio }: EntradaSazonalidade): ResultadoSazonalidade {
   const datas = datasDosMeses(dataInicio)
-  const percentualCustosVariaveis = dre.percentualCustosVariaveis ?? 0
+  // DRE!F14 já traz os tributos do primeiro mês; aqui entra só a diferença do ano de cada mês.
+  const percentualCustosVariaveis = (global: number) =>
+    dre.receita === 0 ? 0 : (dre.percentualCustosVariaveis ?? 0) + (federaisPorMes[global] - federaisPorMes[0]) / dre.receita
   let acumuladoDesdeInicio = 0
 
   const anos = sazonalidade.anos.map(({ estagio, indice, variacaoCustoFixo }, ano) => {
@@ -104,7 +118,7 @@ export function calcularSazonalidade({ dre, parcelasMensais, investimentoTotal, 
       const estagioDoMes = estagio[mes]
       const ativo = estagioDoMes !== "NA"
       const receita = ativo ? dre.receita * indice[mes] * estagioDoMes : 0
-      const custosVariaveis = receita * percentualCustosVariaveis
+      const custosVariaveis = receita * percentualCustosVariaveis(global)
       const margem = receita - custosVariaveis
       const custosFixos = ativo ? dre.custosFixos * (1 + variacaoCustoFixo) : 0
       const resultadoOperacional = margem - custosFixos

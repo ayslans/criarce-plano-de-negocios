@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { financeiroSchema } from "@/features/financeiro/schema"
 import type { Financeiro } from "@/types/business-plan"
-import { calcularSazonalidade, type EntradaSazonalidade } from "../sazonalidade"
+import { anosDosMeses, calcularSazonalidade, type EntradaSazonalidade } from "../sazonalidade"
 import { calcularCadeia } from "./helpers/cadeia"
 import { CENARIOS, carregarFixture, celulas } from "./helpers/celulas"
 import { financeiroDeCelulas } from "./helpers/financeiro-de-celulas"
@@ -15,9 +15,10 @@ const DIA_MS = 86_400_000
 const serialParaIso = (serial: number) => new Date((serial - 25569) * DIA_MS).toISOString().slice(0, 10)
 
 function entradaDe(f: Financeiro): EntradaSazonalidade {
-  const { dre, financiamento, investimento } = calcularCadeia(f)
+  const { dre, tributos, financiamento, investimento } = calcularCadeia(f)
   return {
     dre,
+    federaisPorMes: tributos.federaisPorMes,
     parcelasMensais: financiamento.parcelasMensais,
     investimentoTotal: investimento.investimentoTotal,
     sazonalidade: f.sazonalidade,
@@ -142,9 +143,39 @@ describe("sazonalidade, casos de borda", () => {
     expect(anos[1][0].custosFixos).toBeCloseTo(anos[0][0].custosFixos * 1.1, 6)
   })
 
+  it("tributo de outro ano muda o custo variável só dos meses daquele ano", () => {
+    const entrada = entradaDe(base())
+    const { receita } = entrada.dre
+    const antes = calcularSazonalidade(entrada).anos.flat()
+    const federaisPorMes = entrada.federaisPorMes.map((v, i) => (i < 12 ? v : v + receita * 0.01))
+    const depois = calcularSazonalidade({ ...entrada, federaisPorMes }).anos.flat()
+    depois.forEach((mes, i) =>
+      expect(mes.custosVariaveis).toBeCloseTo(antes[i].custosVariaveis + (i < 12 ? 0 : mes.receita * 0.01), 6),
+    )
+    expect(receita).toBeGreaterThan(0)
+  })
+
   it("aporte de capital fica em 0 no MVP", () => {
     const { anos } = calcularSazonalidade(entradaDe(base()))
     anos.flat().forEach((mes) => expect(mes.aporte).toBe(0))
   })
 })
 
+describe("ano-calendário dos meses", () => {
+  it("início em janeiro: 12 meses por ano", () => {
+    const anos = anosDosMeses("2026-01-01")
+    expect(anos).toHaveLength(60)
+    expect([anos[0], anos[11], anos[12], anos[59]]).toEqual([2026, 2026, 2027, 2030])
+  })
+
+  it("início no meio do ano vira em janeiro", () => {
+    const anos = anosDosMeses("2026-10-15")
+    expect(anos.slice(0, 4)).toEqual([2026, 2026, 2026, 2027])
+    expect([anos[14], anos[15], anos[59]]).toEqual([2027, 2028, 2031])
+  })
+
+  it("não segue o desvio das datas da planilha", () => {
+    // 31/01/2026 + 11 x 31 dias = 07/01/2027 na linha 9, mas o 12º mês é dezembro de 2026.
+    expect(anosDosMeses("2026-01-31")[11]).toBe(2026)
+  })
+})

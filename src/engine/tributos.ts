@@ -1,6 +1,6 @@
 import type { Financeiro } from "@/types/business-plan"
 import { soma } from "./soma"
-import { TABELAS_ALIQUOTAS as T, type ClasseMei, type FaixaSimples } from "./tabelas/aliquotas"
+import { TABELAS_ALIQUOTAS as T, anexosLc123DoAno, type ClasseMei, type FaixaSimples } from "./tabelas/aliquotas"
 import {
   type FlagsRegime, anexoLc123, colunaPresumido, flagsRegime, pagaIss, patronalForaDoDas, tabelaSimples,
 } from "./tabelas/atividades"
@@ -67,7 +67,12 @@ export interface Tributos {
   escolhido: ColunaTributos
   /** Valores lidos por DRE!E16 (federais), E17 (ICMS), E18 (ISS), E52 (IRPJ) e E53 (CSLL). */
   dre: { federais: number; icms: number; iss: number; irpj: number; csll: number }
+  /** `dre.federais` com as alíquotas do ano de cada mês da projeção. O primeiro mês é igual a `dre.federais`. */
+  federaisPorMes: number[]
 }
+
+/** Colunas do simulador, sem os valores derivados do regime escolhido. */
+type ColunasRegime = Pick<Tributos, "mei" | "simples" | "presumido" | "real">
 
 /** Tributos!C11 e E11: textos exatos do Excel (com os 14 espaços). */
 export const MOTIVO_LIMITE_MEI = "FATURAMENTO EXCEDE O PERMITIDO              R$ 81.000,00 AO ANO"
@@ -164,7 +169,8 @@ const calcularFatorR = (f: Financeiro, { folha, faturamento }: BaseTributos) =>
  * ImpostoDetalhado!F16 = soma de `receita x alíquota - dedução / 12` por atividade. No anexo V a planilha dá #REF!: vale
  * a alíquota efetiva da LC 123/2006 (art. 18, § 1º-A), `(RBT12 x alíquota - dedução) / RBT12`.
  */
-function dasSimples(f: Financeiro, base: BaseTributos, rbruta: number): number {
+function dasSimples(f: Financeiro, base: BaseTributos, rbruta: number, ano: number): number {
+  const anexos = anexosLc123DoAno(ano)
   const fatorR = calcularFatorR(f, base)
   return soma(
     f.regimeTributario.atividades.map(({ atividade, receitaMensal }) => {
@@ -173,17 +179,17 @@ function dasSimples(f: Financeiro, base: BaseTributos, rbruta: number): number {
         const { aliquota, deducao } = faixaPara(T.simples[tabela], rbruta)
         return receitaMensal * aliquota - deducao / 12
       }
-      const { aliquota, deducao } = faixaPara(T.simplesLc123[anexoLc123(atividade, fatorR)], rbruta)
+      const { aliquota, deducao } = faixaPara(anexos[anexoLc123(atividade, fatorR)], rbruta)
       return receitaMensal * (rbruta === 0 ? aliquota : aliquota - deducao / rbruta)
     }),
   )
 }
 
 /** Tributos!E11:E33. */
-function calcularSimples(f: Financeiro, base: BaseTributos, rbruta: number, flags: FlagsRegime): ColunaTributos {
+function calcularSimples(f: Financeiro, base: BaseTributos, rbruta: number, flags: FlagsRegime, ano: number): ColunaTributos {
   if (rbruta > T.limiteSimples) return vetado(MOTIVO_LIMITE_SIMPLES)
   if (flags.evetado) return vetado(MOTIVO_ATIVIDADE_VETADA)
-  const das = dasSimples(f, base, rbruta)
+  const das = dasSimples(f, base, rbruta, ano)
   const { folha, proLabore } = base
   const patronalFora = patronalForaDoDas(f)
   const encargos = {
@@ -290,7 +296,7 @@ function calcularReal(f: Financeiro, base: BaseTributos, flags: FlagsRegime): Co
 const valor = (c: ColunaTributos, campo: keyof Impostos | "totalImpostos") => (c.vetado ? 0 : c[campo])
 
 /** DRE!E16: MEI usa C11, Simples E19, Presumido SUM(G13:G15), Real SUM(I13:I15). Texto (vetado) vale 0. */
-function federais(colunas: Omit<Tributos, "escolhido" | "dre">, flags: FlagsRegime) {
+function federais(colunas: ColunasRegime, flags: FlagsRegime) {
   if (flags.eei) return valor(colunas.mei, "ir")
   if (flags.esimples) return valor(colunas.simples, "totalImpostos")
   const c = flags.epresumido ? colunas.presumido : colunas.real
@@ -298,7 +304,7 @@ function federais(colunas: Omit<Tributos, "escolhido" | "dre">, flags: FlagsRegi
 }
 
 /** DRE!E16:E18, E52 e E53. ICMS e ISS vêm de G16/G17 (iguais a I16/I17) fora de MEI e Simples. */
-function valoresDre(colunas: Omit<Tributos, "escolhido" | "dre">, flags: FlagsRegime): Tributos["dre"] {
+function valoresDre(colunas: ColunasRegime, flags: FlagsRegime): Tributos["dre"] {
   const simplificado = flags.eei || flags.esimples
   const lucro = flags.epresumido ? colunas.presumido : colunas.real
   return {
@@ -310,19 +316,31 @@ function valoresDre(colunas: Omit<Tributos, "escolhido" | "dre">, flags: FlagsRe
   }
 }
 
-/** Simulador tributário (aba Tributos) com as quatro colunas e os valores que o DRE lê do regime escolhido. */
-export function calcularTributos(f: Financeiro, base: BaseTributos): Tributos {
+/**
+ * Simulador tributário (aba Tributos) com as quatro colunas e os valores que o DRE lê do regime escolhido.
+ * `anos` traz o ano-calendário de cada mês da projeção (`anosDosMeses`). As colunas e o DRE usam o ano do primeiro mês.
+ */
+export function calcularTributos(f: Financeiro, base: BaseTributos, anos: readonly number[]): Tributos {
   const flags = flagsRegime(f)
   // Nome `Rbruta` = TributosSimples!C8 = Faturamento x 12.
   const rbruta = base.faturamento * 12
+  const simplesDoAno = (ano: number) => calcularSimples(f, base, rbruta, flags, ano)
   const colunas = {
     mei: calcularMei(f, base, rbruta, flags),
-    simples: calcularSimples(f, base, rbruta, flags),
+    simples: simplesDoAno(anos[0]),
     presumido: calcularPresumido(f, base, flags),
     real: calcularReal(f, base, flags),
   }
   const escolhido = { MEI: colunas.mei, SIMPLES: colunas.simples, PRESUMIDO: colunas.presumido, REAL: colunas.real }[
     f.regimeTributario.tipo
   ]
-  return { ...colunas, escolhido, dre: valoresDre(colunas, flags) }
+  const federaisPorAno = new Map(
+    [...new Set(anos)].map((ano) => [ano, federais({ ...colunas, simples: simplesDoAno(ano) }, flags)]),
+  )
+  return {
+    ...colunas,
+    escolhido,
+    dre: valoresDre(colunas, flags),
+    federaisPorMes: anos.map((ano) => federaisPorAno.get(ano) ?? 0),
+  }
 }
