@@ -6,10 +6,13 @@ import hashlib
 import hmac
 import os
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 
 _TAMANHO_HASH = 32
 # Custo recomendado pela OWASP, com 32 MB por cálculo. Ao mudar, troque também a versão do hash gravado.
 _VERSAO = "scrypt-15-8-3"
+# Fora do executor padrão: uma rajada de tentativas de login usa no máximo 128 MB e não trava o resto do app.
+_EXECUTOR = ThreadPoolExecutor(4, thread_name_prefix="scrypt")
 
 
 def _scrypt(senha: str, sal: bytes) -> bytes:
@@ -19,7 +22,7 @@ def _scrypt(senha: str, sal: bytes) -> bytes:
 
 
 async def _derivar(senha: str, sal: bytes) -> bytes:
-    return await asyncio.to_thread(_scrypt, senha, sal)
+    return await asyncio.get_running_loop().run_in_executor(_EXECUTOR, _scrypt, senha, sal)
 
 
 async def hash_senha(senha: str) -> str:

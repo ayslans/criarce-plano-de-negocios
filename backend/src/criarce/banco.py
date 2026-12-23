@@ -14,6 +14,8 @@ from criarce.config import Config
 from criarce.erros import BancoIndisponivel, ErroOperacional
 from criarce.seguranca.chaves import ler_senha_do_app
 
+type Pool = asyncpg.Pool[asyncpg.Record]
+
 _SEGUNDOS_PARA_CONECTAR = 10.0
 # Credenciais, banco inexistente, servidor em partida ou parando e excesso de conexões; a classe 08 é de conexão.
 _CODIGOS_DE_CONEXAO = ("28000", "28P01", "3D000", "57P01", "57P02", "57P03", "53300")

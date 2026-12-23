@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from http import HTTPStatus
 
+import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -14,6 +15,7 @@ from starlette.exceptions import HTTPException
 from criarce.banco import criar_pool
 from criarce.config import Config, ler_config
 from criarce.erros import BancoIndisponivel, ChaveMestraError, ContaInativaError, sem_mensagem
+from criarce.login.rotas import rotas as rotas_de_login
 
 log = logging.getLogger("criarce")
 
@@ -60,10 +62,13 @@ async def _http(_: Request, erro: Exception) -> JSONResponse:
 # Middleware, e não tratador de `Exception`: este relança o erro, e o servidor registraria a mensagem e a pilha.
 async def _inesperado(request: Request, seguir: Callable[[Request], Awaitable[Response]]) -> Response:
     try:
-        return await seguir(request)
+        resposta = await seguir(request)
     except Exception as erro:  # noqa: BLE001
         log.error("Erro inesperado %s", sem_mensagem(erro))
-        return _falha_inesperada()
+        resposta = _falha_inesperada()
+    # Nada daqui pode ficar em cache, nem os erros.
+    resposta.headers["Cache-Control"] = "no-store"
+    return resposta
 
 
 def criar_app(config: Config | None = None) -> FastAPI:
@@ -71,13 +76,16 @@ def criar_app(config: Config | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def ciclo(app: FastAPI) -> AsyncIterator[None]:
-        async with criar_pool(ajustes) as pool:
+        async with criar_pool(ajustes) as pool, httpx.AsyncClient(timeout=8) as http:
             app.state.pool = pool
+            app.state.http = http
             yield
 
     fora_de_producao = not ajustes.producao
     app = FastAPI(
         lifespan=ciclo,
+        # O redirecionamento da barra no fim usaria o Host do pedido e repetiria a consulta, com o `code` do Google.
+        redirect_slashes=False,
         docs_url="/docs" if fora_de_producao else None,
         redoc_url="/redoc" if fora_de_producao else None,
         openapi_url="/openapi.json" if fora_de_producao else None,
@@ -90,9 +98,10 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.add_exception_handler(RequestValidationError, _pedido_invalido)
     app.add_exception_handler(HTTPException, _http)
 
+    app.include_router(rotas_de_login)
+
     @app.get("/api/health")
-    async def health(response: Response) -> dict[str, bool | str]:
-        response.headers["Cache-Control"] = "no-store"
+    async def health() -> dict[str, bool | str]:
         return {"ok": True, "instancia": socket.gethostname()}
 
     return app
