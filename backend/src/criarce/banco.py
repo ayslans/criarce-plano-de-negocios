@@ -84,6 +84,10 @@ def _falha_de_conexao(erro: BaseException | None) -> bool:
         # Erro de rede não traz nome de arquivo; erro de disco traz.
         if isinstance(erro, OSError) and erro.filename is None:
             return True
+        # O aviso de encerramento chegou com a conexão parada: o asyncpg perde o código e só acusa estado inesperado.
+        # As subclasses são outros erros, como o de formato.
+        if type(erro) is asyncpg.InternalClientError:
+            return True
         codigo = getattr(erro, "sqlstate", None) or ""
         if codigo.startswith("08") or codigo in _CODIGOS_DE_CONEXAO:
             return True

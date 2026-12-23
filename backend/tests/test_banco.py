@@ -190,6 +190,21 @@ async def test_queda_ja_percebida_vira_banco_indisponivel(
         assert isinstance(erro.value.__cause__, asyncpg.InterfaceError)
 
 
+# O aviso de encerramento pode chegar antes do fim da conexão: a operação seguinte falha com o erro interno do asyncpg.
+@pytest.mark.parametrize("metodo", ["fetch", "reset"], ids=["na consulta", "ao devolver"])
+async def test_encerramento_ainda_nao_percebido_vira_banco_indisponivel(
+    metodo: str, banco: str, pasta_de_chaves: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def falhar(*_: object, **__: object) -> None:
+        raise asyncpg.InternalClientError("cannot switch to state 11; another operation (8) is in progress")
+
+    async with criar_pool(config(banco, pasta_de_chaves)) as pool:
+        with pytest.raises(BancoIndisponivel):
+            async with conexao(pool) as tx:
+                monkeypatch.setattr(asyncpg.Connection, metodo, falhar)
+                if metodo == "fetch":
+                    await tx.fetch("select 1")
+
 async def test_erro_de_uso_com_a_conexao_aberta_nao_vira_banco_indisponivel(banco: str, pasta_de_chaves: Path) -> None:
     async with criar_pool(config(banco, pasta_de_chaves)) as pool:
         with pytest.raises(asyncpg.InterfaceError):
