@@ -1,6 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { hashKey } from "@tanstack/react-query"
 import { useCallback, useEffect, useState } from "react"
 import { useForm, type FieldValues, type Resolver, type UseFormReturn } from "react-hook-form"
 import type { ZodType } from "zod"
@@ -55,9 +56,12 @@ export function useFormularioSecao<S extends SecaoPlano, V extends FieldValues =
   const salvarRascunho = useCallback(() => {
     const analise = secaoSchemas[secao].safeParse(paraSecao(form.getValues()))
     // Rascunho inválido nunca some em silêncio: a tela passa a mostrar "Não salvo" até o valor ser corrigido.
-    const { marcarRascunhoInvalido } = usePlanStore.getState()
+    const { plano, dirty, marcarRascunhoInvalido } = usePlanStore.getState()
     marcarRascunhoInvalido(!analise.success)
-    if (analise.success) gravar(analise.data)
+    if (!analise.success) return
+    // Sem mudança não há o que gravar, e recarregar com o cursor no campo não pede confirmação. Seção pendente segue adiante: reagenda o envio.
+    const semMudanca = !dirty.has(secao) && hashKey([analise.data]) === hashKey([plano?.[secao]])
+    if (!semMudanca) gravar(analise.data)
   }, [form, secao, paraSecao, gravar])
 
   const salvarEContinuar = useCallback(async () => {

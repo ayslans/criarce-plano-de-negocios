@@ -60,6 +60,15 @@ export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
   }
 }
 
+/**
+ * O formulário só grava na store quando o campo perde o foco, e recarregar a página não tira o foco dele.
+ * O evento percorre o mesmo caminho da saída normal do campo, inclusive a conversão dos numéricos, sem mover o cursor.
+ */
+const gravarCampoEmFoco = () => {
+  const campo = document.activeElement
+  if (campo?.matches("input, textarea, select")) campo.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
+}
+
 export function useAutosave(id: string) {
   const queryClient = useQueryClient()
   const { mutateAsync } = useMutation({
@@ -97,12 +106,10 @@ export function useAutosave(id: string) {
       }
     }
 
-    /** Envia já todas as seções sujas. keepalive só ao fechar a aba: corpos acima de 64 KB são recusados com ele. */
+    /** Envia já todas as seções sujas. keepalive só ao fechar ou ocultar a aba: corpos acima de 64 KB são recusados com ele. */
     const descarregar = (keepalive: boolean) => {
       const { plano, dirty, marcarSalvo } = usePlanStore.getState()
       if (plano?.id !== id) return
-      timers.forEach(clearTimeout)
-      timers.clear()
       dirty.forEach((secao) => {
         const enviado = plano[secao]
         enviarSecao(id, secao, enviado, keepalive)
@@ -114,13 +121,23 @@ export function useAutosave(id: string) {
       })
     }
 
+    // O campo em foco é gravado aqui, e não em um ouvinte do formulário: os filhos montam depois, e o deles rodaria após o envio.
+    // Os timers seguem ativos: se a página continuar aberta e o envio falhar, o autosave tenta de novo.
     const antesDeFechar = (evento: BeforeUnloadEvent) => {
-      const { plano, dirty } = usePlanStore.getState()
-      if (plano?.id !== id || dirty.size === 0) return
+      gravarCampoEmFoco()
+      const { plano, dirty, rascunhoInvalido } = usePlanStore.getState()
+      if (plano?.id !== id || (dirty.size === 0 && !rascunhoInvalido)) return
       descarregar(true)
       evento.preventDefault()
     }
+    // No celular, a aba oculta pode ser encerrada sem beforeunload.
+    const aoOcultar = () => {
+      if (document.visibilityState !== "hidden") return
+      gravarCampoEmFoco()
+      descarregar(true)
+    }
     window.addEventListener("beforeunload", antesDeFechar)
+    document.addEventListener("visibilitychange", aoOcultar)
 
     const cancelar = usePlanStore.subscribe((estado, anterior) => {
       if (estado.plano?.id !== id) return
@@ -135,7 +152,9 @@ export function useAutosave(id: string) {
 
     return () => {
       cancelar()
+      timers.forEach(clearTimeout)
       window.removeEventListener("beforeunload", antesDeFechar)
+      document.removeEventListener("visibilitychange", aoOcultar)
       const { plano, dirty } = usePlanStore.getState()
       // Cache local coerente com a store, caso a volta ao plano ocorra antes da resposta do servidor.
       // A store guarda a data da abertura: a do cache, mais nova, fica para barrar respostas repetidas.
