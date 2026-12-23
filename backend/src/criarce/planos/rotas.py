@@ -19,8 +19,7 @@ rotas = APIRouter()
 
 def _nome(valor: str) -> str:
     nome = valor.strip(ESPACOS_JS)
-    # O `max(120)` do Zod conta unidades UTF-16.
-    if not 1 <= len(nome.encode("utf-16-le", "surrogatepass")) // 2 <= 120:
+    if not 1 <= len(nome) <= 120:
         raise ValueError("nome inválido")
     return nome
 

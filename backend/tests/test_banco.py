@@ -331,3 +331,11 @@ def test_sem_mensagem_so_leva_o_texto_de_erro_operacional() -> None:
     envelope.__cause__ = causa
     assert sem_mensagem(envelope) == {"name": "UniqueViolationError", "code": "23505"}
     assert sem_mensagem(ErroOperacional("texto")) == {"name": "ErroOperacional", "message": "texto"}
+
+
+def test_sem_mensagem_nao_desce_ate_o_cancelamento_por_baixo_do_prazo() -> None:
+    prazo = TimeoutError()
+    prazo.__cause__ = asyncio.CancelledError()
+    envelope = BancoIndisponivel()
+    envelope.__cause__ = prazo
+    assert sem_mensagem(prazo) == sem_mensagem(envelope) == {"name": "TimeoutError"}

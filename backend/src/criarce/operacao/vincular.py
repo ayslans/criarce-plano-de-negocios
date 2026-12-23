@@ -51,6 +51,7 @@ async def vincular_plano(
         # Um vínculo por vez: dois ao mesmo tempo, para pessoas diferentes, dariam o plano às duas.
         # A trava é da sessão e ocupa uma conexão do pool; ao recebê-la de volta, o asyncpg a solta, também em erro.
         async with conexao(pool) as trava:
+            # shortcut: a espera não tem prazo e cinco vínculos no mesmo pool travariam (hoje é um processo por comando), dar prazo se houver chamador concorrente.
             await trava.execute("select pg_advisory_lock(hashtext('criarce.vincular'))")
             origem = await conta_do_sistema(pool, chaves, None, "vinculo")
             # Destino primeiro, origem depois: uma queda no meio deixa o plano nas duas contas, e repetir conclui.

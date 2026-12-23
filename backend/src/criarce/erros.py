@@ -1,5 +1,6 @@
 """Exceções compartilhadas e o que delas pode ir para o log."""
 
+import asyncio
 import errno
 from typing import Literal
 
@@ -47,7 +48,8 @@ class ContaInativaError(Exception):
 # Nome e código da causa raiz: a mensagem do PostgreSQL pode citar o valor recebido.
 def sem_mensagem(erro: BaseException) -> dict[str, str]:
     for _ in range(5):
-        if erro.__cause__ is None:
+        # Sob o `TimeoutError` de conexão há um cancelamento, que esconderia o prazo.
+        if erro.__cause__ is None or isinstance(erro.__cause__, asyncio.CancelledError):
             break
         erro = erro.__cause__
     codigo = getattr(erro, "sqlstate", None) or errno.errorcode.get(getattr(erro, "errno", None) or 0)

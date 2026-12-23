@@ -413,8 +413,13 @@ async def test_issues_trazem_o_caminho_do_campo_e_nunca_o_valor(dados: Any, cami
     ("nome", "gravado"),
     [
         ("  \ufeffPadaria\u00a0", "Padaria"),
-        ("🚀" * 60, "🚀" * 60),
-        ("🚀" * 60 + "a", None),
+        # O `max(120)` do Zod conta caracteres Unicode, não unidades UTF-16.
+        ("🚀" * 120, "🚀" * 120),
+        ("🚀" * 121, None),
+        ("👨\u200d👩\u200d👧" * 24, "👨\u200d👩\u200d👧" * 24),
+        ("👨\u200d👩\u200d👧" * 25, None),
+        ("\ud800" * 120, "\ud800" * 120),
+        ("\ud800" * 121, None),
         ("a" * 120, "a" * 120),
         ("a" * 121, None),
         (" \u2003\ufeff ", None),
