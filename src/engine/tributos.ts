@@ -1,6 +1,6 @@
 import type { Financeiro } from "@/types/business-plan"
 import { soma } from "./soma"
-import { TABELAS_ALIQUOTAS as T, REPARTICAO_CPP, TETO_ISS_ANEXO3, anexosLc123DoAno, type AnexosLc123, type ClasseMei, type FaixaSimples } from "./tabelas/aliquotas"
+import { TABELAS_ALIQUOTAS as T, TETO_ISS_ANEXO3, anexosLc123DoAno, cppLc123DoAno, type ClasseMei, type FaixaSimples } from "./tabelas/aliquotas"
 import {
   type FlagsRegime, anexoLc123, anexoLegal, colunaPresumido, flagsRegime, pagaIss, patronalForaDoDas, tabelaSimples,
 } from "./tabelas/atividades"
@@ -162,24 +162,26 @@ const aliquotaEfetiva = ({ aliquota, deducao }: FaixaSimples, rbruta: number) =>
   rbruta === 0 ? aliquota : aliquota - deducao / rbruta
 
 /** CPP dentro do DAS como fração da receita da atividade. */
-function aliquotaCpp(anexo: 1 | 2 | 3 | 4 | 5, faixas: readonly FaixaSimples[], rbruta: number): number {
+function aliquotaCpp(anexo: 1 | 2 | 3 | 4 | 5, rbruta: number, ano: number): number {
+  const faixas = anexosLc123DoAno(ano)[anexo]
   const faixa = faixaPara(faixas, rbruta)
   const indice = faixas.indexOf(faixa)
   const efetiva = aliquotaEfetiva(faixa, rbruta)
-  const teto = TETO_ISS_ANEXO3
-  if (anexo === 3 && indice === teto.faixa && efetiva > teto.efetivaAcimaDe) return (efetiva - teto.iss) * teto.cpp
-  return efetiva * REPARTICAO_CPP[anexo][indice]
+  const { reparticao, tetoIss } = cppLc123DoAno(ano)
+  const { faixa: faixaDoTeto, efetivaAcimaDe } = TETO_ISS_ANEXO3
+  if (tetoIss && anexo === 3 && indice === faixaDoTeto && efetiva > efetivaAcimaDe) return (efetiva - tetoIss.iss) * tetoIss.cpp
+  return efetiva * reparticao[anexo][indice]
 }
 
 /**
  * CPP mensal dentro do DAS, com as atividades sujeitas ao fator r no Anexo III. O anexo depende do fator r, que depende
  * da CPP, que depende do anexo: partir do III resolve o ciclo, e ele só vale se a razão chegar a 28% com a própria CPP.
  */
-const cppNoDas = (f: Financeiro, rbruta: number, anexos: AnexosLc123) =>
+const cppNoDas = (f: Financeiro, rbruta: number, ano: number) =>
   soma(
     f.regimeTributario.atividades.map(({ atividade, receitaMensal }) => {
       const anexo = anexoLegal(atividade, T.fatorR)
-      return anexo === null ? 0 : receitaMensal * aliquotaCpp(anexo, anexos[anexo], rbruta)
+      return anexo === null ? 0 : receitaMensal * aliquotaCpp(anexo, rbruta, ano)
     }),
   )
 
@@ -198,7 +200,7 @@ const calcularFatorR = (f: Financeiro, { folha, faturamento }: BaseTributos, cpp
  */
 function dasSimples(f: Financeiro, base: BaseTributos, rbruta: number, ano: number): number {
   const anexos = anexosLc123DoAno(ano)
-  const fatorR = calcularFatorR(f, base, cppNoDas(f, rbruta, anexos))
+  const fatorR = calcularFatorR(f, base, cppNoDas(f, rbruta, ano))
   return soma(
     f.regimeTributario.atividades.map(({ atividade, receitaMensal }) => {
       const tabela = tabelaSimples(atividade)
