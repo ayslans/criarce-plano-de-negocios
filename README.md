@@ -280,6 +280,7 @@ A lista completa está nas [issues abertas][issues-url].
 | --- | --- |
 | [`docs/operacao.md`](docs/operacao.md) | Login, banco de dados, containers, backup e restauração |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Comandos, estrutura do código, motor de cálculo, design system e boas práticas |
+| [`docs/fases/`](docs/fases/README.md) | Especificação de cada fase, com escopo e critérios de conclusão |
 | [`docs/calculos.md`](docs/calculos.md) | Cada fórmula do motor, com id e célula de origem |
 | [`docs/troca-backend.md`](docs/troca-backend.md) | Roteiro de troca do backend para a FastAPI e de volta |
 | [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento |
