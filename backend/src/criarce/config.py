@@ -1,7 +1,6 @@
 """Variáveis de ambiente validadas."""
 
 import os
-import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from urllib.parse import SplitResult, urlsplit
@@ -18,7 +17,6 @@ class ConfigLogin:
     google_client_id: str
     google_client_secret: str = field(repr=False)
     google_redirect_uri: str
-    chave_tokens: bytes = field(repr=False)
     segredo_sessao: str = field(repr=False)
     app_url: str
     cookie_seguro: bool
@@ -78,10 +76,6 @@ _REGRAS: dict[str, tuple[Callable[[str], bool], str] | None] = {
         _url_de_postgres,
         "precisa ser uma URL postgres:// (caracteres especiais da senha codificados)",
     ),
-    "TOKEN_ENCRYPTION_KEY": (
-        lambda v: re.fullmatch("[0-9a-fA-F]{64}", v) is not None,
-        "precisa ter 64 caracteres hexadecimais",
-    ),
     "SESSION_SECRET": (lambda v: len(v) >= 32, "precisa ter ao menos 32 caracteres"),
     "APP_FRONTEND_URL": _URL,
 }
@@ -120,7 +114,6 @@ def ler_config(env: Mapping[str, str] | None = None) -> Config:
             google_client_id=lido["GOOGLE_CLIENT_ID"],
             google_client_secret=lido["GOOGLE_CLIENT_SECRET"],
             google_redirect_uri=lido["GOOGLE_REDIRECT_URI"],
-            chave_tokens=bytes.fromhex(lido["TOKEN_ENCRYPTION_KEY"]),
             segredo_sessao=lido["SESSION_SECRET"],
             app_url=lido["APP_FRONTEND_URL"],
             cookie_seguro=urlsplit(lido["APP_FRONTEND_URL"]).scheme == "https",

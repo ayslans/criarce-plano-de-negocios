@@ -84,7 +84,7 @@ for caminho in /entrar /saude /planos; do
 done
 ambiente=$(docker compose exec -T app env) || falhar "não foi possível ler o ambiente do container do Next.js"
 grep -q '^API_URL=' <<<"$ambiente" || falhar "o ambiente do container do Next.js veio sem API_URL"
-proibidas=$(cut -d= -f1 <<<"$ambiente" | grep -xE 'GOOGLE_CLIENT_SECRET|SESSION_SECRET|TOKEN_ENCRYPTION_KEY|RESEND_API_KEY|DATABASE_URL' || true)
+proibidas=$(cut -d= -f1 <<<"$ambiente" | grep -xE 'GOOGLE_CLIENT_SECRET|SESSION_SECRET|RESEND_API_KEY|DATABASE_URL' || true)
 [ -z "$proibidas" ] || falhar "o container do Next.js recebeu: $proibidas"
 
 echo "4) o code do Google não vai para o log do Nginx"

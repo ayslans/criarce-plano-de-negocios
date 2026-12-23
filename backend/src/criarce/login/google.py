@@ -3,7 +3,6 @@
 import asyncio
 import hashlib
 import secrets
-from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from urllib.parse import urlencode
 
@@ -49,10 +48,6 @@ class _Tokens(BaseModel):
     model_config = ConfigDict(strict=True)
 
     access_token: Annotated[_Texto, Field(min_length=1)]
-    # O padrão não é validado: `null` ou vazio são recusados, e a ausência não.
-    refresh_token: Annotated[_Texto, Field(min_length=1)] = ""
-    expires_in: Annotated[float, Field(gt=0, allow_inf_nan=False)]
-    scope: _Texto = _ESCOPO
 
 
 class _Perfil(BaseModel):
@@ -143,8 +138,4 @@ async def trocar_codigo(http: httpx.AsyncClient, login: ConfigLogin, code: str, 
         email=perfil.email,
         nome=perfil.name,
         avatar_url=perfil.picture,
-        access_token=tokens.access_token,
-        refresh_token=tokens.refresh_token or None,
-        expira_em=datetime.now(UTC) + timedelta(seconds=tokens.expires_in),
-        escopo=tokens.scope,
     )

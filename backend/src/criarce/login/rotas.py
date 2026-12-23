@@ -146,7 +146,7 @@ async def _concluir_google(request: Request, login: ConfigLogin, verifier: str) 
     pool: Pool = request.app.state.pool
     try:
         dados = await trocar_codigo(request.app.state.http, login, code, verifier)
-        usuario_id = await gravar_login_google(pool, dados, login.chave_tokens)
+        usuario_id = await gravar_login_google(pool, dados)
         return await _abrir_sessao(_redirecionar(login.app_url), pool, usuario_id, login.cookie_seguro)
     except CodigoInvalido:
         return ao_login("tente-novamente")

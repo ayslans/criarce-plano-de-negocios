@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from criarce.erros import ErroOperacional
-from criarce.login.cripto import cifrar, decifrar, hash_token
+from criarce.login.cripto import hash_token
 from criarce.login.senhas_hash import hash_codigo, hash_senha, senha_confere
 from criarce.seguranca.canonico import canonicalizar, hash_entidade, hash_requisicao
 from criarce.seguranca.chaves import (
@@ -70,11 +70,10 @@ def test_reproduz_hashes_de_pedido_e_entidade() -> None:
 
 
 def test_abre_o_que_o_typescript_cifrou() -> None:
-    envelope, plano, token, senha = (VETORES[n] for n in ("envelope", "envelopeJson", "tokenCifrado", "senha"))
+    envelope, plano, senha = (VETORES[n] for n in ("envelope", "envelopeJson", "senha"))
     selado = base64.b64decode(envelope["selado"])
     assert abrir(selado, CHAVES.cifra, envelope["contexto"]).decode() == envelope["texto"]
     assert abrir_json(base64.b64decode(plano["selado"]), CHAVES.cifra, plano["contexto"]) == plano["valor"]
-    assert decifrar(token["selado"], CHAVES.cifra) == token["texto"]
     assert asyncio.run(senha_confere(senha["senha"], senha["selado"]))
 
 
@@ -287,33 +286,7 @@ def test_chaves_diferentes_dao_hashes_diferentes_para_o_mesmo_conteudo() -> None
     assert hash_entidade(chave, "a", 1) != hash_entidade(outra, "a", 1)
 
 
-# cripto.test.ts
-
-
-def test_cifra_com_iv_novo_a_cada_vez_e_decifra_de_volta() -> None:
-    a = cifrar("token ção 😀", CHAVE)
-    assert a != cifrar("token ção 😀", CHAVE)
-    assert len(base64.b64decode(a.split(":")[0])) == 12
-    assert decifrar(a, CHAVE) == "token ção 😀"
-
-
-def test_recusa_conteudo_adulterado_e_chave_errada() -> None:
-    iv, tag, dados = cifrar("token", CHAVE).split(":")
-    outro = base64.b64encode(adulterar(base64.b64decode(dados), 0)).decode()
-    with pytest.raises(Exception):  # noqa: B017
-        decifrar(f"{iv}:{tag}:{outro}", CHAVE)
-    with pytest.raises(Exception):  # noqa: B017
-        decifrar(f"{iv}:{tag}:{dados}", os.urandom(32))
-
-
-def test_recusa_formato_invalido_inclusive_tag_truncada() -> None:
-    iv, tag, dados = cifrar("token", CHAVE).split(":")
-    curta = base64.b64encode(base64.b64decode(tag)[:4]).decode()
-    iv_longo = base64.b64encode(os.urandom(16)).decode()
-    ruins = ["", f"{iv}:{tag}", f"{iv}:{tag}:{dados}:x", f"{iv}:{curta}:{dados}", f"{iv_longo}:{tag}:{dados}"]
-    for ruim in [*ruins, f"a:{tag}:{dados}"]:
-        with pytest.raises(ValueError, match="Conteúdo cifrado inválido"):
-            decifrar(ruim, CHAVE)
+# Token
 
 
 def test_hash_token_e_o_sha_256_em_hex() -> None:

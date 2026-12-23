@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import shutil
 import traceback
 from pathlib import Path
 
@@ -26,13 +27,47 @@ def test_todo_sql_esta_no_registro_e_na_ordem() -> None:
 
 
 async def test_migrar_banco_vazio_e_repetir(banco_vazio: str, pasta_de_chaves: Path) -> None:
-    assert await migrar(banco_vazio) == 9
+    assert await migrar(banco_vazio) == 10
     assert sorted(a.name for a in pasta_de_chaves.iterdir()) == ["mestra", "senha-app"]
     assert await migrar(banco_vazio) == 0
 
 
 async def test_migracoes_simultaneas_aplicam_uma_vez(banco_vazio: str) -> None:
-    assert sorted(await asyncio.gather(migrar(banco_vazio), migrar(banco_vazio))) == [0, 9]
+    assert sorted(await asyncio.gather(migrar(banco_vazio), migrar(banco_vazio))) == [0, 10]
+
+
+async def test_banco_com_contas_do_google_perde_os_tokens_e_mantem_o_vinculo(
+    banco_vazio: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    antigas = tmp_path / "migracoes"
+    shutil.copytree(MIGRACOES, antigas)
+    registro = antigas / "meta" / "_journal.json"
+    dados = json.loads(registro.read_text(encoding="utf-8"))
+    registro.write_text(json.dumps({**dados, "entries": dados["entries"][:9]}), encoding="utf-8")
+    with monkeypatch.context() as m:
+        m.setattr("criarce.operacao.migrar.MIGRACOES", antigas)
+        assert await migrar(banco_vazio) == 9
+
+    con = await asyncpg.connect(banco_vazio)
+    try:
+        await con.execute(
+            "with u as (insert into users (email, email_verified) values ('ana@exemplo.com', true) returning id)"
+            " insert into oauth_accounts (user_id, provider, provider_account_id, access_token_encrypted, scope)"
+            " select id, 'google', 'sub-1', 'cifrado', 'openid' from u"
+        )
+        assert await migrar(banco_vazio) == 1
+        (conta,) = await con.fetch("select * from oauth_accounts")
+        assert conta["provider_account_id"] == "sub-1"
+        assert set(conta.keys()) == {
+            "id",
+            "user_id",
+            "provider",
+            "provider_account_id",
+            "created_at",
+            "updated_at",
+        }
+    finally:
+        await con.close()
 
 
 async def test_migracao_que_falha_nao_deixa_nada(banco_vazio: str) -> None:

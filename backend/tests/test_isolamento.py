@@ -71,10 +71,6 @@ async def test_cria_as_colunas_de_users_oauth_accounts_e_sessoes(con: Conexao) -
         "user_id:uuid:NO",
         "provider:character varying:NO",
         "provider_account_id:character varying:NO",
-        "access_token_encrypted:text:YES",
-        "refresh_token_encrypted:text:YES",
-        "token_expires_at:timestamp with time zone:YES",
-        "scope:text:YES",
         "created_at:timestamp with time zone:NO",
         "updated_at:timestamp with time zone:NO",
     ]

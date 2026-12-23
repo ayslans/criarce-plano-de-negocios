@@ -336,7 +336,6 @@ async def test_documentacao_so_fora_de_producao(ambiente: str, status: int) -> N
             "GOOGLE_CLIENT_ID": "x",
             "GOOGLE_CLIENT_SECRET": "x",
             "GOOGLE_REDIRECT_URI": "https://exemplo.com/auth/google/callback",
-            "TOKEN_ENCRYPTION_KEY": "ab" * 32,
             "SESSION_SECRET": "s" * 32,
             "APP_FRONTEND_URL": "https://exemplo.com/planos",
         }
