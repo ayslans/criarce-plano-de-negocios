@@ -10,7 +10,5 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     globals: false,
     testTimeout: 15000,
-    // O primeiro beforeEach dos testes de banco inicia o PGlite (wasm + migrações); com a máquina ocupada passa de 10 s.
-    hookTimeout: 30000,
   },
 })

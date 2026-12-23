@@ -16,7 +16,7 @@
 ![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
 ![React Hook Form](https://img.shields.io/badge/React_Hook_Form-7-EC5990?logo=reacthookform&logoColor=white)
 ![Recharts](https://img.shields.io/badge/Recharts-3-22B5BF)
-![Vitest](https://img.shields.io/badge/Vitest-1318_testes-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-992_testes-6E9F18?logo=vitest&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-26-5FA04E?logo=nodedotjs&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.12-009688?logo=fastapi&logoColor=white)
 
@@ -79,7 +79,7 @@ npm run db:migrar
 Add-Content .env.local "`nAUTH_DESATIVADA=1`nDATABASE_URL=postgres://criarce_app@localhost:5432/criarce"
 ```
 
-Com o Docker só no WSL, rode a linha do `docker` nele. Se a stack de containers já rodou nesta máquina, [copie antes as chaves dela](#containers): o banco é o mesmo.
+Se o Windows recusar o ambiente Python por causa do caminho longo da pasta, veja [como usar um caminho curto](#banco-de-dados), no fim da seção. Com o Docker só no WSL, rode a linha do `docker` nele. Se a stack de containers já rodou nesta máquina, [copie antes as chaves dela](#containers): o banco é o mesmo.
 
 Depois, em dois terminais novos, para que a `DATABASE_URL` do superusuário não valha neles:
 
@@ -183,7 +183,7 @@ A API grava os planos em PostgreSQL e não inicia sem `DATABASE_URL`, mesmo com 
 
 A API lê a senha do `criarce_app` na pasta de chaves. Só os comandos de operação usam o superusuário, porque criam papéis de acesso e atravessam contas.
 
-Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes de iniciar a API; sem as tabelas e a chave da versão ela responde com erro. Na stack Docker isso é automático. O container `migrar` usa a imagem da API e roda os mesmos comandos em Python:
+Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes de iniciar a API; sem as tabelas e a chave da versão ela responde com erro. Na stack Docker isso é automático. O container `migrar` usa a imagem da API e roda os mesmos comandos:
 
 | Local | Na stack Docker |
 | --- | --- |
@@ -224,19 +224,18 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m
 truncate planos cascade;
 ```
 
-**Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. A suíte Python precisa de um PostgreSQL 17 real, em `TEST_DATABASE_URL`. No CI, o job `backend` roda essa suíte, e o `contrato-postgres` roda `src/server` no mesmo tipo de banco.
+**Testes.** `npm run test` cobre a interface e o motor de cálculo, sem banco. A suíte Python precisa de um PostgreSQL 17 real, em `TEST_DATABASE_URL`; no CI, ela roda no job `backend`.
 
 Atenção: com `TEST_DATABASE_URL`, os testes esvaziam todas as tabelas a cada execução. Por segurança, o nome do banco precisa terminar em `_test` e a URL deve ser diferente de `DATABASE_URL`; caso contrário os testes se recusam a rodar. Para testar localmente, crie um banco separado no Postgres do `docker-compose.yml`:
 
 ```powershell
 docker compose exec postgres psql -U criarce -c "create database criarce_test"
 $env:TEST_DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce_test"
-npx vitest run src/server --no-file-parallelism
 cd backend
 uv run pytest
 ```
 
-Rode uma suíte por vez, e os arquivos em série: cada teste limpa as tabelas. Se o Windows recusar um arquivo do ambiente Python porque o caminho da pasta é longo, defina antes um caminho curto: `$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\criarce-venv"`. Vale também para o `npm run dev:api`.
+Não rode duas execuções no mesmo banco ao mesmo tempo: cada teste limpa as tabelas. Se o Windows recusar um arquivo do ambiente Python porque o caminho da pasta é longo, defina antes um caminho curto: `$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\criarce-venv"`. Vale também para o `npm run dev:api` e os comandos `npm run db:*`.
 
 ## Containers
 
@@ -416,13 +415,14 @@ tar -C data -cf - chaves | docker compose run --rm --no-deps -T migrar tar -C /a
 | `docker compose up -d postgres` | Sobe só o PostgreSQL local (porta 5432), para o `npm run dev:api` |
 | `docker compose up -d --build --wait` | Sobe a stack completa: Nginx, 3 réplicas da API, 2 do Next.js, PostgreSQL com pgvector e pgAdmin |
 | `bash scripts/smoke-stack.sh` | Teste de fumaça da stack em containers |
-| `npm run db:gerar` | Gera a migração SQL em `drizzle/` após mudar `src/server/db/schema.ts`. Copie o `.sql` e o `_journal.json` para `backend/migracoes/` |
 | `npm run db:migrar` | Aplica as migrações em `DATABASE_URL` (superusuário), prepara as chaves e converte os planos das tabelas antigas |
 | `npm run db:vincular -- <e-mail> <id>` | Dá a uma pessoa um plano sem dono |
 | `npm run db:importar -- [e-mail]` | Importa os planos de `PLANS_DIR`, para a pessoa ou sem dono, e o portfólio da tela de entrada para o banco |
 | `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API (com o login ativo, usa a sessão de `CRIARCE_SESSAO`) |
 | `pwsh scripts/gerar-golden.ps1 -Cenario <nome>` | Recalcula um cenário no Excel e grava a fixture |
 | `python scripts/dump-formulas.py <xlsx> <pasta>` | Exporta as fórmulas da planilha por aba |
+
+**Migração nova.** Crie `backend/migracoes/NNNN_nome.sql`, com `--> statement-breakpoint` entre os comandos, e acrescente a entrada correspondente em `backend/migracoes/meta/_journal.json`, com `tag` igual ao nome do arquivo sem `.sql` e `when` maior que o da anterior. Nunca edite uma migração já aplicada; crie outra.
 
 ## Arquitetura
 
@@ -441,14 +441,13 @@ flowchart LR
 
 ```
 src/
-├── app/                 rotas (App Router): entrada, auth/ (login), (dashboard) com planos e telas, api/
+├── app/                 rotas (App Router): entrada, (dashboard) com planos e telas, saude/
 ├── components/
 │   ├── layout/          shell: menu, gaveta móvel, topo, navegação entre telas
 │   ├── shared/          campos de moeda e percentual, tabela editável, cartões
 │   └── ui/              componentes base (shadcn/ui sobre Base UI)
 ├── engine/              motor de cálculo puro, tabelas da planilha e testes golden
 ├── features/            domínios: entrada, estratégico, mercado, financeiro, plano
-├── server/              backend anterior em TypeScript: ainda atende os comandos `npm run db:*`; as rotas de app/api e app/auth que o usam não recebem mais pedidos
 ├── stores/              estado do plano em edição (Zustand)
 └── lib/                 etapas, formatadores pt-BR, utilitários
 backend/
@@ -458,7 +457,7 @@ backend/
 │   ├── seguranca/       chaves, cifra e contas
 │   ├── operacao/        comandos migrar, importar e vincular
 │   └── *.py             app, configuração, banco, idempotência, portfólio e erros
-├── migracoes/           cópia das migrações SQL de `drizzle/`, conferida por um teste
+├── migracoes/           migrações SQL do banco, aplicadas pelo `db:migrar`
 └── tests/               suíte Python e casos de paridade com o TypeScript
 docker/                  configuração do Nginx, do PostgreSQL e do pgAdmin
 scripts/                 smoke da stack, plano de exemplo e geradores

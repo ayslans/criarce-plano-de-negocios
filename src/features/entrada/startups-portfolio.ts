@@ -1,7 +1,7 @@
 import { caminhoPublico } from "@/lib/caminho-publico"
 
 /** Startup do portfólio CriarCE (criarce.info) como guardada no banco: a foto fica em public/portfolio/<arquivo>. */
-export type LinhaPortfolio = { nome: string; segmento: string; descricao: string; arquivo: string }
+type LinhaPortfolio = { nome: string; segmento: string; descricao: string; arquivo: string }
 export type StartupPortfolio = Omit<LinhaPortfolio, "arquivo"> & { foto: string }
 
 export const paraStartup = ({ arquivo, ...resto }: LinhaPortfolio): StartupPortfolio => ({
@@ -9,8 +9,8 @@ export const paraStartup = ({ arquivo, ...resto }: LinhaPortfolio): StartupPortf
   foto: caminhoPublico(`/portfolio/${arquivo}`),
 })
 
-/** Lista padrão: semente da tabela startups_portfolio e alternativa sem banco (demo do Pages). Fotos usadas com autorização do usuário. */
-export const PORTFOLIO_PADRAO: readonly LinhaPortfolio[] = [
+/** Lista padrão, igual à semente do banco em backend/src/criarce/portfolio.py: vale sem a API, como na demo do Pages. Fotos usadas com autorização do usuário. */
+const PORTFOLIO_PADRAO: readonly LinhaPortfolio[] = [
   { nome: "Vale Tech", segmento: "EDTECH", descricao: "Soluções tecnológicas para educação, com robótica, impressão 3D e laboratórios maker.", arquivo: "vale-tech.webp" },
   { nome: "AuriCheeks", segmento: "ASSISTIVE TECH", descricao: "Dispositivo vestível que controla o computador com movimentos da cabeça.", arquivo: "auricheeks.webp" },
   { nome: "InsuTemp", segmento: "HEALTHTECH", descricao: "Conservação segura da insulina no armazenamento e no transporte.", arquivo: "insutemp.webp" },

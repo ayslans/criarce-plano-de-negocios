@@ -1,4 +1,4 @@
-"""Hashes de senha (scrypt) e de código de login, como em `senhas.ts` e `codigos.ts`."""
+"""Hashes de senha (scrypt) e de código de login."""
 
 import asyncio
 import base64

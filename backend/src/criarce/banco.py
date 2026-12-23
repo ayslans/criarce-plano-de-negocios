@@ -43,8 +43,8 @@ def url_do_app(url: str, diretorio: str | Path) -> str:
     senha = ler_senha_do_app(diretorio)
     if not senha:
         raise ErroOperacional(
-            "Falta a senha do login criarce_app. Rode `python -m criarce.operacao migrar` "
-            "e confira a pasta indicada em CHAVES_DIR."
+            "Falta a senha do login criarce_app. Rode `npm run db:migrar` (nos containers, "
+            "`python -m criarce.operacao migrar`) e confira a pasta indicada em CHAVES_DIR."
         )
     return partes._replace(netloc=f"criarce_app:{senha}@{partes.netloc.rpartition('@')[2]}").geturl()
 

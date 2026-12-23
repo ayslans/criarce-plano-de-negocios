@@ -1,4 +1,4 @@
-"""Forma canônica de um pedido, byte a byte igual à de `canonico.ts`."""
+"""Forma canônica de um pedido. Os hashes já gravados dependem dela byte a byte."""
 
 import hmac
 import json

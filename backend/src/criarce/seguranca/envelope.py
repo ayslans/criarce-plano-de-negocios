@@ -1,4 +1,4 @@
-"""AES-256-GCM no formato `iv(12) | tag(16) | dados`, como em `envelope.ts`."""
+"""AES-256-GCM no formato `iv(12) | tag(16) | dados`."""
 
 import gzip
 import json

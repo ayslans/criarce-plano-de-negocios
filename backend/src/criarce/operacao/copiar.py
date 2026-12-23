@@ -1,4 +1,4 @@
-"""Cópia de planos para uma conta, usada pela conversão, pela importação e pelo vínculo, como em `migrar-planos.ts`."""
+"""Cópia de planos para uma conta, usada pela conversão, pela importação e pelo vínculo."""
 
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field, replace

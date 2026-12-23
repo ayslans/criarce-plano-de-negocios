@@ -399,7 +399,10 @@ async def test_comando_vincula_e_explica_cada_recusa_sem_repetir_os_argumentos(
         return erro
 
     monkeypatch.delenv("DATABASE_URL", raising=False)
-    uso = "Uso: python -m criarce.operacao vincular <e-mail> <id do plano>"
+    uso = (
+        "Uso: `npm run db:vincular -- <e-mail> <id do plano>` "
+        "(nos containers, `python -m criarce.operacao vincular <e-mail> <id do plano>`)"
+    )
     for faltando in ((), (EMAIL,), ("", "p1")):
         assert uso in await recusa(*faltando)
     assert "DATABASE_URL não definida" in await recusa(EMAIL, "p1")

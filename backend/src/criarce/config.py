@@ -1,4 +1,4 @@
-"""Variáveis de ambiente validadas, com as regras e mensagens de `config.ts`."""
+"""Variáveis de ambiente validadas."""
 
 import os
 import re
