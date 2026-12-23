@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { comToken, expirarSessao, pedidoDeToken, responderToken } from "@/lib/__tests__/com-token"
+import { adiarToken, comToken, expirarSessao, pedidoDeToken, responderToken } from "@/lib/__tests__/com-token"
 
 const MINUTO = 60_000
 const fetchMock = vi.fn()
@@ -10,15 +10,6 @@ const autorizacoes = () => fetchMock.mock.calls.map(([, init]) => init?.headers?
 const mudarVisibilidade = (estado: DocumentVisibilityState) => {
   vi.spyOn(document, "visibilityState", "get").mockReturnValue(estado)
   document.dispatchEvent(new Event("visibilitychange"))
-}
-const adiarToken = () => {
-  let concluir = () => {}
-  const espera = new Promise<void>((r) => (concluir = r))
-  pedidoDeToken.mockImplementationOnce(async () => {
-    await espera
-    return { ok: true, status: 200, json: async () => ({ access_token: "token-adiado", token_type: "bearer", expires_in: 600 }) }
-  })
-  return concluir
 }
 
 beforeEach(async () => {
@@ -98,6 +89,19 @@ describe("fetchApi", () => {
     expect(erro).toBeInstanceOf(Error)
     expect(erro).not.toBeInstanceOf(api.SessaoExpiradaError)
     responderToken(200)
+    expect((await api.fetchApi("/api/plans")).status).toBe(200)
+  })
+
+  it("/auth/token sem resposta é abandonado em 10 s, como falha comum, e o próximo pedido tenta de novo", async () => {
+    const controle = new AbortController()
+    const limite = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controle.signal)
+    pedidoDeToken.mockImplementationOnce(
+      (init) => new Promise((_, recusar) => init?.signal?.addEventListener("abort", () => recusar(new DOMException("Tempo esgotado", "TimeoutError")))),
+    )
+    const envio = api.fetchApi("/api/plans").catch((e: unknown) => e)
+    expect(limite).toHaveBeenCalledWith(10_000)
+    controle.abort()
+    expect(await envio).toMatchObject({ name: "TimeoutError" })
     expect((await api.fetchApi("/api/plans")).status).toBe(200)
   })
 

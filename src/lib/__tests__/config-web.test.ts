@@ -28,10 +28,17 @@ describe("lerConfigWeb", () => {
     ["APP_FRONTEND_URL", "sigilosa"],
     ["API_URL", "ftp://sigilosa"],
     ["API_URL", "sigilosa:8000"],
+    ["API_URL", "http://api:8000/sigilosa"],
+    ["API_URL", "http://api:8000/?sigilosa=1"],
+    ["API_URL", "http://api:8000/#sigilosa"],
   ])("recusa %s malformada sem mostrar o valor (%#)", (nome, valor) => {
     const ler = () => lerConfigWeb({ ...valido, [nome]: valor })
     expect(ler).toThrow(`- ${nome}: precisa ser uma URL`)
     expect(ler).not.toThrow("sigilosa")
+  })
+
+  it("aceita API_URL com a barra final", () => {
+    expect(lerConfigWeb({ ...valido, API_URL: "http://api:8000/" }).apiUrl).toBe("http://api:8000/")
   })
 
   it("AUTH_DESATIVADA=1 dispensa APP_FRONTEND_URL em desenvolvimento e lança em produção", () => {

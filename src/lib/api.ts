@@ -1,6 +1,7 @@
 export class SessaoExpiradaError extends Error {}
 
 const MARGEM_MS = 60_000
+const LIMITE_TOKEN_MS = 10_000
 const SEM_LOGIN = { access_token: null, expires_in: 600 }
 
 /** Só em memória, nunca no armazenamento do navegador. `valor` nulo: login desativado no servidor. */
@@ -12,7 +13,8 @@ const tokenValido = () => token !== undefined && Date.now() < token.venceEm
 
 async function pedirToken(): Promise<void> {
   const enviadoEm = Date.now()
-  const resposta = await fetch("/auth/token", { method: "POST" })
+  // Todos os pedidos esperam por este: sem limite, uma conexão pendurada prenderia as gravações.
+  const resposta = await fetch("/auth/token", { method: "POST", signal: AbortSignal.timeout(LIMITE_TOKEN_MS) })
   if (resposta.status === 401) throw new SessaoExpiradaError("Sessão expirada")
   if (!resposta.ok) throw new Error(`Falha ${resposta.status} em /auth/token`)
   const lido: { access_token: string | null; expires_in: number } = resposta.status === 204 ? SEM_LOGIN : await resposta.json()
@@ -31,16 +33,23 @@ type Pedido = RequestInit & { headers?: Record<string, string> }
 const enviar = (url: string, init?: Pedido) =>
   fetch(url, token?.valor ? { ...init, headers: { ...init?.headers, authorization: `Bearer ${token.valor}` } } : init)
 
-/** `fetch` com o token de acesso. Um 401 renova o token e repete o pedido uma vez, igual. */
-export async function fetchApi(url: string, init?: Pedido): Promise<Response> {
+/**
+ * `fetch` com o token de acesso. Um 401 renova o token e repete o pedido uma vez, igual.
+ * `conferir` roda depois de cada espera, antes do envio: se lançar, o pedido não sai.
+ */
+export async function fetchApi(url: string, init?: Pedido, conferir?: () => void): Promise<Response> {
   // Sem `await` quando o token vale: ao fechar a aba, o navegador só envia o que saiu de forma síncrona.
-  if (!tokenValido()) await renovarToken()
+  if (!tokenValido()) {
+    await renovarToken()
+    conferir?.()
+  }
   const usado = token
   const resposta = await enviar(url, init)
   if (resposta.status !== 401) return resposta
 
   // Outro pedido pode já ter renovado enquanto este estava em voo.
   if (token === usado || !tokenValido()) await renovarToken()
+  conferir?.()
   const repetida = await enviar(url, init)
   if (repetida.status === 401) throw new SessaoExpiradaError("Sessão expirada")
   return repetida

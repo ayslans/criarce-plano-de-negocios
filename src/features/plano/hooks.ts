@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
-import { clientePlanos, repetirConsulta } from "@/features/plano/cliente-planos"
+import { clientePlanos, GravacaoSuperadaError, repetirConsulta } from "@/features/plano/cliente-planos"
 import { calcularProgresso } from "@/features/plano/progresso"
 import type { ChaveSalvavel } from "@/lib/etapas"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -44,7 +44,13 @@ export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
     await Promise.all(
       [...dirty].map(async (secao) => {
         const enviado = plano[secao]
-        guardarResposta(queryClient, plano.id, await enviarSecao(plano.id, secao, enviado))
+        try {
+          guardarResposta(queryClient, plano.id, await enviarSecao(plano.id, secao, enviado))
+        } catch (erro) {
+          // A seção segue dirty, e a próxima volta confirma a versão nova.
+          if (erro instanceof GravacaoSuperadaError) return
+          throw erro
+        }
         if (usePlanStore.getState().plano?.[secao] === enviado) marcarSalvo(secao, new Date())
       }),
     ).catch((erro) => {
@@ -73,7 +79,7 @@ export function useAutosave(id: string) {
     const enviar = async (secao: ChaveSalvavel) => {
       timers.delete(secao)
       const { plano, dirty, marcarSalvando, marcarSalvo, marcarErro } = usePlanStore.getState()
-      if (!plano || !dirty.has(secao) || emVoo.has(secao)) return
+      if (plano?.id !== id || !dirty.has(secao) || emVoo.has(secao)) return
       const enviado = plano[secao]
       emVoo.add(secao)
       marcarSalvando()
@@ -82,8 +88,10 @@ export function useAutosave(id: string) {
         // Edição durante o envio: a seção segue dirty e é reenviada com o valor novo.
         if (usePlanStore.getState().plano?.[secao] === enviado) marcarSalvo(secao, new Date())
         else agendar(secao)
-      } catch {
-        marcarErro()
+      } catch (erro) {
+        // Superada: se a versão nova também falhar, a seção segue dirty e é reenviada.
+        if (erro instanceof GravacaoSuperadaError) agendar(secao)
+        else marcarErro()
       } finally {
         emVoo.delete(secao)
       }

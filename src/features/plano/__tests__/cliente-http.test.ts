@@ -85,6 +85,19 @@ describe("chave de idempotência", () => {
     expect(chaves()[1]).toBe(chaves()[0])
   })
 
+  it("dois envios iguais com 401 são ambos repetidos com a mesma chave", async () => {
+    fetchMock.mockResolvedValueOnce(resposta(401)).mockResolvedValueOnce(resposta(401))
+    await Promise.all([salvar(), salvar()])
+    expect(chaves()).toHaveLength(4)
+    expect(new Set(chaves()).size).toBe(1)
+  })
+
+  it("criações com nomes diferentes são independentes: a segunda não cancela a repetição da primeira", async () => {
+    fetchMock.mockResolvedValueOnce(resposta(401)).mockResolvedValueOnce(resposta(401))
+    await Promise.all([cliente.criar("Um"), cliente.criar("Dois")])
+    expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).nome).sort()).toEqual(["Dois", "Dois", "Um", "Um"])
+  })
+
   it("seções e planos diferentes não compartilham chave", async () => {
     fetchMock.mockImplementation(async () => resposta(500))
     await falhar(() => salvar("A", "p1", "capa"))

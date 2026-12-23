@@ -10,13 +10,17 @@ function urlDoApp(valor: string): boolean {
   return url?.protocol === "https:" || (url?.protocol === "http:" && LOCAIS.includes(url.hostname))
 }
 
-const urlDaApi = (valor: string) => ["http:", "https:"].includes(lerUrl(valor)?.protocol ?? "")
+// Só a origem: os endereços da API são montados a partir da raiz.
+function urlDaApi(valor: string): boolean {
+  const url = lerUrl(valor)
+  return url !== null && ["http:", "https:"].includes(url.protocol) && url.href === `${url.origin}/`
+}
 
 // As mensagens nunca incluem o valor recebido.
 const texto = z.string({ error: "ausente" })
 const esquema = z.object({
   APP_FRONTEND_URL: texto.refine(urlDoApp, "precisa ser uma URL https (http só em localhost)"),
-  API_URL: texto.refine(urlDaApi, "precisa ser uma URL http ou https"),
+  API_URL: texto.refine(urlDaApi, "precisa ser uma URL http ou https só com servidor e porta, sem caminho, consulta ou fragmento"),
 })
 
 export function lerConfigWeb(env: Record<string, string | undefined> = process.env): ConfigWeb {
