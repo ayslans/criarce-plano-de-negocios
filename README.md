@@ -517,6 +517,7 @@ docs/                    cálculos, tokens, guia, design e planos
 2. Commits pequenos e descritivos, em português.
 3. Abra um pull request com o que mudou, por quê e como foi verificado.
 4. `main` é protegida (somente leitura, inclusive para administradores): o merge exige liberar a proteção e reativá-la em seguida.
+5. O PR-Agent comenta a revisão nos pull requests quando o secret `OPENAI_KEY` está cadastrado; quem tem acesso ao repositório pode pedir outra com o comentário `/review`.
 
 ## Contribuidores
 
