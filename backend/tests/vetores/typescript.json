@@ -1,0 +1,1498 @@
+{
+  "mestra": "abababababababababababababababababababababababababababababababab",
+  "chaves": {
+    "hash": "97830a90a10f950988c424e528a548df7bbc4e55c2d08a501dd69c3b95e67547",
+    "cifra": "238f16b3ba14ea9a8fc564a02f78c424db645e795cf57ed4233e0ad15897e0b4"
+  },
+  "impressao": "7c0d323c8a6af0d939bed3600b59fadd6e0e51371b6a3f8ecb0a510e854e4b1a",
+  "conta": {
+    "sujeito": "usuário-1",
+    "hash": "f3d456fea7a8a645b4d67c4ffd67c7afd74b036a0218d5baa6c4f6fab02a121a"
+  },
+  "chaveNatural": {
+    "tipo": "plano",
+    "chave": "ação 🚀",
+    "hash": "00949c7c0dff908ba1596c17871cd5cfd8f784fc847c919cc7af2ea7d6e706a7"
+  },
+  "token": {
+    "token": "token-fictício 🔐",
+    "hash": "670bbcdb94ada5d4e683b1522d952cc267b49f8da1d7ebe5eabc69b3d31ec3b3"
+  },
+  "codigo": {
+    "email": "joão@exemplo.com",
+    "codigo": "004217",
+    "segredo": "segredo-fictício",
+    "hash": "6876c8173084997ab33f2301ddbb6aab193ee9ae48b8fb53ccb349f89a97f56c"
+  },
+  "canonicos": [
+    {
+      "entrada": {
+        "nome": "  Ação  boa  "
+      },
+      "saida": "{\"nome\":\"Ação boa\"}"
+    },
+    {
+      "entrada": {
+        "nome": "Ação"
+      },
+      "saida": "{\"nome\":\"Ação\"}"
+    },
+    {
+      "entrada": {
+        "b": 1,
+        "a": [
+          true,
+          null,
+          "x"
+        ]
+      },
+      "saida": "{\"a\":[true,null,\"x\"],\"b\":1.0000000000}"
+    },
+    {
+      "entrada": {
+        "n": 0.30000000000000004
+      },
+      "saida": "{\"n\":0.3000000000}"
+    },
+    {
+      "entrada": {
+        "n": 0
+      },
+      "saida": "{\"n\":0.0000000000}"
+    },
+    {
+      "entrada": {
+        "n": 0.00048828125
+      },
+      "saida": "{\"n\":0.0004882813}"
+    },
+    {
+      "entrada": {
+        "n": 1e+21
+      },
+      "saida": "{\"n\":1e+21}"
+    },
+    {
+      "entrada": {
+        "n": 1234567.891
+      },
+      "saida": "{\"n\":1234567.8910000001}"
+    },
+    {
+      "entrada": {
+        "trace_id": "x",
+        "sent_at": 1,
+        "valor": 2,
+        "dentro": {
+          "trace_id": "fica"
+        }
+      },
+      "saida": "{\"dentro\":{\"trace_id\":\"fica\"},\"valor\":2.0000000000}"
+    },
+    {
+      "entrada": {
+        "z": "﻿ t  "
+      },
+      "saida": "{\"z\":\"t\"}"
+    },
+    {
+      "entrada": {
+        "￿": 1,
+        "😀": 2,
+        "é": 3,
+        "z": 4
+      },
+      "saida": "{\"z\":4.0000000000,\"é\":3.0000000000,\"😀\":2.0000000000,\"￿\":1.0000000000}"
+    },
+    {
+      "entrada": {
+        "t": " Ação  😀　"
+      },
+      "saida": "{\"t\":\"Ação 😀\"}"
+    },
+    {
+      "entrada": {
+        "t": "a\u001cbc᠎d"
+      },
+      "saida": "{\"t\":\"a\\u001cbc᠎d\"}"
+    },
+    {
+      "entrada": {
+        "t": "\"\\\b\u0001\ud800"
+      },
+      "saida": "{\"t\":\"\\\"\\\\\\b\\u0001\\ud800\"}"
+    },
+    {
+      "entrada": {
+        "n": [
+          999900000000000000000,
+          -1e-20,
+          -1.5e+300,
+          123456789012345.67,
+          42
+        ]
+      },
+      "saida": "{\"n\":[999900000000000000000.0000000000,-0.0000000000,-1.5e+300,123456789012345.6718750000,42.0000000000]}"
+    }
+  ],
+  "requisicao": {
+    "operacao": "plano.salvar",
+    "conteudo": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "nome": "Ação empreendedora 🚀",
+      "criadoEm": "2026-01-02T03:04:05.006Z",
+      "atualizadoEm": "2026-01-02T03:04:05.006Z",
+      "capa": {
+        "empresa": "",
+        "cliente": ""
+      },
+      "sumario": {
+        "resumoNegocio": "",
+        "dadosEmpresarios": "",
+        "setor": "",
+        "formaJuridica": "",
+        "fontesRecursos": ""
+      },
+      "mercado": {
+        "necessidades": {
+          "necessidadesClientes": "",
+          "descricaoProdutoServico": "",
+          "cicloVida": null
+        },
+        "segmentacao": {
+          "geografica": "",
+          "demografica": "",
+          "cultural": "",
+          "psicografica": "",
+          "organizacional": ""
+        },
+        "consumidores": {
+          "pf": {
+            "idade": "",
+            "perfilFamiliar": "",
+            "posicaoProfissional": "",
+            "poderAquisitivo": "",
+            "localResidenciaTrabalho": "",
+            "comoSeInforma": "",
+            "localCompra": "",
+            "importanciaConveniencia": "",
+            "beneficiosProcurados": "",
+            "precosPraticados": "",
+            "estrategiasComunicacao": "",
+            "criteriosDecisao": "",
+            "quemDecide": "",
+            "regularidadeCompra": "",
+            "gastoMedio": ""
+          },
+          "pj": {
+            "tamanhoEmpresa": "",
+            "posicaoMercado": "",
+            "situacaoFinanceira": "",
+            "frequenciaCompra": "",
+            "tomadorDecisao": "",
+            "beneficiosProcurados": "",
+            "criteriosDecisao": "",
+            "suporteTecnico": "",
+            "sazonalidadeGastoMedio": "",
+            "canalAtendimento": ""
+          }
+        },
+        "fornecedores": [],
+        "concorrentes": []
+      },
+      "fofa": {
+        "forcas": [],
+        "fraquezas": [],
+        "oportunidades": [],
+        "ameacas": []
+      },
+      "marketing": {
+        "produto": {
+          "qualidade": {
+            "descricao": "",
+            "posicao": null
+          },
+          "imagem": {
+            "descricao": "",
+            "posicao": null
+          },
+          "inovacao": {
+            "descricao": "",
+            "posicao": null
+          },
+          "informacao": {
+            "descricao": "",
+            "posicao": null
+          },
+          "garantia": {
+            "descricao": "",
+            "posicao": null
+          },
+          "conveniencia": {
+            "descricao": "",
+            "posicao": null
+          },
+          "servicos": {
+            "descricao": "",
+            "posicao": null
+          },
+          "outros": {
+            "descricao": "",
+            "posicao": null
+          }
+        },
+        "preco": {
+          "posicionamento": null,
+          "justificativa": "",
+          "condicoesPagamento": "",
+          "prazosPagamento": "",
+          "dadosCadastrais": ""
+        },
+        "promocao": {
+          "concursos": "",
+          "liquidacoes": "",
+          "cartoes": "",
+          "brindes": "",
+          "eventos": "",
+          "parcerias": "",
+          "outros": ""
+        },
+        "comunicacao": {
+          "objetivoMensagem": "",
+          "publico": "",
+          "panfletos": "",
+          "internet": "",
+          "catalogos": "",
+          "radioTv": "",
+          "outdoor": "",
+          "revistaJornal": "",
+          "outros": ""
+        },
+        "distribuicao": {
+          "canais": [],
+          "outrosCanais": "",
+          "contratoLocacao": "",
+          "visibilidade": "",
+          "acessibilidade": "",
+          "fluxo": "",
+          "concorrencia": "",
+          "estrategiaDestaque": ""
+        },
+        "forcaVendas": {
+          "perfil": "",
+          "organizacao": "",
+          "remuneracao": "",
+          "treinamentos": "",
+          "aptidoes": ""
+        }
+      },
+      "operacional": {
+        "capacidadeMaxima": "",
+        "volumeInicial": "",
+        "estoquesIniciais": "",
+        "funcoes": "",
+        "layout": {
+          "fluxos": "",
+          "espacoUtil": "",
+          "disposicaoPostos": "",
+          "movimentacao": "",
+          "ambiente": "",
+          "conforto": "",
+          "areasRestritas": ""
+        }
+      },
+      "financeiro": {
+        "dataInicio": "2026-12-22",
+        "investimentoFixo": {
+          "construcoes": {
+            "taxaDepreciacao": 0.04,
+            "itens": []
+          },
+          "maquinas": {
+            "taxaDepreciacao": 0.1,
+            "itens": []
+          },
+          "moveis": {
+            "taxaDepreciacao": 0.1,
+            "itens": []
+          },
+          "computadores": {
+            "taxaDepreciacao": 0.2,
+            "itens": []
+          },
+          "taxaFranquia": {
+            "taxaDepreciacao": 0,
+            "itens": []
+          },
+          "veiculos": {
+            "taxaDepreciacao": 0.2,
+            "itens": []
+          },
+          "outros": {
+            "itens": []
+          }
+        },
+        "prazosEstoques": {
+          "percentualPrazoVenda": 0,
+          "diasPrazoVenda": 0,
+          "percentualPrazoCompra": 0,
+          "diasPrazoCompra": 0,
+          "diasEstoque": 0,
+          "estoqueInicial": 0
+        },
+        "faturamento": {
+          "produtos": [],
+          "servicos": []
+        },
+        "maoDeObra": {
+          "funcionarios": [],
+          "aliquotaEncargos": null,
+          "proLabore": 0,
+          "aliquotaInssProLabore": 0.11
+        },
+        "custosFixos": {
+          "agua": 0,
+          "luz": 0,
+          "telefone": 0,
+          "contador": 0,
+          "despesasVeiculos": 0,
+          "materialExpediente": 0,
+          "aluguel": 0,
+          "seguros": 0,
+          "propaganda": 0,
+          "manutencao": 0,
+          "condominio": 0,
+          "viagem": 0,
+          "servicosTerceiros": 0,
+          "onibusTaxisSelos": 0,
+          "outros": []
+        },
+        "outrosCustosVariaveis": {
+          "comissoes": [],
+          "cartoes": [],
+          "inadimplencia": 0.015,
+          "outros": []
+        },
+        "regimeTributario": {
+          "tipo": "SIMPLES",
+          "atividades": []
+        },
+        "financiamentos": {
+          "principal": {
+            "valor": 0,
+            "carencia": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "iof": 0.015,
+            "tarifas": 0
+          },
+          "fin2": {
+            "valor": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "tarifas": 0
+          },
+          "fin3": {
+            "valor": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "tarifas": 0
+          },
+          "outros": {
+            "valor": 0,
+            "parcela": 0
+          }
+        },
+        "sazonalidade": {
+          "anos": [
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            }
+          ]
+        },
+        "indicadores": {
+          "diasUteis": 25,
+          "tma": 0.1135,
+          "lucroDesejado": 0,
+          "acrescimoPreco": 0.1,
+          "descontoPolitica": 0.1,
+          "realizacaoPrevisto": [
+            0.05,
+            0.5,
+            1,
+            1.5
+          ],
+          "capitalGiro": "CICLO_FINANCEIRO"
+        }
+      },
+      "parecer": {
+        "texto": ""
+      },
+      "avaliacoes": {}
+    },
+    "hash": "6c88e06ba995d68a56e382e679f362f8849c9292457be670b24d453500b334d8"
+  },
+  "entidade": {
+    "tipo": "plano",
+    "conteudo": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "nome": "Ação empreendedora 🚀",
+      "criadoEm": "2026-01-02T03:04:05.006Z",
+      "atualizadoEm": "2026-01-02T03:04:05.006Z",
+      "capa": {
+        "empresa": "",
+        "cliente": ""
+      },
+      "sumario": {
+        "resumoNegocio": "",
+        "dadosEmpresarios": "",
+        "setor": "",
+        "formaJuridica": "",
+        "fontesRecursos": ""
+      },
+      "mercado": {
+        "necessidades": {
+          "necessidadesClientes": "",
+          "descricaoProdutoServico": "",
+          "cicloVida": null
+        },
+        "segmentacao": {
+          "geografica": "",
+          "demografica": "",
+          "cultural": "",
+          "psicografica": "",
+          "organizacional": ""
+        },
+        "consumidores": {
+          "pf": {
+            "idade": "",
+            "perfilFamiliar": "",
+            "posicaoProfissional": "",
+            "poderAquisitivo": "",
+            "localResidenciaTrabalho": "",
+            "comoSeInforma": "",
+            "localCompra": "",
+            "importanciaConveniencia": "",
+            "beneficiosProcurados": "",
+            "precosPraticados": "",
+            "estrategiasComunicacao": "",
+            "criteriosDecisao": "",
+            "quemDecide": "",
+            "regularidadeCompra": "",
+            "gastoMedio": ""
+          },
+          "pj": {
+            "tamanhoEmpresa": "",
+            "posicaoMercado": "",
+            "situacaoFinanceira": "",
+            "frequenciaCompra": "",
+            "tomadorDecisao": "",
+            "beneficiosProcurados": "",
+            "criteriosDecisao": "",
+            "suporteTecnico": "",
+            "sazonalidadeGastoMedio": "",
+            "canalAtendimento": ""
+          }
+        },
+        "fornecedores": [],
+        "concorrentes": []
+      },
+      "fofa": {
+        "forcas": [],
+        "fraquezas": [],
+        "oportunidades": [],
+        "ameacas": []
+      },
+      "marketing": {
+        "produto": {
+          "qualidade": {
+            "descricao": "",
+            "posicao": null
+          },
+          "imagem": {
+            "descricao": "",
+            "posicao": null
+          },
+          "inovacao": {
+            "descricao": "",
+            "posicao": null
+          },
+          "informacao": {
+            "descricao": "",
+            "posicao": null
+          },
+          "garantia": {
+            "descricao": "",
+            "posicao": null
+          },
+          "conveniencia": {
+            "descricao": "",
+            "posicao": null
+          },
+          "servicos": {
+            "descricao": "",
+            "posicao": null
+          },
+          "outros": {
+            "descricao": "",
+            "posicao": null
+          }
+        },
+        "preco": {
+          "posicionamento": null,
+          "justificativa": "",
+          "condicoesPagamento": "",
+          "prazosPagamento": "",
+          "dadosCadastrais": ""
+        },
+        "promocao": {
+          "concursos": "",
+          "liquidacoes": "",
+          "cartoes": "",
+          "brindes": "",
+          "eventos": "",
+          "parcerias": "",
+          "outros": ""
+        },
+        "comunicacao": {
+          "objetivoMensagem": "",
+          "publico": "",
+          "panfletos": "",
+          "internet": "",
+          "catalogos": "",
+          "radioTv": "",
+          "outdoor": "",
+          "revistaJornal": "",
+          "outros": ""
+        },
+        "distribuicao": {
+          "canais": [],
+          "outrosCanais": "",
+          "contratoLocacao": "",
+          "visibilidade": "",
+          "acessibilidade": "",
+          "fluxo": "",
+          "concorrencia": "",
+          "estrategiaDestaque": ""
+        },
+        "forcaVendas": {
+          "perfil": "",
+          "organizacao": "",
+          "remuneracao": "",
+          "treinamentos": "",
+          "aptidoes": ""
+        }
+      },
+      "operacional": {
+        "capacidadeMaxima": "",
+        "volumeInicial": "",
+        "estoquesIniciais": "",
+        "funcoes": "",
+        "layout": {
+          "fluxos": "",
+          "espacoUtil": "",
+          "disposicaoPostos": "",
+          "movimentacao": "",
+          "ambiente": "",
+          "conforto": "",
+          "areasRestritas": ""
+        }
+      },
+      "financeiro": {
+        "dataInicio": "2026-12-22",
+        "investimentoFixo": {
+          "construcoes": {
+            "taxaDepreciacao": 0.04,
+            "itens": []
+          },
+          "maquinas": {
+            "taxaDepreciacao": 0.1,
+            "itens": []
+          },
+          "moveis": {
+            "taxaDepreciacao": 0.1,
+            "itens": []
+          },
+          "computadores": {
+            "taxaDepreciacao": 0.2,
+            "itens": []
+          },
+          "taxaFranquia": {
+            "taxaDepreciacao": 0,
+            "itens": []
+          },
+          "veiculos": {
+            "taxaDepreciacao": 0.2,
+            "itens": []
+          },
+          "outros": {
+            "itens": []
+          }
+        },
+        "prazosEstoques": {
+          "percentualPrazoVenda": 0,
+          "diasPrazoVenda": 0,
+          "percentualPrazoCompra": 0,
+          "diasPrazoCompra": 0,
+          "diasEstoque": 0,
+          "estoqueInicial": 0
+        },
+        "faturamento": {
+          "produtos": [],
+          "servicos": []
+        },
+        "maoDeObra": {
+          "funcionarios": [],
+          "aliquotaEncargos": null,
+          "proLabore": 0,
+          "aliquotaInssProLabore": 0.11
+        },
+        "custosFixos": {
+          "agua": 0,
+          "luz": 0,
+          "telefone": 0,
+          "contador": 0,
+          "despesasVeiculos": 0,
+          "materialExpediente": 0,
+          "aluguel": 0,
+          "seguros": 0,
+          "propaganda": 0,
+          "manutencao": 0,
+          "condominio": 0,
+          "viagem": 0,
+          "servicosTerceiros": 0,
+          "onibusTaxisSelos": 0,
+          "outros": []
+        },
+        "outrosCustosVariaveis": {
+          "comissoes": [],
+          "cartoes": [],
+          "inadimplencia": 0.015,
+          "outros": []
+        },
+        "regimeTributario": {
+          "tipo": "SIMPLES",
+          "atividades": []
+        },
+        "financiamentos": {
+          "principal": {
+            "valor": 0,
+            "carencia": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "iof": 0.015,
+            "tarifas": 0
+          },
+          "fin2": {
+            "valor": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "tarifas": 0
+          },
+          "fin3": {
+            "valor": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "tarifas": 0
+          },
+          "outros": {
+            "valor": 0,
+            "parcela": 0
+          }
+        },
+        "sazonalidade": {
+          "anos": [
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            }
+          ]
+        },
+        "indicadores": {
+          "diasUteis": 25,
+          "tma": 0.1135,
+          "lucroDesejado": 0,
+          "acrescimoPreco": 0.1,
+          "descontoPolitica": 0.1,
+          "realizacaoPrevisto": [
+            0.05,
+            0.5,
+            1,
+            1.5
+          ],
+          "capitalGiro": "CICLO_FINANCEIRO"
+        }
+      },
+      "parecer": {
+        "texto": ""
+      },
+      "avaliacoes": {}
+    },
+    "hash": "e0e1cdbc77569954e046274c39fb2bdccc459252ccebff26360cd8058eb3406e"
+  },
+  "envelope": {
+    "contexto": "nota|ção",
+    "texto": "Orçamento à vista 🌵",
+    "selado": "0xKEDudNwm1jb24nYn5GLUAcvBRezu+qshUNxdu5YY+B0vrRce0oysvon7NznlzK0Kv7ng=="
+  },
+  "envelopeJson": {
+    "contexto": "plano|1",
+    "valor": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "nome": "Ação empreendedora 🚀",
+      "criadoEm": "2026-01-02T03:04:05.006Z",
+      "atualizadoEm": "2026-01-02T03:04:05.006Z",
+      "capa": {
+        "empresa": "",
+        "cliente": ""
+      },
+      "sumario": {
+        "resumoNegocio": "",
+        "dadosEmpresarios": "",
+        "setor": "",
+        "formaJuridica": "",
+        "fontesRecursos": ""
+      },
+      "mercado": {
+        "necessidades": {
+          "necessidadesClientes": "",
+          "descricaoProdutoServico": "",
+          "cicloVida": null
+        },
+        "segmentacao": {
+          "geografica": "",
+          "demografica": "",
+          "cultural": "",
+          "psicografica": "",
+          "organizacional": ""
+        },
+        "consumidores": {
+          "pf": {
+            "idade": "",
+            "perfilFamiliar": "",
+            "posicaoProfissional": "",
+            "poderAquisitivo": "",
+            "localResidenciaTrabalho": "",
+            "comoSeInforma": "",
+            "localCompra": "",
+            "importanciaConveniencia": "",
+            "beneficiosProcurados": "",
+            "precosPraticados": "",
+            "estrategiasComunicacao": "",
+            "criteriosDecisao": "",
+            "quemDecide": "",
+            "regularidadeCompra": "",
+            "gastoMedio": ""
+          },
+          "pj": {
+            "tamanhoEmpresa": "",
+            "posicaoMercado": "",
+            "situacaoFinanceira": "",
+            "frequenciaCompra": "",
+            "tomadorDecisao": "",
+            "beneficiosProcurados": "",
+            "criteriosDecisao": "",
+            "suporteTecnico": "",
+            "sazonalidadeGastoMedio": "",
+            "canalAtendimento": ""
+          }
+        },
+        "fornecedores": [],
+        "concorrentes": []
+      },
+      "fofa": {
+        "forcas": [],
+        "fraquezas": [],
+        "oportunidades": [],
+        "ameacas": []
+      },
+      "marketing": {
+        "produto": {
+          "qualidade": {
+            "descricao": "",
+            "posicao": null
+          },
+          "imagem": {
+            "descricao": "",
+            "posicao": null
+          },
+          "inovacao": {
+            "descricao": "",
+            "posicao": null
+          },
+          "informacao": {
+            "descricao": "",
+            "posicao": null
+          },
+          "garantia": {
+            "descricao": "",
+            "posicao": null
+          },
+          "conveniencia": {
+            "descricao": "",
+            "posicao": null
+          },
+          "servicos": {
+            "descricao": "",
+            "posicao": null
+          },
+          "outros": {
+            "descricao": "",
+            "posicao": null
+          }
+        },
+        "preco": {
+          "posicionamento": null,
+          "justificativa": "",
+          "condicoesPagamento": "",
+          "prazosPagamento": "",
+          "dadosCadastrais": ""
+        },
+        "promocao": {
+          "concursos": "",
+          "liquidacoes": "",
+          "cartoes": "",
+          "brindes": "",
+          "eventos": "",
+          "parcerias": "",
+          "outros": ""
+        },
+        "comunicacao": {
+          "objetivoMensagem": "",
+          "publico": "",
+          "panfletos": "",
+          "internet": "",
+          "catalogos": "",
+          "radioTv": "",
+          "outdoor": "",
+          "revistaJornal": "",
+          "outros": ""
+        },
+        "distribuicao": {
+          "canais": [],
+          "outrosCanais": "",
+          "contratoLocacao": "",
+          "visibilidade": "",
+          "acessibilidade": "",
+          "fluxo": "",
+          "concorrencia": "",
+          "estrategiaDestaque": ""
+        },
+        "forcaVendas": {
+          "perfil": "",
+          "organizacao": "",
+          "remuneracao": "",
+          "treinamentos": "",
+          "aptidoes": ""
+        }
+      },
+      "operacional": {
+        "capacidadeMaxima": "",
+        "volumeInicial": "",
+        "estoquesIniciais": "",
+        "funcoes": "",
+        "layout": {
+          "fluxos": "",
+          "espacoUtil": "",
+          "disposicaoPostos": "",
+          "movimentacao": "",
+          "ambiente": "",
+          "conforto": "",
+          "areasRestritas": ""
+        }
+      },
+      "financeiro": {
+        "dataInicio": "2026-12-22",
+        "investimentoFixo": {
+          "construcoes": {
+            "taxaDepreciacao": 0.04,
+            "itens": []
+          },
+          "maquinas": {
+            "taxaDepreciacao": 0.1,
+            "itens": []
+          },
+          "moveis": {
+            "taxaDepreciacao": 0.1,
+            "itens": []
+          },
+          "computadores": {
+            "taxaDepreciacao": 0.2,
+            "itens": []
+          },
+          "taxaFranquia": {
+            "taxaDepreciacao": 0,
+            "itens": []
+          },
+          "veiculos": {
+            "taxaDepreciacao": 0.2,
+            "itens": []
+          },
+          "outros": {
+            "itens": []
+          }
+        },
+        "prazosEstoques": {
+          "percentualPrazoVenda": 0,
+          "diasPrazoVenda": 0,
+          "percentualPrazoCompra": 0,
+          "diasPrazoCompra": 0,
+          "diasEstoque": 0,
+          "estoqueInicial": 0
+        },
+        "faturamento": {
+          "produtos": [],
+          "servicos": []
+        },
+        "maoDeObra": {
+          "funcionarios": [],
+          "aliquotaEncargos": null,
+          "proLabore": 0,
+          "aliquotaInssProLabore": 0.11
+        },
+        "custosFixos": {
+          "agua": 0,
+          "luz": 0,
+          "telefone": 0,
+          "contador": 0,
+          "despesasVeiculos": 0,
+          "materialExpediente": 0,
+          "aluguel": 0,
+          "seguros": 0,
+          "propaganda": 0,
+          "manutencao": 0,
+          "condominio": 0,
+          "viagem": 0,
+          "servicosTerceiros": 0,
+          "onibusTaxisSelos": 0,
+          "outros": []
+        },
+        "outrosCustosVariaveis": {
+          "comissoes": [],
+          "cartoes": [],
+          "inadimplencia": 0.015,
+          "outros": []
+        },
+        "regimeTributario": {
+          "tipo": "SIMPLES",
+          "atividades": []
+        },
+        "financiamentos": {
+          "principal": {
+            "valor": 0,
+            "carencia": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "iof": 0.015,
+            "tarifas": 0
+          },
+          "fin2": {
+            "valor": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "tarifas": 0
+          },
+          "fin3": {
+            "valor": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "tarifas": 0
+          },
+          "outros": {
+            "valor": 0,
+            "parcela": 0
+          }
+        },
+        "sazonalidade": {
+          "anos": [
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            }
+          ]
+        },
+        "indicadores": {
+          "diasUteis": 25,
+          "tma": 0.1135,
+          "lucroDesejado": 0,
+          "acrescimoPreco": 0.1,
+          "descontoPolitica": 0.1,
+          "realizacaoPrevisto": [
+            0.05,
+            0.5,
+            1,
+            1.5
+          ],
+          "capitalGiro": "CICLO_FINANCEIRO"
+        }
+      },
+      "parecer": {
+        "texto": ""
+      },
+      "avaliacoes": {}
+    },
+    "selado": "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"
+  },
+  "tokenCifrado": {
+    "texto": "Orçamento à vista 🌵",
+    "selado": "C3pCYkMeHfRcxftJ:+r9XM0SvR58KkrrVU4GMOQ==:1EnY5d31dZDRtoUm7Gr/orQkAwFnmjtm"
+  },
+  "senha": {
+    "senha": " Sênha firme, ação 🔑 ",
+    "selado": "scrypt-15-8-3:83gx/TFJw9HqWrYRQXC7OQ==:Qi2CYdJnwJi2g2hoNwR34L7NJPswGsrGjTodYT9nfgw="
+  }
+}

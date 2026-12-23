@@ -13,3 +13,8 @@ reference
 *.tsbuildinfo
 Dockerfile
 docker-compose.yml
+**/.venv
+**/__pycache__
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache

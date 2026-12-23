@@ -1,0 +1,28 @@
+[project]
+name = "criarce"
+version = "0.1.0"
+description = "Backend do CriarCE em FastAPI"
+requires-python = ">=3.12"
+dependencies = [
+    "cryptography>=51.0.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.15,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = ["I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
