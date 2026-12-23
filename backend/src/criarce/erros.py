@@ -17,8 +17,8 @@ class BancoIndisponivel(Exception):
 class ChaveMestraError(ErroOperacional):
     def __init__(
         self,
-        mensagem: str = "A chave mestra não corresponde à do banco. Rode `python -m criarce.operacao migrar` "
-        "e confira a pasta indicada em CHAVES_DIR.",
+        mensagem: str = "A chave mestra não corresponde à do banco. Rode `npm run db:migrar` "
+        "(nos containers, `python -m criarce.operacao migrar`) e confira a pasta indicada em CHAVES_DIR.",
     ) -> None:
         super().__init__(mensagem)
 

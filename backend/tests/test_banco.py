@@ -53,7 +53,7 @@ def test_nao_muda_outra_url_nem_le_o_arquivo(url: str, tmp_path: Path) -> None:
 
 
 def test_sem_o_arquivo_lanca_citando_o_migrar_e_sem_expor_a_url(tmp_path: Path) -> None:
-    with pytest.raises(ErroOperacional, match="criarce.operacao migrar") as erro:
+    with pytest.raises(ErroOperacional, match="npm run db:migrar.*criarce.operacao migrar") as erro:
         url_do_app("postgres://criarce_app@servidor-interno/db", tmp_path)
     assert "servidor-interno" not in str(erro.value) and "postgres:" not in str(erro.value)
 
@@ -204,6 +204,14 @@ async def test_encerramento_ainda_nao_percebido_vira_banco_indisponivel(
                 monkeypatch.setattr(asyncpg.Connection, metodo, falhar)
                 if metodo == "fetch":
                     await tx.fetch("select 1")
+
+
+async def test_codigo_da_classe_08_vira_banco_indisponivel(banco: str, pasta_de_chaves: Path) -> None:
+    async with criar_pool(config(banco, pasta_de_chaves)) as pool:
+        with pytest.raises(BancoIndisponivel):
+            async with conexao(pool):
+                raise asyncpg.ConnectionFailureError("falha")  # 08006
+
 
 async def test_erro_de_uso_com_a_conexao_aberta_nao_vira_banco_indisponivel(banco: str, pasta_de_chaves: Path) -> None:
     async with criar_pool(config(banco, pasta_de_chaves)) as pool:

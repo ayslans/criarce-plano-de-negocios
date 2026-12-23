@@ -18,7 +18,7 @@ from criarce.portfolio import semear_portfolio
 from criarce.seguranca.chaves import dir_chaves, ler_chaves
 
 _COMANDO = "python -m criarce.operacao"
-_VINCULAR = "vincular <e-mail> <id do plano>"
+_VINCULAR = "<e-mail> <id do plano>"
 
 # Sem repetir os argumentos: trocados de ordem, o id seria o e-mail.
 _RECUSAS = {
@@ -27,10 +27,21 @@ _RECUSAS = {
 }
 
 
-def _url(uso: str) -> str:
+# As duas formas: fora dos containers, o `python -m` só funciona dentro do ambiente do uv.
+def _como_rodar(comando: str, argumentos: str = "") -> str:
+    npm = f"npm run db:{comando}" + (f" -- {argumentos}" if argumentos else "")
+    direto = f"{_COMANDO} {comando} {argumentos}".rstrip()
+    return f"`{npm}` (nos containers, `{direto}`)"
+
+
+def _url(comando: str, argumentos: str = "") -> str:
     url = os.environ.get("DATABASE_URL")
     if not url:
-        raise ErroOperacional(f"DATABASE_URL não definida. Exemplo: DATABASE_URL=postgres://... {_COMANDO} {uso}")
+        raise ErroOperacional(
+            "DATABASE_URL não definida. Defina a variável DATABASE_URL "
+            "(exemplo de valor: postgres://usuario:senha@localhost:5432/criarce) "
+            f"e rode {_como_rodar(comando, argumentos)}."
+        )
     return url
 
 
@@ -54,7 +65,7 @@ async def _migrar() -> int:
     if resultado.falhas:
         print(
             "Os planos com falha continuam intactos na tabela antiga. "
-            f"Depois de corrigir a causa, {_COMANDO} migrar tenta de novo.",
+            f"Depois de corrigir a causa, {_como_rodar('migrar')} tenta de novo.",
             file=sys.stderr,
         )
     return 0
@@ -85,8 +96,8 @@ async def _importar(email: str | None = None) -> int:
 
 async def _vincular(email: str = "", plano_id: str = "") -> int:
     if not email or not plano_id:
-        raise ErroOperacional(f"Uso: {_COMANDO} {_VINCULAR}")
-    async with _pool(_url(_VINCULAR)) as pool:
+        raise ErroOperacional(f"Uso: {_como_rodar('vincular', _VINCULAR)}")
+    async with _pool(_url("vincular", _VINCULAR)) as pool:
         resultado = await vincular_plano(pool, ler_chaves(dir_chaves()), email, plano_id)
     if resultado != "vinculado":
         raise ErroOperacional(_RECUSAS[resultado])
@@ -106,7 +117,11 @@ def main(argumentos: list[str]) -> int:
     nome, *resto = argumentos or [""]
     comando, falha, maximo = _COMANDOS.get(nome, (None, "", 0))
     if not comando or len(resto) > maximo:
-        print(f"Uso: {_COMANDO} migrar | importar [e-mail] | {_VINCULAR}", file=sys.stderr)
+        print(
+            f"Uso: npm run db:migrar | db:importar -- [e-mail] | db:vincular -- {_VINCULAR} "
+            f"(nos containers, {_COMANDO} migrar | importar [e-mail] | vincular {_VINCULAR})",
+            file=sys.stderr,
+        )
         return 2
     try:
         return asyncio.run(comando(*resto))

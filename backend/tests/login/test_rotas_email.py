@@ -6,6 +6,7 @@ import re
 import threading
 import time
 import unicodedata
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -78,6 +79,9 @@ async def test_envia_o_codigo_pelo_resend_e_guarda_so_o_hmac(
     (linha,) = await con.fetch("select * from codigos_login")
     assert linha["email"] == EMAIL
     assert codigo not in (linha["codigo_hash"], linha["email"]) and len(linha["codigo_hash"]) == 64
+    # Sem o hash e as datas: os dígitos deles poderiam repetir o código por acaso.
+    outras = [str(v) for c, v in linha.items() if c != "codigo_hash" and not isinstance(v, datetime)]
+    assert linha["codigo_hash"] != codigo and not any(codigo in v for v in outras)
     assert await con.fetchval("select count(*) from users") == 0
 
 

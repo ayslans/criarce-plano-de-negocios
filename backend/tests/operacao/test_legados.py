@@ -184,7 +184,7 @@ async def test_plano_com_defeito_e_avisado_e_nao_impede_o_inicio_os_demais_sao_c
         (
             "Falha no plano ruim: ValidationError: capa\n"
             "Os planos com falha continuam intactos na tabela antiga. Depois de corrigir a causa, "
-            "python -m criarce.operacao migrar tenta de novo.\n"
+            "`npm run db:migrar` (nos containers, `python -m criarce.operacao migrar`) tenta de novo.\n"
         ),
     )
 

@@ -278,7 +278,8 @@ async def test_comando_importa_para_a_pessoa_semeia_o_portfolio_e_sai_com_1_se_h
         "",
         (
             "Importação interrompida: DATABASE_URL não definida. "
-            "Exemplo: DATABASE_URL=postgres://... python -m criarce.operacao importar\n"
+            "Defina a variável DATABASE_URL (exemplo de valor: postgres://usuario:senha@localhost:5432/criarce) "
+            "e rode `npm run db:importar` (nos containers, `python -m criarce.operacao importar`).\n"
         ),
     )
     monkeypatch.setenv("DATABASE_URL", banco)

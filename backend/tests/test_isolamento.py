@@ -7,6 +7,8 @@ from dataclasses import dataclass
 import asyncpg
 import pytest
 
+from criarce.planos.schema import SECOES
+
 Conexao = "asyncpg.Connection[asyncpg.Record]"
 
 USUARIO = "00000000-0000-4000-8000-000000000001"
@@ -103,8 +105,7 @@ async def test_alteracao_exige_secao_conhecida_e_impede_apagar_a_sessao_que_a_fe
     alterar = "insert into plano_alteracoes (plano_id, secao, sessao_hash) values ('p1', $1, 'h1')"
     with pytest.raises(asyncpg.CheckViolationError):
         await con.execute(alterar, "outra")
-    secoes = "criacao capa sumario mercado fofa marketing operacional financeiro parecer avaliacoes"
-    for secao in secoes.split():
+    for secao in ["criacao", *SECOES]:
         await con.execute(alterar, secao)
     with pytest.raises(asyncpg.ForeignKeyViolationError):
         await con.execute("delete from sessoes")
