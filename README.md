@@ -115,7 +115,6 @@ A API confere as variáveis ao iniciar e, se faltar alguma, encerra citando o no
 | `GOOGLE_REDIRECT_URI` | `<origem do app>/auth/google/callback`, igual à cadastrada no Google |
 | `APP_FRONTEND_URL` | `<origem do app>/planos`, para onde a pessoa vai depois de entrar |
 | `DATABASE_URL` | PostgreSQL com as migrações aplicadas, com o login `criarce_app` e sem senha na URL |
-| `TOKEN_ENCRYPTION_KEY` | 64 caracteres hexadecimais; cifra os tokens do Google no banco |
 | `SESSION_SECRET` | Ao menos 32 caracteres; assina o cookie temporário do login |
 
 `GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` precisam ter a mesma origem e ser `https`; `http` só é aceito em `localhost`. Na `DATABASE_URL`, codifique os caracteres especiais da senha (`#` vira `%23`). Gere um valor diferente para cada segredo com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. No `npm run dev` as variáveis ficam no `.env.local`; na stack Docker, no `.env`. O `.env.example` traz o modelo dos dois.
@@ -216,7 +215,7 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem a API, ou com a tabela vazia, a tela usa a lista padrão do código.
 - `codigos_login` guarda o código de entrada por e-mail em andamento (só o HMAC), até ser usado ou, depois de vencido, até um novo pedido de código.
 - `senhas_login` guarda o hash da senha de quem criou uma e as tentativas recentes.
-- `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (tokens cifrados) e as sessões (só o hash do token). A linha da sessão permanece depois de sair ou expirar, sem dar acesso.
+- `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (sem tokens do Google) e as sessões (só o hash do token). A linha da sessão permanece depois de sair ou expirar, sem dar acesso.
 
 **Tabelas antigas.** `planos`, `plano_secoes`, `plano_avaliacoes` e `plano_alteracoes` não são mais usadas pelo app, mas **continuam com os dados em texto claro** até serem apagadas. Elas permitem voltar à versão anterior do app e guardam o histórico de alterações dela. Quando não precisar mais disso, confira que o último `db:migrar` terminou com `0 com falha`, vincule os planos sem dono e faça um backup. Depois apague as linhas, e não as tabelas, que o `db:migrar` ainda consulta:
 
@@ -265,9 +264,11 @@ docker compose up -d --build --wait
 bash scripts/smoke-stack.sh
 ```
 
-No `.env`, descomente e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` e `SESSION_SECRET` ([como obter](#login-com-google)); sem elas a API não inicia. Deixe `DATABASE_URL`, `GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` comentadas: o `docker-compose.yml` já as define para `http://localhost:8080`. Só o banco (`docker compose up -d postgres`) dispensa o `.env`.
+No `.env`, descomente e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `SESSION_SECRET` ([como obter](#login-com-google)); sem elas a API não inicia. Deixe `DATABASE_URL`, `GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` comentadas: o `docker-compose.yml` já as define para `http://localhost:8080`. Só o banco (`docker compose up -d postgres`) dispensa o `.env`.
 
 Ao atualizar uma stack que já estava no ar, rode também `docker compose restart nginx`: o Compose não recria o Nginx quando só o `docker/nginx.conf` muda, e ele seguiria com a configuração antiga. Para sair de uma versão em que o Next.js ainda era a API, ou voltar a ela, siga o [roteiro de troca do backend](docs/troca-backend.md), com backup e verificação.
+
+**Atualização com a migração `0009`.** Ela apaga do banco os tokens do Google, e isso não tem volta. Faça o [backup](#containers) do banco e das chaves antes de atualizar. O login com Google pode falhar por alguns segundos, entre a migração e a troca das réplicas da API. A API não usa mais a `TOKEN_ENCRYPTION_KEY`, mas mantenha a linha no `.env` enquanto a volta à versão anterior interessar: sem ela, a versão anterior não inicia. Mesmo com ela, depois da migração essa versão só aceita login por e-mail.
 
 O endereço de retorno do login (`/auth/google/callback`) não gera log no Nginx, nem em falha de proxy: para investigar um erro nele, use `docker compose logs api`.
 

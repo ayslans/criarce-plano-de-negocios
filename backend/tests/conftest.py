@@ -29,7 +29,6 @@ ENV = {
     "GOOGLE_CLIENT_ID": "cliente-ficticio.apps.googleusercontent.com",
     "GOOGLE_CLIENT_SECRET": "segredo-ficticio",
     "GOOGLE_REDIRECT_URI": f"{ORIGEM}/auth/google/callback",
-    "TOKEN_ENCRYPTION_KEY": "ab" * 32,
     "SESSION_SECRET": SEGREDO,
     "APP_FRONTEND_URL": f"{ORIGEM}/planos",
     "RESEND_API_KEY": "chave-ficticia",

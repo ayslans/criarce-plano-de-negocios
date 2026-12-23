@@ -13,7 +13,6 @@ VALIDO = {
     "GOOGLE_CLIENT_SECRET": "segredo-ficticio",
     "GOOGLE_REDIRECT_URI": "http://localhost:3000/auth/google/callback",
     "DATABASE_URL": "postgres://usuario:senha@localhost:5432/app",
-    "TOKEN_ENCRYPTION_KEY": "ab" * 32,
     "SESSION_SECRET": "s" * 32,
     "APP_FRONTEND_URL": "http://localhost:3000/planos",
 }
@@ -28,7 +27,6 @@ def recusa(env: dict[str, str]) -> str:
 def test_le_a_configuracao_completa() -> None:
     config = ler_config(VALIDO)
     assert config.login
-    assert len(config.login.chave_tokens) == 32
     assert not config.login.cookie_seguro
     assert (config.database_url, config.producao, config.chaves_dir) == (VALIDO["DATABASE_URL"], False, "data/chaves")
     assert "segredo-ficticio" not in repr(config) and "senha" not in repr(config)
@@ -56,10 +54,10 @@ def test_sem_a_variavel_lanca_citando_o_nome(nome: str) -> None:
 
 
 def test_lista_todas_as_variaveis_ausentes_de_uma_vez_e_nunca_mostra_valores() -> None:
-    mensagem = recusa({**VALIDO, "GOOGLE_CLIENT_ID": "", "TOKEN_ENCRYPTION_KEY": "curta"})
+    mensagem = recusa({**VALIDO, "GOOGLE_CLIENT_ID": "", "SESSION_SECRET": "curta"})
     assert mensagem == (
         "Configuração do login inválida:\n- GOOGLE_CLIENT_ID: ausente\n"
-        "- TOKEN_ENCRYPTION_KEY: precisa ter 64 caracteres hexadecimais"
+        "- SESSION_SECRET: precisa ter ao menos 32 caracteres"
     )
 
 
@@ -100,10 +98,13 @@ def test_aceita_database_url_com_postgresql() -> None:
     ler_config({**VALIDO, "DATABASE_URL": "postgresql://u:s@localhost/app"})
 
 
-@pytest.mark.parametrize("nome", ["SESSION_SECRET", "TOKEN_ENCRYPTION_KEY"])
-def test_recusa_o_valor_de_exemplo_do_env_example(nome: str) -> None:
-    exemplo = re.search(f"^# {nome}=(.+)$", (RAIZ / ".env.example").read_text(encoding="utf-8"), re.MULTILINE)
-    assert exemplo and nome in recusa({**VALIDO, nome: exemplo[1].strip()})
+def test_recusa_o_valor_de_exemplo_do_env_example() -> None:
+    exemplo = re.search("^# SESSION_SECRET=(.+)$", (RAIZ / ".env.example").read_text(encoding="utf-8"), re.MULTILINE)
+    assert exemplo and "SESSION_SECRET" in recusa({**VALIDO, "SESSION_SECRET": exemplo[1].strip()})
+
+
+def test_ignora_a_chave_de_tokens_que_ficou_no_env() -> None:
+    assert ler_config({**VALIDO, "TOKEN_ENCRYPTION_KEY": "curta"}).login
 
 
 def test_auth_desativada_devolve_login_none_em_desenvolvimento_e_lanca_em_producao() -> None:

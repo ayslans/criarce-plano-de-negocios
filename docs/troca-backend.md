@@ -1,6 +1,6 @@
 # Troca do backend para a FastAPI
 
-Roteiro para atualizar a stack `criarce` desta máquina, em que a API sai do Next.js e passa para a FastAPI, e para voltar à versão anterior. O banco e as chaves são os mesmos nas duas versões: nenhum dado é convertido, e o que uma grava a outra abre.
+Roteiro para atualizar a stack `criarce` desta máquina, em que a API sai do Next.js e passa para a FastAPI, e para voltar à versão anterior. O banco e as chaves são os mesmos nas duas versões: nenhum dado é convertido, e o que uma grava a outra abre. A exceção é a migração `0009`, aplicada na troca: ela apaga do banco os tokens do Google.
 
 Cada comando foi executado antes em uma stack de teste (projeto `criarce-teste`, com dados fictícios e outra porta). Os [resultados](#resultados-do-ensaio) estão no fim.
 
@@ -18,7 +18,7 @@ Cada comando foi executado antes em uma stack de teste (projeto `criarce-teste`,
 
 ### 1. Backup do banco e das chaves
 
-O app continua no ar. O banco e a chave `mestra` formam um par: um não serve sem o outro.
+O app continua no ar. O banco e a chave `mestra` formam um par: um não serve sem o outro. Faça este backup antes da migração `0009`: a exclusão dos tokens do Google não pode ser desfeita, e só o backup os guarda.
 
 ```bash
 (
@@ -93,7 +93,7 @@ docker compose -p criarce exec -T postgres dropdb -U criarce criarce_conferencia
 )
 ```
 
-Siga só se aparecer `Migrações aplicadas: 0.` e `Chaves conferidas.`, com `0 com falha`, e se as duas últimas linhas trouxerem os mesmos números. Eles só diferem se alguém gravou depois do backup.
+Siga só se aparecer `Migrações aplicadas: 1.` (a `0009`; `0` se o banco já a tinha) e `Chaves conferidas.`, com `0 com falha`, e se as duas últimas linhas trouxerem os mesmos números. Eles só diferem se alguém gravou depois do backup.
 
 ### 6. Trocar
 
@@ -134,6 +134,8 @@ No navegador, abra `http://localhost:8080/planos`. A sessão continua, sem novo 
 ## Volta
 
 A volta não restaura o backup: o banco segue o mesmo, e o que foi gravado pela FastAPI continua lá. Feche as abas do app, como no passo 6.
+
+**Após a migração `0009`, a versão anterior só aceita login por e-mail** (que depende de `RESEND_API_KEY`): o login com Google dela grava nas colunas apagadas. As sessões abertas continuam valendo. Mantenha a linha `TOKEN_ENCRYPTION_KEY` no `.env` enquanto a volta interessar, porque a versão anterior não inicia o login sem ela.
 
 ```powershell
 git switch --detach ed3f192

@@ -64,6 +64,13 @@
       "when": 1797976885543,
       "tag": "0008_senhas_login",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798000000000,
+      "tag": "0009_remove_tokens_google",
+      "breakpoints": true
     }
   ]
 }

@@ -14,7 +14,7 @@ import pytest
 from criarce.banco import Pool
 from criarce.login import google
 from criarce.login.cookies import DadosOAuth, abrir, assinar
-from criarce.login.cripto import decifrar, hash_token
+from criarce.login.cripto import hash_token
 from criarce.login.sessoes import acesso_da_sessao
 
 from .conftest import (
@@ -131,8 +131,7 @@ async def test_cria_usuario_vinculo_e_sessao_e_volta_para_o_app(
     sessao = cookie_de(r, "criarce_sessao")
     assert sessao and sessao.endswith("; Path=/; Max-Age=604800; HttpOnly; SameSite=Lax")
     (usuario,) = await con.fetch("select id from users")
-    (conta,) = await con.fetch("select access_token_encrypted from oauth_accounts")
-    assert decifrar(conta[0], bytes.fromhex(ENV["TOKEN_ENCRYPTION_KEY"])) == TOKEN_GOOGLE
+    assert await con.fetchval("select provider_account_id from oauth_accounts") == "sub-1"
     acesso = await acesso_da_sessao(pool, hash_token(valor_de(sessao)))
     assert acesso and acesso.usuario_id == usuario["id"]
 
@@ -267,7 +266,6 @@ RECUSADA = {"error": "invalid_client", "error_description": ENV["GOOGLE_CLIENT_S
         ([(400, {"error": TOKEN_GOOGLE})], "token, status 400"),
         ([httpx.Response(302, headers={"location": "https://exemplo.com"})], "token, status 302"),
         ([httpx.Response(200, text=TOKEN_GOOGLE)], "token, formato inesperado"),
-        ([(200, {**TOKENS, "expires_in": True})], "token, formato inesperado"),
         ([(200, {**TOKENS, "access_token": "\ud800"})], "token, formato inesperado"),
         ([(200, TOKENS), (200, {"sub": "sub-1", "email_verified": True})], "userinfo, formato inesperado"),
         ([(200, TOKENS), (200, {**PERFIL, "name": "\ud800"})], "userinfo, formato inesperado"),
@@ -281,7 +279,6 @@ RECUSADA = {"error": "invalid_client", "error_description": ENV["GOOGLE_CLIENT_S
         "erro desconhecido",
         "redirecionamento",
         "não é JSON",
-        "validade que não é número",
         "token com surrogate solto",
         "perfil sem e-mail",
         "nome com surrogate solto",

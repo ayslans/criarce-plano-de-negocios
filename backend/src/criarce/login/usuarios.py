@@ -1,11 +1,10 @@
 """Usuários e vínculos com o Google."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
 from criarce.banco import Pool, conexao
-from criarce.login.cripto import cifrar
 
 _PROVEDOR = "google"
 
@@ -16,10 +15,6 @@ class LoginGoogle:
     email: str
     nome: str | None
     avatar_url: str | None
-    access_token: str = field(repr=False)
-    refresh_token: str | None = field(repr=False)
-    expira_em: datetime
-    escopo: str
 
 
 class ContaEmConflito(Exception):
@@ -43,11 +38,9 @@ async def gravar_login_email(pool: Pool, email: str) -> UUID:
 
 
 # Quem chama já recusou e-mail não verificado pelo Google.
-async def gravar_login_google(pool: Pool, login: LoginGoogle, chave: bytes) -> UUID:
+async def gravar_login_google(pool: Pool, login: LoginGoogle) -> UUID:
     email = login.email.lower()
     agora = datetime.now(UTC)
-    acesso = cifrar(login.access_token, chave)
-    renovacao = cifrar(login.refresh_token, chave) if login.refresh_token else None
 
     async with conexao(pool) as con, con.transaction():
         candidato = await con.fetchval(
@@ -94,25 +87,15 @@ async def gravar_login_google(pool: Pool, login: LoginGoogle, chave: bytes) -> U
                 raise ContaEmConflito
 
         # O dono é o que ficou gravado no vínculo, que pode ter sido criado por outra transação.
-        # O Google nem sempre devolve refresh token: o que já existe não é apagado.
         dono: UUID = await con.fetchval(
             """
-            insert into oauth_accounts (user_id, provider, provider_account_id, access_token_encrypted,
-              refresh_token_encrypted, token_expires_at, scope)
-            values ($1, $2, $3, $4, $5, $6, $7)
-            on conflict (provider, provider_account_id) do update
-            set access_token_encrypted = excluded.access_token_encrypted,
-              refresh_token_encrypted = coalesce(excluded.refresh_token_encrypted, oauth_accounts.refresh_token_encrypted),
-              token_expires_at = excluded.token_expires_at, scope = excluded.scope, updated_at = $8
+            insert into oauth_accounts (user_id, provider, provider_account_id) values ($1, $2, $3)
+            on conflict (provider, provider_account_id) do update set updated_at = $4
             returning user_id
             """,
             candidato,
             _PROVEDOR,
             login.sub,
-            acesso,
-            renovacao,
-            login.expira_em,
-            login.escopo,
             agora,
         )
     return dono
