@@ -90,27 +90,31 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 
 ### Tecnologias
 
-**Interface**
+<table>
+  <tr><th align="left" colspan="4">Interface</th></tr>
+  <tr>
+    <td align="center" width="400"><a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&amp;logo=nextdotjs&amp;logoColor=white" alt="Next.js" /></a></td>
+    <td align="center" width="400"><a href="https://react.dev/"><img src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&amp;logo=react&amp;logoColor=61DAFB" alt="React" /></a></td>
+    <td align="center" width="400"><a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&amp;logo=typescript&amp;logoColor=white" alt="TypeScript" /></a></td>
+    <td align="center" width="400"><a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS_4-0B1120?style=for-the-badge&amp;logo=tailwindcss&amp;logoColor=06B6D4" alt="Tailwind CSS" /></a></td>
+  </tr>
+  <tr><th align="left" colspan="4">API e dados</th></tr>
+  <tr>
+    <td align="center" width="400"><a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&amp;logo=fastapi&amp;logoColor=white" alt="FastAPI" /></a></td>
+    <td align="center" width="400"><a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python" /></a></td>
+    <td align="center" width="400"><a href="https://docs.pydantic.dev/"><img src="https://img.shields.io/badge/Pydantic_2-E92063?style=for-the-badge&amp;logo=pydantic&amp;logoColor=white" alt="Pydantic" /></a></td>
+    <td align="center" width="400"><a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL_17-4169E1?style=for-the-badge&amp;logo=postgresql&amp;logoColor=white" alt="PostgreSQL" /></a></td>
+  </tr>
+  <tr><th align="left" colspan="4">Infraestrutura e testes</th></tr>
+  <tr>
+    <td align="center" width="400"><a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&amp;logo=docker&amp;logoColor=white" alt="Docker" /></a></td>
+    <td align="center" width="400"><a href="https://nginx.org/"><img src="https://img.shields.io/badge/Nginx-009639?style=for-the-badge&amp;logo=nginx&amp;logoColor=white" alt="Nginx" /></a></td>
+    <td align="center" width="400"><a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&amp;logo=vitest&amp;logoColor=white" alt="Vitest" /></a></td>
+    <td align="center" width="400"><a href="https://docs.pytest.org/"><img src="https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&amp;logo=pytest&amp;logoColor=white" alt="Pytest" /></a></td>
+  </tr>
+</table>
 
-[![Next][Next.js]][Next-url]
-[![React][React.js]][React-url]
-[![TypeScript][TypeScript]][TypeScript-url]
-[![Tailwind CSS][Tailwind]][Tailwind-url]
-
-**API e dados**
-
-[![FastAPI][FastAPI]][FastAPI-url]
-[![Python][Python]][Python-url]
-[![PostgreSQL][PostgreSQL]][PostgreSQL-url]
-
-**Infraestrutura e testes**
-
-[![Docker][Docker]][Docker-url]
-[![Nginx][Nginx]][Nginx-url]
-[![Vitest][Vitest]][Vitest-url]
-[![Pytest][Pytest]][Pytest-url]
-
-A interface usa ainda shadcn/ui sobre Base UI, Zustand, TanStack Query, React Hook Form, Zod e Recharts. A API usa Pydantic e asyncpg.
+A interface usa ainda shadcn/ui sobre Base UI, Zustand, TanStack Query, React Hook Form, Zod e Recharts. A API acessa o banco com asyncpg.
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
@@ -340,25 +344,3 @@ Portfólio do programa: [criarce.info](https://criarce.info)
 [ci-shield]: https://img.shields.io/github/actions/workflow/status/ayslans/criarce-plano-de-negocios/ci.yml?branch=main&style=for-the-badge&label=CI
 [ci-url]: https://github.com/ayslans/criarce-plano-de-negocios/actions/workflows/ci.yml
 [product-screenshot]: docs/imagens/entrada.png
-[Next.js]: https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white
-[Next-url]: https://nextjs.org/
-[React.js]: https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB
-[React-url]: https://react.dev/
-[TypeScript]: https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white
-[TypeScript-url]: https://www.typescriptlang.org/
-[Tailwind]: https://img.shields.io/badge/Tailwind_CSS_4-0B1120?style=for-the-badge&logo=tailwindcss&logoColor=06B6D4
-[Tailwind-url]: https://tailwindcss.com/
-[FastAPI]: https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white
-[FastAPI-url]: https://fastapi.tiangolo.com/
-[Python]: https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white
-[Python-url]: https://www.python.org/
-[PostgreSQL]: https://img.shields.io/badge/PostgreSQL_17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white
-[PostgreSQL-url]: https://www.postgresql.org/
-[Docker]: https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white
-[Docker-url]: https://www.docker.com/
-[Nginx]: https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white
-[Nginx-url]: https://nginx.org/
-[Vitest]: https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white
-[Vitest-url]: https://vitest.dev/
-[Pytest]: https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white
-[Pytest-url]: https://docs.pytest.org/
