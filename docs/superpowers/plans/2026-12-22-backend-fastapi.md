@@ -309,7 +309,7 @@ it("o token não aparece em localStorage nem em sessionStorage")
 Só começa quando o usuário confirmar que a versão nova está estável. Depois dela, voltar exige restaurar o código pelo Git; os dados continuam compatíveis.
 
 **Files:**
-- Delete: `src/server/`, `src/app/api/`, `src/app/auth/`, `drizzle/`, `drizzle.config.ts`, `scripts/{preparar-seguranca,migrar-json-para-sql,vincular-plano,gerar-vetores}.ts`
+- Delete: `src/server/`, `src/app/api/`, `src/app/auth/`, `drizzle/`, `drizzle.config.ts`, `scripts/{preparar-seguranca,migrar-json-para-sql,vincular-plano,gerar-vetores,gerar-gravacao}.ts`
 - Modify: `package.json` (saem `drizzle-orm`, `drizzle-kit`, `postgres`, `resend`, `@electric-sql/pglite` e os scripts `db:*`), `.github/workflows/ci.yml` (sai `contrato-postgres`), `README.md`, `.env.example`
 
 - [ ] **Step 1: Conferir a cobertura.** Compare as tabelas de testes portados das Tasks 1 a 6 com `git grep -c` nos testes que serão apagados. Todo caso tem par ou motivo.

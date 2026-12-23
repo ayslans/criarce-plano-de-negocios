@@ -6,6 +6,8 @@ import { PlanoCarregado } from "@/features/plano/components/PlanoCarregado"
 import { irParaEntrada } from "@/features/plano/cliente-planos"
 import { ListaPlanos } from "@/features/plano/ListaPlanos"
 import { planoPadrao } from "@/features/plano/schema"
+import { comToken, expirarSessao, pedidoDeToken, responderToken } from "@/lib/__tests__/com-token"
+import { renovarToken } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const push = vi.hoisted(() => vi.fn())
@@ -19,8 +21,12 @@ const resposta = (status: number, corpo: unknown = {}) => ({ ok: status < 400, s
 // Sem retry: false aqui, de propósito: a tela não pode insistir numa sessão expirada.
 const renderizar = (tela: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{tela}</QueryClientProvider>)
 
-beforeEach(() => {
-  vi.stubGlobal("fetch", fetchMock)
+beforeEach(async () => {
+  vi.stubGlobal("fetch", comToken(fetchMock))
+  // O token ainda vale no relógio do navegador, mas a sessão já acabou no servidor.
+  responderToken(200)
+  await renovarToken()
+  expirarSessao()
   vi.stubGlobal("location", { assign, reload })
   fetchMock.mockReset()
   assign.mockReset()
@@ -116,6 +122,23 @@ describe("sessão expirada", () => {
     const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")!
     expect(patch[0]).toBe("/api/plans/p1/sections/capa")
     expect(JSON.parse(patch[1].body).empresa).toBe("Pendente")
+  })
+
+  it("com o plano aberto, voltar para a aba renova o token; ao sair do plano, não", async () => {
+    fetchMock.mockResolvedValue(resposta(200, plano()))
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PlanoCarregado>conteudo</PlanoCarregado>
+      </QueryClientProvider>,
+    )
+    await screen.findByText("conteudo")
+    responderToken(200)
+    pedidoDeToken.mockClear()
+    document.dispatchEvent(new Event("visibilitychange"))
+    expect(pedidoDeToken).toHaveBeenCalledTimes(1)
+    unmount()
+    document.dispatchEvent(new Event("visibilitychange"))
+    expect(pedidoDeToken).toHaveBeenCalledTimes(1)
   })
 
   it("ao voltar pelo botão do navegador, a página restaurada da memória recarrega", () => {

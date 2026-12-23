@@ -16,8 +16,9 @@
 ![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
 ![React Hook Form](https://img.shields.io/badge/React_Hook_Form-7-EC5990?logo=reacthookform&logoColor=white)
 ![Recharts](https://img.shields.io/badge/Recharts-3-22B5BF)
-![Vitest](https://img.shields.io/badge/Vitest-1248_testes-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-1318_testes-6E9F18?logo=vitest&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-26-5FA04E?logo=nodedotjs&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.12-009688?logo=fastapi&logoColor=white)
 
 </div>
 
@@ -64,23 +65,41 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 
 ## Começando
 
-**Requisitos:** Node 26 e npm 12.
+**Requisitos:** Node 26, npm 12, [uv](https://docs.astral.sh/uv/) (instala o Python 3.12 sozinho) e um PostgreSQL 17 com pgvector, que o `docker-compose.yml` oferece.
+
+O app tem dois processos: a interface (Next.js) e a API (FastAPI, em `backend/`). **O `npm run dev` sozinho não basta:** sem a API, a tela de entrada abre, mas o login e os planos não respondem.
+
+Prepare uma vez:
 
 ```powershell
 npm install
-Add-Content .env.local "`nAUTH_DESATIVADA=1"
+docker compose up -d postgres
+$env:DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce"
+npm run db:migrar
+Add-Content .env.local "`nAUTH_DESATIVADA=1`nDATABASE_URL=postgres://criarce_app@localhost:5432/criarce"
+```
+
+Com o Docker só no WSL, rode a linha do `docker` nele. Se a stack de containers já rodou nesta máquina, [copie antes as chaves dela](#containers): o banco é o mesmo.
+
+Depois, em dois terminais novos, para que a `DATABASE_URL` do superusuário não valha neles:
+
+```powershell
+npm run dev:api
+```
+
+```powershell
 npm run dev
 ```
 
-O app abre em `http://localhost:3000`, na tela de entrada. Com `AUTH_DESATIVADA=1`, o botão "Entrar com Google" leva direto à lista de planos, sem conta nem banco. Sem essa linha, o app só inicia com as variáveis do [login](#login-com-google) definidas. Ela vale só para desenvolvimento: em produção (`npm run start` e containers) o app se recusa a iniciar com ela.
+O app abre em `http://localhost:3000`, na tela de entrada, e o Next.js encaminha `/api` e `/auth` para a API, em `http://127.0.0.1:8000`. Com `AUTH_DESATIVADA=1`, o botão "Entrar com Google" leva direto à lista de planos, sem conta. Sem essa linha, a API só inicia com as variáveis do [login](#login-com-google) definidas. Ela vale só para desenvolvimento: em produção (`npm run start` e containers) a API e o Next.js se recusam a iniciar com ela.
 
-**Plano de exemplo.** Com o servidor rodando e o login desativado (com login, a API responde 401 ao script), crie um plano fictício completo:
+**Plano de exemplo.** Com os dois processos rodando, crie um plano fictício completo. Com o login ativo, defina antes `CRIARCE_SESSAO` com o valor do cookie `criarce_sessao` do navegador, e o plano fica na sua conta:
 
 ```powershell
 node scripts/criar-plano-exemplo.mjs
 ```
 
-**Onde ficam os dados.** Sem banco, cada plano é um arquivo JSON em `data/plans` (fora do Git). Para usar outra pasta, defina `PLANS_DIR` antes de iniciar o servidor.
+**Onde ficam os dados.** No PostgreSQL, com os planos cifrados. Os arquivos JSON de `data/plans`, usados por versões anteriores sem banco, entram nele com o comando de [importação](#banco-de-dados).
 
 **Demonstração online.** Uma versão estática roda no GitHub Pages: <https://ayslans.github.io/criarce-plano-de-negocios/>. Ela mantém a entrada própria, sem login com Google: qualquer e-mail válido e senha preenchida levam à lista. Sem servidor, os planos ficam salvos no navegador de quem usa (até 12 por navegador). A publicação acontece a cada push na `main` pelo workflow `.github/workflows/pages.yml`; para gerar localmente, rode `npx next build` com `GITHUB_PAGES=1` e veja a pasta `out/`.
 
@@ -88,14 +107,14 @@ node scripts/criar-plano-exemplo.mjs
 
 Cada pessoa entra com a conta Google e vê só os planos que criou. A sessão dura 7 dias. **Consultores também só veem os próprios planos** até existirem papéis no sistema.
 
-O app confere as variáveis ao iniciar e, se faltar alguma, encerra citando o nome dela:
+A API confere as variáveis ao iniciar e, se faltar alguma, encerra citando o nome dela. O Next.js só usa `APP_FRONTEND_URL` e o endereço da API (`API_URL`), e não recebe segredos:
 
 | Variável | Valor |
 | --- | --- |
 | `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` | Credencial criada no Google Cloud (passos abaixo) |
 | `GOOGLE_REDIRECT_URI` | `<origem do app>/auth/google/callback`, igual à cadastrada no Google |
 | `APP_FRONTEND_URL` | `<origem do app>/planos`, para onde a pessoa vai depois de entrar |
-| `DATABASE_URL` | PostgreSQL com as migrações aplicadas |
+| `DATABASE_URL` | PostgreSQL com as migrações aplicadas, com o login `criarce_app` e sem senha na URL |
 | `TOKEN_ENCRYPTION_KEY` | 64 caracteres hexadecimais; cifra os tokens do Google no banco |
 | `SESSION_SECRET` | Ao menos 32 caracteres; assina o cookie temporário do login |
 
@@ -116,7 +135,7 @@ O app confere as variáveis ao iniciar e, se faltar alguma, encerra citando o no
 npm run db:vincular -- pessoa@exemplo.com ID_DO_PLANO
 ```
 
-O comando responde `Plano vinculado.` ou explica por que não concluiu. Na stack Docker, rode-o no container: `docker compose run --rm migrar npm run db:vincular -- pessoa@exemplo.com ID_DO_PLANO`.
+O comando responde `Plano vinculado.` ou explica por que não concluiu. Na stack Docker, rode-o no container: `docker compose run --rm migrar python -m criarce.operacao vincular pessoa@exemplo.com ID_DO_PLANO`.
 
 O id é o nome do arquivo `.json` importado ou o trecho depois de `/planos/` no endereço do plano. Os anteriores ao login continuam nas tabelas antigas e podem ser listados em SQL; a lista não muda depois do vínculo:
 
@@ -145,39 +164,47 @@ Opção ao lado do Google: a pessoa entra com e-mail e senha ou com um código d
 
 O remetente padrão serve só para teste: o Resend entrega apenas ao e-mail da própria conta. Para enviar a outras pessoas, verifique um domínio em **Domains** e defina `RESEND_FROM` com um endereço dele. As variáveis do [login com Google](#login-com-google) continuam obrigatórias.
 
-O código vale por 10 minutos, funciona uma vez e aceita até 5 tentativas. Cada e-mail recebe no máximo um código por minuto e 5 por hora. O banco guarda só o HMAC do código. O limite é por e-mail, não por endereço IP: em um servidor público, limite também as requisições a `/auth/email` e `/auth/senha` no proxy reverso.
+O código vale por 10 minutos, funciona uma vez e aceita até 5 tentativas. Cada e-mail recebe no máximo um código por minuto e 5 por hora. O banco guarda só o HMAC do código. Na stack Docker, o Nginx também limita os pedidos de login por endereço IP: 30 por minuto, com rajada de 20. Atrás de outro proxy, todos chegariam com o mesmo endereço; nesse caso, aplique o limite no proxy externo.
 
 A senha tem de 8 a 128 caracteres, e o banco guarda só o hash (scrypt, com sal por pessoa). Depois de 10 tentativas sem acerto, a entrada com senha daquela conta para por 15 minutos; o código e o Google continuam funcionando. Trocar a senha encerra as sessões abertas da pessoa.
 
 ## Banco de dados
 
-**Quando usar cada um.** Com o login ativo, o PostgreSQL é obrigatório. Com `AUTH_DESATIVADA=1` e sem `DATABASE_URL`, o app grava arquivos JSON em `data/plans`: é o caminho mais simples para desenvolver e para um único servidor. Com `DATABASE_URL`, os planos ficam em PostgreSQL, indicado para mais de uma instância ou para quem precisa de backup e consulta em SQL. O contrato `PlanRepository` é o mesmo nos dois casos.
+A API grava os planos em PostgreSQL e não inicia sem `DATABASE_URL`, mesmo com `AUTH_DESATIVADA=1`. Os passos para subir o banco local estão em [Começando](#começando).
 
-**Usando PostgreSQL localmente**
+**Qual `DATABASE_URL` cada comando usa**
 
-```powershell
-docker compose up -d postgres
-$env:DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce"
-npm run db:migrar
-npm run dev
-```
+| Comando | Login na URL | Onde a variável fica |
+| --- | --- | --- |
+| `npm run dev:api` | `criarce_app`, sem senha: `postgres://criarce_app@localhost:5432/criarce` | `.env.local` |
+| `npm run db:migrar`, `db:importar` e `db:vincular` | Superusuário: `postgres://criarce:criarce@localhost:5432/criarce` | Terminal, porque eles não leem o `.env.local` |
+| Containers `api` e `migrar` | `criarce_app` na `api` e superusuário no `migrar` | Definidas pelo `docker-compose.yml` |
+| `npm run dev` | Não usa | |
 
-Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes de iniciá-lo; sem as tabelas e a chave da versão ele responde 500. O comando precisa de um superusuário do PostgreSQL, porque cria papéis de acesso. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
+A API lê a senha do `criarce_app` na pasta de chaves. Só os comandos de operação usam o superusuário, porque criam papéis de acesso e atravessam contas.
 
-Para não repetir a variável a cada terminal, copie a linha `DATABASE_URL` do `.env.example` para o `.env.local`, sem o `#`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
+Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes de iniciar a API; sem as tabelas e a chave da versão ela responde com erro. Na stack Docker isso é automático. O container `migrar` usa a imagem da API e roda os mesmos comandos em Python:
+
+| Local | Na stack Docker |
+| --- | --- |
+| `npm run db:migrar` | `docker compose run --rm migrar python -m criarce.operacao migrar` |
+| `npm run db:importar -- [e-mail]` | `docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m criarce.operacao importar [e-mail]` |
+| `npm run db:vincular -- <e-mail> <id>` | `docker compose run --rm migrar python -m criarce.operacao vincular <e-mail> <id>` |
+
+Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara.
 
 **Chaves.** Os planos ficam cifrados no banco. `npm run db:migrar` cria a pasta `data/chaves` (fora do Git; mude com `CHAVES_DIR`) com dois arquivos:
 - `mestra` abre todos os planos. **Sem ela, os planos do banco ficam ilegíveis, e não há como recuperá-la.** O `db:migrar` nunca a substitui: se o arquivo faltar ou for de outro banco, ele para e pede o backup. Em um banco que ainda não registrou nenhuma chave, usa o arquivo existente ou cria um.
-- `senha-app` é a senha do `criarce_app`, o login sem superusuário que o app usa nos containers.
+- `senha-app` é a senha do `criarce_app`, o login sem superusuário com que a API entra no banco.
 
 Use uma única pasta de chaves por servidor PostgreSQL. O `criarce_app` vale para o servidor inteiro, então dois bancos com pastas diferentes trocam a senha um do outro. Veja em [Containers](#containers) como fazer backup, esteja a pasta em `data/chaves` ou no volume da stack, e como usar o banco da stack no `npm run dev`.
 
 **O que o `db:migrar` faz.** Ele aplica as migrações, confere as chaves, define a senha do `criarce_app` e copia os planos das tabelas antigas para o formato cifrado. Pode ser repetido sem duplicar. Um plano que não converte aparece na saída com o id e o motivo, continua na tabela antiga e é tentado de novo na próxima execução, sem impedir o app de iniciar. Falha nas migrações, nas chaves ou no login encerra com erro.
 
-**Importando planos em arquivo.** Com `DATABASE_URL` definida e depois do `db:migrar`, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Sem e-mail, os planos ficam sem dono; com `npm run db:importar -- pessoa@exemplo.com`, vão para a pessoa, que precisa ter entrado ao menos uma vez. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada. Na stack Docker:
+**Importando planos em arquivo.** Com a `DATABASE_URL` do superusuário definida e depois do `db:migrar`, rode `npm run db:importar`. O comando lê os arquivos JSON de `PLANS_DIR` (padrão `data/plans`), pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Sem e-mail, os planos ficam sem dono; com `npm run db:importar -- pessoa@exemplo.com`, vão para a pessoa, que precisa ter entrado ao menos uma vez. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada. Na stack Docker:
 
 ```bash
-docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar npm run db:importar -- pessoa@exemplo.com
+docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m criarce.operacao importar pessoa@exemplo.com
 ```
 
 **Gravação idempotente.** Criar um plano e salvar uma parte exigem o cabeçalho `Idempotency-Key`, que o navegador envia sozinho. A mesma ação reenviada com a mesma chave devolve o resultado da primeira, sem duplicar; a mesma chave com outro conteúdo recebe 409. Dois planos podem ter o mesmo nome.
@@ -186,7 +213,7 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar npm run d
 - `entities.entity_registry` guarda cada plano, com nome, empresa e conteúdo cifrados, e `entities.entity_versions`, todas as suas versões.
 - `idempotency.keys`, `ledger.transactions` e `audit.agent_action_log` guardam as chaves de reenvio, as alterações e a auditoria, sem o conteúdo dos planos.
 - `security.accounts` guarda uma conta por pessoa, com a chave dela cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
-- `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem banco, ou com a tabela vazia, a tela usa a lista padrão do código.
+- `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem a API, ou com a tabela vazia, a tela usa a lista padrão do código.
 - `codigos_login` guarda o código de entrada por e-mail em andamento (só o HMAC), até ser usado ou, depois de vencido, até um novo pedido de código.
 - `senhas_login` guarda o hash da senha de quem criou uma e as tentativas recentes.
 - `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (tokens cifrados) e as sessões (só o hash do token). A linha da sessão permanece depois de sair ou expirar, sem dar acesso.
@@ -197,7 +224,7 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar npm run d
 truncate planos cascade;
 ```
 
-**Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. No CI, o job `contrato-postgres` roda o mesmo contrato num PostgreSQL 17 real, com `TEST_DATABASE_URL` e `npx vitest run src/server --no-file-parallelism`.
+**Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. A suíte Python precisa de um PostgreSQL 17 real, em `TEST_DATABASE_URL`. No CI, o job `backend` roda essa suíte, e o `contrato-postgres` roda `src/server` no mesmo tipo de banco.
 
 Atenção: com `TEST_DATABASE_URL`, os testes esvaziam todas as tabelas a cada execução. Por segurança, o nome do banco precisa terminar em `_test` e a URL deve ser diferente de `DATABASE_URL`; caso contrário os testes se recusam a rodar. Para testar localmente, crie um banco separado no Postgres do `docker-compose.yml`:
 
@@ -205,24 +232,31 @@ Atenção: com `TEST_DATABASE_URL`, os testes esvaziam todas as tabelas a cada e
 docker compose exec postgres psql -U criarce -c "create database criarce_test"
 $env:TEST_DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce_test"
 npx vitest run src/server --no-file-parallelism
+cd backend
+uv run pytest
 ```
 
-Os arquivos rodam em série porque cada teste limpa as tabelas.
+Rode uma suíte por vez, e os arquivos em série: cada teste limpa as tabelas. Se o Windows recusar um arquivo do ambiente Python porque o caminho da pasta é longo, defina antes um caminho curto: `$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\criarce-venv"`. Vale também para o `npm run dev:api`.
 
 ## Containers
 
 ```
-            navegador
-                |
-        Nginx (127.0.0.1:8080)      pgAdmin (127.0.0.1:5050)
-       least_conn, repassa Host           |
-        /        |        \               |
-    app #1    app #2    app #3            |
-        \        |        /               |
-     PostgreSQL + pgvector (127.0.0.1:5432)
+                  navegador
+                      |
+          Nginx (127.0.0.1:8080)            pgAdmin (127.0.0.1:5050)
+     least_conn, limite de login por IP        |
+          |                      |             |
+    /api e /auth          demais endereços     |
+          |                      |             |
+   api #1  #2  #3           app #1  #2         |
+      (FastAPI)              (Next.js)         |
+          |                                    |
+   PostgreSQL + pgvector (127.0.0.1:5432) -----+
 ```
 
-O `migrar` roda uma vez a cada `up`: aplica as migrações, prepara as chaves e converte os planos antigos. O `app` só inicia depois do banco saudável e da migração concluída. As réplicas não publicam porta: todo o tráfego passa pelo Nginx, que reparte as requisições pela réplica com menos conexões e limita o corpo a 2 MB. As chaves ficam no volume `criarce-chaves`, que o `migrar` grava e o `app` só lê. O app entra no banco como `criarce_app`, sem superusuário.
+O Nginx envia `/api` e `/auth` para a API e o resto para o Next.js, reparte as requisições pela réplica com menos conexões e limita o corpo a 2 MB. As réplicas não publicam porta: todo o tráfego passa por ele.
+
+O `migrar` roda uma vez a cada `up`, com a mesma imagem da API: aplica as migrações, prepara as chaves e converte os planos antigos. A `api` só inicia depois do banco saudável e da migração concluída. As chaves ficam no volume `criarce-chaves`, que o `migrar` grava e a `api` só lê. A API entra no banco como `criarce_app`, sem superusuário. O `app` (Next.js) não recebe segredos, banco nem chaves, e alcança a API por `API_URL`.
 
 **Subindo no WSL** (Docker instalado na distribuição, sem Docker Desktop):
 
@@ -232,13 +266,15 @@ docker compose up -d --build --wait
 bash scripts/smoke-stack.sh
 ```
 
-No `.env`, descomente e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` e `SESSION_SECRET` ([como obter](#login-com-google)); sem elas as réplicas não iniciam. Deixe `DATABASE_URL`, `GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` comentadas: o `docker-compose.yml` já as define para `http://localhost:8080`. Só o banco (`docker compose up -d postgres`) dispensa o `.env`.
+No `.env`, descomente e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` e `SESSION_SECRET` ([como obter](#login-com-google)); sem elas a API não inicia. Deixe `DATABASE_URL`, `GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` comentadas: o `docker-compose.yml` já as define para `http://localhost:8080`. Só o banco (`docker compose up -d postgres`) dispensa o `.env`.
 
-Ao atualizar uma stack que já estava no ar, rode também `docker compose restart nginx`: o Compose não recria o Nginx quando só o `docker/nginx.conf` muda, e a configuração antiga registra no log o código de login do Google. Na atual, o endereço de retorno do login (`/auth/google/callback`) não gera log no Nginx, nem em falha de proxy: para investigar um erro nele, use `docker compose logs app`.
+Ao atualizar uma stack que já estava no ar, rode também `docker compose restart nginx`: o Compose não recria o Nginx quando só o `docker/nginx.conf` muda, e ele seguiria com a configuração antiga. Para sair de uma versão em que o Next.js ainda era a API, ou voltar a ela, siga o [roteiro de troca do backend](docs/troca-backend.md), com backup e verificação.
+
+O endereço de retorno do login (`/auth/google/callback`) não gera log no Nginx, nem em falha de proxy: para investigar um erro nele, use `docker compose logs api`.
 
 - App: http://localhost:8080
 - pgAdmin: http://localhost:5050 abre direto, sem tela de login (modo desktop, só em 127.0.0.1). O servidor "CriarCE" já vem cadastrado, mas a primeira conexão pede a senha do banco (`POSTGRES_PASSWORD`, padrão `criarce`). O `docker/pgadmin/servers.json` assume usuário e banco `criarce`; ajuste-o se mudar `POSTGRES_USER` ou `POSTGRES_DB`.
-- Escalar: `docker compose up -d --scale app=5`
+- Escalar: `docker compose up -d --scale api=5`
 - Parar: `docker compose down` (mantém os dados; `-v` apaga os volumes, com o banco **e as chaves**)
 
 Trocar `POSTGRES_PASSWORD` com o volume já criado não altera a senha do banco: rode `docker compose down -v` (apaga os dados e as chaves) ou `ALTER USER` no Postgres.
@@ -260,7 +296,7 @@ echo "Backup completo em $pasta"
 )
 ```
 
-Com `npm run dev` e só o PostgreSQL no Docker, as chaves estão em `data/chaves`. Se você definiu `CHAVES_DIR`, por exemplo `/srv/criarce/chaves`, troque `data` por `/srv/criarce` em `tar -C data`. A pasta precisa se chamar `chaves`, porque a restauração procura esse nome no arquivo:
+Com `npm run dev:api` e só o PostgreSQL no Docker, as chaves estão em `data/chaves`. Se você definiu `CHAVES_DIR`, por exemplo `/srv/criarce/chaves`, troque `data` por `/srv/criarce` em `tar -C data`. A pasta precisa se chamar `chaves`, porque a restauração procura esse nome no arquivo:
 
 ```bash
 (
@@ -288,7 +324,7 @@ lista=$(docker compose exec -T postgres pg_restore --list < "$pasta/banco.dump")
 if printf '%s\n' "$lista" | grep chave_mestra > /dev/null; then
   tar -tf "$pasta/chaves.tar" | grep -qx chaves/mestra || { echo "Falta chaves/mestra em $pasta; nada foi alterado." >&2; exit 1; }
 fi
-docker compose stop app
+docker compose stop api
 if [ -f "$pasta/chaves.tar" ]; then
   mkdir -p ~/criarce-backup
   anteriores=~/criarce-backup/chaves-anteriores-$(date +%Y%m%d-%H%M%S).tar
@@ -298,7 +334,7 @@ if [ -f "$pasta/chaves.tar" ]; then
 fi
 docker compose exec -T postgres dropdb -U criarce --if-exists --force criarce
 docker compose exec -T postgres createdb -U criarce criarce
-docker compose run --rm -T migrar npx drizzle-kit migrate
+docker compose run --rm -T migrar env CHAVES_DIR=/tmp/chaves python -m criarce.operacao migrar
 docker compose exec -T postgres dropdb -U criarce --if-exists --force criarce
 docker compose exec -T postgres createdb -U criarce criarce
 docker compose exec -T postgres pg_restore -U criarce -d criarce --single-transaction < "$pasta/banco.dump"
@@ -306,9 +342,9 @@ docker compose up -d --wait
 )
 ```
 
-O `drizzle-kit migrate` cria os papéis de acesso, que o `pg_dump` não inclui. Por isso o banco é recriado duas vezes: antes, para não depender do estado atual, e depois, para receber o backup vazio. O último comando aplica as migrações que faltarem ao backup e define a senha do `criarce_app`.
+O `migrar`, no meio do bloco, cria os papéis de acesso, que o `pg_dump` não inclui, com uma chave temporária que some com o container. Por isso o banco é recriado duas vezes: antes, para não depender do estado atual, e depois, para receber o backup vazio. O último comando aplica as migrações que faltarem ao backup e define a senha do `criarce_app`. Logo depois dele, o Nginx pode responder 502 por até 10 segundos, enquanto encontra as novas réplicas.
 
-Com `npm run dev`, encerre-o antes e mude dois pontos do bloco. Troque o trecho de `if [ -f "$pasta/chaves.tar" ]` até o `fi` sozinho na linha, logo antes do primeiro `dropdb`, pelas linhas abaixo, com o mesmo cuidado sobre `CHAVES_DIR`; a pasta anterior fica ao lado da nova, com a data no nome. Apague o último `docker compose up -d --wait` e, no terminal em que você roda o app, com `DATABASE_URL` definida, execute `npm run db:migrar`.
+Com `npm run dev:api`, encerre-o antes e mude dois pontos do bloco. Troque o trecho de `if [ -f "$pasta/chaves.tar" ]` até o `fi` sozinho na linha, logo antes do primeiro `dropdb`, pelas linhas abaixo, com o mesmo cuidado sobre `CHAVES_DIR`; a pasta anterior fica ao lado da nova, com a data no nome. Apague o último `docker compose up -d --wait` e, em um terminal com a `DATABASE_URL` do superusuário definida, execute `npm run db:migrar` antes de iniciar a API de novo.
 
 ```bash
 if [ -f "$pasta/chaves.tar" ]; then
@@ -330,6 +366,7 @@ docker compose stop app
 docker compose exec -T postgres pg_dump -U criarce -Fc criarce > "$pasta/banco.dump"
 situacao=0
 docker compose up -d --build --wait || situacao=$?
+docker compose restart nginx
 docker compose logs migrar
 [ "$situacao" -eq 0 ] || { echo "A atualização falhou e o app pode estar fora do ar. Veja o log acima e docker compose ps." >&2; exit 1; }
 )
@@ -341,7 +378,7 @@ O backup `-antes` é restaurado com os mesmos comandos, que pulam a etapa das ch
 
 A extensão `vector` é criada por um script de inicialização, que só roda em volume vazio. Em um volume já existente, crie a extensão manualmente com `create extension vector`.
 
-Para desenvolver com `npm run dev`, suba só o banco com `docker compose up -d postgres`; o `docker compose up -d` sem argumentos constrói e sobe a stack inteira. As duas formas usam o mesmo banco e precisam da mesma chave. Os comandos abaixo copiam a chave e param com erro se o destino já tiver uma. Se a stack já rodou, copie as chaves dela antes do `npm run db:migrar` local:
+Para desenvolver com `npm run dev` e `npm run dev:api`, suba só o banco com `docker compose up -d postgres`; o `docker compose up -d` sem argumentos constrói e sobe a stack inteira. As duas formas usam o mesmo banco e precisam da mesma chave. Os comandos abaixo copiam a chave e param com erro se o destino já tiver uma. Se a stack já rodou, copie as chaves dela antes do `npm run db:migrar` local:
 
 ```bash
 (
@@ -368,26 +405,28 @@ tar -C data -cf - chaves | docker compose run --rm --no-deps -T migrar tar -C /a
 
 | Comando | Função |
 | --- | --- |
-| `npm run dev` | Servidor de desenvolvimento |
+| `npm run dev` | Interface em desenvolvimento (porta 3000). Precisa da API |
+| `npm run dev:api` | API em desenvolvimento (porta 8000), com as variáveis do `.env.local` |
 | `npm run build` | Build de produção |
-| `npm run start` | Servir o build de produção |
+| `npm run start` | Servir o build de produção da interface. Precisa de `API_URL` e `APP_FRONTEND_URL` definidas e de um proxy, como o Nginx da stack, que leve `/api` e `/auth` à API |
 | `npm run test` | Testes unitários, de componentes e golden (Vitest) |
 | `npm run lint` | Análise estática (ESLint) |
 | `npm run typecheck` | Verificação de tipos (TypeScript) |
-| `docker compose up -d postgres` | Sobe só o PostgreSQL local (porta 5432), para o `npm run dev` |
-| `docker compose up -d --build --wait` | Sobe a stack completa: Nginx, 3 réplicas, PostgreSQL com pgvector e pgAdmin |
+| `uv run pytest`, `uv run ruff check` e `uv run mypy --strict src` | Testes, análise estática e tipos da API, na pasta `backend/` |
+| `docker compose up -d postgres` | Sobe só o PostgreSQL local (porta 5432), para o `npm run dev:api` |
+| `docker compose up -d --build --wait` | Sobe a stack completa: Nginx, 3 réplicas da API, 2 do Next.js, PostgreSQL com pgvector e pgAdmin |
 | `bash scripts/smoke-stack.sh` | Teste de fumaça da stack em containers |
-| `npm run db:gerar` | Gera a migração SQL após mudar `src/server/db/schema.ts` |
-| `npm run db:migrar` | Aplica as migrações em `DATABASE_URL`, prepara as chaves e converte os planos das tabelas antigas |
+| `npm run db:gerar` | Gera a migração SQL em `drizzle/` após mudar `src/server/db/schema.ts`. Copie o `.sql` e o `_journal.json` para `backend/migracoes/` |
+| `npm run db:migrar` | Aplica as migrações em `DATABASE_URL` (superusuário), prepara as chaves e converte os planos das tabelas antigas |
 | `npm run db:vincular -- <e-mail> <id>` | Dá a uma pessoa um plano sem dono |
 | `npm run db:importar -- [e-mail]` | Importa os planos de `PLANS_DIR`, para a pessoa ou sem dono, e o portfólio da tela de entrada para o banco |
-| `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API (só com `AUTH_DESATIVADA=1`) |
+| `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API (com o login ativo, usa a sessão de `CRIARCE_SESSAO`) |
 | `pwsh scripts/gerar-golden.ps1 -Cenario <nome>` | Recalcula um cenário no Excel e grava a fixture |
 | `python scripts/dump-formulas.py <xlsx> <pasta>` | Exporta as fórmulas da planilha por aba |
 
 ## Arquitetura
 
-Monólito modular em Next.js (App Router), organizado por funcionalidade. O motor de cálculo é TypeScript puro, sem React, e é a única fonte dos números exibidos.
+Dois processos sobre o mesmo PostgreSQL: a interface em Next.js (App Router), organizada por funcionalidade, e a API em FastAPI, dona do login, dos planos e do banco. O motor de cálculo é TypeScript puro, sem React, e é a única fonte dos números exibidos.
 
 ```mermaid
 flowchart LR
@@ -395,10 +434,9 @@ flowchart LR
   Store -->|calcularPlano| Engine["Motor<br/>src/engine"]
   Engine -->|ResultadoPlano| Store
   Store -->|autosave 800 ms| Query["TanStack Query"]
-  Query -->|PATCH /api/plans/:id/sections/:secao| API["Route Handlers"]
-  API --> Repo["PlanRepository"]
-  Repo -->|sem DATABASE_URL| Arq["Arquivos JSON<br/>data/plans"]
-  Repo -->|com DATABASE_URL| Pg[("PostgreSQL<br/>planos cifrados")]
+  Query -->|"PATCH /api/plans/:id/sections/:secao<br/>com Bearer"| Proxy["Nginx<br/>(npm run dev: Next.js)"]
+  Proxy --> API["FastAPI<br/>backend/"]
+  API --> Pg[("PostgreSQL<br/>planos cifrados")]
 ```
 
 ```
@@ -410,9 +448,20 @@ src/
 │   └── ui/              componentes base (shadcn/ui sobre Base UI)
 ├── engine/              motor de cálculo puro, tabelas da planilha e testes golden
 ├── features/            domínios: entrada, estratégico, mercado, financeiro, plano
-├── server/              PlanRepository: arquivo (gravação atômica) e PostgreSQL (db/, Drizzle); auth/ (login e sessões); seguranca/ (chaves e cifra); idempotencia/ (reenvio, histórico e auditoria)
+├── server/              backend anterior em TypeScript: ainda atende os comandos `npm run db:*`; as rotas de app/api e app/auth que o usam não recebem mais pedidos
 ├── stores/              estado do plano em edição (Zustand)
 └── lib/                 etapas, formatadores pt-BR, utilitários
+backend/
+├── src/criarce/
+│   ├── login/           Google, e-mail e senha, sessões e Bearer
+│   ├── planos/          rotas, schema (Pydantic) e repositório
+│   ├── seguranca/       chaves, cifra e contas
+│   ├── operacao/        comandos migrar, importar e vincular
+│   └── *.py             app, configuração, banco, idempotência, portfólio e erros
+├── migracoes/           cópia das migrações SQL de `drizzle/`, conferida por um teste
+└── tests/               suíte Python e casos de paridade com o TypeScript
+docker/                  configuração do Nginx, do PostgreSQL e do pgAdmin
+scripts/                 smoke da stack, plano de exemplo e geradores
 reference/               planilha original, fórmulas exportadas e cenários golden
 docs/                    cálculos, tokens, guia, design e planos
 ```
@@ -420,9 +469,10 @@ docs/                    cálculos, tokens, guia, design e planos
 **Decisões que sustentam a arquitetura**
 
 - **Uma fonte para os números.** Telas nunca recalculam; leem `resultado` do store, produzido por `calcularPlano`.
-- **Persistência trocável.** As rotas falam com a interface `PlanRepository`; arquivo e PostgreSQL implementam o mesmo contrato e a escolha vem de `DATABASE_URL`, sem tocar nas telas. No navegador, `ClientePlanos` escolhe entre a API e o `localStorage` (demonstração estática).
-- **Validação nas duas pontas.** Os mesmos schemas Zod validam formulários e o corpo das requisições.
-- **Escrita segura.** Em arquivo, gravação atômica (arquivo temporário e `rename`) e fila por plano; no banco, conteúdo, versão, histórico e auditoria na mesma transação. Ids validados contra path traversal.
+- **Uma API, um dono dos dados.** Só a FastAPI acessa o banco e as chaves. No navegador, `ClientePlanos` escolhe entre a API e o `localStorage` (demonstração estática).
+- **Sessão e Bearer.** A interface troca o cookie de sessão por um Bearer de 10 minutos em `POST /auth/token`. As rotas de planos aceitam apenas o Bearer, conferido com a sessão a cada pedido: sair vale na hora.
+- **Validação nas duas pontas.** Os schemas Zod validam os formulários, e os modelos Pydantic, o corpo das requisições. Casos de paridade no CI conferem que os dois aceitam e recusam o mesmo.
+- **Escrita segura.** Conteúdo, versão, histórico e auditoria na mesma transação. Ids validados contra path traversal.
 - **Isolamento por conta.** Cada consulta aos planos roda com um papel restrito, e a RLS do PostgreSQL limita as linhas à conta da sessão. Detalhes na [política de idempotência](docs/superpowers/specs/2026-12-22-politica-idempotencia-criarce.md).
 
 ## Motor de cálculo
@@ -443,14 +493,14 @@ docs/                    cálculos, tokens, guia, design e planos
 ## Boas práticas
 
 **Código**
-- TypeScript `strict`, sem `any`; nomes de domínio em português (linguagem ubíqua), termos de framework em inglês.
+- TypeScript `strict`, sem `any`, e Python com `mypy --strict`; nomes de domínio em português (linguagem ubíqua), termos de framework em inglês.
 - Funções curtas, early returns, ternário só em linha única e nunca aninhado.
 - Uma responsabilidade por arquivo; regras de negócio no motor, não nos componentes.
 
 **Testes**
 - TDD nas mudanças de comportamento: teste que falha, implementação mínima, teste verde.
 - Mudança no motor exige teste golden ou derivação manual documentada no próprio teste.
-- Antes de abrir PR: `npm run test`, `npm run lint`, `npm run typecheck` e `npm run build` limpos.
+- Antes de abrir PR: `npm run test`, `npm run lint`, `npm run typecheck` e `npm run build` limpos e, se `backend/` mudou, `uv run pytest`, `uv run ruff check` e `uv run mypy --strict src`.
 
 **Interface e acessibilidade**
 - Contraste WCAG AA (verificado em `tokens.test.ts`), foco visível, alvos de toque de 44 px.
@@ -459,7 +509,7 @@ docs/                    cálculos, tokens, guia, design e planos
 
 **Segurança**
 - Nenhum segredo no repositório; configuração por variáveis de ambiente.
-- Entrada validada com Zod no servidor; ids de plano restritos a `[a-zA-Z0-9_-]`.
+- Entrada validada com Pydantic na API; ids de plano restritos a `[a-zA-Z0-9_-]`.
 
 ## Fluxo de contribuição
 
@@ -481,13 +531,13 @@ docs/                    cálculos, tokens, guia, design e planos
 | [`docs/calculos.md`](docs/calculos.md) | Cada fórmula do motor, com id e célula de origem |
 | [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento |
 | [`docs/guia-desenvolvimento.md`](docs/guia-desenvolvimento.md) | Guia de desenvolvimento e stack |
+| [`docs/troca-backend.md`](docs/troca-backend.md) | Roteiro de troca do backend para a FastAPI e de volta |
 | [`docs/superpowers/specs/`](docs/superpowers/specs/) | Documentos de design |
 | [`docs/superpowers/plans/`](docs/superpowers/plans/) | Planos de implementação |
 
 ## Limitações conhecidas
 
 - **Sem papéis:** cada pessoa vê só os próprios planos, inclusive consultores; papéis e envio ao consultor ficam para uma próxima etapa.
-- **Persistência:** sem `DATABASE_URL`, os planos ficam em arquivos JSON, adequados a um único servidor; para mais de uma instância, use PostgreSQL.
 - **Versões sem prazo de retenção:** no banco, cada salvamento automático grava uma versão completa e cifrada do plano, e nenhuma é apagada. O banco cresce com o uso.
 - **Chave mestra sem troca:** ainda não há comando para substituí-la. Proteja o arquivo e o backup dele.
 - **Senha do `criarce_app` em extensões:** o `db:migrar` a mantém fora do log do PostgreSQL, mas `pg_stat_statements` ou `pgaudit`, se ativadas, podem registrá-la.

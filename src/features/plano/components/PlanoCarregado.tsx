@@ -5,8 +5,9 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useEffect, type ReactNode } from "react"
 import { buttonVariants } from "@/components/ui/button"
-import { irParaEntrada, SessaoExpiradaError } from "@/features/plano/cliente-planos"
+import { irParaEntrada, modoDemo } from "@/features/plano/cliente-planos"
 import { useAutosave, usePlano } from "@/features/plano/hooks"
+import { manterToken, SessaoExpiradaError } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 /** Carrega o plano da rota, hidrata a store e liga o salvamento automático. */
@@ -16,6 +17,9 @@ export function PlanoCarregado({ children }: { children: ReactNode }) {
   const { isLoadingError, isPending, error } = usePlano(id)
   const hidratado = usePlanStore((s) => s.plano?.id === id)
   useAutosave(id)
+
+  // A demonstração não tem servidor nem token.
+  useEffect(() => (modoDemo ? undefined : manterToken()), [])
 
   useEffect(() => {
     // Com edições pendentes de outro plano, sair da página as perderia.

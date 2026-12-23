@@ -4,6 +4,8 @@ import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { salvarPendentes, useAutosave } from "@/features/plano/hooks"
 import { planoPadrao } from "@/features/plano/schema"
+import { adiarToken, comToken, expirarSessao, pedidoDeToken, responderToken } from "@/lib/__tests__/com-token"
+import { renovarToken } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const fetchMock = vi.fn()
@@ -16,9 +18,12 @@ function wrapper(client = new QueryClient({ defaultOptions: { mutations: { retry
 const ok = (plano: unknown) => ({ ok: true, status: 200, json: async () => plano })
 const falha = { ok: false, status: 500, json: async () => ({}) }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.useFakeTimers()
-  vi.stubGlobal("fetch", fetchMock)
+  vi.stubGlobal("fetch", comToken(fetchMock))
+  responderToken(200)
+  await renovarToken()
+  pedidoDeToken.mockClear()
   fetchMock.mockReset()
   usePlanStore.setState(usePlanStore.getInitialState())
   usePlanStore.getState().hidratar(planoPadrao("Teste"))
@@ -87,6 +92,7 @@ describe("autosave", () => {
   it("401 não navega: estado erro, seção segue dirty e sem repetir o envio", async () => {
     const assign = vi.fn()
     vi.stubGlobal("location", { assign })
+    expirarSessao()
     fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({ erro: "Entre para continuar." }) })
     const plano = usePlanStore.getState().plano!
     renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
@@ -98,6 +104,25 @@ describe("autosave", () => {
     expect(usePlanStore.getState().estadoSalvamento).toBe("erro")
     expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
     expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("token vencido durante 8 horas de suspensão: o autosave renova, grava e a seção sai de dirty", async () => {
+    fetchMock.mockResolvedValue(ok({}))
+    const plano = usePlanStore.getState().plano!
+    renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
+
+    editar("Antes de suspender")
+    // Só o relógio anda: timers param com o computador suspenso.
+    vi.setSystemTime(Date.now() + 8 * 60 * 60_000)
+    responderToken(200, "token-novo")
+    await act(() => vi.advanceTimersByTimeAsync(900))
+
+    expect(pedidoDeToken).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.headers.authorization).toBe("Bearer token-novo")
+    expect(JSON.parse(init.body).empresa).toBe("Antes de suspender")
+    expect(usePlanStore.getState().dirty.size).toBe(0)
   })
 
   it("edição durante o salvamento não é perdida: continua dirty e salva de novo", async () => {
@@ -161,6 +186,106 @@ describe("saída da tela", () => {
     const { unmount } = renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
     unmount()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe("gravação superada por outra mais nova da mesma seção", () => {
+  const enviados = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).empresa)
+  const estado = () => usePlanStore.getState()
+  const abrir = () => renderHook(() => useAutosave(estado().plano!.id), { wrapper: wrapper() })
+
+  // O autosave de v1 fica à espera do token, vencido durante a suspensão.
+  async function v1EsperandoToken() {
+    const tela = abrir()
+    vi.setSystemTime(Date.now() + 8 * 60 * 60_000)
+    const chegarToken = adiarToken()
+    editar("v1")
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    expect(fetchMock).not.toHaveBeenCalled()
+    return { ...tela, chegarToken }
+  }
+
+  it("caso A: à espera do token, só a versão da saída do plano é enviada", async () => {
+    fetchMock.mockResolvedValue(ok({}))
+    const { unmount, chegarToken } = await v1EsperandoToken()
+    editar("v2")
+    unmount()
+    chegarToken()
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(enviados()).toEqual(["v2"])
+    expect(estado().dirty.size).toBe(0)
+    expect(estado().estadoSalvamento).toBe("salvo")
+  })
+
+  it("caso B: o 401 atrasado de v1 não a repete depois de v2 salva", async () => {
+    let recusar: (r: unknown) => void = () => {}
+    fetchMock.mockImplementationOnce(() => new Promise((r) => (recusar = r))).mockResolvedValue(ok({}))
+    const { unmount } = abrir()
+    editar("v1")
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    await renovarToken()
+    editar("v2")
+    await act(async () => unmount())
+    expect(estado().dirty.size).toBe(0)
+    recusar({ ok: false, status: 401 })
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(enviados()).toEqual(["v1", "v2"])
+    expect(estado().dirty.size).toBe(0)
+    expect(estado().estadoSalvamento).toBe("salvo")
+  })
+
+  it("salvarPendentes supera o autosave à espera do token e confirma a versão nova", async () => {
+    fetchMock.mockResolvedValue(ok({}))
+    const { chegarToken } = await v1EsperandoToken()
+    editar("v2")
+    const saida = salvarPendentes(new QueryClient())
+    chegarToken()
+    await act(() => saida)
+    expect(enviados()).toEqual(["v2"])
+    expect(estado().dirty.size).toBe(0)
+    expect(estado().estadoSalvamento).toBe("salvo")
+  })
+
+  it("salvarPendentes superado pelo autosave não falha: só resolve com a versão nova confirmada", async () => {
+    fetchMock.mockResolvedValue(ok({}))
+    abrir()
+    vi.setSystemTime(Date.now() + 8 * 60 * 60_000)
+    const chegarToken = adiarToken()
+    editar("v1")
+    const saida = salvarPendentes(new QueryClient())
+    editar("v2")
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    chegarToken()
+    await act(() => saida)
+    expect(new Set(enviados())).toEqual(new Set(["v2"]))
+    expect(estado().dirty.size).toBe(0)
+    expect(estado().estadoSalvamento).toBe("salvo")
+  })
+
+  it("se a versão nova falhar, o texto continua dirty, com erro na tela, e a antiga não é enviada", async () => {
+    fetchMock.mockResolvedValue(falha)
+    const { unmount, chegarToken } = await v1EsperandoToken()
+    editar("v2")
+    unmount()
+    chegarToken()
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(new Set(enviados())).toEqual(new Set(["v2"]))
+    expect(estado().dirty.has("capa")).toBe(true)
+    expect(estado().estadoSalvamento).toBe("erro")
+  })
+
+  it("depois de trocar de plano, a gravação superada não leva o texto do outro plano", async () => {
+    fetchMock.mockResolvedValue(ok({}))
+    const { unmount, chegarToken } = await v1EsperandoToken()
+    const primeiro = estado().plano!.id
+    editar("v2")
+    unmount()
+    act(() => estado().hidratar({ ...planoPadrao("Outro"), id: "outro" }))
+    editar("texto do outro plano")
+    chegarToken()
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([`/api/plans/${primeiro}/sections/capa`])
+    expect(enviados()).toEqual(["v2"])
   })
 })
 

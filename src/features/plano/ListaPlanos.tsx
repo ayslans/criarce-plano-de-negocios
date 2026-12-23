@@ -6,10 +6,11 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
+import { SessaoExpiradaError } from "@/lib/api"
 import { formatarData } from "@/lib/formatters"
 import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
 import { usePlanStore } from "@/stores/usePlanStore"
-import { clientePlanos, IDS_DEMO, irParaEntrada, modoDemo, repetirConsulta, SessaoExpiradaError } from "@/features/plano/cliente-planos"
+import { clientePlanos, IDS_DEMO, irParaEntrada, modoDemo, repetirConsulta } from "@/features/plano/cliente-planos"
 
 const listar = () => clientePlanos.listar()
 const criar = (nome: string) => clientePlanos.criar(nome)

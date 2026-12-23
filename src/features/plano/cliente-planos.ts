@@ -1,5 +1,6 @@
 import { businessPlanSchema, planoPadrao } from "@/features/plano/schema"
 import { resumoDoPlano, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
+import { fetchApi, SessaoExpiradaError } from "@/lib/api"
 import type { BusinessPlan } from "@/types/business-plan"
 
 /** Acesso aos planos pelo cliente: API do servidor ou, na demonstração estática, o navegador. */
@@ -9,8 +10,6 @@ export interface ClientePlanos {
   criar(nome: string): Promise<BusinessPlan>
   salvarSecao(id: string, secao: SecaoSalvavel, dados: unknown, keepalive?: boolean): Promise<BusinessPlan>
 }
-
-export class SessaoExpiradaError extends Error {}
 
 /** Navegação de página inteira: descarta o cache do Query e a store, para a próxima pessoa não ver os planos desta conta. */
 export function irParaEntrada() {
@@ -32,16 +31,21 @@ export function irParaPlanos() {
 export const repetirConsulta = (falhas: number, erro: Error) => !(erro instanceof SessaoExpiradaError) && falhas < 3
 
 async function lerResposta<T>(url: string, resposta: Response): Promise<T> {
-  if (resposta.status === 401) throw new SessaoExpiradaError("Sessão expirada")
   // 202 é gravação pendente: o corpo é um aviso, não o plano.
   if (!resposta.ok || resposta.status === 202) throw new Error(`Falha ${resposta.status} em ${url}`)
   return resposta.json() as Promise<T>
 }
 
-const pedir = async <T>(url: string) => lerResposta<T>(url, await fetch(url))
+const pedir = async <T>(url: string) => lerResposta<T>(url, await fetchApi(url))
 
 /** Gravação sem confirmação, por método e URL: reenviar o mesmo corpo repete a chave, e o servidor não duplica. */
 const semConfirmacao = new Map<string, { corpo: string; chave: string; emVoo: number }>()
+
+/** Chave da última gravação de cada seção. O servidor grava na ordem de chegada: a antiga não pode sair depois da nova. */
+const maisRecente = new Map<string, string>()
+
+/** Outra gravação mais nova da mesma seção já foi pedida; o resultado que vale é o dela. */
+export class GravacaoSuperadaError extends Error {}
 
 // randomUUID não existe em página HTTP fora de localhost.
 const novaChave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
@@ -56,6 +60,11 @@ async function gravar<T>(method: "POST" | "PATCH", url: string, dados: unknown, 
   const { chave, emVoo } = anterior?.corpo === corpo ? anterior : { chave: novaChave(), emVoo: 0 }
   // Objeto novo a cada envio: `listar` reconhece por ele se houve reenvio.
   semConfirmacao.set(alvo, { corpo, chave, emVoo: emVoo + 1 })
+  // Criações são pedidos independentes: uma não supera a outra.
+  if (method === "PATCH") maisRecente.set(alvo, chave)
+  const conferir = () => {
+    if (method === "PATCH" && maisRecente.get(alvo) !== chave) throw new GravacaoSuperadaError("Gravação superada")
+  }
   // Um corpo mais novo pode ter ocupado a entrada durante o envio.
   const entrada = () => {
     const atual = semConfirmacao.get(alvo)
@@ -65,11 +74,15 @@ async function gravar<T>(method: "POST" | "PATCH", url: string, dados: unknown, 
 
   try {
     const headers = { "content-type": "application/json", "idempotency-key": chave }
-    const resposta = await fetch(url, { method, headers, body: corpo, keepalive })
+    const resposta = await fetchApi(url, { method, headers, body: corpo, keepalive }, conferir)
     if (recusada(resposta)) descartar()
     const salvo = await lerResposta<T>(url, resposta)
     descartar()
     return salvo
+  } catch (erro) {
+    // A falha de uma gravação superada, qualquer que seja, não diz nada sobre o texto atual.
+    conferir()
+    throw erro
   } finally {
     const atual = entrada()
     if (atual) atual.emVoo--

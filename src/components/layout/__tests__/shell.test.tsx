@@ -8,6 +8,7 @@ import { SaveStatus } from "@/components/shared/SaveStatus"
 import { WizardNavigation } from "@/components/layout/WizardNavigation"
 import { planoPadrao } from "@/features/plano/schema"
 import { ETAPAS, proximaTela, telaAnterior, telaPorSlug } from "@/lib/etapas"
+import { comToken, responderToken } from "@/lib/__tests__/com-token"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const push = vi.hoisted(() => vi.fn())
@@ -151,7 +152,8 @@ describe("Sair", () => {
   const sair = () => userEvent.click(screen.getByRole("button", { name: "Sair" }))
 
   beforeEach(() => {
-    vi.stubGlobal("fetch", fetchMock)
+    vi.stubGlobal("fetch", comToken(fetchMock))
+    responderToken(200)
     vi.stubGlobal("location", { assign })
     fetchMock.mockReset().mockResolvedValue(ok)
     assign.mockReset()

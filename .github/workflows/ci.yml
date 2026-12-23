@@ -152,7 +152,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # O app não inicia sem as variáveis do login; aqui bastam valores fictícios, sem secret do GitHub.
+      # A API não inicia sem as variáveis do login; aqui bastam valores fictícios, sem secret do GitHub.
       - name: Variáveis fictícias do login
         run: |
           {

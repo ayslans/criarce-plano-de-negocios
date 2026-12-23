@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ClientePlanos } from "@/features/plano/cliente-planos"
+import { comToken, responderToken } from "@/lib/__tests__/com-token"
 
 const fetchMock = vi.fn()
 let cliente: ClientePlanos
@@ -17,7 +18,9 @@ beforeEach(async () => {
   cliente = (await import("@/features/plano/cliente-planos")).clienteHttp
   fetchMock.mockReset()
   fetchMock.mockImplementation(async () => resposta(200))
-  vi.stubGlobal("fetch", fetchMock)
+  vi.stubGlobal("fetch", comToken(fetchMock))
+  responderToken(200)
+  await (await import("@/lib/api")).renovarToken()
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -82,6 +85,19 @@ describe("chave de idempotência", () => {
     expect(chaves()[1]).toBe(chaves()[0])
   })
 
+  it("dois envios iguais com 401 são ambos repetidos com a mesma chave", async () => {
+    fetchMock.mockResolvedValueOnce(resposta(401)).mockResolvedValueOnce(resposta(401))
+    await Promise.all([salvar(), salvar()])
+    expect(chaves()).toHaveLength(4)
+    expect(new Set(chaves()).size).toBe(1)
+  })
+
+  it("criações com nomes diferentes são independentes: a segunda não cancela a repetição da primeira", async () => {
+    fetchMock.mockResolvedValueOnce(resposta(401)).mockResolvedValueOnce(resposta(401))
+    await Promise.all([cliente.criar("Um"), cliente.criar("Dois")])
+    expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).nome).sort()).toEqual(["Dois", "Dois", "Um", "Um"])
+  })
+
   it("seções e planos diferentes não compartilham chave", async () => {
     fetchMock.mockImplementation(async () => resposta(500))
     await falhar(() => salvar("A", "p1", "capa"))
@@ -99,7 +115,7 @@ describe("chave de idempotência", () => {
       fetchMock.mockImplementation(async () => resposta(status))
       await falhar(() => salvar(`status ${status}`))
       await falhar(() => salvar(`status ${status}`))
-      return chaves()[1] === chaves()[0]
+      return new Set(chaves()).size === 1
     }
     for (const status of [400, 409]) expect(await repetiu(status), `${status}`).toBe(false)
     for (const status of [401, 500, 503]) expect(await repetiu(status), `${status}`).toBe(true)
@@ -126,7 +142,7 @@ describe("chave de idempotência", () => {
       fetchMock.mockImplementationOnce(() => new Promise((r) => (concluir = r)))
       return () => concluir(resposta(200))
     }
-    const chavesDeCriacao = () => fetchMock.mock.calls.filter(([, init]) => init).map(([, init]) => init.headers["idempotency-key"])
+    const chavesDeCriacao = () => fetchMock.mock.calls.filter(([, init]) => init.method === "POST").map(([, init]) => init.headers["idempotency-key"])
     const criarSemRede = () => {
       fetchMock.mockImplementationOnce(semRede)
       return falhar(() => cliente.criar("Plano"))
