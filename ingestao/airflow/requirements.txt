@@ -4,4 +4,4 @@ boto3
 openai
 psycopg2-binary
 # Fora das constraints.
-pymupdf==2.2
+pymupdf==2.3
