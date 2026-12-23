@@ -9,9 +9,12 @@ import { calcularFinanciamento } from "../financiamento"
 import { calcularInvestimento } from "../investimento"
 import { anosDosMeses } from "../sazonalidade"
 import { type BaseTributos, type ColunaTributos, calcularTributos as calcularTributosDosAnos } from "../tributos"
-import { TABELAS_ALIQUOTAS } from "../tabelas/aliquotas"
+import { TABELAS_ALIQUOTAS, TETO_ISS_ANEXO3, cppLc123DoAno } from "../tabelas/aliquotas"
 import { CENARIOS, carregarFixture, celulas } from "./helpers/celulas"
 import { financeiroDeCelulas } from "./helpers/financeiro-de-celulas"
+
+const SOFTWARE =
+  "elaboração de programas de computadores, inclusive jogos eletrônicos, desde que desenvolvidos em estabelecimento do optante"
 
 const calcularTributos = (f: Financeiro, b: BaseTributos, anos = anosDosMeses(f.dataInicio)) =>
   calcularTributosDosAnos(f, b, anos)
@@ -151,8 +154,6 @@ describe("Simples (sintético, ImpostoDetalhado!E4:F15 e Tributos!E11)", () => {
   })
 
   describe("anexo V da planilha pela LC 123 (C-TRB-04)", () => {
-    const SOFTWARE =
-      "elaboração de programas de computadores, inclusive jogos eletrônicos, desde que desenvolvidos em estabelecimento do optante"
     const comAtividade = (atividade: string, receitaMensal: number, folha = 0, proLabore = 0) =>
       calcularTributos(
         financeiroSchema.parse({
@@ -261,6 +262,15 @@ describe("Simples (sintético, ImpostoDetalhado!E4:F15 e Tributos!E11)", () => {
       expect(das(SOFTWARE, 0)).toBe(0)
       expect(das(SOFTWARE, 0, 1000)).toBe(0)
     })
+
+    it.each([
+      ["sem folha usa o Anexo V", 0, 155], // 1000 x 15,5%
+      ["com folha usa o Anexo III", 500, 60], // 1000 x 6%
+    ])("faturamento zero com receita na atividade: %s", (_, folha, esperado) => {
+      // Resolução CGSN 140/2018, art. 26, § 6º. Sem receita bruta não há CPP, que sozinha levaria ao Anexo III.
+      const r = simples([{ atividade: SOFTWARE, receitaMensal: 1000 }], { faturamento: 0, folha })
+      expect(calculada(r.simples).ir).toBeCloseTo(esperado, 2)
+    })
   })
 
   it("ramo vetado vira 'Atividade Vetada', e o limite vem antes do veto", () => {
@@ -332,6 +342,36 @@ describe("Lucro Real (sintético, ImpostoDetalhado!F23:F31, H23:I24 e TributosRe
   })
 })
 
+// Valores copiados da lei, não do código: LC 123/2006 (redação da LC 155/2016) e LC 214/2025, anexos XVIII a XXII.
+describe("repartição da CPP no DAS (anexos I a V da LC 123/2006)", () => {
+  const ate5aFaixa = {
+    1: [0.415, 0.415, 0.42, 0.42, 0.42],
+    2: [0.375, 0.375, 0.375, 0.375, 0.375],
+    3: [0.434, 0.434, 0.434, 0.434, 0.434],
+    4: [0, 0, 0, 0, 0],
+    5: [0.2885, 0.2785, 0.2385, 0.2385, 0.2385],
+  }
+  const sexta = { 1: 0.421, 2: 0.235, 3: 0.305, 4: 0, 5: 0.295 }
+  const sexta2027e2028 = { 1: 0.4234, 2: 0.2359, 3: 0.3058, 4: 0, 5: 0.2958 }
+
+  it.each([
+    [2026, sexta], [2027, sexta2027e2028], [2028, sexta2027e2028], [2029, sexta],
+    [2030, sexta], [2031, sexta], [2032, sexta], [2033, sexta],
+  ])("%i: todas as faixas de todos os anexos", (ano, sextaDoAno) => {
+    expect(cppLc123DoAno(ano).reparticao).toEqual({
+      1: [...ate5aFaixa[1], sextaDoAno[1]],
+      2: [...ate5aFaixa[2], sextaDoAno[2]],
+      3: [...ate5aFaixa[3], sextaDoAno[3]],
+      4: [...ate5aFaixa[4], sextaDoAno[4]],
+      5: [...ate5aFaixa[5], sextaDoAno[5]],
+    })
+  })
+
+  it("o teto do ISS do Anexo III vale na 5ª faixa, com alíquota efetiva acima de 14,92537%", () => {
+    expect(TETO_ISS_ANEXO3).toEqual({ faixa: 4, efetivaAcimaDe: 0.1492537 })
+  })
+})
+
 describe("ano-calendário", () => {
   const anos = [2026, 2026, 2027]
   const comRegime = (tipo: string) =>
@@ -347,7 +387,6 @@ describe("ano-calendário", () => {
   })
 
   describe("6ª faixa do Simples (LC 214/2025, anexos XVIII a XXII)", () => {
-    const SOFTWARE = "elaboração de programas de computadores, inclusive jogos eletrônicos, desde que desenvolvidos em estabelecimento do optante"
     /** DAS por ano, com receita igual em cada atividade e o pró-labore como única folha. */
     const dasPorAno = (atividades: string[], receitaMensal: number, proLabore: number, anosDoPlano: number[]) =>
       calcularTributos(

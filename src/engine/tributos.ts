@@ -1,8 +1,10 @@
 import type { Financeiro } from "@/types/business-plan"
 import { soma } from "./soma"
-import { TABELAS_ALIQUOTAS as T, TETO_ISS_ANEXO3, anexosLc123DoAno, cppLc123DoAno, type ClasseMei, type FaixaSimples } from "./tabelas/aliquotas"
 import {
-  type FlagsRegime, anexoLc123, anexoLegal, colunaPresumido, flagsRegime, pagaIss, patronalForaDoDas, tabelaSimples,
+  TABELAS_ALIQUOTAS as T, TETO_ISS_ANEXO3, anexosLc123DoAno, cppLc123DoAno, type AnexoLc123, type ClasseMei, type FaixaSimples,
+} from "./tabelas/aliquotas"
+import {
+  type FlagsRegime, anexoLegal, colunaPresumido, flagsRegime, pagaIss, patronalForaDoDas, resolverAnexoV, tabelaSimples,
 } from "./tabelas/atividades"
 import { OCUPACOES_MEI } from "./tabelas/ocupacoes-mei"
 
@@ -162,7 +164,7 @@ const aliquotaEfetiva = ({ aliquota, deducao }: FaixaSimples, rbruta: number) =>
   rbruta === 0 ? aliquota : aliquota - deducao / rbruta
 
 /** CPP dentro do DAS como fração da receita da atividade. */
-function aliquotaCpp(anexo: 1 | 2 | 3 | 4 | 5, rbruta: number, ano: number): number {
+function aliquotaCpp(anexo: AnexoLc123, rbruta: number, ano: number): number {
   const faixas = anexosLc123DoAno(ano)[anexo]
   const faixa = faixaPara(faixas, rbruta)
   const indice = faixas.indexOf(faixa)
@@ -176,14 +178,17 @@ function aliquotaCpp(anexo: 1 | 2 | 3 | 4 | 5, rbruta: number, ano: number): num
 /**
  * CPP mensal dentro do DAS, com as atividades sujeitas ao fator r no Anexo III. O anexo depende do fator r, que depende
  * da CPP, que depende do anexo: partir do III resolve o ciclo, e ele só vale se a razão chegar a 28% com a própria CPP.
+ * Sem receita bruta a CPP é 0, mesmo com receita informada na atividade: sozinha, ela levaria ao Anexo III sem folha.
  */
-const cppNoDas = (f: Financeiro, rbruta: number, ano: number) =>
-  soma(
+function cppNoDas(f: Financeiro, rbruta: number, ano: number): number {
+  if (rbruta === 0) return 0
+  return soma(
     f.regimeTributario.atividades.map(({ atividade, receitaMensal }) => {
       const anexo = anexoLegal(atividade, T.fatorR)
       return anexo === null ? 0 : receitaMensal * aliquotaCpp(anexo, rbruta, ano)
     }),
   )
+}
 
 /**
  * Média mensal de 13º (1/12) e do terço de férias (1/3 de 1/12) sobre o salário. O salário do mês de férias já está nas 12
@@ -193,8 +198,8 @@ const DECIMO_TERCEIRO_E_FERIAS = 1 / 12 + 1 / 36
 
 /**
  * Fator r (LC 123/2006, art. 18, § 24; Resolução CGSN 140/2018, art. 26): folha com 13º e férias, o FGTS sobre ela,
- * pró-labore bruto e a CPP de dentro do DAS sobre a receita. Receita 0
- * com folha dá Infinity (Anexo III) e sem folha dá NaN (Anexo V), como na Resolução CGSN 140/2018, art. 26, § 6º.
+ * pró-labore bruto e a CPP de dentro do DAS sobre a receita. Receita 0 com folha dá Infinity (Anexo III) e sem folha dá
+ * NaN (Anexo V), como na Resolução CGSN 140/2018, art. 26, § 6º.
  * shortcut: não soma a CPP paga fora do DAS quando há também atividade do Anexo IV; pode indicar o Anexo V perto de 28%.
  * shortcut: 13º e férias entram pela média de um ano completo desde o primeiro mês; no primeiro ano, antes de serem pagos,
  * pode indicar o Anexo III perto de 28%.
@@ -216,7 +221,7 @@ function dasSimples(f: Financeiro, base: BaseTributos, rbruta: number, ano: numb
         const { aliquota, deducao } = faixaPara(T.simples[tabela], rbruta)
         return receitaMensal * aliquota - deducao / 12
       }
-      return receitaMensal * aliquotaEfetiva(faixaPara(anexos[anexoLc123(atividade, fatorR)], rbruta), rbruta)
+      return receitaMensal * aliquotaEfetiva(faixaPara(anexos[resolverAnexoV(atividade, fatorR)], rbruta), rbruta)
     }),
   )
 }
@@ -370,13 +375,10 @@ export function calcularTributos(f: Financeiro, base: BaseTributos, anos: readon
   const escolhido = { MEI: colunas.mei, SIMPLES: colunas.simples, PRESUMIDO: colunas.presumido, REAL: colunas.real }[
     f.regimeTributario.tipo
   ]
-  const federaisPorAno = new Map(
-    [...new Set(anos)].map((ano) => [ano, federais({ ...colunas, simples: simplesDoAno(ano) }, flags)]),
-  )
   return {
     ...colunas,
     escolhido,
     dre: valoresDre(colunas, flags),
-    federaisPorMes: anos.map((ano) => federaisPorAno.get(ano) ?? 0),
+    federaisPorMes: anos.map((ano) => federais({ ...colunas, simples: simplesDoAno(ano) }, flags)),
   }
 }

@@ -1,9 +1,14 @@
 /**
  * Constantes da aba `Aliquotas` (e das alíquotas fixas de `TributosPres`/`TributosReal`) usadas pelas fórmulas
  * de tributos, copiadas como estão na planilha. A tabela `EI` (ocupações do MEI) fica em `ocupacoes-mei.ts`.
+ * Há também tabelas que não vêm da planilha, e sim da lei: os anexos I a V da LC 123/2006 por ano-calendário, com a
+ * repartição da CPP e o teto do ISS (`anexosLc123DoAno`, `cppLc123DoAno` e `TETO_ISS_ANEXO3`; C-TRB-04 e C-TRB-14 a 16).
  */
 
 export type ClasseMei = "COM" | "IND" | "SERV"
+
+/** Anexos I a V da LC 123/2006. */
+export type AnexoLc123 = 1 | 2 | 3 | 4 | 5
 
 export interface FaixaSimples {
   /** Coluna B ("DE / ATÉ"): início da faixa de receita bruta anual. */
@@ -27,7 +32,7 @@ const faixasLc123 = (aliquotas: number[], deducoes: number[]): FaixaSimples[] =>
   INICIO_FAIXAS_LC123.map((de, i) => ({ de, aliquota: aliquotas[i], deducao: deducoes[i] }))
 
 /** Anexos I a V da LC 123/2006. Só a alíquota da 6ª faixa muda com o ano; as deduções são as mesmas. */
-const anexosLc123 = (sexta: Record<1 | 2 | 3 | 4 | 5, number>) => ({
+const anexosLc123 = (sexta: Record<AnexoLc123, number>) => ({
   1: faixasLc123([0.04, 0.073, 0.095, 0.107, 0.143, sexta[1]], [0, 5940, 13860, 22500, 87300, 378000]),
   2: faixasLc123([0.045, 0.078, 0.1, 0.112, 0.147, sexta[2]], [0, 5940, 13860, 22500, 85500, 720000]),
   3: faixasLc123([0.06, 0.112, 0.135, 0.16, 0.21, sexta[3]], [0, 9360, 17640, 35640, 125640, 648000]),
@@ -41,7 +46,7 @@ const ANEXOS_LC155 = anexosLc123({ 1: 0.19, 2: 0.3, 3: 0.33, 4: 0.33, 5: 0.305 }
  * Parcela da CPP (contribuição patronal) no DAS, por anexo e faixa: "Percentual de Repartição dos Tributos" dos anexos
  * da LC 123/2006. Só a 6ª faixa muda com o ano. O Anexo IV não tem CPP no DAS.
  */
-const reparticaoCpp = (sexta: Record<1 | 2 | 3 | 5, number>) => ({
+const reparticaoCpp = (sexta: Record<Exclude<AnexoLc123, 4>, number>) => ({
   1: [0.415, 0.415, 0.42, 0.42, 0.42, sexta[1]],
   2: [0.375, 0.375, 0.375, 0.375, 0.375, sexta[2]],
   3: [0.434, 0.434, 0.434, 0.434, 0.434, sexta[3]],
@@ -54,6 +59,7 @@ const CPP_LC155 = reparticaoCpp({ 1: 0.421, 2: 0.235, 3: 0.305, 5: 0.295 })
 /**
  * Nota (*) do Anexo III: o ISS tem um teto. Na 5ª faixa, com alíquota efetiva acima de 14,92537%, a CPP é
  * (alíquota efetiva - `iss`) x `cpp`. O teto e o percentual mudam com o ano, conforme o IBS toma o lugar do ISS.
+ * `faixa` é o índice na lista de faixas, com base 0: 4 é a 5ª faixa.
  */
 export const TETO_ISS_ANEXO3 = { faixa: 4, efetivaAcimaDe: 0.1492537 } as const
 const TETO_ISS_5 = { iss: 0.05, cpp: 0.6526 }
