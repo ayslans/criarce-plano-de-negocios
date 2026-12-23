@@ -345,6 +345,63 @@ describe("ano-calendário", () => {
     expect(r.dre.federais).toBeGreaterThan(0)
     expect(r.federaisPorMes[0]).toBe(r.dre.federais)
   })
+
+  describe("6ª faixa do Simples (LC 214/2025, anexos XVIII a XXII)", () => {
+    const SOFTWARE = "elaboração de programas de computadores, inclusive jogos eletrônicos, desde que desenvolvidos em estabelecimento do optante"
+    /** DAS por ano, com receita igual em cada atividade e o pró-labore como única folha. */
+    const dasPorAno = (atividades: string[], receitaMensal: number, proLabore: number, anosDoPlano: number[]) =>
+      calcularTributos(
+        financeiroSchema.parse({
+          regimeTributario: { tipo: "SIMPLES", atividades: atividades.map((atividade) => ({ atividade, receitaMensal })) },
+          maoDeObra: { proLabore },
+        }),
+        base({ faturamento: receitaMensal * atividades.length }),
+        anosDoPlano,
+      ).federaisPorMes
+
+    // RBT12 = 4800000 (6ª faixa). A redução de 0,1 ponto vale 400 por mês; a dedução não muda.
+    it.each([
+      ["Anexo V", SOFTWARE, 0, 77000, 76600], // 30,5% e 30,4%, menos 540000 / 12
+      ["Anexo III", SOFTWARE, 120000, 78000, 77600], // 33% e 32,9%, menos 648000 / 12
+      ["Anexo IV", "serviço de vigilância, limpeza ou conservação", 0, 63000, 62600], // 33% e 32,9%, menos 828000 / 12
+    ])("%s: redução só em 2027 e 2028", (_, atividade, proLabore, cheio, reduzido) => {
+      const das = dasPorAno([atividade], 400000, proLabore, [2026, 2027, 2028, 2029])
+      expect(das).toEqual([cheio, reduzido, reduzido, cheio].map((v) => expect.closeTo(v, 2)))
+    })
+
+    // RBT12 = 4800000, 28% = 112000. Pró-labore de corte = 112000 - CPP do DAS com o software no Anexo III.
+    it.each([
+      [2026, [SOFTWARE], 400000, 88210, 78000, 77000], // 78000 x 30,5% = 23790 (corte exato em 88210)
+      [2027, [SOFTWARE], 400000, 88270, 77600, 76600], // 77600 x 30,58% = 23730,08
+      [2028, [SOFTWARE], 400000, 88270, 77600, 76600],
+      [2029, [SOFTWARE], 400000, 88210, 78000, 77000],
+      // Software: 200000 x 19,4% x 30,58% = 11865,04. Comércio: 200000 x 11,025% x 42,34% = 9335,97; DAS da planilha 21325.
+      [2027, [SOFTWARE, "Comércio"], 200000, 90799, 38800 + 21325, 38300 + 21325],
+      // Indústria: 200000 x 14,9% x 23,59% = 7029,82; DAS da planilha 22275.
+      [2027, [SOFTWARE, "Indústria"], 200000, 93106, 38800 + 22275, 38300 + 22275],
+    ])("%i, %j: a CPP da 6ª faixa segue a repartição do ano no fator r", (ano, atividades, receita, corte, noIII, noV) => {
+      expect(dasPorAno(atividades, receita, corte + 0.01, [ano])[0]).toBeCloseTo(noIII, 2)
+      expect(dasPorAno(atividades, receita, corte - 1, [ano])[0]).toBeCloseTo(noV, 2)
+    })
+
+    // RBT12 = 3600000 (5ª faixa): efetiva 17,51%, 28% = 84000. CPP = 300000 x (17,51% - teto do ISS) x percentual do ano.
+    it.each([
+      [2028, 59507.92], // (17,51% - 5%) x 65,26% = 24492,08
+      [2029, 59750.66], // (17,51% - 4,5%) x 62,13% = 24249,34
+      [2030, 59969.76], // (17,51% - 4%) x 59,29% = 24030,24
+      [2031, 60173.19], // (17,51% - 3,5%) x 56,69% = 23826,81
+      [2032, 60354.5], // (17,51% - 3%) x 54,32% = 23645,50
+      [2033, 61201.98], // sem ISS: 17,51% x 43,4% = 22798,02
+    ])("5ª faixa do Anexo III em %i: a CPP segue o teto do ISS do ano", (ano, corte) => {
+      expect(dasPorAno([SOFTWARE], 300000, corte + 0.1, [ano])[0]).toBeCloseTo(52530, 2)
+      expect(dasPorAno([SOFTWARE], 300000, corte - 0.1, [ano])[0]).toBeCloseTo(63825, 2)
+    })
+
+    it("atividade com tabela da planilha não muda com o ano", () => {
+      // Tab1Com, 5ª linha: 400000 x 14,3% - 87300 / 12. A 6ª linha começa acima do limite do Simples.
+      expect(dasPorAno(["Comércio"], 400000, 0, [2026, 2027, 2028, 2029])).toEqual(Array(4).fill(expect.closeTo(49925, 2)))
+    })
+  })
 })
 
 describe("faturamento zero", () => {

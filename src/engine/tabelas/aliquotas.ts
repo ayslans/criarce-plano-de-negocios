@@ -26,45 +26,70 @@ const INICIO_FAIXAS_LC123 = [0, 180000.01, 360000.01, 720000.01, 1800000.01, 360
 const faixasLc123 = (aliquotas: number[], deducoes: number[]): FaixaSimples[] =>
   INICIO_FAIXAS_LC123.map((de, i) => ({ de, aliquota: aliquotas[i], deducao: deducoes[i] }))
 
-/**
- * Anexos da LC 123/2006 por ano-calendário. III, IV e V dão o DAS das atividades que a planilha põe no anexo V; todos
- * entram na contribuição patronal do fator r (I e II só para isso). Cada item vale do ano `desde` até o do item seguinte.
- * shortcut: só a redação da LC 155/2016 (2018 em diante); falta a redução da 6ª faixa em 2027 e 2028 (LC 214/2025).
- */
-const VIGENCIAS_LC123 = [
-  {
-    desde: 2018,
-    anexos: {
-      1: faixasLc123([0.04, 0.073, 0.095, 0.107, 0.143, 0.19], [0, 5940, 13860, 22500, 87300, 378000]),
-      2: faixasLc123([0.045, 0.078, 0.1, 0.112, 0.147, 0.3], [0, 5940, 13860, 22500, 85500, 720000]),
-      3: faixasLc123([0.06, 0.112, 0.135, 0.16, 0.21, 0.33], [0, 9360, 17640, 35640, 125640, 648000]),
-      4: faixasLc123([0.045, 0.09, 0.102, 0.14, 0.22, 0.33], [0, 8100, 12420, 39780, 183780, 828000]),
-      5: faixasLc123([0.155, 0.18, 0.195, 0.205, 0.23, 0.305], [0, 4500, 9900, 17100, 62100, 540000]),
-    },
-  },
-]
+/** Anexos I a V da LC 123/2006. Só a alíquota da 6ª faixa muda com o ano; as deduções são as mesmas. */
+const anexosLc123 = (sexta: Record<1 | 2 | 3 | 4 | 5, number>) => ({
+  1: faixasLc123([0.04, 0.073, 0.095, 0.107, 0.143, sexta[1]], [0, 5940, 13860, 22500, 87300, 378000]),
+  2: faixasLc123([0.045, 0.078, 0.1, 0.112, 0.147, sexta[2]], [0, 5940, 13860, 22500, 85500, 720000]),
+  3: faixasLc123([0.06, 0.112, 0.135, 0.16, 0.21, sexta[3]], [0, 9360, 17640, 35640, 125640, 648000]),
+  4: faixasLc123([0.045, 0.09, 0.102, 0.14, 0.22, sexta[4]], [0, 8100, 12420, 39780, 183780, 828000]),
+  5: faixasLc123([0.155, 0.18, 0.195, 0.205, 0.23, sexta[5]], [0, 4500, 9900, 17100, 62100, 540000]),
+})
+
+const ANEXOS_LC155 = anexosLc123({ 1: 0.19, 2: 0.3, 3: 0.33, 4: 0.33, 5: 0.305 })
 
 /**
  * Parcela da CPP (contribuição patronal) no DAS, por anexo e faixa: "Percentual de Repartição dos Tributos" dos anexos
- * da LC 123/2006, redação da LC 155/2016. O Anexo IV não tem CPP no DAS.
+ * da LC 123/2006. Só a 6ª faixa muda com o ano. O Anexo IV não tem CPP no DAS.
  */
-export const REPARTICAO_CPP = {
-  1: [0.415, 0.415, 0.42, 0.42, 0.42, 0.421],
-  2: [0.375, 0.375, 0.375, 0.375, 0.375, 0.235],
-  3: [0.434, 0.434, 0.434, 0.434, 0.434, 0.305],
+const reparticaoCpp = (sexta: Record<1 | 2 | 3 | 5, number>) => ({
+  1: [0.415, 0.415, 0.42, 0.42, 0.42, sexta[1]],
+  2: [0.375, 0.375, 0.375, 0.375, 0.375, sexta[2]],
+  3: [0.434, 0.434, 0.434, 0.434, 0.434, sexta[3]],
   4: [0, 0, 0, 0, 0, 0],
-  5: [0.2885, 0.2785, 0.2385, 0.2385, 0.2385, 0.295],
-} as const
+  5: [0.2885, 0.2785, 0.2385, 0.2385, 0.2385, sexta[5]],
+})
+
+const CPP_LC155 = reparticaoCpp({ 1: 0.421, 2: 0.235, 3: 0.305, 5: 0.295 })
 
 /**
- * Nota (*) do Anexo III: o ISS para em 5% da receita. Na 5ª faixa, com alíquota efetiva acima de 14,92537%, a CPP é
- * (alíquota efetiva - 5%) x 65,26%.
+ * Nota (*) do Anexo III: o ISS tem um teto. Na 5ª faixa, com alíquota efetiva acima de 14,92537%, a CPP é
+ * (alíquota efetiva - `iss`) x `cpp`. O teto e o percentual mudam com o ano, conforme o IBS toma o lugar do ISS.
  */
-export const TETO_ISS_ANEXO3 = { faixa: 4, efetivaAcimaDe: 0.1492537, iss: 0.05, cpp: 0.6526 } as const
+export const TETO_ISS_ANEXO3 = { faixa: 4, efetivaAcimaDe: 0.1492537 } as const
+const TETO_ISS_5 = { iss: 0.05, cpp: 0.6526 }
 
-/** Anexos vigentes no ano-calendário. Ano anterior à primeira vigência usa a primeira. */
-export const anexosLc123DoAno = (ano: number) =>
-  (VIGENCIAS_LC123.findLast(({ desde }) => desde <= ano) ?? VIGENCIAS_LC123[0]).anexos
+/**
+ * Anexos da LC 123/2006 por ano-calendário. III, IV e V dão o DAS das atividades que a planilha põe no anexo V; todos
+ * entram na contribuição patronal do fator r (I e II só para isso). Cada item vale do ano `desde` até o do item seguinte.
+ * 2018: LC 155/2016. 2027 em diante: LC 214/2025, anexos XVIII a XXII, com o teto do ISS na redação da LC 227/2026. A 6ª
+ * faixa é 0,1 ponto menor só em 2027 e 2028. De 2029 a 2032 muda só o teto do ISS, que acaba em 2033.
+ */
+const VIGENCIAS_LC123 = [
+  { desde: 2018, anexos: ANEXOS_LC155, cpp: CPP_LC155, tetoIss: TETO_ISS_5 },
+  {
+    desde: 2027,
+    anexos: anexosLc123({ 1: 0.189, 2: 0.299, 3: 0.329, 4: 0.329, 5: 0.304 }),
+    cpp: reparticaoCpp({ 1: 0.4234, 2: 0.2359, 3: 0.3058, 5: 0.2958 }),
+    tetoIss: TETO_ISS_5,
+  },
+  { desde: 2029, anexos: ANEXOS_LC155, cpp: CPP_LC155, tetoIss: { iss: 0.045, cpp: 0.6213 } },
+  { desde: 2030, anexos: ANEXOS_LC155, cpp: CPP_LC155, tetoIss: { iss: 0.04, cpp: 0.5929 } },
+  { desde: 2031, anexos: ANEXOS_LC155, cpp: CPP_LC155, tetoIss: { iss: 0.035, cpp: 0.5669 } },
+  { desde: 2032, anexos: ANEXOS_LC155, cpp: CPP_LC155, tetoIss: { iss: 0.03, cpp: 0.5432 } },
+  { desde: 2033, anexos: ANEXOS_LC155, cpp: CPP_LC155, tetoIss: null },
+]
+
+/** Regras vigentes no ano-calendário. Ano anterior à primeira vigência usa a primeira. */
+const vigenciaDoAno = (ano: number) => VIGENCIAS_LC123.findLast(({ desde }) => desde <= ano) ?? VIGENCIAS_LC123[0]
+
+/** Alíquotas e deduções dos anexos I a V no ano-calendário. */
+export const anexosLc123DoAno = (ano: number) => vigenciaDoAno(ano).anexos
+
+/** Repartição da CPP no DAS e teto do ISS do Anexo III (`null` sem ISS) no ano-calendário. */
+export const cppLc123DoAno = (ano: number) => {
+  const { cpp, tetoIss } = vigenciaDoAno(ano)
+  return { reparticao: cpp, tetoIss }
+}
 
 /** TabPres (Aliquotas!B214:F217): índice = coluna do VLOOKUP (2 = C, 3 = D vazia, 4 = E, 5 = F). */
 const presumido = (c: number, e: number, f: number): Record<2 | 3 | 4 | 5, number> => ({ 2: c, 3: 0, 4: e, 5: f })
@@ -75,7 +100,10 @@ export const TABELAS_ALIQUOTAS = {
   /** Aliquotas!P71 (nome `LimiteSimples`). */
   limiteSimples: 4800000,
 
-  /** Faixas do Simples por nome de tabela (Aliquotas!Q3:Q34 para o anexo; colunas B:D). */
+  /**
+   * Faixas do Simples por nome de tabela (Aliquotas!Q3:Q34 para o anexo; colunas B:D). Não variam com o ano: a 6ª linha
+   * começa acima de `limiteSimples` e nunca é lida, então a redução da LC 214/2025 não tem onde entrar (C-TRB-16).
+   */
   simples: {
     /** Tab1Com, Aliquotas!B4:D9. */
     Tab1Com: faixas([0.04, 0.073, 0.095, 0.107, 0.143, 0.19], [0, 5940, 13860, 22500, 87300, 378000]),
@@ -149,4 +177,3 @@ export const TABELAS_ALIQUOTAS = {
 
 export type TabelaSimples = keyof typeof TABELAS_ALIQUOTAS.simples
 export type ColunaPresumido = 2 | 3 | 4 | 5
-export type AnexosLc123 = ReturnType<typeof anexosLc123DoAno>
