@@ -48,6 +48,10 @@ services:
       # Opcionais: sem a chave, a tela oferece só o login com Google.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       RESEND_FROM: ${RESEND_FROM:-}
+      # Opcionais: sem a chave da OpenAI não há sugestões de IA; sem a URL, elas saem sem fontes.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      IA_DATABASE_URL: ${IA_DATABASE_URL:-}
+      IA_MODELO: ${IA_MODELO:-}
     volumes:
       - criarce-chaves:/app/data/chaves:ro
     deploy:
@@ -79,6 +83,25 @@ services:
       app:
         condition: service_healthy
     restart: unless-stopped
+
+  # Cria ou atualiza a base de conhecimento da IA e termina. Nenhum serviço depende dele: o app funciona sem a IA.
+  ia-preparar:
+    image: pgvector/pgvector:pg17
+    profiles: [ia, ia-ingestao]
+    command: bash /ia/preparar.sh
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-criarce}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-criarce}
+      PGDATABASE: ${POSTGRES_DB:-criarce}
+      IA_DB_SENHA_LEITURA: ${IA_DB_SENHA_LEITURA:-}
+      IA_DB_SENHA_INGESTAO: ${IA_DB_SENHA_INGESTAO:-}
+    volumes:
+      - ./docker/ia:/ia:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   pgadmin:
     image: dpage/pgadmin4:9

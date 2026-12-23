@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Teste de fumaça da stack: balanceamento, login com Bearer, divisão entre API e Next.js, gravação/leitura via Nginx,
-# pgvector, leitura do banco pelas réplicas e limite de tentativas de login.
+# pgvector, leitura do banco pelas réplicas, limite de tentativas de login e, com a IA configurada, a base dela.
 # Precisa das variáveis de login com que a stack subiu (.env ou ambiente). Tudo o que ele cria no banco é apagado no fim.
 # Outra stack: COMPOSE_PROJECT_NAME (padrão criarce), COMPOSE_FILE e BASE, com a mesma origem de APP_FRONTEND_URL.
 set -euo pipefail
@@ -49,7 +49,21 @@ servidor() { curl -s -o /dev/null -D - "$BASE$1" | tr -d '\r' | sed -n 's/^x-ups
 # Código HTTP e destino do redirecionamento, sem seguir.
 destino() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$1"; }
 
-trap limpar EXIT
+# Base da IA. A senha pode estar só no .env, que o Compose lê e este script não.
+senha_ia() { docker compose config --environment | sed -n "s/^$1=//p"; }
+IA_LEITURA=$(senha_ia IA_DB_SENHA_LEITURA)
+IA_INGESTAO=$(senha_ia IA_DB_SENHA_INGESTAO)
+# Pelo nome do serviço, porque em 127.0.0.1 a imagem do Postgres aceita qualquer senha.
+ia_sql() { docker compose exec -T -e PGPASSWORD="$2" postgres psql -h postgres -U "$1" -d "$3" -qtA -c "$4" 2>&1; }
+ia_leitura() { ia_sql criarce_ia_leitura "$IA_LEITURA" "$@"; }
+ia_ingestao() { ia_sql criarce_ia_ingestao "$IA_INGESTAO" "$@"; }
+ia_dono() { docker compose exec -T postgres psql -U "$DB_USER" -d criarce_ia -v ON_ERROR_STOP=1 -qtA -c "$1"; }
+limpar_tudo() {
+  limpar
+  [ -z "$IA_LEITURA" ] || ia_dono "delete from documents where tenant_id = 'smoke'" >/dev/null
+}
+
+trap limpar_tudo EXIT
 limpar # sobra de execução interrompida
 
 echo "1) balanceamento: 30 requisições a /api/health"
@@ -84,7 +98,7 @@ for caminho in /entrar /saude /planos; do
 done
 ambiente=$(docker compose exec -T app env) || falhar "não foi possível ler o ambiente do container do Next.js"
 grep -q '^API_URL=' <<<"$ambiente" || falhar "o ambiente do container do Next.js veio sem API_URL"
-proibidas=$(cut -d= -f1 <<<"$ambiente" | grep -xE 'GOOGLE_CLIENT_SECRET|SESSION_SECRET|RESEND_API_KEY|DATABASE_URL' || true)
+proibidas=$(cut -d= -f1 <<<"$ambiente" | grep -xE 'GOOGLE_CLIENT_SECRET|SESSION_SECRET|RESEND_API_KEY|DATABASE_URL|OPENAI_API_KEY|IA_.*' || true)
 [ -z "$proibidas" ] || falhar "o container do Next.js recebeu: $proibidas"
 
 echo "4) o code do Google não vai para o log do Nginx"
@@ -168,5 +182,42 @@ done
 for esperado in "Content-Type: application/json" "Retry-After: 60" "Cache-Control: no-store" '{"erro":"Muitas tentativas. Aguarde um minuto e tente novamente."}'; do
   grep -qiF "$esperado" <<<"$recusada" || falhar "o 429 veio sem '$esperado'"
 done
+
+if [ -z "$IA_LEITURA" ]; then
+  echo "10) base da IA: pulada, sem IA_DB_SENHA_LEITURA"
+else
+  echo "10) base da IA isolada dos planos"
+  ia_dono "delete from documents where tenant_id = 'smoke';
+    with d as (insert into documents (tenant_id, source_uri, filename, content_hash)
+      values ('smoke', 'smoke', 'smoke', repeat('0', 64)) returning id)
+    insert into document_chunks (document_id, tenant_id, chunk_index, content, embedding)
+    select id, 'smoke', 0, 'Guia de sensores', array_fill(1::real, array[1536])::vector from d" >/dev/null
+  # Repetir o preparo mantém o documento, que a busca abaixo encontra.
+  docker compose run --rm --no-deps -T ia-preparar >/dev/null || falhar "o preparo da base da IA não pode ser repetido"
+  busca="select count(*), coalesce(max(rrf_score), 0) > 0.02 from hybrid_search_chunks('Promoção. Indústria. Fabricamos sensores para irrigação.', array_fill(1::real, array[1536])::vector, 5)"
+  obtido=$(ia_leitura criarce_ia "$busca")
+  [ "$obtido" = "0|f" ] || falhar "a busca sem tenant devolveu $obtido, esperado 0|f"
+  # Acima de 0.02 o trecho foi achado duas vezes: pelo significado e por uma das palavras da consulta.
+  obtido=$(ia_leitura criarce_ia "begin; set local app.current_tenant = 'smoke'; $busca; commit")
+  [ "$obtido" = "1|t" ] || falhar "a busca com tenant devolveu $obtido, esperado 1|t"
+  obtido=$(ia_ingestao criarce_ia "begin; set local app.current_tenant = 'smoke'; with a as (delete from documents returning 1) select count(*) from a; rollback")
+  [ "$obtido" = 1 ] || falhar "o papel de ingestão não consegue gravar na base: $obtido"
+  obtido=$(ia_ingestao airflow_meta "begin; create table smoke (id int); rollback; select 1")
+  [ "$obtido" = 1 ] || falhar "o papel de ingestão não consegue criar tabelas em airflow_meta: $obtido"
+
+  [[ "$(ia_leitura criarce_ia 'delete from documents')" == *"permission denied"* ]] || falhar "o papel de leitura consegue apagar documentos"
+  [[ "$(ia_leitura airflow_meta 'select 1')" == *"permission denied"* ]] || falhar "o papel de leitura entra em airflow_meta"
+  # No banco dos planos, nenhum dos dois papéis tem privilégio em tabela alguma.
+  privilegios="select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where c.relkind in ('r', 'p', 'v', 'm') and n.nspname not in ('pg_catalog', 'information_schema')
+      and has_table_privilege(c.oid, 'select, insert, update, delete')"
+  for papel in ia_leitura ia_ingestao; do
+    [[ "$($papel "$DB_NAME" 'select 1 from users')" == *"permission denied"* ]] || falhar "$papel lê os usuários"
+    obtido=$($papel "$DB_NAME" "$privilegios")
+    [ "$obtido" = 0 ] || falhar "$papel tem privilégio em tabelas do banco dos planos: $obtido"
+  done
+  atributos=$(psql_stack "select count(*) from pg_roles where rolname in ('criarce_ia_leitura', 'criarce_ia_ingestao') and rolcanlogin and not (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb)")
+  [ "$atributos" = 2 ] || falhar "papéis da IA com atributos inesperados"
+fi
 
 echo "OK"
