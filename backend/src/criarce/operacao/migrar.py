@@ -41,7 +41,7 @@ async def _aplicar(con: "asyncpg.Connection[asyncpg.Record]") -> int:
 async def migrar(url: str, diretorio: str | Path | None = None) -> int:
     diretorio = diretorio or dir_chaves()
     dsn, segundos = destino(url)
-    con = await asyncpg.connect(dsn, timeout=segundos)
+    con = await asyncpg.connect(dsn, timeout=segundos)  # type: ignore[arg-type]  # `None` é sem limite
     try:
         # Trava da sessão, solta ao fechar: execuções simultâneas esperam a sua vez.
         await con.execute("select pg_advisory_lock(hashtext('criarce.migrar'))")

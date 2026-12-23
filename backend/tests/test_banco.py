@@ -1,5 +1,6 @@
 """`cliente.test.ts`, `url-teste.test.ts` e `health.test.ts` portados, com as transações por papel e os erros."""
 
+import asyncio
 import logging
 import socket
 from pathlib import Path
@@ -11,7 +12,7 @@ from conftest import validar_url_teste
 from fastapi import FastAPI
 
 from criarce.app import criar_app
-from criarce.banco import com_conta, com_provisionamento, criar_pool, url_do_app
+from criarce.banco import com_conta, com_provisionamento, conexao, criar_pool, destino, url_do_app
 from criarce.config import Config, ler_config
 from criarce.erros import BancoIndisponivel, ChaveMestraError, ContaInativaError, ErroOperacional, sem_mensagem
 from criarce.operacao.preparar import preparar_login_do_app
@@ -79,8 +80,9 @@ async def test_conecta_como_criarce_app_com_a_senha_do_arquivo(
         assert linha and tuple(linha) == ("criarce_app", "criarce-api")
 
 
-async def test_usa_a_url_de_outro_usuario_como_foi_dada(banco: str, pasta_de_chaves: Path) -> None:
-    async with criar_pool(config(f"{banco}?connect_timeout=3", pasta_de_chaves)) as pool:
+@pytest.mark.parametrize("segundos", ["3", "0"])
+async def test_usa_a_url_de_outro_usuario_como_foi_dada(segundos: str, banco: str, pasta_de_chaves: Path) -> None:
+    async with criar_pool(config(f"{banco}?connect_timeout={segundos}", pasta_de_chaves)) as pool:
         assert await pool.fetchval("select current_user") == "criarce"
 
 
@@ -161,6 +163,68 @@ async def test_conexao_derrubada_no_meio_vira_banco_indisponivel(
             async with com_conta(pool, A) as tx:
                 await con.execute("select pg_terminate_backend($1)", tx.get_server_pid())
                 await tx.fetch("select 1")
+
+
+# A queda já percebida pelo asyncpg vira InterfaceError, sem código.
+
+
+@pytest.mark.parametrize("papel", [True, False], ids=["com papel", "sem papel"])
+@pytest.mark.parametrize("consulta", [False, True], ids=["ao sair", "na consulta seguinte"])
+async def test_queda_ja_percebida_vira_banco_indisponivel(
+    papel: bool, consulta: bool, banco: str, con: "asyncpg.Connection[asyncpg.Record]", pasta_de_chaves: Path
+) -> None:
+    async with criar_pool(config(banco, pasta_de_chaves)) as pool:
+        with pytest.raises(BancoIndisponivel):
+            async with com_conta(pool, A) if papel else conexao(pool) as tx:
+                if not papel:
+                    transacao = tx.transaction()
+                    await transacao.start()
+                await con.execute("select pg_terminate_backend($1)", tx.get_server_pid())
+                await asyncio.sleep(0.3)
+                if consulta:
+                    await tx.fetch("select 1")
+                elif not papel:
+                    await transacao.commit()
+
+
+async def test_erro_de_uso_com_a_conexao_aberta_nao_vira_banco_indisponivel(banco: str, pasta_de_chaves: Path) -> None:
+    async with criar_pool(config(banco, pasta_de_chaves)) as pool:
+        with pytest.raises(asyncpg.InterfaceError):
+            async with com_conta(pool, A) as tx:
+                await tx.fetch("select $1::int")
+
+
+async def test_erro_de_dominio_lancado_durante_o_tratamento_de_rede_passa_intacto(
+    banco: str, pasta_de_chaves: Path
+) -> None:
+    async with criar_pool(config(banco, pasta_de_chaves)) as pool:
+        with pytest.raises(ContaInativaError):
+            async with com_conta(pool, A):
+                try:
+                    raise TimeoutError
+                except TimeoutError:
+                    raise ContaInativaError  # noqa: B904  o encadeamento implícito é o que se testa
+
+
+@pytest.mark.parametrize("valor", ["SEGREDO", "-1", "nan", "inf"])
+def test_connect_timeout_invalido_lanca_sem_repetir_o_valor(valor: str) -> None:
+    with pytest.raises(ErroOperacional) as erro:
+        destino(f"postgres://criarce@h/db?connect_timeout={valor}")
+    assert str(erro.value) == "DATABASE_URL: connect_timeout precisa ser um número de segundos"
+    assert erro.value.__context__ is None
+
+
+# Como no cliente `postgres` do TypeScript: zero ou vazio desligam o limite.
+@pytest.mark.parametrize(("valor", "segundos"), [("0", None), ("", None), ("3", 3.0)])
+def test_connect_timeout_da_url_vira_o_tempo_de_conexao(valor: str, segundos: float | None) -> None:
+    url = f"postgres://criarce@h/db?sslmode=disable&connect_timeout={valor}"
+    assert destino(url) == ("postgres://criarce@h/db?sslmode=disable", segundos)
+
+
+@pytest.mark.parametrize("corpo", [b'{"numero": "\xff"}', b"\xff\xfe\x00"])
+async def test_corpo_com_utf8_invalido_responde_pedido_invalido(corpo: bytes, cliente: httpx.AsyncClient) -> None:
+    r = await cliente.post("/teste", content=corpo, headers={"content-type": "application/json"})
+    assert (r.status_code, r.json()) == (400, {"erro": "Pedido inválido."})
 
 
 # validarUrlTeste

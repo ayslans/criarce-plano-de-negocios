@@ -1,10 +1,11 @@
 """Pool, transações por papel e tradução das falhas de conexão."""
 
-from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager, contextmanager
+import math
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
-from urllib.parse import parse_qsl, urlencode, urlsplit
+from urllib.parse import SplitResult, parse_qsl, urlencode, urlsplit
 
 import asyncpg
 from asyncpg.pool import PoolConnectionProxy
@@ -18,14 +19,22 @@ _SEGUNDOS_PARA_CONECTAR = 10.0
 _CODIGOS_DE_CONEXAO = ("28000", "28P01", "3D000", "57P01", "57P02", "57P03", "53300")
 
 
-# A senha do login do app fica na pasta de chaves, e não na URL. Qualquer outra URL passa intacta.
-def url_do_app(url: str, diretorio: str | Path) -> str:
+def _partes_da_url(url: str) -> SplitResult:
     try:
         partes = urlsplit(url)
         partes.port  # noqa: B018  porta inválida só lança na leitura
+        valida = partes.scheme in ("postgres", "postgresql")
     except ValueError:
-        # O erro original citaria parte da URL, talvez da senha.
-        raise ErroOperacional("DATABASE_URL não é uma URL válida") from None
+        valida = False
+    if not valida:
+        # Fora do `except`: o erro original citaria parte da URL, talvez da senha.
+        raise ErroOperacional("DATABASE_URL não é uma URL válida")
+    return partes
+
+
+# A senha do login do app fica na pasta de chaves, e não na URL. Qualquer outra URL passa intacta.
+def url_do_app(url: str, diretorio: str | Path) -> str:
+    partes = _partes_da_url(url)
     if partes.username != "criarce_app" or partes.password:
         return url
     senha = ler_senha_do_app(diretorio)
@@ -38,20 +47,30 @@ def url_do_app(url: str, diretorio: str | Path) -> str:
 
 
 # O asyncpg mandaria `connect_timeout` da URL ao servidor como ajuste desconhecido: vira o tempo de conexão.
-def destino(url: str) -> tuple[str, float]:
-    partes = urlsplit(url)
-    consulta = dict(parse_qsl(partes.query))
+# Como no cliente `postgres` do TypeScript, zero ou vazio desligam o limite.
+def destino(url: str) -> tuple[str, float | None]:
+    partes = _partes_da_url(url)
+    consulta = dict(parse_qsl(partes.query, keep_blank_values=True))
     if "connect_timeout" not in consulta:
         return url, _SEGUNDOS_PARA_CONECTAR
-    segundos = float(consulta.pop("connect_timeout"))
-    return partes._replace(query=urlencode(consulta)).geturl(), segundos
+    try:
+        segundos = float(consulta.pop("connect_timeout") or 0)
+    except ValueError:
+        segundos = math.nan
+    if not 0 <= segundos < math.inf:
+        raise ErroOperacional("DATABASE_URL: connect_timeout precisa ser um número de segundos")
+    return partes._replace(query=urlencode(consulta)).geturl(), segundos or None
 
 
 # Sem conexões no início: elas abrem na primeira consulta, e a saúde responde mesmo com o banco fora.
 def criar_pool(config: Config) -> "asyncpg.Pool[asyncpg.Record]":
     url, segundos = destino(url_do_app(config.database_url, config.chaves_dir))
     return asyncpg.create_pool(
-        url, min_size=0, max_size=5, timeout=segundos, server_settings={"application_name": "criarce-api"}
+        url,
+        min_size=0,
+        max_size=5,
+        timeout=segundos,  # type: ignore[arg-type]  # `None` é sem limite; os stubs não dizem
+        server_settings={"application_name": "criarce-api"},
     )
 
 
@@ -65,14 +84,31 @@ def _falha_de_conexao(erro: BaseException | None) -> bool:
         codigo = getattr(erro, "sqlstate", None) or ""
         if codigo.startswith("08") or codigo in _CODIGOS_DE_CONEXAO:
             return True
-        erro = erro.__cause__ or erro.__context__
+        # Só a causa declarada, como no TypeScript: o contexto esconderia o erro de domínio lançado num `except`.
+        erro = erro.__cause__
     return False
 
 
-@contextmanager
-def traduzir_conexao() -> Iterator[None]:
+def _fechada(con: "PoolConnectionProxy[asyncpg.Record]") -> bool:
     try:
-        yield
+        return con.is_closed()
+    except asyncpg.InterfaceError:
+        # Antes da devolução, o pool só solta a conexão que caiu.
+        return True
+
+
+# Toda consulta passa por aqui: empresta a conexão e traduz a falha dela em `BancoIndisponivel`.
+@asynccontextmanager
+async def conexao(pool: "asyncpg.Pool[asyncpg.Record]") -> "AsyncIterator[PoolConnectionProxy[asyncpg.Record]]":
+    try:
+        async with pool.acquire() as con:
+            try:
+                yield con
+            except asyncpg.InterfaceError as erro:
+                # Também indica erro de uso: só a conexão fechada é banco indisponível.
+                if _fechada(con):
+                    raise BancoIndisponivel from erro
+                raise
     except Exception as erro:
         if _falha_de_conexao(erro):
             raise BancoIndisponivel from erro
@@ -88,11 +124,10 @@ async def _com_papel(
     papel: Literal["app_agent_rw", "app_provisioning_rw"],
     account_hash: str,
 ) -> "AsyncIterator[PoolConnectionProxy[asyncpg.Record]]":
-    with traduzir_conexao():
-        async with pool.acquire() as con, con.transaction(isolation="read_committed"):
-            await con.execute(f"set local role {papel}")
-            await con.execute("select set_config('app.account_hash', $1, true)", account_hash)
-            yield con
+    async with conexao(pool) as con, con.transaction(isolation="read_committed"):
+        await con.execute(f"set local role {papel}")
+        await con.execute("select set_config('app.account_hash', $1, true)", account_hash)
+        yield con
 
 
 @asynccontextmanager

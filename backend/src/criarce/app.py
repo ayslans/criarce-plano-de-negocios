@@ -49,6 +49,9 @@ async def _pedido_invalido(_: Request, __: Exception) -> JSONResponse:
 
 async def _http(_: Request, erro: Exception) -> JSONResponse:
     assert isinstance(erro, HTTPException)
+    # Corpo que nem chega a ser lido, como UTF-8 inválido: o FastAPI responde em inglês.
+    if erro.detail == "There was an error parsing the body":
+        return _erro(400, "Pedido inválido.")
     padrao = erro.detail == HTTPStatus(erro.status_code).phrase
     mensagem = _PADRAO.get(erro.status_code, erro.detail) if padrao else erro.detail
     return _erro(erro.status_code, mensagem, erro.headers)

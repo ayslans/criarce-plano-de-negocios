@@ -86,6 +86,18 @@ def test_comando_sai_com_1_e_so_mostra_mensagem_segura(
     assert main([]) == 2
 
 
+@pytest.mark.parametrize(
+    "url",
+    ["postgres://u:sigilosa#1@h/db", "postgres://[sigilosa/db", "sigilosa", "https://u:sigilosa@h/db"],
+)
+def test_comando_com_url_invalida_diz_o_que_corrigir(
+    url: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", url)
+    assert main(["migrar"]) == 1
+    assert capsys.readouterr().err == "Preparo interrompido: DATABASE_URL não é uma URL válida\n"
+
+
 # prepararChaves
 
 
