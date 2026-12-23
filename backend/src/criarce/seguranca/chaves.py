@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from criarce.erros import ErroOperacional
+from criarce.erros import ChaveMestraError, ErroOperacional
 from criarce.seguranca.canonico import ESPACOS_JS
 
 Segredo = Literal["mestra", "senha-app"]
@@ -95,6 +95,17 @@ def _hmac(chave: bytes, entrada: str) -> bytes:
 
 def derivar_chaves(mestra: bytes) -> Chaves:
     return Chaves(hash=_hmac(mestra, "criarce|hash|v1"), cifra=_hmac(mestra, "criarce|cifra|v1"))
+
+
+def ler_chaves(diretorio: str | Path) -> Chaves:
+    """As chaves como o `migrar` as deixou. Ausentes ou ilegíveis, lança."""
+    try:
+        mestra = ler_mestra(diretorio)
+    except Exception as erro:
+        raise ChaveMestraError from erro
+    if not mestra:
+        raise ChaveMestraError
+    return derivar_chaves(mestra)
 
 
 def _assinar(chaves: Chaves, entrada: str) -> str:

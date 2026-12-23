@@ -5,19 +5,16 @@ from typing import Annotated, Any
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, ValidationError
 
-from criarce.erros import ChaveMestraError, JsonInvalido, PlanoNaoEncontrado
+from criarce.erros import JsonInvalido, PlanoNaoEncontrado, campos_recusados
 from criarce.idempotencia import FORMATO_CHAVE
 from criarce.login.dependencias import AcessoAtual
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.schema import SECOES, id_valido, ler_json, serializar
 from criarce.seguranca.canonico import ESPACOS_JS, json_js
-from criarce.seguranca.chaves import Chaves, derivar_chaves, ler_mestra
+from criarce.seguranca.chaves import Chaves, ler_chaves
 
 rotas = APIRouter()
-
-# As opções das uniões entram no caminho do erro do Pydantic, e não no do Zod. Nenhum campo tem estes nomes.
-_OPCOES = {"MEI", "SIMPLES", "PRESUMIDO", "REAL", "constrained-float", "literal['NA']"}
 
 
 def _nome(valor: str) -> str:
@@ -41,13 +38,7 @@ def chaves_do_app(app: FastAPI) -> Chaves:
     """Lê o arquivo uma vez por processo. A ausência não fica memorizada: depois do `migrar`, já funciona."""
     if chaves := getattr(app.state, "chaves", None):
         return chaves  # type: ignore[no-any-return]
-    try:
-        mestra = ler_mestra(app.state.config.chaves_dir)
-    except Exception as erro:
-        raise ChaveMestraError from erro
-    if not mestra:
-        raise ChaveMestraError
-    app.state.chaves = derivar_chaves(mestra)
+    app.state.chaves = ler_chaves(app.state.config.chaves_dir)
     return chaves_do_app(app)
 
 
@@ -67,11 +58,8 @@ def _chave_idempotencia(request: Request) -> str:
     return chave
 
 
-# Só o caminho: a mensagem do Pydantic pode citar o valor recebido.
 def _issues(erro: ValidationError, secao: str = "") -> list[dict[str, Any]]:
-    fora = set() if secao == "avaliacoes" else _OPCOES
-    caminhos = dict.fromkeys(tuple(p for p in e["loc"] if p not in fora) for e in erro.errors(include_input=False))
-    return [{"path": list(caminho), "message": "Valor inválido"} for caminho in caminhos]
+    return [{"path": list(caminho), "message": "Valor inválido"} for caminho in campos_recusados(erro, secao)]
 
 
 @rotas.get("/api/plans")

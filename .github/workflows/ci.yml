@@ -96,6 +96,15 @@ jobs:
       - name: Tipos
         run: uv run mypy --strict src
 
+      - name: Imagem
+        run: docker build -t criarce-api .
+
+      - name: A imagem recusa configuração incompleta
+        run: |
+          codigo=0
+          saida=$(docker run --rm criarce-api 2>&1) || codigo=$?
+          [ "$codigo" = 1 ] && grep -qF "GOOGLE_CLIENT_ID: ausente" <<<"$saida"
+
   contrato-postgres:
     name: Contrato em PostgreSQL real
     runs-on: ubuntu-latest

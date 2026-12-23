@@ -65,7 +65,7 @@ def _impressao(conta: Conta, documento: dict[str, Any]) -> str:
 
 # O alias vem antes: o id de um plano substituído leva ao canônico.
 async def _localizar(
-    con: Conexao, conta: Conta, chaves: Chaves, plano_id: str, *, travar: bool
+    con: Conexao, conta: Conta, chaves: Chaves, plano_id: str, *, travar: bool, status: str = "active"
 ) -> asyncpg.Record | None:
     natural = natural_key_hash(chaves, _TIPO, plano_id)
     canonico = await con.fetchval(
@@ -77,10 +77,11 @@ async def _localizar(
     )
     return await con.fetchrow(
         "select entity_id, natural_key_hash, canonical_fingerprint, pii_envelope, current_version as versao"
-        " from entities.entity_registry where account_hash = $1 and entity_type = $2 and status = 'active'"
-        f" and {'entity_id' if canonico else 'natural_key_hash'} = $3{' for update' if travar else ''}",
+        " from entities.entity_registry where account_hash = $1 and entity_type = $2 and status = $3"
+        f" and {'entity_id' if canonico else 'natural_key_hash'} = $4{' for update' if travar else ''}",
         conta.account_hash,
         _TIPO,
+        status,
         canonico or natural,
     )
 
@@ -92,8 +93,18 @@ async def ler_plano(
     return PlanoLido(linha["entity_id"], linha["versao"], Plano.model_validate(_abrir(conta, linha))) if linha else None
 
 
-async def gravar_plano(con: Conexao, conta: Conta, chaves: Chaves, plano: Plano, status: int) -> Efeito:
-    """Cria ou versiona. `plano.id` deve ser o id canônico, como `ler_plano` o devolve."""
+async def foi_removido(con: Conexao, conta: Conta, chaves: Chaves, plano_id: str) -> bool:
+    return await _localizar(con, conta, chaves, plano_id, travar=False, status="tombstoned") is not None
+
+
+async def gravar_plano(
+    con: Conexao, conta: Conta, chaves: Chaves, plano: Plano, status: int, motivo_remocao: str | None = None
+) -> Efeito:
+    """Cria ou versiona. `plano.id` deve ser o id canônico, como `ler_plano` o devolve.
+
+    Com `motivo_remocao`, a nova versão é o tombstone: o conteúdo fica guardado, e o plano deixa de ser lido.
+    """
+    situacao = "tombstoned" if motivo_remocao else "active"
     atual = await _localizar(con, conta, chaves, plano.id, travar=True)
     entity_id: uuid.UUID = atual["entity_id"] if atual else uuid.uuid4()
     versao: int = atual["versao"] + 1 if atual else 1
@@ -105,11 +116,13 @@ async def gravar_plano(con: Conexao, conta: Conta, chaves: Chaves, plano: Plano,
     if atual:
         await con.execute(
             "update entities.entity_registry set canonical_fingerprint = $3, payload_jsonb = $4, pii_envelope = $5,"
-            " current_version = $6 where account_hash = $1 and entity_id = $2",
+            " current_version = $6, status = $7, tombstone_reason = $8 where account_hash = $1 and entity_id = $2",
             conta.account_hash,
             entity_id,
             *conteudo,
             versao,
+            situacao,
+            motivo_remocao,
         )
     else:
         await con.execute(
@@ -123,11 +136,12 @@ async def gravar_plano(con: Conexao, conta: Conta, chaves: Chaves, plano: Plano,
         )
     await con.execute(
         "insert into entities.entity_versions (account_hash, entity_id, canonical_fingerprint, payload_jsonb,"
-        " pii_envelope, version, status_at_version, created_by_actor) values ($1, $2, $3, $4, $5, $6, 'active', $7)",
+        " pii_envelope, version, status_at_version, created_by_actor) values ($1, $2, $3, $4, $5, $6, $7, $8)",
         conta.account_hash,
         entity_id,
         *conteudo,
         versao,
+        situacao,
         conta.ator_id,
     )
     return Efeito(entity_id, versao, status, atual["canonical_fingerprint"] if atual else None, impressao)

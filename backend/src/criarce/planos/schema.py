@@ -608,12 +608,12 @@ _MILISSEGUNDO = timedelta(milliseconds=1)
 _ULTIMO_MS = (datetime.max.replace(tzinfo=UTC) - _EPOCA) // _MILISSEGUNDO
 
 
-def _iso(instante: datetime) -> str:
+def iso(instante: datetime) -> str:
     return instante.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def agora_iso() -> str:
-    return _iso(datetime.now(UTC))
+    return iso(datetime.now(UTC))
 
 
 def proxima_atualizacao(anterior: str) -> str:
@@ -625,7 +625,7 @@ def proxima_atualizacao(anterior: str) -> str:
         ms_anterior = 0
     ms_agora = (datetime.now(UTC) - _EPOCA) // _MILISSEGUNDO
     # shortcut: no último milissegundo de 9999 a data não avança, porque o Python não representa a seguinte.
-    return _iso(_EPOCA + min(max(ms_agora, ms_anterior + 1), _ULTIMO_MS) * _MILISSEGUNDO)
+    return iso(_EPOCA + min(max(ms_agora, ms_anterior + 1), _ULTIMO_MS) * _MILISSEGUNDO)
 
 
 def plano_padrao(nome: str) -> Plano:

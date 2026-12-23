@@ -1,32 +1,118 @@
-"""`python -m criarce.operacao migrar`."""
+"""`python -m criarce.operacao migrar | importar [e-mail] | vincular <e-mail> <id do plano>`."""
 
 import asyncio
 import os
 import sys
+from contextlib import AbstractAsyncContextManager
 
+from criarce.banco import Pool, conexao, criar_pool
+from criarce.config import Config
 from criarce.erros import ErroOperacional, descrever
+from criarce.operacao.copiar import Resultado
+from criarce.operacao.importar import ids_do_diretorio, importar_planos, ler_arquivo
+from criarce.operacao.legados import migrar_legados
 from criarce.operacao.migrar import migrar
+from criarce.operacao.vincular import dono_por_email, vincular_plano
+from criarce.planos.schema import Plano
+from criarce.portfolio import semear_portfolio
+from criarce.seguranca.chaves import dir_chaves, ler_chaves
+
+_COMANDO = "python -m criarce.operacao"
+_VINCULAR = "vincular <e-mail> <id do plano>"
+
+# Sem repetir os argumentos: trocados de ordem, o id seria o e-mail.
+_RECUSAS = {
+    "usuario_inexistente": "Nenhum usuário com esse e-mail. A pessoa precisa entrar no app uma vez antes do vínculo.",
+    "plano_inexistente": "Nenhum plano sem dono com esse id. Ele pode já ter sido vinculado.",
+}
 
 
-async def _migrar() -> str:
+def _url(uso: str) -> str:
     url = os.environ.get("DATABASE_URL")
     if not url:
-        raise ErroOperacional(
-            "DATABASE_URL não definida. Exemplo: DATABASE_URL=postgres://... python -m criarce.operacao migrar"
+        raise ErroOperacional(f"DATABASE_URL não definida. Exemplo: DATABASE_URL=postgres://... {_COMANDO} {uso}")
+    return url
+
+
+def _pool(url: str) -> AbstractAsyncContextManager[Pool]:
+    return criar_pool(Config(url, None, producao=False, chaves_dir=dir_chaves()))
+
+
+def _mostrar_falhas(resultado: Resultado) -> None:
+    for plano_id, motivo in resultado.falhas:
+        print(f"Falha no plano {plano_id}: {motivo}", file=sys.stderr)
+
+
+async def _migrar() -> int:
+    url = _url("migrar")
+    print(f"Migrações aplicadas: {await migrar(url)}.")
+    async with _pool(url) as pool:
+        resultado = await migrar_legados(pool, ler_chaves(dir_chaves()))
+    print(f"Chaves conferidas. Planos convertidos: {resultado}")
+    _mostrar_falhas(resultado)
+    # Sem código 1: um plano com defeito não pode impedir o app inteiro de iniciar.
+    if resultado.falhas:
+        print(
+            "Os planos com falha continuam intactos na tabela antiga. "
+            f"Depois de corrigir a causa, {_COMANDO} migrar tenta de novo.",
+            file=sys.stderr,
         )
-    return f"Chaves conferidas. Migrações aplicadas: {await migrar(url)}."
+    return 0
+
+
+async def _importar(email: str | None = None) -> int:
+    async with _pool(_url("importar")) as pool:
+        diretorio = os.environ.get("PLANS_DIR", "data/plans")
+        ids = ids_do_diretorio(diretorio)
+        chaves = ler_chaves(dir_chaves())
+        # Sem e-mail, os planos vão para a conta `sem-login`; e-mail vazio é erro, e não ausência.
+        dono = None if email is None else await dono_por_email(pool, email)
+        if email is not None and not dono:
+            raise ErroOperacional(
+                "Nenhum usuário com esse e-mail. A pessoa precisa entrar no app uma vez antes da importação."
+            )
+
+        async def obter(plano_id: str) -> Plano | None:
+            return ler_arquivo(diretorio, plano_id)
+
+        resultado = await importar_planos(pool, chaves, ids, obter, dono)
+        print(f"Migração a partir de {diretorio}: {resultado}")
+        _mostrar_falhas(resultado)
+        async with conexao(pool) as con:
+            print(f"Portfólio da tela de entrada: {await semear_portfolio(con)} startups gravadas.")
+    return 1 if resultado.falhas else 0
+
+
+async def _vincular(email: str = "", plano_id: str = "") -> int:
+    if not email or not plano_id:
+        raise ErroOperacional(f"Uso: {_COMANDO} {_VINCULAR}")
+    async with _pool(_url(_VINCULAR)) as pool:
+        resultado = await vincular_plano(pool, ler_chaves(dir_chaves()), email, plano_id)
+    if resultado != "vinculado":
+        raise ErroOperacional(_RECUSAS[resultado])
+    print("Plano vinculado.")
+    return 0
+
+
+# O comando, o começo da mensagem de erro e o máximo de argumentos.
+_COMANDOS = {
+    "migrar": (_migrar, "Preparo interrompido", 0),
+    "importar": (_importar, "Importação interrompida", 1),
+    "vincular": (_vincular, "Vínculo não concluído", 2),
+}
 
 
 def main(argumentos: list[str]) -> int:
-    if argumentos != ["migrar"]:
-        print("Uso: python -m criarce.operacao migrar", file=sys.stderr)
+    nome, *resto = argumentos or [""]
+    comando, falha, maximo = _COMANDOS.get(nome, (None, "", 0))
+    if not comando or len(resto) > maximo:
+        print(f"Uso: {_COMANDO} migrar | importar [e-mail] | {_VINCULAR}", file=sys.stderr)
         return 2
     try:
-        print(asyncio.run(_migrar()))
+        return asyncio.run(comando(*resto))
     except Exception as erro:  # noqa: BLE001
-        print(f"Preparo interrompido: {descrever(erro)}", file=sys.stderr)
+        print(f"{falha}: {descrever(erro)}", file=sys.stderr)
         return 1
-    return 0
 
 
 if __name__ == "__main__":

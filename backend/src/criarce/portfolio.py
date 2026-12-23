@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import asyncpg
 from fastapi import APIRouter, Request
 
-from criarce.banco import Pool, conexao
+from criarce.banco import Conexao, Pool, conexao
 
 rotas = APIRouter()
 
@@ -98,7 +98,7 @@ async def listar_portfolio(pool: Pool) -> list[Startup]:
 
 
 async def semear_portfolio(
-    con: "asyncpg.Connection[asyncpg.Record]", startups: Sequence[Startup] = PORTFOLIO_PADRAO
+    con: "asyncpg.Connection[asyncpg.Record] | Conexao", startups: Sequence[Startup] = PORTFOLIO_PADRAO
 ) -> int:
     """Grava a lista na ordem dada; rodar de novo atualiza os textos sem duplicar."""
     await con.executemany(
