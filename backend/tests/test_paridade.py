@@ -1,0 +1,134 @@
+"""O schema em Pydantic decide como o Zod. Os casos vêm de `scripts/gerar-paridade.ts`."""
+
+import base64
+import re
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from criarce.erros import JsonInvalido
+from criarce.planos.schema import (
+    SECOES,
+    Plano,
+    agora_iso,
+    id_valido,
+    ler_json,
+    plano_padrao,
+    proxima_atualizacao,
+    resumo_do_plano,
+    serializar,
+)
+
+PASTA = Path(__file__).parent / "paridade"
+CASOS: Any = ler_json((PASTA / "planos.json").read_bytes())
+CORPOS: Any = ler_json((PASTA / "json.json").read_bytes())
+DATA_ISO = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z")
+
+
+def validar(secao: str, entrada: object) -> dict[str, Any]:
+    if secao == "plano":
+        return serializar(Plano.model_validate(entrada))
+    return serializar(SECOES[secao].validate_python(entrada))
+
+
+@pytest.mark.parametrize("caso", CASOS, ids=lambda c: c["nome"])
+def test_paridade_com_o_zod(caso: dict[str, Any]) -> None:
+    if not caso["valido"]:
+        with pytest.raises(ValidationError):
+            validar(caso["secao"], caso["entrada"])
+        return
+    # A igualdade de dicionários também confere a presença das chaves.
+    assert validar(caso["secao"], caso["entrada"]) == caso["saida"]
+
+
+@pytest.mark.parametrize("caso", CORPOS, ids=lambda c: c["nome"])
+def test_ler_json_como_o_request_json(caso: dict[str, Any]) -> None:
+    corpo = base64.b64decode(caso["corpo"])
+    if not caso["valido"]:
+        with pytest.raises(JsonInvalido):
+            ler_json(corpo)
+        return
+    assert ler_json(corpo) == caso["saida"]
+
+
+@pytest.mark.parametrize("corpo", ["", "{", "NaN", '{"taxa": Infinity}'])
+def test_corpo_json_invalido(corpo: str) -> None:
+    with pytest.raises(JsonInvalido):
+        ler_json(corpo.encode())
+
+
+@pytest.mark.parametrize("corpo", [b"[" * 1_000_000, b"[" * 1_000_000 + b"]" * 1_000_000, b'{"a":' * 100_000])
+def test_aninhamento_profundo_nao_derruba_o_processo(corpo: bytes) -> None:
+    with pytest.raises(JsonInvalido):
+        ler_json(corpo)
+
+
+def test_numero_enorme_vira_infinito_como_no_javascript_e_e_recusado() -> None:
+    assert ler_json(b"1e400") == float("inf")
+    assert ler_json(b"1" * 100_000) == float("inf")
+    with pytest.raises(ValidationError):
+        validar("financeiro", ler_json(b'{"indicadores": {"lucroDesejado": 1e400}}'))
+
+
+def test_campo_de_outro_regime_fica_fora_em_vez_de_virar_nulo() -> None:
+    regime = validar("financeiro", {"regimeTributario": {"tipo": "SIMPLES", "ocupacao": "x"}})["regimeTributario"]
+    assert regime == {"tipo": "SIMPLES", "atividades": []}
+    assert validar("avaliacoes", {}) == {}
+
+
+def test_plano_padrao_e_o_do_typescript() -> None:
+    esperado = next(c["saida"] for c in CASOS if c["nome"] == "plano padrão")
+    plano = serializar(plano_padrao("Padaria"))
+    assert plano["nome"] == "Padaria"
+    assert plano["id"] != plano_padrao("Padaria").id
+    assert plano["criadoEm"] == plano["atualizadoEm"] and DATA_ISO.fullmatch(plano["criadoEm"])
+    assert plano["financeiro"]["dataInicio"] == date.today().isoformat()
+    fixos = {campo: esperado[campo] for campo in ("id", "nome", "criadoEm", "atualizadoEm")}
+    plano["financeiro"]["dataInicio"] = esperado["financeiro"]["dataInicio"]
+    assert plano | fixos == esperado
+
+
+@pytest.mark.parametrize(
+    ("empresa", "nome"),
+    [("", "Dado"), (" \u00a0\ufeff ", "Dado"), ("  Sensora 🚀  ", "Sensora 🚀"), ("\u0085", "\u0085")],
+)
+def test_resumo_usa_a_empresa_da_capa_ou_o_nome(empresa: str, nome: str) -> None:
+    plano = plano_padrao("Dado")
+    plano.capa.empresa = empresa
+    assert resumo_do_plano(plano) == {"id": plano.id, "nome": nome, "atualizadoEm": plano.atualizadoEm}
+
+
+@pytest.mark.parametrize("plano_id", ["a", "A_1-b", "00000000-0000-4000-8000-000000000001"])
+def test_id_valido(plano_id: str) -> None:
+    assert id_valido(plano_id)
+
+
+@pytest.mark.parametrize("plano_id", ["", "../x", "a.b", "a b", "a\n", "ação", "１"])
+def test_id_invalido(plano_id: str) -> None:
+    assert not id_valido(plano_id)
+
+
+def test_agora_iso_tem_milissegundos_em_utc() -> None:
+    agora = agora_iso()
+    assert DATA_ISO.fullmatch(agora)
+    assert abs((datetime.now(UTC) - datetime.fromisoformat(agora)).total_seconds()) < 5
+
+
+@pytest.mark.parametrize(
+    ("anterior", "proxima"),
+    [
+        ("2999-01-02T03:04:05.006Z", "2999-01-02T03:04:05.007Z"),
+        ("2999-12-31T23:59:59.999Z", "3000-01-01T00:00:00.000Z"),
+    ],
+)
+def test_proxima_atualizacao_vem_depois_da_anterior_adiante_do_relogio(anterior: str, proxima: str) -> None:
+    assert proxima_atualizacao(anterior) == proxima
+
+
+@pytest.mark.parametrize("anterior", ["2000-01-01T00:00:00.000Z", "", "não é data"])
+def test_proxima_atualizacao_usa_o_relogio(anterior: str) -> None:
+    antes = agora_iso()
+    assert antes <= proxima_atualizacao(anterior) <= agora_iso()

@@ -40,6 +40,9 @@ jobs:
       - name: Vetores de compatibilidade com o Python
         run: npx tsx scripts/gerar-vetores.ts --conferir
 
+      - name: Casos de paridade do schema do plano
+        run: npx tsx scripts/gerar-paridade.ts && git diff --exit-code backend/tests/paridade
+
       - name: Build
         run: npm run build
         env:

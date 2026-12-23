@@ -21,6 +21,11 @@ class ChaveMestraError(ErroOperacional):
         super().__init__(mensagem)
 
 
+class JsonInvalido(Exception):
+    def __init__(self) -> None:
+        super().__init__("JSON inválido")
+
+
 class ContaInativaError(Exception):
     def __init__(self) -> None:
         super().__init__("A conta não está ativa")
