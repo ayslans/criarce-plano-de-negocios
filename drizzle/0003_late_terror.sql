@@ -1,1 +1,0 @@
-ALTER TABLE "sessoes" ADD COLUMN "encerrada_em" timestamp with time zone;

@@ -1,4 +1,4 @@
-"""Arquivos de chave e derivações da chave mestra, como em `chaves.ts`."""
+"""Arquivos de chave e derivações da chave mestra."""
 
 import errno
 import hmac

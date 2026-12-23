@@ -1,4 +1,4 @@
-"""Cifra de tokens (`iv:tag:dados` em base64) e hash de token, como em `cripto.ts`."""
+"""Cifra de tokens (`iv:tag:dados` em base64) e hash de token."""
 
 import base64
 import hashlib

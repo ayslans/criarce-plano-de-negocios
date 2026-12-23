@@ -1,4 +1,4 @@
-"""Executor de gravações idempotentes, com ledger e auditoria, como em `executor.ts`."""
+"""Executor de gravações idempotentes, com ledger e auditoria."""
 
 import json
 import re
@@ -159,7 +159,7 @@ async def _concluir(con: Conexao, ctx: _Contexto, efeito: Executar) -> Resultado
             r.evento.tipo,
             json.dumps(r.evento.payload),
         )
-    # Os nomes do JSON são os do TypeScript: um backend devolve o que o outro gravou.
+    # Os nomes do JSON são os das chaves já gravadas pelo backend anterior: o reenvio precisa lê-las.
     corpo = json.dumps({"entityId": str(r.entity_id), "versao": r.versao})
     await con.execute(fechar, *ctx.chave, tx_id, r.status, "succeeded", corpo, None)
     await _auditar(con, ctx, "executed", tx_id)

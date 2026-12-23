@@ -1,4 +1,4 @@
-"""Chave mestra e senha do login do app, como em `preparar.ts`."""
+"""Chave mestra e senha do login do app."""
 
 from pathlib import Path
 

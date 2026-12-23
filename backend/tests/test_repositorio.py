@@ -488,7 +488,7 @@ async def test_com_o_login_desativado_o_ator_e_system_e_sem_login(repo: Reposito
     assert atores == [("system", SEM_LOGIN)] * 2
 
 
-# O que o repositório em TypeScript gravou, por `scripts/gerar-gravacao.ts`.
+# O que o repositório em TypeScript, já removido, gravou.
 
 
 async def test_abre_reconhece_e_regrava_o_que_o_typescript_gravou(pool: Pool, con: Con) -> None:

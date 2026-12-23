@@ -1,4 +1,4 @@
-"""Cookies de sessão e do login em andamento, com os nomes, atributos e assinatura de `cookies.ts`."""
+"""Cookies de sessão e do login em andamento."""
 
 import base64
 import hmac

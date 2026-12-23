@@ -16,8 +16,7 @@ const turbopack: NextConfig["turbopack"] = {
   },
 };
 
-// Em desenvolvimento não há Nginx: o próprio Next envia a API e o login ao FastAPI. `beforeFiles` passa à frente das
-// rotas que ainda existem em src/app.
+// Em desenvolvimento não há Nginx: o próprio Next envia a API e o login ao FastAPI.
 const API_URL = process.env.API_URL || "http://127.0.0.1:8000";
 const paraApi = ["api", "auth"].map((raiz) => ({
   source: `/${raiz}/:path*`,
