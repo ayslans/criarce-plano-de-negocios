@@ -485,7 +485,7 @@ docs/                    cálculos, tokens, guia, design e planos
 ## Design system
 
 - **Marca:** logo original do CriarCE, azul `#2AAAE2`, verde Ceará `#0F8E4A` e o vermelho da marca reservado ao logo.
-- **Tokens:** primitivos e semânticos por tema em [`docs/tokens.json`](docs/tokens.json), espelhados em `src/app/globals.css`; componentes usam só tokens semânticos.
+- **Tokens:** primitivos e semânticos por tema em [`docs/tokens.json`](docs/tokens.json). As cores são espelhadas em `src/app/globals.css`, e as durações e a pílula são aplicadas por classes do Tailwind; componentes usam só tokens semânticos.
 - **Temas:** entrada sempre preta, como o portfólio; app claro por padrão, com tema escuro opcional.
 - **Movimento:** curva `cubic-bezier(.4,0,.2,1)`, durações de 150 a 700 ms, tudo desligado com `prefers-reduced-motion`.
 - **Responsivo:** verificado em 360, 768, 1024 e 1440 px; abaixo de 1024 px o menu vira gaveta e as ações ficam fixas no rodapé.

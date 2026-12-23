@@ -306,6 +306,8 @@ it("o token não aparece em localStorage nem em sessionStorage")
 
 ### Task 10: remover o backend TypeScript
 
+Substituída pelas Tasks 2 e 3 de `docs/superpowers/plans/2026-12-23-limpeza-orfaos.md`.
+
 Só começa quando o usuário confirmar que a versão nova está estável. Depois dela, voltar exige restaurar o código pelo Git; os dados continuam compatíveis.
 
 **Files:**
