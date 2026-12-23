@@ -38,6 +38,13 @@ describe("cookies", () => {
     expect(lerCookie(new Request("http://localhost"), "sessao", false)).toBeNull()
   })
 
+  it("lerCookie só descarta espaço e tab: outro caractere faz parte do nome e escaparia do `__Host-`", () => {
+    const ler = (cookie: string) => lerCookie(new Request("https://localhost", { headers: { cookie } }), "sessao", true)
+    expect(ler("a=1;\u00a0__Host-criarce_sessao=plantado")).toBeNull()
+    expect(ler("__Host-criarce_sessao=legitimo; \u00a0__Host-criarce_sessao=plantado")).toBe("legitimo")
+    expect(ler("a=1; \t__Host-criarce_sessao=legitimo \t; b=2")).toBe("legitimo")
+  })
+
   it("lerCookie recusa o nome repetido, sinal de cookie plantado", () => {
     const request = new Request("http://localhost", { headers: { cookie: "criarce_sessao=do-atacante; criarce_sessao=da-vitima" } })
     expect(lerCookie(request, "sessao", false)).toBeNull()

@@ -15,7 +15,9 @@ export const nomeDoCookie = (cookie: Cookie, seguro: boolean) => (seguro ? `__Ho
 export function lerCookie(request: Request, cookie: Cookie, seguro: boolean): string | null {
   const nome = nomeDoCookie(cookie, seguro)
   const pares = request.headers.get("cookie")?.split(";") ?? []
-  const achados = pares.map((p) => p.trim()).filter((p) => p.startsWith(`${nome}=`))
+  // Só espaço e tab (RFC 6265): `trim()` tiraria também `\xa0`, e um cookie plantado com ele antes do nome
+  // passa pelo navegador sem as regras do `__Host-`.
+  const achados = pares.map((p) => p.replace(/^[ \t]+|[ \t]+$/g, "")).filter((p) => p.startsWith(`${nome}=`))
   // Dois cookies com o mesmo nome indicam que alguém plantou um deles: nenhum é aceito.
   return achados.length === 1 ? achados[0].slice(nome.length + 1) : null
 }
