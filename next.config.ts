@@ -16,6 +16,14 @@ const turbopack: NextConfig["turbopack"] = {
   },
 };
 
+// Em desenvolvimento não há Nginx: o próprio Next envia a API e o login ao FastAPI. `beforeFiles` passa à frente das
+// rotas que ainda existem em src/app.
+const API_URL = process.env.API_URL || "http://127.0.0.1:8000";
+const paraApi = ["api", "auth"].map((raiz) => ({
+  source: `/${raiz}/:path*`,
+  destination: `${API_URL.replace(/\/+$/, "")}/${raiz}/:path*`,
+}));
+
 const servidor: NextConfig = {
   // O Dockerfile define NEXT_OUTPUT=standalone; fora dele o app segue com `next start`.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
@@ -23,6 +31,7 @@ const servidor: NextConfig = {
   devIndicators: false,
   // A raiz não tem conteúdo próprio: a tela de entrada (T0.01) é a porta do app.
   redirects: async () => [{ source: "/", destination: "/entrar", permanent: false }],
+  rewrites: async () => (process.env.NODE_ENV === "production" ? [] : { beforeFiles: paraApi }),
   turbopack,
 };
 

@@ -1,0 +1,71 @@
+export class SessaoExpiradaError extends Error {}
+
+const MARGEM_MS = 60_000
+const SEM_LOGIN = { access_token: null, expires_in: 600 }
+
+/** Só em memória, nunca no armazenamento do navegador. `valor` nulo: login desativado no servidor. */
+let token: { valor: string | null; venceEm: number } | undefined
+let renovacao: Promise<void> | undefined
+
+// O relógio decide, e não um timer: timers param com o computador suspenso.
+const tokenValido = () => token !== undefined && Date.now() < token.venceEm
+
+async function pedirToken(): Promise<void> {
+  const enviadoEm = Date.now()
+  const resposta = await fetch("/auth/token", { method: "POST" })
+  if (resposta.status === 401) throw new SessaoExpiradaError("Sessão expirada")
+  if (!resposta.ok) throw new Error(`Falha ${resposta.status} em /auth/token`)
+  const lido: { access_token: string | null; expires_in: number } = resposta.status === 204 ? SEM_LOGIN : await resposta.json()
+  token = { valor: lido.access_token, venceEm: enviadoEm + lido.expires_in * 1000 }
+}
+
+/** Troca o cookie de sessão por um token novo. Chamadas simultâneas compartilham o mesmo pedido. */
+export function renovarToken(): Promise<void> {
+  renovacao ??= pedirToken().finally(() => (renovacao = undefined))
+  return renovacao
+}
+
+// Cabeçalhos só como objeto simples: um `Headers` se perderia no espalhamento.
+type Pedido = RequestInit & { headers?: Record<string, string> }
+
+const enviar = (url: string, init?: Pedido) =>
+  fetch(url, token?.valor ? { ...init, headers: { ...init?.headers, authorization: `Bearer ${token.valor}` } } : init)
+
+/** `fetch` com o token de acesso. Um 401 renova o token e repete o pedido uma vez, igual. */
+export async function fetchApi(url: string, init?: Pedido): Promise<Response> {
+  // Sem `await` quando o token vale: ao fechar a aba, o navegador só envia o que saiu de forma síncrona.
+  if (!tokenValido()) await renovarToken()
+  const usado = token
+  const resposta = await enviar(url, init)
+  if (resposta.status !== 401) return resposta
+
+  // Outro pedido pode já ter renovado enquanto este estava em voo.
+  if (token === usado || !tokenValido()) await renovarToken()
+  const repetida = await enviar(url, init)
+  if (repetida.status === 401) throw new SessaoExpiradaError("Sessão expirada")
+  return repetida
+}
+
+/** Mantém o token válido enquanto um plano está aberto. Devolve a função que encerra. */
+export function manterToken(): () => void {
+  let ativo = true
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const agendar = (esperaMinima: number) => {
+    clearTimeout(timer)
+    if (ativo) timer = setTimeout(renovar, Math.max(esperaMinima, (token?.venceEm ?? 0) - MARGEM_MS - Date.now()))
+  }
+  // A falha não aparece na tela: o token atual segue em uso, e o próximo pedido trata o erro.
+  const renovar = () => void renovarToken().catch(() => undefined).then(() => agendar(MARGEM_MS))
+  const aoVoltar = () => {
+    if (document.visibilityState === "visible") renovar()
+  }
+
+  agendar(0)
+  document.addEventListener("visibilitychange", aoVoltar)
+  return () => {
+    ativo = false
+    clearTimeout(timer)
+    document.removeEventListener("visibilitychange", aoVoltar)
+  }
+}

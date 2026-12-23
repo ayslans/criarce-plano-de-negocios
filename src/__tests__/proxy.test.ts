@@ -7,12 +7,6 @@ const pedido = (cookie?: string) => new NextRequest("http://localhost/planos/x",
 
 beforeEach(() => {
   vi.stubEnv("AUTH_DESATIVADA", "")
-  vi.stubEnv("GOOGLE_CLIENT_ID", "id-de-teste")
-  vi.stubEnv("GOOGLE_CLIENT_SECRET", "segredo-de-teste")
-  vi.stubEnv("GOOGLE_REDIRECT_URI", "http://localhost:3000/auth/google/callback")
-  vi.stubEnv("DATABASE_URL", "postgres://teste")
-  vi.stubEnv("TOKEN_ENCRYPTION_KEY", "0".repeat(64))
-  vi.stubEnv("SESSION_SECRET", "s".repeat(32))
   vi.stubEnv("APP_FRONTEND_URL", "http://localhost:3000")
 })
 afterEach(() => {
@@ -36,7 +30,6 @@ describe("proxy", () => {
 
   it("em https só vale o cookie com o prefixo __Host-", () => {
     vi.stubEnv("APP_FRONTEND_URL", "https://exemplo.com")
-    vi.stubEnv("GOOGLE_REDIRECT_URI", "https://exemplo.com/auth/google/callback")
     expect(proxy(pedido("criarce_sessao=abc")).status).toBe(307)
     expect(proxy(pedido("__Host-criarce_sessao=abc")).headers.get("x-middleware-next")).toBe("1")
   })

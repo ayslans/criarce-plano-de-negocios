@@ -4,6 +4,8 @@ import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { salvarPendentes, useAutosave } from "@/features/plano/hooks"
 import { planoPadrao } from "@/features/plano/schema"
+import { comToken, expirarSessao, pedidoDeToken, responderToken } from "@/lib/__tests__/com-token"
+import { renovarToken } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const fetchMock = vi.fn()
@@ -16,9 +18,12 @@ function wrapper(client = new QueryClient({ defaultOptions: { mutations: { retry
 const ok = (plano: unknown) => ({ ok: true, status: 200, json: async () => plano })
 const falha = { ok: false, status: 500, json: async () => ({}) }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.useFakeTimers()
-  vi.stubGlobal("fetch", fetchMock)
+  vi.stubGlobal("fetch", comToken(fetchMock))
+  responderToken(200)
+  await renovarToken()
+  pedidoDeToken.mockClear()
   fetchMock.mockReset()
   usePlanStore.setState(usePlanStore.getInitialState())
   usePlanStore.getState().hidratar(planoPadrao("Teste"))
@@ -87,6 +92,7 @@ describe("autosave", () => {
   it("401 não navega: estado erro, seção segue dirty e sem repetir o envio", async () => {
     const assign = vi.fn()
     vi.stubGlobal("location", { assign })
+    expirarSessao()
     fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({ erro: "Entre para continuar." }) })
     const plano = usePlanStore.getState().plano!
     renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
@@ -98,6 +104,25 @@ describe("autosave", () => {
     expect(usePlanStore.getState().estadoSalvamento).toBe("erro")
     expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
     expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("token vencido durante 8 horas de suspensão: o autosave renova, grava e a seção sai de dirty", async () => {
+    fetchMock.mockResolvedValue(ok({}))
+    const plano = usePlanStore.getState().plano!
+    renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
+
+    editar("Antes de suspender")
+    // Só o relógio anda: timers param com o computador suspenso.
+    vi.setSystemTime(Date.now() + 8 * 60 * 60_000)
+    responderToken(200, "token-novo")
+    await act(() => vi.advanceTimersByTimeAsync(900))
+
+    expect(pedidoDeToken).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.headers.authorization).toBe("Bearer token-novo")
+    expect(JSON.parse(init.body).empresa).toBe("Antes de suspender")
+    expect(usePlanStore.getState().dirty.size).toBe(0)
   })
 
   it("edição durante o salvamento não é perdida: continua dirty e salva de novo", async () => {
