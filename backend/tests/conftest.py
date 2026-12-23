@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import shutil
 import subprocess
@@ -6,6 +7,7 @@ import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import asyncpg
@@ -15,11 +17,27 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from criarce.app import criar_app
+from criarce.banco import Pool, criar_pool
 from criarce.config import ler_config
 from criarce.operacao.migrar import migrar
+from criarce.operacao.preparar import preparar_chaves, preparar_login_do_app
+from criarce.seguranca.chaves import Chaves
 
 RAIZ = Path(__file__).parents[2]
 PADRAO = "postgres://criarce:criarce@127.0.0.1:55432/criarce_test"
+ORIGEM = "http://localhost:3000"
+SEGREDO = "s" * 32
+ENV = {
+    "GOOGLE_CLIENT_ID": "cliente-ficticio.apps.googleusercontent.com",
+    "GOOGLE_CLIENT_SECRET": "segredo-ficticio",
+    "GOOGLE_REDIRECT_URI": f"{ORIGEM}/auth/google/callback",
+    "TOKEN_ENCRYPTION_KEY": "ab" * 32,
+    "SESSION_SECRET": SEGREDO,
+    "APP_FRONTEND_URL": f"{ORIGEM}/planos",
+    "RESEND_API_KEY": "chave-ficticia",
+}
+
+type Con = asyncpg.Connection[asyncpg.Record]
 
 
 # Os testes criam e apagam bancos: só aceita servidor indicado por um banco terminado em `_test`.
@@ -116,6 +134,34 @@ async def con(banco: str) -> AsyncIterator["asyncpg.Connection[asyncpg.Record]"]
         yield conexao
     finally:
         await conexao.close()
+
+
+# As rotas rodam como criarce_app: um privilégio que falte reprova o teste.
+@pytest.fixture
+async def url_app(banco: str, con: Con, pasta_de_chaves: Path) -> str:
+    await preparar_login_do_app(con, pasta_de_chaves)
+    return banco.replace("criarce:criarce@", "criarce_app@")
+
+
+@pytest.fixture
+async def pool(url_app: str, pasta_de_chaves: Path) -> AsyncIterator[Pool]:
+    env = {**ENV, "DATABASE_URL": url_app, "CHAVES_DIR": str(pasta_de_chaves)}
+    async with criar_pool(ler_config(env)) as pool:
+        yield pool
+
+
+# As chaves como o `migrar` as deixa: o arquivo na pasta e a impressão no banco.
+@pytest.fixture
+async def chaves(con: Con, pasta_de_chaves: Path) -> Chaves:
+    await con.execute("delete from security.chave_mestra")
+    return await preparar_chaves(con, pasta_de_chaves)
+
+
+# As linhas de uma tabela, da mais antiga para a mais nova, vistas pelo superusuário.
+async def tabela(con: Con, nome: str) -> list[dict[str, Any]]:
+    linhas = await con.fetch(f"select * from {nome} order by created_at")
+    jsons = ("payload_delta", "metadata", "response_body", "payload", "payload_jsonb")
+    return [{k: json.loads(v) if k in jsons and v else v for k, v in linha.items()} for linha in linhas]
 
 
 @pytest.fixture

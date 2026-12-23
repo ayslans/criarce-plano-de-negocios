@@ -7,36 +7,23 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-import asyncpg
 import httpx
 import pytest
+from conftest import ENV, ORIGEM, SEGREDO, Con
 
 from criarce.app import criar_app
-from criarce.banco import Pool, criar_pool
+from criarce.banco import Pool
 from criarce.config import ler_config
 from criarce.login.dependencias import AcessoAtual
 from criarce.login.sessoes import criar_sessao
-from criarce.operacao.preparar import preparar_login_do_app
 
-ORIGEM = "http://localhost:3000"
-SEGREDO = "s" * 32
 EMAIL = "ana@exemplo.com"
 SENHA = "senha-de-teste-é"
 CODE = "code-sigiloso"
 TOKEN_GOOGLE = "token-de-acesso-sigiloso"
 FORA_DO_AR = "postgres://x:y@127.0.0.1:1/x"
-ENV = {
-    "GOOGLE_CLIENT_ID": "cliente-ficticio.apps.googleusercontent.com",
-    "GOOGLE_CLIENT_SECRET": "segredo-ficticio",
-    "GOOGLE_REDIRECT_URI": f"{ORIGEM}/auth/google/callback",
-    "TOKEN_ENCRYPTION_KEY": "ab" * 32,
-    "SESSION_SECRET": SEGREDO,
-    "APP_FRONTEND_URL": f"{ORIGEM}/planos",
-    "RESEND_API_KEY": "chave-ficticia",
-}
 
 type Subir = Callable[..., Awaitable[httpx.AsyncClient]]
-type Con = asyncpg.Connection[asyncpg.Record]
 
 
 class Externo:
@@ -64,13 +51,6 @@ class Externo:
 @pytest.fixture
 def externo() -> Externo:
     return Externo()
-
-
-# As rotas rodam como criarce_app: um privilégio que falte reprova o teste.
-@pytest.fixture
-async def url_app(banco: str, con: Con, pasta_de_chaves: Path) -> str:
-    await preparar_login_do_app(con, pasta_de_chaves)
-    return banco.replace("criarce:criarce@", "criarce_app@")
 
 
 @pytest.fixture
@@ -107,13 +87,6 @@ async def subir(url_app: str, pasta_de_chaves: Path, externo: Externo) -> AsyncI
 @pytest.fixture
 async def cliente(subir: Subir) -> httpx.AsyncClient:
     return await subir()
-
-
-@pytest.fixture
-async def pool(url_app: str, pasta_de_chaves: Path) -> AsyncIterator[Pool]:
-    env = {**ENV, "DATABASE_URL": url_app, "CHAVES_DIR": str(pasta_de_chaves)}
-    async with criar_pool(ler_config(env)) as pool:
-        yield pool
 
 
 @pytest.fixture

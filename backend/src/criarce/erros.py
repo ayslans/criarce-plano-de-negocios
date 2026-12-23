@@ -1,6 +1,7 @@
 """Exceções compartilhadas e o que delas pode ir para o log."""
 
 import errno
+from typing import Literal
 
 
 class ErroOperacional(Exception):
@@ -24,6 +25,18 @@ class ChaveMestraError(ErroOperacional):
 class JsonInvalido(Exception):
     def __init__(self) -> None:
         super().__init__("JSON inválido")
+
+
+class PlanoNaoEncontrado(Exception):
+    def __init__(self) -> None:
+        super().__init__("Plano não encontrado")
+
+
+class IdempotenciaError(Exception):
+    def __init__(self, status: Literal[202, 409], mensagem: str, esperar_s: int | None = None) -> None:
+        super().__init__(mensagem)
+        self.status = status
+        self.esperar_s = esperar_s
 
 
 class ContaInativaError(Exception):

@@ -98,7 +98,7 @@ def test_plano_padrao_e_o_do_typescript() -> None:
 def test_resumo_usa_a_empresa_da_capa_ou_o_nome(empresa: str, nome: str) -> None:
     plano = plano_padrao("Dado")
     plano.capa.empresa = empresa
-    assert resumo_do_plano(plano) == {"id": plano.id, "nome": nome, "atualizadoEm": plano.atualizadoEm}
+    assert resumo_do_plano(serializar(plano)) == {"id": plano.id, "nome": nome, "atualizadoEm": plano.atualizadoEm}
 
 
 @pytest.mark.parametrize("plano_id", ["a", "A_1-b", "00000000-0000-4000-8000-000000000001"])

@@ -593,10 +593,10 @@ def ler_json(corpo: bytes) -> object:
         raise JsonInvalido from None
 
 
-def resumo_do_plano(plano: Plano) -> dict[str, str]:
+def resumo_do_plano(documento: dict[str, Any]) -> dict[str, str]:
     """Na lista, o plano aparece com o nome da empresa da capa; sem empresa, com o nome dado na criação."""
-    nome = plano.capa.empresa.strip(ESPACOS_JS) or plano.nome
-    return {"id": plano.id, "nome": nome, "atualizadoEm": plano.atualizadoEm}
+    nome = documento["capa"]["empresa"].strip(ESPACOS_JS) or documento["nome"]
+    return {"id": documento["id"], "nome": nome, "atualizadoEm": documento["atualizadoEm"]}
 
 
 def id_valido(plano_id: str) -> bool:
