@@ -122,13 +122,26 @@ def test_agora_iso_tem_milissegundos_em_utc() -> None:
     [
         ("2999-01-02T03:04:05.006Z", "2999-01-02T03:04:05.007Z"),
         ("2999-12-31T23:59:59.999Z", "3000-01-01T00:00:00.000Z"),
+        # O último instante que o Python representa: não avança, mas também não volta ao relógio.
+        ("9999-12-31T23:59:59.999Z", "9999-12-31T23:59:59.999Z"),
     ],
 )
 def test_proxima_atualizacao_vem_depois_da_anterior_adiante_do_relogio(anterior: str, proxima: str) -> None:
     assert proxima_atualizacao(anterior) == proxima
 
 
-@pytest.mark.parametrize("anterior", ["2000-01-01T00:00:00.000Z", "", "não é data"])
+# As duas últimas saem do intervalo do Python ao passar para UTC; a sem fuso, no Windows, dá `OSError`.
+@pytest.mark.parametrize(
+    "anterior",
+    [
+        "2000-01-01T00:00:00.000Z",
+        "",
+        "não é data",
+        "0001-01-01T00:00:00",
+        "0001-01-01T00:00:00+01:00",
+        "9999-12-31T23:59:59.999-01:00",
+    ],
+)
 def test_proxima_atualizacao_usa_o_relogio(anterior: str) -> None:
     antes = agora_iso()
     assert antes <= proxima_atualizacao(anterior) <= agora_iso()

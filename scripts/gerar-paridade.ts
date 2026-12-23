@@ -184,6 +184,7 @@ for (const tipo of ["MEI", "SIMPLES", "PRESUMIDO", "REAL"]) {
   financeiro(`regime ${tipo} só o tipo`, "regimeTributario", { tipo })
   financeiro(`regime ${tipo} cheio`, "regimeTributario", regime)
   financeiro(`regime ${tipo} com 13 atividades`, "regimeTributario", { tipo, atividades: [...regime.atividades, atividade] })
+  financeiro(`regime ${tipo} atividade sem receita`, "regimeTributario", { tipo, atividades: [{ atividade: "Comércio" }] })
   financeiro(`regime ${tipo} atividade vazia`, "regimeTributario", { tipo, atividades: [{}] })
   variar("financeiro", `regime ${tipo}`, base, regime, ["regimeTributario"])
 }

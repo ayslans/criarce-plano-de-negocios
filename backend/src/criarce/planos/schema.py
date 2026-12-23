@@ -605,6 +605,7 @@ def id_valido(plano_id: str) -> bool:
 
 _EPOCA = datetime(1970, 1, 1, tzinfo=UTC)
 _MILISSEGUNDO = timedelta(milliseconds=1)
+_ULTIMO_MS = (datetime.max.replace(tzinfo=UTC) - _EPOCA) // _MILISSEGUNDO
 
 
 def _iso(instante: datetime) -> str:
@@ -619,10 +620,12 @@ def proxima_atualizacao(anterior: str) -> str:
     """Sempre depois da anterior, mesmo com o plano adiante do relógio: importação e vínculo comparam estas datas."""
     try:
         ms_anterior = (datetime.fromisoformat(anterior).astimezone(UTC) - _EPOCA) // _MILISSEGUNDO
-    except ValueError:
+    # Fora do intervalo de datas do Python; sem fuso, o Windows responde com `OSError`.
+    except (ValueError, OverflowError, OSError):
         ms_anterior = 0
     ms_agora = (datetime.now(UTC) - _EPOCA) // _MILISSEGUNDO
-    return _iso(_EPOCA + max(ms_agora, ms_anterior + 1) * _MILISSEGUNDO)
+    # shortcut: no último milissegundo de 9999 a data não avança, porque o Python não representa a seguinte.
+    return _iso(_EPOCA + min(max(ms_agora, ms_anterior + 1), _ULTIMO_MS) * _MILISSEGUNDO)
 
 
 def plano_padrao(nome: str) -> Plano:

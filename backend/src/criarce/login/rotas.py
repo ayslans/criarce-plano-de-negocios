@@ -1,7 +1,6 @@
 """Rotas `/auth/*`: Google, código por e-mail, senha, saída e troca do cookie pelo Bearer."""
 
 import hmac
-import json
 import logging
 import re
 import time
@@ -16,7 +15,7 @@ from pydantic import AfterValidator, BaseModel, ValidationError
 
 from criarce.banco import Pool
 from criarce.config import ConfigLogin
-from criarce.erros import BancoIndisponivel, sem_mensagem
+from criarce.erros import BancoIndisponivel, JsonInvalido, sem_mensagem
 from criarce.login.bearer import VALIDADE_TOKEN_S, emitir_token
 from criarce.login.codigos import consumir_codigo, criar_codigo, descartar_codigo
 from criarce.login.cookies import VALIDADE_OAUTH_S, DadosOAuth, abrir, assinar, ler_cookie, montar_cookie
@@ -36,6 +35,7 @@ from criarce.login.google import (
 from criarce.login.senhas import conferir_senha, gravar_senha
 from criarce.login.sessoes import VALIDADE_SESSAO_S, criar_sessao, encerrar_sessao
 from criarce.login.usuarios import ContaEmConflito, gravar_login_email, gravar_login_google
+from criarce.planos.schema import ler_json
 from criarce.seguranca.canonico import ESPACOS_JS
 
 log = logging.getLogger("criarce")
@@ -235,8 +235,8 @@ def _login_por_email(request: Request) -> tuple[ConfigLogin, str] | None:
 
 async def _ler[T: BaseModel](request: Request, modelo: type[T], erro: str) -> T:
     try:
-        return modelo.model_validate(json.loads((await request.body()).decode("utf-8-sig", "replace")))
-    except (ValidationError, ValueError, RecursionError):
+        return modelo.model_validate(ler_json(await request.body()))
+    except (ValidationError, JsonInvalido):
         raise HTTPException(400, erro) from None
 
 
