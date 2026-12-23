@@ -170,16 +170,25 @@ describe("Simples (sintético, ImpostoDetalhado!E4:F15 e Tributos!E11)", () => {
       expect(r.dre.federais).toBeCloseTo(5025, 2)
     })
 
-    it("fator r soma a CPP de dentro do DAS e muda de anexo em 28%", () => {
+    it("sem funcionários, o fator r soma pró-labore e a CPP de dentro do DAS e muda de anexo em 28%", () => {
       // DAS no Anexo III = 30000 x 11,2% - 9360 / 12 = 2580; CPP = 2580 x 43,4% = 1119,72.
       // 28% de 30000 = 8400, então o pró-labore de corte é 7280,28.
       expect(das(SOFTWARE, 30000, 0, 7281)).toBeCloseTo(2580, 2)
       expect(das(SOFTWARE, 30000, 0, 7280)).toBeCloseTo(5025, 2)
     })
 
-    it("fator r soma o FGTS da folha", () => {
-      // 7000 + FGTS 560 + CPP 1119,72 = 8679,72, acima de 8400; sem o FGTS seriam 8119,72.
-      expect(das(SOFTWARE, 30000, 7000)).toBeCloseTo(2580, 2)
+    it("com funcionários, o fator r soma 13º, terço de férias e o FGTS sobre eles", () => {
+      // Salário de 900 no mês: 13º 900 / 12 = 75 e terço de férias 300 / 12 = 25, total 1000; FGTS de 8% = 80, então 1,2 x folha.
+      // Corte: (8400 - CPP 1119,72) / 1,2 = 6066,90. Sem o terço seria 6222,46; sem 13º e férias, 6741,00; sem FGTS, 6552,25;
+      // com férias como um salário a mais, 5643,63.
+      expect(das(SOFTWARE, 30000, 6067)).toBeCloseTo(2580, 2)
+      expect(das(SOFTWARE, 30000, 6066)).toBeCloseTo(5025, 2)
+    })
+
+    it("com funcionários e pró-labore, só a folha gera 13º e férias", () => {
+      // 3000 x 1,2 = 3600; falta 8400 - 3600 - 1119,72 = 3680,28 de pró-labore, contado uma vez.
+      expect(das(SOFTWARE, 30000, 3000, 3681)).toBeCloseTo(2580, 2)
+      expect(das(SOFTWARE, 30000, 3000, 3680)).toBeCloseTo(5025, 2)
     })
 
     it("Anexo III só vale se o fator r chega a 28% com a CPP do próprio Anexo III", () => {

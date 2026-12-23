@@ -184,13 +184,21 @@ const cppNoDas = (f: Financeiro, rbruta: number, anexos: AnexosLc123) =>
   )
 
 /**
- * Fator r (LC 123/2006, art. 18, § 24): folha, pró-labore bruto, FGTS e a CPP de dentro do DAS sobre a receita. Receita 0
+ * Média mensal de 13º (1/12) e do terço de férias (1/3 de 1/12) sobre o salário. O salário do mês de férias já está nas 12
+ * folhas do ano. O pró-labore não gera nenhum dos dois.
+ */
+const DECIMO_TERCEIRO_E_FERIAS = 1 / 12 + 1 / 36
+
+/**
+ * Fator r (LC 123/2006, art. 18, § 24; Resolução CGSN 140/2018, art. 26): folha com 13º e férias, o FGTS sobre ela,
+ * pró-labore bruto e a CPP de dentro do DAS sobre a receita. Receita 0
  * com folha dá Infinity (Anexo III) e sem folha dá NaN (Anexo V), como na Resolução CGSN 140/2018, art. 26, § 6º.
- * shortcut: não soma 13º e férias nem a CPP paga fora do DAS quando há também atividade do Anexo IV; pode indicar o
- * Anexo V perto de 28%.
+ * shortcut: não soma a CPP paga fora do DAS quando há também atividade do Anexo IV; pode indicar o Anexo V perto de 28%.
+ * shortcut: 13º e férias entram pela média de um ano completo desde o primeiro mês; no primeiro ano, antes de serem pagos,
+ * pode indicar o Anexo III perto de 28%.
  */
 const calcularFatorR = (f: Financeiro, { folha, faturamento }: BaseTributos, cpp: number) =>
-  (folha * (1 + T.encargos.fgts) + f.maoDeObra.proLabore + cpp) / faturamento
+  (folha * (1 + DECIMO_TERCEIRO_E_FERIAS) * (1 + T.encargos.fgts) + f.maoDeObra.proLabore + cpp) / faturamento
 
 /**
  * ImpostoDetalhado!F16 = soma de `receita x alíquota - dedução / 12` por atividade. No anexo V a planilha dá #REF!: vale
