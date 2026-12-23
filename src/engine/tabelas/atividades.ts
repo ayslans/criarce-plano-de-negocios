@@ -1,8 +1,8 @@
 import type { ATIVIDADES_SIMPLES } from "@/features/financeiro/schema"
 import type { Financeiro } from "@/types/business-plan"
-import { TABELAS_ALIQUOTAS, type ColunaPresumido, type TabelaSimples } from "./aliquotas"
+import { TABELAS_ALIQUOTAS, type AnexoLc123, type ColunaPresumido, type TabelaSimples } from "./aliquotas"
 
-export type Anexo = 1 | 2 | 3 | 4 | 5 | "VETADO"
+export type Anexo = AnexoLc123 | "VETADO"
 export type AtividadeSimples = (typeof ATIVIDADES_SIMPLES)[number]
 
 /** Aliquotas!O3:P34 (lookup `Atividades`, coluna Anexo). */
@@ -63,7 +63,7 @@ const TABELA_POR_ANEXO = { 1: "Tab1Com", 2: "Tab2Ind", 3: "Tab3Serv", 4: "Tab4Se
 /**
  * Tabela do Simples lida por `INDIRECT` em ImpostoDetalhado!E4:E15. Anexo V devolve `null`: Aliquotas!Q20:Q32 gera
  * "Tab5030", "Tab5040", "Tab5030035" ou "Tab5035040", que não são nomes definidos (os nomes são `_Tab5030` etc.),
- * e o `VLOOKUP` dá erro no Excel. O motor usa então `anexoLc123`. Atividade vetada (TabPres) também devolve `null`;
+ * e o `VLOOKUP` dá erro no Excel. O motor usa então `resolverAnexoV`. Atividade vetada (TabPres) também devolve `null`;
  * nunca é lida, pois o veto vem antes.
  */
 export function tabelaSimples(atividade: AtividadeSimples): TabelaSimples | null {
@@ -78,9 +78,16 @@ const TRANSPORTE_CARGA: AtividadeSimples = "Transporte intermunicipal e interest
  * Anexo da LC 123/2006 para as atividades que a planilha põe no anexo V (C-TRB-04). Vigilância e limpeza são do Anexo IV
  * (art. 18, § 5º-C, VI); transporte de carga é do III (§ 5º-E), sem a troca de ISS por ICMS; as demais seguem o fator r.
  */
-export function anexoLc123(atividade: AtividadeSimples, fatorR: number): 3 | 4 | 5 {
+export function resolverAnexoV(atividade: AtividadeSimples, fatorR: number): 3 | 4 | 5 {
   if (atividade === VIGILANCIA_LIMPEZA) return 4
   return atividade === TRANSPORTE_CARGA || fatorR >= TABELAS_ALIQUOTAS.fatorR ? 3 : 5
+}
+
+/** Anexo da LC 123/2006 de qualquer atividade: o da planilha, com o anexo V dela resolvido por `resolverAnexoV`. */
+export function anexoLegal(atividade: AtividadeSimples, fatorR: number): AnexoLc123 | null {
+  const anexo = ANEXO_POR_ATIVIDADE[atividade]
+  if (anexo === "VETADO") return null
+  return anexo === 5 ? resolverAnexoV(atividade, fatorR) : anexo
 }
 
 /** Simples com contribuição patronal fora do DAS (LC 123/2006, art. 13, VI): só o Anexo IV, não o V como na planilha. */
