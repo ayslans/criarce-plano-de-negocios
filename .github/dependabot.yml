@@ -33,3 +33,17 @@ updates:
     commit-message:
       prefix: "chore(ci)"
     labels: [dependencias]
+
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Fortaleza
+    commit-message:
+      prefix: "chore(deps)"
+    labels: [dependencias]
+    groups:
+      menores-e-correcoes:
+        update-types: [minor, patch]

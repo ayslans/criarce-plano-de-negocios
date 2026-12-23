@@ -17,13 +17,13 @@ export const novaSenhaSchema = z.string().min(8).max(128).transform((senha) => s
 const derivar = (senha: string, sal: Buffer) =>
   new Promise<Buffer>((resolve, reject) => scrypt(senha, sal, TAMANHO_HASH, CUSTO, (erro, hash) => (erro ? reject(erro) : resolve(hash))))
 
-async function hashSenha(senha: string): Promise<string> {
+export async function hashSenha(senha: string): Promise<string> {
   const sal = randomBytes(16)
   return [VERSAO, sal.toString("base64"), (await derivar(senha, sal)).toString("base64")].join(":")
 }
 
 // Sem hash (e-mail desconhecido, sem senha ou bloqueado) o cálculo é feito assim mesmo: o tempo não revela quem tem conta.
-async function senhaConfere(senha: string, gravado: string | undefined): Promise<boolean> {
+export async function senhaConfere(senha: string, gravado: string | undefined): Promise<boolean> {
   const [, sal, hash] = gravado?.split(":") ?? []
   const calculado = await derivar(senha, sal ? Buffer.from(sal, "base64") : randomBytes(16))
   return Boolean(hash) && timingSafeEqual(calculado, Buffer.from(hash, "base64"))

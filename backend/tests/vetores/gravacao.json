@@ -1,0 +1,2112 @@
+{
+  "mestra": "0101010101010101010101010101010101010101010101010101010101010101",
+  "acesso": {
+    "usuarioId": "0b8f6a52-6a0e-4c43-9a2c-0d9f1f0b7a11",
+    "sessaoHash": "5555555555555555555555555555555555555555555555555555555555555555"
+  },
+  "criado": {
+    "nome": "Ação  \ud800 🚀",
+    "chave": "gravacao-typescript-0",
+    "resposta": {
+      "id": "4dcf8a55-2c75-463f-8941-ea35624e1b0c",
+      "nome": "Ação  \ud800 🚀",
+      "criadoEm": "2026-12-23T03:06:07.527Z",
+      "atualizadoEm": "2026-12-23T03:06:07.527Z",
+      "capa": {
+        "empresa": "",
+        "cliente": ""
+      },
+      "sumario": {
+        "resumoNegocio": "",
+        "dadosEmpresarios": "",
+        "setor": "",
+        "formaJuridica": "",
+        "fontesRecursos": ""
+      },
+      "mercado": {
+        "necessidades": {
+          "necessidadesClientes": "",
+          "descricaoProdutoServico": "",
+          "cicloVida": null
+        },
+        "segmentacao": {
+          "geografica": "",
+          "demografica": "",
+          "cultural": "",
+          "psicografica": "",
+          "organizacional": ""
+        },
+        "consumidores": {
+          "pf": {
+            "idade": "",
+            "perfilFamiliar": "",
+            "posicaoProfissional": "",
+            "poderAquisitivo": "",
+            "localResidenciaTrabalho": "",
+            "comoSeInforma": "",
+            "localCompra": "",
+            "importanciaConveniencia": "",
+            "beneficiosProcurados": "",
+            "precosPraticados": "",
+            "estrategiasComunicacao": "",
+            "criteriosDecisao": "",
+            "quemDecide": "",
+            "regularidadeCompra": "",
+            "gastoMedio": ""
+          },
+          "pj": {
+            "tamanhoEmpresa": "",
+            "posicaoMercado": "",
+            "situacaoFinanceira": "",
+            "frequenciaCompra": "",
+            "tomadorDecisao": "",
+            "beneficiosProcurados": "",
+            "criteriosDecisao": "",
+            "suporteTecnico": "",
+            "sazonalidadeGastoMedio": "",
+            "canalAtendimento": ""
+          }
+        },
+        "fornecedores": [],
+        "concorrentes": []
+      },
+      "fofa": {
+        "forcas": [],
+        "fraquezas": [],
+        "oportunidades": [],
+        "ameacas": []
+      },
+      "marketing": {
+        "produto": {
+          "qualidade": {
+            "descricao": "",
+            "posicao": null
+          },
+          "imagem": {
+            "descricao": "",
+            "posicao": null
+          },
+          "inovacao": {
+            "descricao": "",
+            "posicao": null
+          },
+          "informacao": {
+            "descricao": "",
+            "posicao": null
+          },
+          "garantia": {
+            "descricao": "",
+            "posicao": null
+          },
+          "conveniencia": {
+            "descricao": "",
+            "posicao": null
+          },
+          "servicos": {
+            "descricao": "",
+            "posicao": null
+          },
+          "outros": {
+            "descricao": "",
+            "posicao": null
+          }
+        },
+        "preco": {
+          "posicionamento": null,
+          "justificativa": "",
+          "condicoesPagamento": "",
+          "prazosPagamento": "",
+          "dadosCadastrais": ""
+        },
+        "promocao": {
+          "concursos": "",
+          "liquidacoes": "",
+          "cartoes": "",
+          "brindes": "",
+          "eventos": "",
+          "parcerias": "",
+          "outros": ""
+        },
+        "comunicacao": {
+          "objetivoMensagem": "",
+          "publico": "",
+          "panfletos": "",
+          "internet": "",
+          "catalogos": "",
+          "radioTv": "",
+          "outdoor": "",
+          "revistaJornal": "",
+          "outros": ""
+        },
+        "distribuicao": {
+          "canais": [],
+          "outrosCanais": "",
+          "contratoLocacao": "",
+          "visibilidade": "",
+          "acessibilidade": "",
+          "fluxo": "",
+          "concorrencia": "",
+          "estrategiaDestaque": ""
+        },
+        "forcaVendas": {
+          "perfil": "",
+          "organizacao": "",
+          "remuneracao": "",
+          "treinamentos": "",
+          "aptidoes": ""
+        }
+      },
+      "operacional": {
+        "capacidadeMaxima": "",
+        "volumeInicial": "",
+        "estoquesIniciais": "",
+        "funcoes": "",
+        "layout": {
+          "fluxos": "",
+          "espacoUtil": "",
+          "disposicaoPostos": "",
+          "movimentacao": "",
+          "ambiente": "",
+          "conforto": "",
+          "areasRestritas": ""
+        }
+      },
+      "financeiro": {
+        "dataInicio": "2026-12-23",
+        "investimentoFixo": {
+          "construcoes": {
+            "taxaDepreciacao": 0.04,
+            "itens": []
+          },
+          "maquinas": {
+            "taxaDepreciacao": 0.1,
+            "itens": []
+          },
+          "moveis": {
+            "taxaDepreciacao": 0.1,
+            "itens": []
+          },
+          "computadores": {
+            "taxaDepreciacao": 0.2,
+            "itens": []
+          },
+          "taxaFranquia": {
+            "taxaDepreciacao": 0,
+            "itens": []
+          },
+          "veiculos": {
+            "taxaDepreciacao": 0.2,
+            "itens": []
+          },
+          "outros": {
+            "itens": []
+          }
+        },
+        "prazosEstoques": {
+          "percentualPrazoVenda": 0,
+          "diasPrazoVenda": 0,
+          "percentualPrazoCompra": 0,
+          "diasPrazoCompra": 0,
+          "diasEstoque": 0,
+          "estoqueInicial": 0
+        },
+        "faturamento": {
+          "produtos": [],
+          "servicos": []
+        },
+        "maoDeObra": {
+          "funcionarios": [],
+          "aliquotaEncargos": null,
+          "proLabore": 0,
+          "aliquotaInssProLabore": 0.11
+        },
+        "custosFixos": {
+          "agua": 0,
+          "luz": 0,
+          "telefone": 0,
+          "contador": 0,
+          "despesasVeiculos": 0,
+          "materialExpediente": 0,
+          "aluguel": 0,
+          "seguros": 0,
+          "propaganda": 0,
+          "manutencao": 0,
+          "condominio": 0,
+          "viagem": 0,
+          "servicosTerceiros": 0,
+          "onibusTaxisSelos": 0,
+          "outros": []
+        },
+        "outrosCustosVariaveis": {
+          "comissoes": [],
+          "cartoes": [],
+          "inadimplencia": 0.015,
+          "outros": []
+        },
+        "regimeTributario": {
+          "tipo": "SIMPLES",
+          "atividades": []
+        },
+        "financiamentos": {
+          "principal": {
+            "valor": 0,
+            "carencia": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "iof": 0.015,
+            "tarifas": 0
+          },
+          "fin2": {
+            "valor": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "tarifas": 0
+          },
+          "fin3": {
+            "valor": 0,
+            "prazo": 0,
+            "juros": 0.0079,
+            "tarifas": 0
+          },
+          "outros": {
+            "valor": 0,
+            "parcela": 0
+          }
+        },
+        "sazonalidade": {
+          "anos": [
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            },
+            {
+              "estagio": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "indice": [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                0.7,
+                0.8,
+                0.9,
+                1,
+                1.1,
+                1.2
+              ],
+              "variacaoCustoFixo": 0
+            }
+          ]
+        },
+        "indicadores": {
+          "diasUteis": 25,
+          "tma": 0.1135,
+          "lucroDesejado": 0,
+          "acrescimoPreco": 0.1,
+          "descontoPolitica": 0.1,
+          "realizacaoPrevisto": [
+            0.05,
+            0.5,
+            1,
+            1.5
+          ],
+          "capitalGiro": "CICLO_FINANCEIRO"
+        }
+      },
+      "parecer": {
+        "texto": ""
+      },
+      "avaliacoes": {}
+    }
+  },
+  "secoes": [
+    {
+      "secao": "capa",
+      "dados": {
+        "empresa": "  Sensora \ud800  ﬁrme ",
+        "cliente": "Ação  🚀"
+      },
+      "chave": "gravacao-typescript-1",
+      "resposta": {
+        "id": "4dcf8a55-2c75-463f-8941-ea35624e1b0c",
+        "nome": "Ação  \ud800 🚀",
+        "criadoEm": "2026-12-23T03:06:07.527Z",
+        "atualizadoEm": "2026-12-23T03:06:07.604Z",
+        "capa": {
+          "empresa": "  Sensora \ud800  ﬁrme ",
+          "cliente": "Ação  🚀"
+        },
+        "sumario": {
+          "resumoNegocio": "",
+          "dadosEmpresarios": "",
+          "setor": "",
+          "formaJuridica": "",
+          "fontesRecursos": ""
+        },
+        "mercado": {
+          "necessidades": {
+            "necessidadesClientes": "",
+            "descricaoProdutoServico": "",
+            "cicloVida": null
+          },
+          "segmentacao": {
+            "geografica": "",
+            "demografica": "",
+            "cultural": "",
+            "psicografica": "",
+            "organizacional": ""
+          },
+          "consumidores": {
+            "pf": {
+              "idade": "",
+              "perfilFamiliar": "",
+              "posicaoProfissional": "",
+              "poderAquisitivo": "",
+              "localResidenciaTrabalho": "",
+              "comoSeInforma": "",
+              "localCompra": "",
+              "importanciaConveniencia": "",
+              "beneficiosProcurados": "",
+              "precosPraticados": "",
+              "estrategiasComunicacao": "",
+              "criteriosDecisao": "",
+              "quemDecide": "",
+              "regularidadeCompra": "",
+              "gastoMedio": ""
+            },
+            "pj": {
+              "tamanhoEmpresa": "",
+              "posicaoMercado": "",
+              "situacaoFinanceira": "",
+              "frequenciaCompra": "",
+              "tomadorDecisao": "",
+              "beneficiosProcurados": "",
+              "criteriosDecisao": "",
+              "suporteTecnico": "",
+              "sazonalidadeGastoMedio": "",
+              "canalAtendimento": ""
+            }
+          },
+          "fornecedores": [],
+          "concorrentes": []
+        },
+        "fofa": {
+          "forcas": [],
+          "fraquezas": [],
+          "oportunidades": [],
+          "ameacas": []
+        },
+        "marketing": {
+          "produto": {
+            "qualidade": {
+              "descricao": "",
+              "posicao": null
+            },
+            "imagem": {
+              "descricao": "",
+              "posicao": null
+            },
+            "inovacao": {
+              "descricao": "",
+              "posicao": null
+            },
+            "informacao": {
+              "descricao": "",
+              "posicao": null
+            },
+            "garantia": {
+              "descricao": "",
+              "posicao": null
+            },
+            "conveniencia": {
+              "descricao": "",
+              "posicao": null
+            },
+            "servicos": {
+              "descricao": "",
+              "posicao": null
+            },
+            "outros": {
+              "descricao": "",
+              "posicao": null
+            }
+          },
+          "preco": {
+            "posicionamento": null,
+            "justificativa": "",
+            "condicoesPagamento": "",
+            "prazosPagamento": "",
+            "dadosCadastrais": ""
+          },
+          "promocao": {
+            "concursos": "",
+            "liquidacoes": "",
+            "cartoes": "",
+            "brindes": "",
+            "eventos": "",
+            "parcerias": "",
+            "outros": ""
+          },
+          "comunicacao": {
+            "objetivoMensagem": "",
+            "publico": "",
+            "panfletos": "",
+            "internet": "",
+            "catalogos": "",
+            "radioTv": "",
+            "outdoor": "",
+            "revistaJornal": "",
+            "outros": ""
+          },
+          "distribuicao": {
+            "canais": [],
+            "outrosCanais": "",
+            "contratoLocacao": "",
+            "visibilidade": "",
+            "acessibilidade": "",
+            "fluxo": "",
+            "concorrencia": "",
+            "estrategiaDestaque": ""
+          },
+          "forcaVendas": {
+            "perfil": "",
+            "organizacao": "",
+            "remuneracao": "",
+            "treinamentos": "",
+            "aptidoes": ""
+          }
+        },
+        "operacional": {
+          "capacidadeMaxima": "",
+          "volumeInicial": "",
+          "estoquesIniciais": "",
+          "funcoes": "",
+          "layout": {
+            "fluxos": "",
+            "espacoUtil": "",
+            "disposicaoPostos": "",
+            "movimentacao": "",
+            "ambiente": "",
+            "conforto": "",
+            "areasRestritas": ""
+          }
+        },
+        "financeiro": {
+          "dataInicio": "2026-12-23",
+          "investimentoFixo": {
+            "construcoes": {
+              "taxaDepreciacao": 0.04,
+              "itens": []
+            },
+            "maquinas": {
+              "taxaDepreciacao": 0.1,
+              "itens": []
+            },
+            "moveis": {
+              "taxaDepreciacao": 0.1,
+              "itens": []
+            },
+            "computadores": {
+              "taxaDepreciacao": 0.2,
+              "itens": []
+            },
+            "taxaFranquia": {
+              "taxaDepreciacao": 0,
+              "itens": []
+            },
+            "veiculos": {
+              "taxaDepreciacao": 0.2,
+              "itens": []
+            },
+            "outros": {
+              "itens": []
+            }
+          },
+          "prazosEstoques": {
+            "percentualPrazoVenda": 0,
+            "diasPrazoVenda": 0,
+            "percentualPrazoCompra": 0,
+            "diasPrazoCompra": 0,
+            "diasEstoque": 0,
+            "estoqueInicial": 0
+          },
+          "faturamento": {
+            "produtos": [],
+            "servicos": []
+          },
+          "maoDeObra": {
+            "funcionarios": [],
+            "aliquotaEncargos": null,
+            "proLabore": 0,
+            "aliquotaInssProLabore": 0.11
+          },
+          "custosFixos": {
+            "agua": 0,
+            "luz": 0,
+            "telefone": 0,
+            "contador": 0,
+            "despesasVeiculos": 0,
+            "materialExpediente": 0,
+            "aluguel": 0,
+            "seguros": 0,
+            "propaganda": 0,
+            "manutencao": 0,
+            "condominio": 0,
+            "viagem": 0,
+            "servicosTerceiros": 0,
+            "onibusTaxisSelos": 0,
+            "outros": []
+          },
+          "outrosCustosVariaveis": {
+            "comissoes": [],
+            "cartoes": [],
+            "inadimplencia": 0.015,
+            "outros": []
+          },
+          "regimeTributario": {
+            "tipo": "SIMPLES",
+            "atividades": []
+          },
+          "financiamentos": {
+            "principal": {
+              "valor": 0,
+              "carencia": 0,
+              "prazo": 0,
+              "juros": 0.0079,
+              "iof": 0.015,
+              "tarifas": 0
+            },
+            "fin2": {
+              "valor": 0,
+              "prazo": 0,
+              "juros": 0.0079,
+              "tarifas": 0
+            },
+            "fin3": {
+              "valor": 0,
+              "prazo": 0,
+              "juros": 0.0079,
+              "tarifas": 0
+            },
+            "outros": {
+              "valor": 0,
+              "parcela": 0
+            }
+          },
+          "sazonalidade": {
+            "anos": [
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              }
+            ]
+          },
+          "indicadores": {
+            "diasUteis": 25,
+            "tma": 0.1135,
+            "lucroDesejado": 0,
+            "acrescimoPreco": 0.1,
+            "descontoPolitica": 0.1,
+            "realizacaoPrevisto": [
+              0.05,
+              0.5,
+              1,
+              1.5
+            ],
+            "capitalGiro": "CICLO_FINANCEIRO"
+          }
+        },
+        "parecer": {
+          "texto": ""
+        },
+        "avaliacoes": {}
+      }
+    },
+    {
+      "secao": "financeiro",
+      "dados": {
+        "dataInicio": "2026-01-05",
+        "regimeTributario": {
+          "tipo": "MEI",
+          "atividades": [
+            {
+              "atividade": "Comércio"
+            }
+          ]
+        },
+        "maoDeObra": {
+          "funcionarios": [
+            {
+              "quantidade": 2,
+              "salario": 1621.55
+            }
+          ],
+          "aliquotaEncargos": null
+        },
+        "indicadores": {
+          "lucroDesejado": 100000000000000000000,
+          "tma": 0.30000000000000004,
+          "diasUteis": 22
+        }
+      },
+      "chave": "gravacao-typescript-2",
+      "resposta": {
+        "id": "4dcf8a55-2c75-463f-8941-ea35624e1b0c",
+        "nome": "Ação  \ud800 🚀",
+        "criadoEm": "2026-12-23T03:06:07.527Z",
+        "atualizadoEm": "2026-12-23T03:06:07.625Z",
+        "capa": {
+          "empresa": "  Sensora \ud800  ﬁrme ",
+          "cliente": "Ação  🚀"
+        },
+        "sumario": {
+          "resumoNegocio": "",
+          "dadosEmpresarios": "",
+          "setor": "",
+          "formaJuridica": "",
+          "fontesRecursos": ""
+        },
+        "mercado": {
+          "necessidades": {
+            "necessidadesClientes": "",
+            "descricaoProdutoServico": "",
+            "cicloVida": null
+          },
+          "segmentacao": {
+            "geografica": "",
+            "demografica": "",
+            "cultural": "",
+            "psicografica": "",
+            "organizacional": ""
+          },
+          "consumidores": {
+            "pf": {
+              "idade": "",
+              "perfilFamiliar": "",
+              "posicaoProfissional": "",
+              "poderAquisitivo": "",
+              "localResidenciaTrabalho": "",
+              "comoSeInforma": "",
+              "localCompra": "",
+              "importanciaConveniencia": "",
+              "beneficiosProcurados": "",
+              "precosPraticados": "",
+              "estrategiasComunicacao": "",
+              "criteriosDecisao": "",
+              "quemDecide": "",
+              "regularidadeCompra": "",
+              "gastoMedio": ""
+            },
+            "pj": {
+              "tamanhoEmpresa": "",
+              "posicaoMercado": "",
+              "situacaoFinanceira": "",
+              "frequenciaCompra": "",
+              "tomadorDecisao": "",
+              "beneficiosProcurados": "",
+              "criteriosDecisao": "",
+              "suporteTecnico": "",
+              "sazonalidadeGastoMedio": "",
+              "canalAtendimento": ""
+            }
+          },
+          "fornecedores": [],
+          "concorrentes": []
+        },
+        "fofa": {
+          "forcas": [],
+          "fraquezas": [],
+          "oportunidades": [],
+          "ameacas": []
+        },
+        "marketing": {
+          "produto": {
+            "qualidade": {
+              "descricao": "",
+              "posicao": null
+            },
+            "imagem": {
+              "descricao": "",
+              "posicao": null
+            },
+            "inovacao": {
+              "descricao": "",
+              "posicao": null
+            },
+            "informacao": {
+              "descricao": "",
+              "posicao": null
+            },
+            "garantia": {
+              "descricao": "",
+              "posicao": null
+            },
+            "conveniencia": {
+              "descricao": "",
+              "posicao": null
+            },
+            "servicos": {
+              "descricao": "",
+              "posicao": null
+            },
+            "outros": {
+              "descricao": "",
+              "posicao": null
+            }
+          },
+          "preco": {
+            "posicionamento": null,
+            "justificativa": "",
+            "condicoesPagamento": "",
+            "prazosPagamento": "",
+            "dadosCadastrais": ""
+          },
+          "promocao": {
+            "concursos": "",
+            "liquidacoes": "",
+            "cartoes": "",
+            "brindes": "",
+            "eventos": "",
+            "parcerias": "",
+            "outros": ""
+          },
+          "comunicacao": {
+            "objetivoMensagem": "",
+            "publico": "",
+            "panfletos": "",
+            "internet": "",
+            "catalogos": "",
+            "radioTv": "",
+            "outdoor": "",
+            "revistaJornal": "",
+            "outros": ""
+          },
+          "distribuicao": {
+            "canais": [],
+            "outrosCanais": "",
+            "contratoLocacao": "",
+            "visibilidade": "",
+            "acessibilidade": "",
+            "fluxo": "",
+            "concorrencia": "",
+            "estrategiaDestaque": ""
+          },
+          "forcaVendas": {
+            "perfil": "",
+            "organizacao": "",
+            "remuneracao": "",
+            "treinamentos": "",
+            "aptidoes": ""
+          }
+        },
+        "operacional": {
+          "capacidadeMaxima": "",
+          "volumeInicial": "",
+          "estoquesIniciais": "",
+          "funcoes": "",
+          "layout": {
+            "fluxos": "",
+            "espacoUtil": "",
+            "disposicaoPostos": "",
+            "movimentacao": "",
+            "ambiente": "",
+            "conforto": "",
+            "areasRestritas": ""
+          }
+        },
+        "financeiro": {
+          "dataInicio": "2026-01-05",
+          "investimentoFixo": {
+            "construcoes": {
+              "taxaDepreciacao": 0.04,
+              "itens": []
+            },
+            "maquinas": {
+              "taxaDepreciacao": 0.1,
+              "itens": []
+            },
+            "moveis": {
+              "taxaDepreciacao": 0.1,
+              "itens": []
+            },
+            "computadores": {
+              "taxaDepreciacao": 0.2,
+              "itens": []
+            },
+            "taxaFranquia": {
+              "taxaDepreciacao": 0,
+              "itens": []
+            },
+            "veiculos": {
+              "taxaDepreciacao": 0.2,
+              "itens": []
+            },
+            "outros": {
+              "itens": []
+            }
+          },
+          "prazosEstoques": {
+            "percentualPrazoVenda": 0,
+            "diasPrazoVenda": 0,
+            "percentualPrazoCompra": 0,
+            "diasPrazoCompra": 0,
+            "diasEstoque": 0,
+            "estoqueInicial": 0
+          },
+          "faturamento": {
+            "produtos": [],
+            "servicos": []
+          },
+          "maoDeObra": {
+            "funcionarios": [
+              {
+                "cargo": "",
+                "quantidade": 2,
+                "salario": 1621.55
+              }
+            ],
+            "aliquotaEncargos": null,
+            "proLabore": 0,
+            "aliquotaInssProLabore": 0.11
+          },
+          "custosFixos": {
+            "agua": 0,
+            "luz": 0,
+            "telefone": 0,
+            "contador": 0,
+            "despesasVeiculos": 0,
+            "materialExpediente": 0,
+            "aluguel": 0,
+            "seguros": 0,
+            "propaganda": 0,
+            "manutencao": 0,
+            "condominio": 0,
+            "viagem": 0,
+            "servicosTerceiros": 0,
+            "onibusTaxisSelos": 0,
+            "outros": []
+          },
+          "outrosCustosVariaveis": {
+            "comissoes": [],
+            "cartoes": [],
+            "inadimplencia": 0.015,
+            "outros": []
+          },
+          "regimeTributario": {
+            "tipo": "MEI",
+            "ocupacao": "",
+            "atividades": [
+              {
+                "atividade": "Comércio",
+                "receitaMensal": 0
+              }
+            ]
+          },
+          "financiamentos": {
+            "principal": {
+              "valor": 0,
+              "carencia": 0,
+              "prazo": 0,
+              "juros": 0.0079,
+              "iof": 0.015,
+              "tarifas": 0
+            },
+            "fin2": {
+              "valor": 0,
+              "prazo": 0,
+              "juros": 0.0079,
+              "tarifas": 0
+            },
+            "fin3": {
+              "valor": 0,
+              "prazo": 0,
+              "juros": 0.0079,
+              "tarifas": 0
+            },
+            "outros": {
+              "valor": 0,
+              "parcela": 0
+            }
+          },
+          "sazonalidade": {
+            "anos": [
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              }
+            ]
+          },
+          "indicadores": {
+            "diasUteis": 22,
+            "tma": 0.30000000000000004,
+            "lucroDesejado": 100000000000000000000,
+            "acrescimoPreco": 0.1,
+            "descontoPolitica": 0.1,
+            "realizacaoPrevisto": [
+              0.05,
+              0.5,
+              1,
+              1.5
+            ],
+            "capitalGiro": "CICLO_FINANCEIRO"
+          }
+        },
+        "parecer": {
+          "texto": ""
+        },
+        "avaliacoes": {}
+      }
+    },
+    {
+      "secao": "avaliacoes",
+      "dados": {
+        "2": "Regular",
+        "10": "Bom",
+        "￿": "Bom",
+        "😀": "Ótimo"
+      },
+      "chave": "gravacao-typescript-3",
+      "resposta": {
+        "id": "4dcf8a55-2c75-463f-8941-ea35624e1b0c",
+        "nome": "Ação  \ud800 🚀",
+        "criadoEm": "2026-12-23T03:06:07.527Z",
+        "atualizadoEm": "2026-12-23T03:06:07.642Z",
+        "capa": {
+          "empresa": "  Sensora \ud800  ﬁrme ",
+          "cliente": "Ação  🚀"
+        },
+        "sumario": {
+          "resumoNegocio": "",
+          "dadosEmpresarios": "",
+          "setor": "",
+          "formaJuridica": "",
+          "fontesRecursos": ""
+        },
+        "mercado": {
+          "necessidades": {
+            "necessidadesClientes": "",
+            "descricaoProdutoServico": "",
+            "cicloVida": null
+          },
+          "segmentacao": {
+            "geografica": "",
+            "demografica": "",
+            "cultural": "",
+            "psicografica": "",
+            "organizacional": ""
+          },
+          "consumidores": {
+            "pf": {
+              "idade": "",
+              "perfilFamiliar": "",
+              "posicaoProfissional": "",
+              "poderAquisitivo": "",
+              "localResidenciaTrabalho": "",
+              "comoSeInforma": "",
+              "localCompra": "",
+              "importanciaConveniencia": "",
+              "beneficiosProcurados": "",
+              "precosPraticados": "",
+              "estrategiasComunicacao": "",
+              "criteriosDecisao": "",
+              "quemDecide": "",
+              "regularidadeCompra": "",
+              "gastoMedio": ""
+            },
+            "pj": {
+              "tamanhoEmpresa": "",
+              "posicaoMercado": "",
+              "situacaoFinanceira": "",
+              "frequenciaCompra": "",
+              "tomadorDecisao": "",
+              "beneficiosProcurados": "",
+              "criteriosDecisao": "",
+              "suporteTecnico": "",
+              "sazonalidadeGastoMedio": "",
+              "canalAtendimento": ""
+            }
+          },
+          "fornecedores": [],
+          "concorrentes": []
+        },
+        "fofa": {
+          "forcas": [],
+          "fraquezas": [],
+          "oportunidades": [],
+          "ameacas": []
+        },
+        "marketing": {
+          "produto": {
+            "qualidade": {
+              "descricao": "",
+              "posicao": null
+            },
+            "imagem": {
+              "descricao": "",
+              "posicao": null
+            },
+            "inovacao": {
+              "descricao": "",
+              "posicao": null
+            },
+            "informacao": {
+              "descricao": "",
+              "posicao": null
+            },
+            "garantia": {
+              "descricao": "",
+              "posicao": null
+            },
+            "conveniencia": {
+              "descricao": "",
+              "posicao": null
+            },
+            "servicos": {
+              "descricao": "",
+              "posicao": null
+            },
+            "outros": {
+              "descricao": "",
+              "posicao": null
+            }
+          },
+          "preco": {
+            "posicionamento": null,
+            "justificativa": "",
+            "condicoesPagamento": "",
+            "prazosPagamento": "",
+            "dadosCadastrais": ""
+          },
+          "promocao": {
+            "concursos": "",
+            "liquidacoes": "",
+            "cartoes": "",
+            "brindes": "",
+            "eventos": "",
+            "parcerias": "",
+            "outros": ""
+          },
+          "comunicacao": {
+            "objetivoMensagem": "",
+            "publico": "",
+            "panfletos": "",
+            "internet": "",
+            "catalogos": "",
+            "radioTv": "",
+            "outdoor": "",
+            "revistaJornal": "",
+            "outros": ""
+          },
+          "distribuicao": {
+            "canais": [],
+            "outrosCanais": "",
+            "contratoLocacao": "",
+            "visibilidade": "",
+            "acessibilidade": "",
+            "fluxo": "",
+            "concorrencia": "",
+            "estrategiaDestaque": ""
+          },
+          "forcaVendas": {
+            "perfil": "",
+            "organizacao": "",
+            "remuneracao": "",
+            "treinamentos": "",
+            "aptidoes": ""
+          }
+        },
+        "operacional": {
+          "capacidadeMaxima": "",
+          "volumeInicial": "",
+          "estoquesIniciais": "",
+          "funcoes": "",
+          "layout": {
+            "fluxos": "",
+            "espacoUtil": "",
+            "disposicaoPostos": "",
+            "movimentacao": "",
+            "ambiente": "",
+            "conforto": "",
+            "areasRestritas": ""
+          }
+        },
+        "financeiro": {
+          "dataInicio": "2026-01-05",
+          "investimentoFixo": {
+            "construcoes": {
+              "taxaDepreciacao": 0.04,
+              "itens": []
+            },
+            "maquinas": {
+              "taxaDepreciacao": 0.1,
+              "itens": []
+            },
+            "moveis": {
+              "taxaDepreciacao": 0.1,
+              "itens": []
+            },
+            "computadores": {
+              "taxaDepreciacao": 0.2,
+              "itens": []
+            },
+            "taxaFranquia": {
+              "taxaDepreciacao": 0,
+              "itens": []
+            },
+            "veiculos": {
+              "taxaDepreciacao": 0.2,
+              "itens": []
+            },
+            "outros": {
+              "itens": []
+            }
+          },
+          "prazosEstoques": {
+            "percentualPrazoVenda": 0,
+            "diasPrazoVenda": 0,
+            "percentualPrazoCompra": 0,
+            "diasPrazoCompra": 0,
+            "diasEstoque": 0,
+            "estoqueInicial": 0
+          },
+          "faturamento": {
+            "produtos": [],
+            "servicos": []
+          },
+          "maoDeObra": {
+            "funcionarios": [
+              {
+                "cargo": "",
+                "quantidade": 2,
+                "salario": 1621.55
+              }
+            ],
+            "aliquotaEncargos": null,
+            "proLabore": 0,
+            "aliquotaInssProLabore": 0.11
+          },
+          "custosFixos": {
+            "agua": 0,
+            "luz": 0,
+            "telefone": 0,
+            "contador": 0,
+            "despesasVeiculos": 0,
+            "materialExpediente": 0,
+            "aluguel": 0,
+            "seguros": 0,
+            "propaganda": 0,
+            "manutencao": 0,
+            "condominio": 0,
+            "viagem": 0,
+            "servicosTerceiros": 0,
+            "onibusTaxisSelos": 0,
+            "outros": []
+          },
+          "outrosCustosVariaveis": {
+            "comissoes": [],
+            "cartoes": [],
+            "inadimplencia": 0.015,
+            "outros": []
+          },
+          "regimeTributario": {
+            "tipo": "MEI",
+            "ocupacao": "",
+            "atividades": [
+              {
+                "atividade": "Comércio",
+                "receitaMensal": 0
+              }
+            ]
+          },
+          "financiamentos": {
+            "principal": {
+              "valor": 0,
+              "carencia": 0,
+              "prazo": 0,
+              "juros": 0.0079,
+              "iof": 0.015,
+              "tarifas": 0
+            },
+            "fin2": {
+              "valor": 0,
+              "prazo": 0,
+              "juros": 0.0079,
+              "tarifas": 0
+            },
+            "fin3": {
+              "valor": 0,
+              "prazo": 0,
+              "juros": 0.0079,
+              "tarifas": 0
+            },
+            "outros": {
+              "valor": 0,
+              "parcela": 0
+            }
+          },
+          "sazonalidade": {
+            "anos": [
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              },
+              {
+                "estagio": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "indice": [
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  0.7,
+                  0.8,
+                  0.9,
+                  1,
+                  1.1,
+                  1.2
+                ],
+                "variacaoCustoFixo": 0
+              }
+            ]
+          },
+          "indicadores": {
+            "diasUteis": 22,
+            "tma": 0.30000000000000004,
+            "lucroDesejado": 100000000000000000000,
+            "acrescimoPreco": 0.1,
+            "descontoPolitica": 0.1,
+            "realizacaoPrevisto": [
+              0.05,
+              0.5,
+              1,
+              1.5
+            ],
+            "capitalGiro": "CICLO_FINANCEIRO"
+          }
+        },
+        "parecer": {
+          "texto": ""
+        },
+        "avaliacoes": {
+          "2": "Regular",
+          "10": "Bom",
+          "￿": "Bom",
+          "😀": "Ótimo"
+        }
+      }
+    }
+  ],
+  "tabelas": {
+    "security.accounts": [
+      {
+        "status": "active",
+        "created_at": "2026-12-23T03:06:07.552+00:00",
+        "updated_at": "2026-12-23T03:06:07.552+00:00",
+        "kms_key_ref": "mmLCbPHO4GUbq0ZOzaRmYEY2ARRWLAmVTfoAdbRScEPW9PqFiZLqdDAkylCEoO+3Ml1gBeCVWvsiud0d",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "external_subject_ref": "0b8f6a52-6a0e-4c43-9a2c-0d9f1f0b7a11"
+      }
+    ],
+    "entities.entity_registry": [
+      {
+        "status": "active",
+        "entity_id": "2592c7a9-a527-4f9b-9ff3-33132d58af6c",
+        "created_at": "2026-12-23T03:06:07.561+00:00",
+        "updated_at": "2026-12-23T03:06:07.637+00:00",
+        "entity_type": "plano",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "pii_envelope": "\\xe38d9554aab9f2cc012ad9e4c860c7de3c7f02cfc8a45bb90ccab496b1c9ac8728457ea15937b689f82af833fb0c72f941c1d8791436585d7061464729a4fd0bd164e9dcee39ae777536852e60581e5e10ec56cfb508cdf152c7c712cce8f2c9c4d400604d01c2abdf1b74509a7db69f82df8619c9fb3fabcf364803f7ea0202c817332230a816f27521e1c9ae9d5039feaec4762c2d1d81722c88d2b67f17bdd1d5689f1e051eaaf8350b82d602d37ddd6d0ff83c09e43a32c699b302363a7a396af45bcb2085c5299ab5623ce84f6726062760286f1567f657ee5b986063f0d8d5de34fd7aa3a175008529cae960d7ba3216143035d3b7523ad91467ca894c42d460958c57416a88244402f5c5ebe475c3483344eeb948595e3e668d90c508ea262a8df6c2645f216b618dd435262ee026c709a7a3d1a1b064b6720a44f37ce62549d35678fbcac301582640fff993513dcb5c5cec944475fb81dcedfabe97f384f59ee7fe335d74b56c4b5ec10d71a0f8616e937f23fa225613fd33a3854a62be5a1ab5e4b3ae9fa1b5053de31c66793187216bc4feb7bca740a898246f71dcb3423fb283d22e19ab21fc984d6ad876b30f752277a7bc04c71097069370d85618e0161078c1148065ff09af603b837b0f4536d50542678bcd069b8844670a4b547c458d99e3f20e521e54ba3c326c77395caff60397605a9d7e0e75fb0ab8deeec7c044b0e912111e64ba4698d88c2f502d8691a8771efd131e9e8f1b7d77aaf7f01ba806358de37be36de8cbbe15be677f3e4437d7f19373df214dda5e027157178f1bccf259a70ab0c68eb2483049dfadab0f66d1aac8e1e7959830087e52b709084df50fb98f86846c9b98ddf109cc5e48c170b27924d9cac39af896e371aa2fe052ceb1a3862b750cc4d8a4e33426ad7ebeefbb77440bf4665cd59295ca6b5f3dd5e7e2b487976c6b5543ca0c6beeb7cd8fdf0db43a77fa02611771691e14ba858c8614d6237f26bfe729a1fdbd62c1d10e67fbfd85123045584879b289a5c529684ad76b01adf4a374cc4badf32004a87758865c0949fa9a0ba75604fb6ea3dae31557a8779a19f4cde6d901bc47baae76b571b8b21c4651cda61f8ed74912be2ae926a97ff75a4cc44415e463f71c50a9955f2b16ba141c4c05c263b871c940c0a95daca3b14dd88f05ce8208449372b79a18751c0ffb3de626b8934f16344592db73fc33d9e80cc64544478af9dbd4a61e50a3132087370c49b478cc57e9bba098a96fca715c4a6163f6de0228bcf566e94e526313b3b2c89f1a08f1af5a21a788a163e6ec7694b9c0dccad6aa6da9c8cf58b0e09b965069f2da6295a031835e9edb1e96030a9051743453fd6e4d5ecdd7fa5e283beed71947781921b89caed833be343ab23e976ef7000755aa2f2749f3cee4958c80fec65e579c1b0aaa39f06af91a11948c81c1220bb9b8eb276550767039a67f41b02fa203685900ee79407bde6e01c2de8e8c585c80aa1accb563328ed580ed7a3607f5d7abfe33ce44b2c4bd8524debca0565c3681b9f24d0a8776ec51ac33670c5b3f021efb604791f1bfe964d83457f56648c60eb0e64d1d7ab4cf2fa1cf019538dec13c46a7b8dd1764a9e0709900e7719a05d8c35d06b2a7abf5000c32f42b34d71b9c72aede9d1cf20fb4efed7a35a44f2e008eeed658936742c425c0f40184407e9f709876b5cd97f8ee2c21343041bd6beb7b372189188e5123d51c55504d2d0a5193e5e17def611584dfdfa9105c131a56c33352d5438df8b54840d2328e4dee6a0fdf0d2bc03e0afab7f9597e81e3a3396d7aa2f657e7a9a15afecf9bea648a411998acb3141c725510fa22a1950a9b19ac8c42e9df0fb2cee8d809e468f6a044976faa76939c547e8f020453cda1d26c40bc43aeeb45ab0f8c4dadda12ba9d72e46fc650f6d816a9c14fed502489be3eca9e19a9a0949fc0bdb6435e67352e28461505b67c5ce7d1942d9c65da51dc91f51cdb6cea9832bb8fa9e8fa6f49becacdb27f22cd45e3c702e42c18c2c66cad92ef8e83cac5c3a60f0ebf1591947eb71b20bf6311c2932b9f6cd91beb3a36ba4b1826f6c19a3f856ecaec93abf8e27807a37dcc1c084ff82ae7a4988ec372542eb0a2541f820d93278d34659d163f22b120336f2363a5583d4bd3bf438c0e456a119966385f8ef15ff200615f412e79524514c21be8e5e65b47938a990196a79d04d5a5e81ee452bd3adc2ee0df9fd73ceaf7ec58c60192f8fd12e0139aeb9691f64e4150b3177b010a3f46e7f9beffa469c1ed2232eaa7d56c625406dbe62ea30caea0becc28efbd551c792b0eb77de83e0a8a9420c0b1e581f453a1a51f6e993127d76f4792e025f21f9a58d20df2d010f5491bbcc379854eedef66abd03bef6cad896f6915c0ecaa2a7598a0313950df0d6990717ab72204a6991b10f0315d3290a3eefaae8c739748dc7b63ef1e6b6404979efa5d557cad3dce0887407c0b68aedcdbab5cedc631f93dc443cded417995a96955b0c33471569ee001fd6387b25265",
+        "payload_jsonb": {
+          "versaoSchema": 1
+        },
+        "current_version": 4,
+        "natural_key_hash": "3357529430428addfb1548ac3b468a2aa5cc5758ade23f5abf269718c899ad27",
+        "tombstone_reason": null,
+        "canonical_fingerprint": "33828322957cb8c411eabd1641e12ffd6ed6d9720b711e246941a5c87edc505f",
+        "superseded_by_entity_id": null
+      }
+    ],
+    "entities.entity_versions": [
+      {
+        "version": 1,
+        "entity_id": "2592c7a9-a527-4f9b-9ff3-33132d58af6c",
+        "created_at": "2026-12-23T03:06:07.561+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "pii_envelope": "\\xc0364b542cae87691f666f1cd3623db9033ec01bd5f7359ebd6ae27f397fa55e9ec00e3301578a2f52ad4f2b37e6128aa651e7d354a215dc424ca58fce388901661456aae9ea35f6730b7e011172c33a601e8ee81ccd1690eefa439bdddd4c6cc5a029644f7c24aba4d0e225d4fd6b7a42b1244ae046127dc8c00139400ec8c4e4b4004585755b4557a9d2f0389ae7a103c71c6531045eabbbd6c7d3ac69ca39c06e1919a4a28fbe2390d7b5bad7cbbdd92e7370571cb6c12cb7e99bf69647f18757b677592d630fee29b2d69a1914f3dbc35e22a704463ac7b39b2355dd2a9b7ed393f60a04439be8c8c424d79741fecc1b0ba4e5360b1334d5308f34427475555e4c46f2730e4dc28ba12ddd143d15cdfacfd0799bd0aae6d35b99a6500277aebc40c866c8aa2778cb38a3d88396a155c5a4bd14d9deb682ea29ff491fabd0c2a46f671634d883d88f33af1c9150fc4b3c78c212e55d9a8e3956a1756f5451bd9f8e02a78fa5030fff3ef4c76d9809503032e9bff293c689a7b2832e8fc7485229d54a0e2e954b79ab1996d96acca9bc30a6bcd935d872fe07d0ad3f90a05cfd22eedb035279d52083dfd5378f2830e44c88804367db49ae2e914ca3899c64ff3ec7a876686c75c216d2a21f18e832822920e50b4f7b9d8d355113897fa2e5ba23336eab26cc360a8edf0cd95e0e6e2635282df4caf4c85d38bd1b6d91152792be7082329b880fd41eaa36a58596df6aa0569f03cbf5d8fb5686a04cf29a8a9884d93fffa4b85eefbf039213c3ab736e67da783a370e87938ffafbb25e06ddc266ce66a94fefafaf77b5e95c42347ec0239fbbed6927b3071c1e92b4c17202149b658a0abc479acb544e03d59f6af3c71bc55e3dc1d87dd656f623be0032eac9435c3d6566664631a031565fc48944b0a9be0585501736ede808914500c8601193fddbe023c407f03978cca6a7b061c1dca7da2f9cec9b705a72fd45d6e99649081ac59365a27111346b315b83968ba75e4cb7041b59536dd2be8b8063d3ee12e1ae2bc096abf8500c2274fb50a335131babdaa3108ed84b951450a0e90d38b29cb1dc6c07ea88e9c9b4bf4cba2f93891a39987ea3d67ffd24ee6a9c53c55ac1eaff1a0185c1ae459fd33cacf616a32b6198a81059a8dbde65e9a7c38b8bf25680e08e88c7668cd261f968c7885a215a79326fb304dc8267c6cbbfe625bba2d6bf85ff83f0bca1f093dc1823b8ad1642f71cccf51f7f25a26c63c3381b5db49b3ea4e1927a81a8c256c1fb80ce14fb5425d5efcf6a7aef763cdfae13b3552d3a602b35fd9c082a776055d2a543b6294a55f229696cb6f6b099cb86bb8ecfeb41c14da686fa0474af4e8b56b9d91e3ef2ef46224929e494b809f0e7fdc5b826df7d3c4bd24f81174a6757284e532263cbc5599caaa744ed2bd2c71a0d88a77189d5df068711ffc59034c6cd4cdae57cfd15260d38e0338c25b023b235abd8aabc9b9318b41d2802cba65d49a3fb51932ba3dd65753939da2e472e523c8cb326bca434f6da05ae3ea216623940b641a5fb89e6796b027dc0ca567af677f6fc0a5e9829bfda8afd1cc97b3e6504d8c0c0ce7a486d64e1aba8c7892227d4017a4c4b27475fe3fabf3ad8f5a5b6c81825363978dfb4a04bd9ea968ec4d6d95f6aeb258e6a447157d57139ab3c4fd3d11c45832a36bfcc734ae1d279b454c820e166a2b9aeee3535686e7bf0339371c9d1f5f7524f8b82487649846eff5802630298c3bbeed0074dbc68e1aa25902d54435c78cc38fcd1fbcfe7b255c0524792e7e56f62e756faf06c8c9bc6009973983aa64d0d0a835d38e5a68bd97b14eff67305a1fadbdc10b851c117a61f6038ceab55acf5751dea8f9380a2c8832509cd1d8e4e336732fded8302a47d20a270cbe6d65309cd2e532d9a98ed5b4d99272ca0bec65c079b1f67a1ed724e4c28df566da08dd5cb2901800e6190e30b4c9d0740f45a6ed2c68784d7eec67e0147fa772e205309a85381a3463fbfb60524f0994bd2af5fcea3d40a8503fde1d854a39032258e2a4393508c138c6a074bdd4c33e63d8949c3ef22998459ce59589fbb445c2ee9591f891d30144f9fc6c5d37007e2e47c0ffe4dcef96c7654053ce45c81c359c68f9ecb59382da97030f40220a301329103df862695f622f314b6e538fa7db4ed2661c7b927f5b08d13a586628af35e923f7c339b6493bde25cab53f2ec2465fced1c83f325deab695141952dc0ecbb95eed4e21af8d23f6a88e94e1553aa153582efba69523d2cc9caa16d5ae9b3b05805b3d3b47b6c8c52db46dca921b3cd10d154d2fe923c7304721dd429ae62321b36736dec2752fcd1d6",
+        "payload_jsonb": {
+          "versaoSchema": 1
+        },
+        "created_by_actor": "5555555555555555555555555555555555555555555555555555555555555555",
+        "status_at_version": "active",
+        "canonical_fingerprint": "58da8ae75016c4dbda938895400c82a9133f8b9d4bee58289608b3c9a57fac06"
+      },
+      {
+        "version": 2,
+        "entity_id": "2592c7a9-a527-4f9b-9ff3-33132d58af6c",
+        "created_at": "2026-12-23T03:06:07.598+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "pii_envelope": "\\xf700ce6d33702b6bf4560b8261d74c7c866802a9ee771674247b3772b156b5ad20e83961f4a838f17e98445b05dba346c1ae077c08d049154e4e5c7f469f6fca3718b4bd52cf380cbf7325cc54db999dd4fb89e087d46130193772c5c627816abe7a8048951e9d549fffac589a913893b1ac45edfca97b45be90c7af5b89c5fd5aad51f01f4cfe0efcd9ffba05108ed6c4eb4fdcfad86964efe04554693dff89d1607ce75a7b749a1dbc22833384c4fc2960407b2ac7078d1de1f2c432b91846905d65249824e6265024b7ad38668da8dff6799051e8e5f6821112a32f0d87d6bdbd333f9aa11344e81465a90da39a986dec48ceb55c55f6823c8751ea9391c6b28ea1c7d6af4d53a2753b24387f4af1d30d07aecf48c9db0606376b4f5d64f7d6a5440c857c2488de13bd412e75011250895db482d684ed27bd1c70ce00f7ed98b203ba4795e0227f019a2d0c2bcb15e73298a0d60da10885250b6bf85b31dae686456583d174e2d2f98c91671a70d1cf58ba83f6d6884b1c26a377e82e2471ebe7a48406ac50af2e2013ba64dd60ea7ad1b4b7f86ffc6b7a1577439c3fb86d9d339a3a033af597c716e01b429a9a92e6f5df4ac0c1f2ee638285031350ea6619c8c1a591a718c81b0536ab5181aeb85aa8036095426781d75b8c05defd5f8df77acf50192cbf4dc94f2cb642fd6a30fe98c03c6e67ac3c5a6f61794d2ad9f222d808f010d790b7ab268944a8d1dfc395f897c5e710c7f3cfcaa6b2db07366a02ac2ad39fb93b3f299a4f1871cf9f3fd4021a42b4c2d563846bba889b58bfb490134da1cc94b642dcacf61275a306f2e1953beb1b3be8c486b60bdc47c5e307d1efc02678d035defc752dfc9c107c2b20b6cfe2f536f787dac9ad24823a097313820a83f8846599cc73c959f57c8e5ea628a4c7ce31d6151457d4a05f953a5e81bd31f81df797f732f44513436e73cec46f2af74944e1696bf80a87aeee3e05e5b92a1d9001834d54c7b07c43174e26f724fe71276653a3a54901254bdd9b10cf4693dd60e25043100026a134ce8b3f02b98a4ccaedcbb272134960c2248180b1311c1ed117451b4ee3bbac4a5db01ca1e040eb7e9eb7ecad096129016d90634bec29d5358867375337a73c1b622a20fac8b88ea9f08b2bc9cbf56391f4ea04ba51beb3522e3a3ebd728fe30e3258ec8477719a065ed7cbd8d80cfb93917fd7e78acf07e218f05b0cba09fa0f14664ed3de7ea3d188e579179a6dc42ed51f0e0e68195d22fc2d861a6dd5bea57d7d918fdaec24f1771cb44fbe98750d309513e31a06a2700251e4c4e9580a40aad09a0eba807926f075e63b54a4f0c52d3d7e99bb53c7eec05930f6c824e2069a655291a04d990ca02744722303a64acdbc1b8e448142f56f6102a5fffc9ac4259e5f102bd8ad036e2a82e10b56f5ae3715a614f79764b5dce9ac748ec1af50a8e40eda8b5bb182550a39f1f3c5cccbe332e3bfd6009c691acd67c00b461b29c120559e39c6d9fd6f765d9175546ceaa5d137895e6cb683fad26578d0618bd341b583c39700276b972991b2d04a5294fb1300c6df8b1b5e74068e246f3c434bce1f80807d0f9172cab391ae3e13fae3c8e9e93cac77b71daa57fee03e75d17d3ae6976396f6e5edc2f47aeff740a181ac230302a64b9fa442fa0fa7df4a0e9141dfdb4885fa9e7d417ecbc86ac31b28098bce9e910ca852323f5cb2584fb50da3e09a3d4e4fdc5b6c40ea2757085826297b03a0d4c890aacbc16ec4ed96a9a96163013d47cef32f546b2bf1145f2ca587692c3c24b15f1026cd5e639739823e845ebbb04f52018de566a9e072d97aed5913a77a47c8994f682135154e297f4c24e596af301c8027da07a35280dac8c2c8a38cbf50c540aaa17d918479da2a0aa8792b0c1f8caf81f351b6c7e1a1a3a9167f7deb16ea7ed1237534d858202dd1439931f7a150abbde839e29f8ebd4bb28b25e2938273eee4ed14f1f1d2911937ffc4deafd8079c8a2d58ce8a17161977a1289ceb3cab0f67e89aa611263987f56759cd3009de59e4f109d857f674c2c6745c5b357a1c444c17b72d2424e508f3888569cd224d8ea894045c6e73a5032ffa49690decde95f62c60398807506450572615d8ce3b3c330b833db3de616372c18bf208da9652701c0d63a8b4c2776df782659ed435fdc55f1b98dc6c572a732302acb4b1a0dabab4243e2a0d556ad98233856550e4b919b0a5188fbdc423c9366430a9f71c7fffcd53abe0d3b0f1c171b97e62b188d280e258997ffa6631fb5efa1c6a7fc7f7ae13ade08659c72f8252d8a1745514d62ba27dae484fe2e15f218dbd8e1de0fc315290698a1e6bcc52fb04df5464c798c2536e7d33ac6ea5251351d82f542cf959bd167f62fb3dcdb06d3c29fd5cc1",
+        "payload_jsonb": {
+          "versaoSchema": 1
+        },
+        "created_by_actor": "5555555555555555555555555555555555555555555555555555555555555555",
+        "status_at_version": "active",
+        "canonical_fingerprint": "1aa1c669b42292a89cf423586acf0334744e8b36c94d6c2054f69450cdfdf29a"
+      },
+      {
+        "version": 3,
+        "entity_id": "2592c7a9-a527-4f9b-9ff3-33132d58af6c",
+        "created_at": "2026-12-23T03:06:07.621+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "pii_envelope": "\\x2bf70e99148ab53dbaefcb2167f6b19dd1e2288e7a94f342f5599b3c29f08f81d8894c179a5c29a74e543a02edf919bdccbb2c8a4aa6016d7a96556a5151bc64e1676d0591e773267912a731fc9533a1a258da35fab8d99d9a769f692d62d5e148de58f7add2dd4c45a8d94a064a91dcd92f6c44269dbb24f0f966cb82c67756da32f66bbd3162461f687778686345c21d752f3870fd72e8606dfea81ab0e672f9dc9ba2cf220efe4d3da0d3f8853ecb85ffc844025e63305e5012b9e8094a261279544d7e1ead07bb906fec103dec3eefcc0972207f9c960e1d75c81ab11be1db6bdacaa68b986b7d2080ce913e96677c654f454e52738e84532a7993bdc7470d99ba21e220540cf43796234698f167b0ca7ff8aa6d6a26b7f7fbae0ed9e02648e165c4857deb23b51bcb6a60dca96aed02782e3c86cdf84d35f1cd01b5f1e872579146e3d27e97ebaea2221c34168b7d4cfcd97f5c7519c4861f5690039ad286f42f1b501f1239167a714c7138c029f87861e3b17d3760f5aa990284b773ea72bc1e233cd97830bab7d19e93cb0e0d6c4cfb6568fe467b4af970d359fe12ef14e32c5832a8fc7a05f1e845ff43dd74550200c12d1e1dd3287a8b3ecd87839c710829d79ab820dc119b15aff2aad9db66ff1c6ff92ad470672573ef956912dde278cd88483338fdafd24aae57d5340ad68086e7f82d51f4ee3c3c5b312186b62062c403ce9e9728061e6dcce601dbf0db7b6c8639672023d7715097391278cd0c0e2c84750c1fe8592d31a2d59d3de251118c709387de77229a08ff7d3291bf06b8f45f687e1c6cb9de0d41c5563c71aac3050097451a2038a5a3f3ffa9d2f483596ebba2c3ec9e89d6879515f79a033a21c2dc97fcfbc6540f68b6f7e4eea84ed391e3eaae97092c4c505e339e23727d52ace747f0bc9c76f100227648cae83db10f1bc51465e44230573882fccd94eb9cb54be39f19b63fa177c828849468e6544d056f925bf6a5d1759bdb783c157821504366b2d1dac4654c8ab0c266110f388fc201f8a4f0cdbef62a6c07d8d5d4ad5395c49532de0e63cc2d867a337977db76840470b1428c185ffb14ef6be10f5c6864e69eca64689735c88c38122cb171758fee753f20f1eba2862a3a0ee4b972199c5333c6b6efc42ebddc0f5eeea50abc8c34a3edff46280eeb891ceca2fc5098b7f805bffd2bd220894f64b463a23b467a88784d30501feb0c9e93622a94efae9b7c8d218b76d51b7cafe0b0fcfeae05c01d114e0ecc8bf877892714cb6b5480466ba5369067d67deb73197903e0029a2efe04f88c6543910eeec604ee0efd0a7e62054a2e43bd1906749018b48d683ee7665024a11eb4d6b25a8b1d1fd6119748fb208f9389f27550ee2366885f67175cc01ed7407aa5d5705646c41000da4a0327fcb5aae970e0101f52d206d781ceb306c0819791bb454c44619e51fdec2af94cdf02d4932069aa7dfc6c524cfc9480c76656f1863b53160715d1fa77dd3389bffcd291c3c2f4518fad724d577de44316d5ab1bcdab50748921b48c5ad051ca2b9a759b0f27ef88478d20280bce1bf7ce5e51ed5349b57247ccaf53f76dae274542096466376089df56d641a87fcc4df17d51bf336900aae0c67d617e9bf498e88a764f712d3c0d7a4d127d4cde7613f107a02cc101c580534588b3ac34a568ed820245f2169b8fbe8a0130d5d3c5a684aebc26301a205daa4cad9d116f83d8d9fbc03a87433836773d7b644dc48c272cd2f2a22d698b0eb11e5d123f0d08e676bbdfb830563c7c110d4a8d26645006663207b5e5d8e7fc714e393f37eabca01234a3b5eed7f56b282f4316ab70ade0996bd661e69e113eeea3e34403d1c5cacce18077b60a2cc33cfcf8e5d249ccacc78005bf86660214875baa2efc3628f76931c0f9395a5449ebb82d97b2b4689a3a8c064b73365fe64e44776e3eb7386bef254138d5afdf2737600d83f2cbc2cfe258d26b21f67c1f5e3893d43099bd711c9d2c2a39c7b222a436a8416ba3c520aab0978e770be753671ba1938f3da6079af34e12847a2e34f155b8a87e77732d2f05a1792ffb1146f40bfc7c45c64134e835b25874b946e07b9da780c5f3f190584d6370d58874380ff52cb4063ed735d323ffe1764e8dd93cb1144818e3457473d2a0af52d1c809bbfcef7aceb8327fccbeced197229480e0a5cd655d6c1c741d65991378f6a3c16b45f68d49e5a8c3c61a33370308cc6dd7a43f609ba8cda81b12e5e7aca2720feee61840bc01cfc8f0af529e6130841135224eaba142f04d8d3003538030a3981e808bca9217edc11b7c5a30aa1307039939fc4b1b9768edbd81e4fd45a9453b92c79b7540dacea21e90e78d954370c894ca53165a0ed0cdf9fb12ded20501798964e0eabe59b2024209e96f46b167ad07b335b33a451fe6c89bf7071d87c740bb54cc3437486437f1614411fd46875237f0f112a16d5f4c146b72bb91b102",
+        "payload_jsonb": {
+          "versaoSchema": 1
+        },
+        "created_by_actor": "5555555555555555555555555555555555555555555555555555555555555555",
+        "status_at_version": "active",
+        "canonical_fingerprint": "db837839be2a6d6b06fd17aa1c3914ced8a07d9fdf01ebc32515317a006fe410"
+      },
+      {
+        "version": 4,
+        "entity_id": "2592c7a9-a527-4f9b-9ff3-33132d58af6c",
+        "created_at": "2026-12-23T03:06:07.637+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "pii_envelope": "\\xe38d9554aab9f2cc012ad9e4c860c7de3c7f02cfc8a45bb90ccab496b1c9ac8728457ea15937b689f82af833fb0c72f941c1d8791436585d7061464729a4fd0bd164e9dcee39ae777536852e60581e5e10ec56cfb508cdf152c7c712cce8f2c9c4d400604d01c2abdf1b74509a7db69f82df8619c9fb3fabcf364803f7ea0202c817332230a816f27521e1c9ae9d5039feaec4762c2d1d81722c88d2b67f17bdd1d5689f1e051eaaf8350b82d602d37ddd6d0ff83c09e43a32c699b302363a7a396af45bcb2085c5299ab5623ce84f6726062760286f1567f657ee5b986063f0d8d5de34fd7aa3a175008529cae960d7ba3216143035d3b7523ad91467ca894c42d460958c57416a88244402f5c5ebe475c3483344eeb948595e3e668d90c508ea262a8df6c2645f216b618dd435262ee026c709a7a3d1a1b064b6720a44f37ce62549d35678fbcac301582640fff993513dcb5c5cec944475fb81dcedfabe97f384f59ee7fe335d74b56c4b5ec10d71a0f8616e937f23fa225613fd33a3854a62be5a1ab5e4b3ae9fa1b5053de31c66793187216bc4feb7bca740a898246f71dcb3423fb283d22e19ab21fc984d6ad876b30f752277a7bc04c71097069370d85618e0161078c1148065ff09af603b837b0f4536d50542678bcd069b8844670a4b547c458d99e3f20e521e54ba3c326c77395caff60397605a9d7e0e75fb0ab8deeec7c044b0e912111e64ba4698d88c2f502d8691a8771efd131e9e8f1b7d77aaf7f01ba806358de37be36de8cbbe15be677f3e4437d7f19373df214dda5e027157178f1bccf259a70ab0c68eb2483049dfadab0f66d1aac8e1e7959830087e52b709084df50fb98f86846c9b98ddf109cc5e48c170b27924d9cac39af896e371aa2fe052ceb1a3862b750cc4d8a4e33426ad7ebeefbb77440bf4665cd59295ca6b5f3dd5e7e2b487976c6b5543ca0c6beeb7cd8fdf0db43a77fa02611771691e14ba858c8614d6237f26bfe729a1fdbd62c1d10e67fbfd85123045584879b289a5c529684ad76b01adf4a374cc4badf32004a87758865c0949fa9a0ba75604fb6ea3dae31557a8779a19f4cde6d901bc47baae76b571b8b21c4651cda61f8ed74912be2ae926a97ff75a4cc44415e463f71c50a9955f2b16ba141c4c05c263b871c940c0a95daca3b14dd88f05ce8208449372b79a18751c0ffb3de626b8934f16344592db73fc33d9e80cc64544478af9dbd4a61e50a3132087370c49b478cc57e9bba098a96fca715c4a6163f6de0228bcf566e94e526313b3b2c89f1a08f1af5a21a788a163e6ec7694b9c0dccad6aa6da9c8cf58b0e09b965069f2da6295a031835e9edb1e96030a9051743453fd6e4d5ecdd7fa5e283beed71947781921b89caed833be343ab23e976ef7000755aa2f2749f3cee4958c80fec65e579c1b0aaa39f06af91a11948c81c1220bb9b8eb276550767039a67f41b02fa203685900ee79407bde6e01c2de8e8c585c80aa1accb563328ed580ed7a3607f5d7abfe33ce44b2c4bd8524debca0565c3681b9f24d0a8776ec51ac33670c5b3f021efb604791f1bfe964d83457f56648c60eb0e64d1d7ab4cf2fa1cf019538dec13c46a7b8dd1764a9e0709900e7719a05d8c35d06b2a7abf5000c32f42b34d71b9c72aede9d1cf20fb4efed7a35a44f2e008eeed658936742c425c0f40184407e9f709876b5cd97f8ee2c21343041bd6beb7b372189188e5123d51c55504d2d0a5193e5e17def611584dfdfa9105c131a56c33352d5438df8b54840d2328e4dee6a0fdf0d2bc03e0afab7f9597e81e3a3396d7aa2f657e7a9a15afecf9bea648a411998acb3141c725510fa22a1950a9b19ac8c42e9df0fb2cee8d809e468f6a044976faa76939c547e8f020453cda1d26c40bc43aeeb45ab0f8c4dadda12ba9d72e46fc650f6d816a9c14fed502489be3eca9e19a9a0949fc0bdb6435e67352e28461505b67c5ce7d1942d9c65da51dc91f51cdb6cea9832bb8fa9e8fa6f49becacdb27f22cd45e3c702e42c18c2c66cad92ef8e83cac5c3a60f0ebf1591947eb71b20bf6311c2932b9f6cd91beb3a36ba4b1826f6c19a3f856ecaec93abf8e27807a37dcc1c084ff82ae7a4988ec372542eb0a2541f820d93278d34659d163f22b120336f2363a5583d4bd3bf438c0e456a119966385f8ef15ff200615f412e79524514c21be8e5e65b47938a990196a79d04d5a5e81ee452bd3adc2ee0df9fd73ceaf7ec58c60192f8fd12e0139aeb9691f64e4150b3177b010a3f46e7f9beffa469c1ed2232eaa7d56c625406dbe62ea30caea0becc28efbd551c792b0eb77de83e0a8a9420c0b1e581f453a1a51f6e993127d76f4792e025f21f9a58d20df2d010f5491bbcc379854eedef66abd03bef6cad896f6915c0ecaa2a7598a0313950df0d6990717ab72204a6991b10f0315d3290a3eefaae8c739748dc7b63ef1e6b6404979efa5d557cad3dce0887407c0b68aedcdbab5cedc631f93dc443cded417995a96955b0c33471569ee001fd6387b25265",
+        "payload_jsonb": {
+          "versaoSchema": 1
+        },
+        "created_by_actor": "5555555555555555555555555555555555555555555555555555555555555555",
+        "status_at_version": "active",
+        "canonical_fingerprint": "33828322957cb8c411eabd1641e12ffd6ed6d9720b711e246941a5c87edc505f"
+      }
+    ],
+    "idempotency.keys": [
+      {
+        "state": "succeeded",
+        "tx_id": "a2684ced-53e8-4448-9f05-5e7afc9b009e",
+        "operation": "plano.criar",
+        "created_at": "2026-12-23T03:06:07.561+00:00",
+        "expires_at": null,
+        "updated_at": "2026-12-23T03:06:07.561+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "locked_until": null,
+        "request_hash": "e024eaad379d0831bcbbe37e1b325282a6888907ba70160bf91205bb7f89ede1",
+        "attempt_count": 1,
+        "response_body": {
+          "versao": 1,
+          "entityId": "2592c7a9-a527-4f9b-9ff3-33132d58af6c"
+        },
+        "idempotency_key": "gravacao-typescript-0",
+        "last_error_code": null,
+        "response_status": 201
+      },
+      {
+        "state": "succeeded",
+        "tx_id": "7030c6f3-48ca-4672-ada4-1ed7f6ac94a2",
+        "operation": "plano.salvar_secao",
+        "created_at": "2026-12-23T03:06:07.598+00:00",
+        "expires_at": null,
+        "updated_at": "2026-12-23T03:06:07.598+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "locked_until": null,
+        "request_hash": "c2fb2b18a2a2b32c12414d5f4532cb0639ecf30ba54cd101cd5b8e1ec1919b31",
+        "attempt_count": 1,
+        "response_body": {
+          "versao": 2,
+          "entityId": "2592c7a9-a527-4f9b-9ff3-33132d58af6c"
+        },
+        "idempotency_key": "gravacao-typescript-1",
+        "last_error_code": null,
+        "response_status": 200
+      },
+      {
+        "state": "succeeded",
+        "tx_id": "13349363-4c65-47ef-9380-f432927b3f33",
+        "operation": "plano.salvar_secao",
+        "created_at": "2026-12-23T03:06:07.621+00:00",
+        "expires_at": null,
+        "updated_at": "2026-12-23T03:06:07.621+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "locked_until": null,
+        "request_hash": "2fa1f185e3fd85aa5506a4fe1db175bb8462a087b7288b7b7034eb373c403eae",
+        "attempt_count": 1,
+        "response_body": {
+          "versao": 3,
+          "entityId": "2592c7a9-a527-4f9b-9ff3-33132d58af6c"
+        },
+        "idempotency_key": "gravacao-typescript-2",
+        "last_error_code": null,
+        "response_status": 200
+      },
+      {
+        "state": "succeeded",
+        "tx_id": "a037580c-4f1a-4e81-b4bf-93345bf15465",
+        "operation": "plano.salvar_secao",
+        "created_at": "2026-12-23T03:06:07.637+00:00",
+        "expires_at": null,
+        "updated_at": "2026-12-23T03:06:07.637+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "locked_until": null,
+        "request_hash": "da5e446f9b66bc1b92765c847c501bcdc181c897c1d283e213c6eff8a2e5e69b",
+        "attempt_count": 1,
+        "response_body": {
+          "versao": 4,
+          "entityId": "2592c7a9-a527-4f9b-9ff3-33132d58af6c"
+        },
+        "idempotency_key": "gravacao-typescript-3",
+        "last_error_code": null,
+        "response_status": 200
+      }
+    ],
+    "ledger.transactions": [
+      {
+        "tx_id": "a2684ced-53e8-4448-9f05-5e7afc9b009e",
+        "status": "committed",
+        "actor_id": "5555555555555555555555555555555555555555555555555555555555555555",
+        "entity_id": "2592c7a9-a527-4f9b-9ff3-33132d58af6c",
+        "operation": "plano.criar",
+        "actor_type": "user",
+        "created_at": "2026-12-23T03:06:07.561+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "causation_id": null,
+        "request_hash": "e024eaad379d0831bcbbe37e1b325282a6888907ba70160bf91205bb7f89ede1",
+        "payload_delta": {},
+        "correlation_id": "c364fc2c-9650-4c03-9573-dbe6dea693fd",
+        "idempotency_key": "gravacao-typescript-0",
+        "after_state_hash": "58da8ae75016c4dbda938895400c82a9133f8b9d4bee58289608b3c9a57fac06",
+        "supersedes_tx_id": null,
+        "before_state_hash": null
+      },
+      {
+        "tx_id": "7030c6f3-48ca-4672-ada4-1ed7f6ac94a2",
+        "status": "committed",
+        "actor_id": "5555555555555555555555555555555555555555555555555555555555555555",
+        "entity_id": "2592c7a9-a527-4f9b-9ff3-33132d58af6c",
+        "operation": "plano.salvar_secao",
+        "actor_type": "user",
+        "created_at": "2026-12-23T03:06:07.598+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "causation_id": null,
+        "request_hash": "c2fb2b18a2a2b32c12414d5f4532cb0639ecf30ba54cd101cd5b8e1ec1919b31",
+        "payload_delta": {
+          "secao": "capa"
+        },
+        "correlation_id": "7daf6944-bb33-46e3-a886-11a75696f739",
+        "idempotency_key": "gravacao-typescript-1",
+        "after_state_hash": "1aa1c669b42292a89cf423586acf0334744e8b36c94d6c2054f69450cdfdf29a",
+        "supersedes_tx_id": null,
+        "before_state_hash": "58da8ae75016c4dbda938895400c82a9133f8b9d4bee58289608b3c9a57fac06"
+      },
+      {
+        "tx_id": "13349363-4c65-47ef-9380-f432927b3f33",
+        "status": "committed",
+        "actor_id": "5555555555555555555555555555555555555555555555555555555555555555",
+        "entity_id": "2592c7a9-a527-4f9b-9ff3-33132d58af6c",
+        "operation": "plano.salvar_secao",
+        "actor_type": "user",
+        "created_at": "2026-12-23T03:06:07.621+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "causation_id": null,
+        "request_hash": "2fa1f185e3fd85aa5506a4fe1db175bb8462a087b7288b7b7034eb373c403eae",
+        "payload_delta": {
+          "secao": "financeiro"
+        },
+        "correlation_id": "7ea77ef8-fffc-4ff2-81ed-317905374110",
+        "idempotency_key": "gravacao-typescript-2",
+        "after_state_hash": "db837839be2a6d6b06fd17aa1c3914ced8a07d9fdf01ebc32515317a006fe410",
+        "supersedes_tx_id": null,
+        "before_state_hash": "1aa1c669b42292a89cf423586acf0334744e8b36c94d6c2054f69450cdfdf29a"
+      },
+      {
+        "tx_id": "a037580c-4f1a-4e81-b4bf-93345bf15465",
+        "status": "committed",
+        "actor_id": "5555555555555555555555555555555555555555555555555555555555555555",
+        "entity_id": "2592c7a9-a527-4f9b-9ff3-33132d58af6c",
+        "operation": "plano.salvar_secao",
+        "actor_type": "user",
+        "created_at": "2026-12-23T03:06:07.637+00:00",
+        "account_hash": "53be3ffd65a888d315a59518606b1d2fcd266f5cfb8369d9a73701b44d5022db",
+        "causation_id": null,
+        "request_hash": "da5e446f9b66bc1b92765c847c501bcdc181c897c1d283e213c6eff8a2e5e69b",
+        "payload_delta": {
+          "secao": "avaliacoes"
+        },
+        "correlation_id": "e6a535d0-449c-4264-a38c-e0f343bb7b51",
+        "idempotency_key": "gravacao-typescript-3",
+        "after_state_hash": "33828322957cb8c411eabd1641e12ffd6ed6d9720b711e246941a5c87edc505f",
+        "supersedes_tx_id": null,
+        "before_state_hash": "db837839be2a6d6b06fd17aa1c3914ced8a07d9fdf01ebc32515317a006fe410"
+      }
+    ]
+  }
+}

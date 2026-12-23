@@ -8,7 +8,7 @@ const MAX_TENTATIVAS = 5
 const MAX_ENVIOS_POR_HORA = 5
 
 // HMAC, e não hash simples: são só um milhão de códigos, fáceis de testar por quem lesse o banco.
-const hashCodigo = (email: string, codigo: string, segredo: string) =>
+export const hashCodigo = (email: string, codigo: string, segredo: string) =>
   createHmac("sha256", segredo).update(`codigo-login:${email}:${codigo}`).digest("hex")
 
 // Devolve null quando o e-mail já recebeu um código há menos de um minuto ou atingiu o limite por hora.
