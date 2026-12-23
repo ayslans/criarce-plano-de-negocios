@@ -10,10 +10,9 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "db:gerar": "drizzle-kit generate",
-    "db:migrar": "drizzle-kit migrate && tsx scripts/preparar-seguranca.ts",
-    "db:importar": "tsx scripts/migrar-json-para-sql.ts",
-    "db:vincular": "tsx scripts/vincular-plano.ts"
+    "db:migrar": "uv run --project backend python -m criarce.operacao migrar",
+    "db:importar": "uv run --project backend python -m criarce.operacao importar",
+    "db:vincular": "uv run --project backend python -m criarce.operacao vincular"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

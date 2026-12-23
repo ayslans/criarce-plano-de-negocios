@@ -7,7 +7,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
-from conftest import RAIZ, banco_novo
+from conftest import banco_novo
 
 from criarce.erros import ChaveMestraError, ErroOperacional
 from criarce.operacao.__main__ import main
@@ -18,26 +18,17 @@ from criarce.seguranca.chaves import criar_segredo, derivar_chaves, impressao_da
 Conexao = "asyncpg.Connection[asyncpg.Record]"
 
 
-def test_as_migracoes_do_drizzle_sao_iguais_nas_duas_pastas() -> None:
-    originais = sorted((RAIZ / "drizzle").glob("*.sql"))
-    assert [sql.name[:4] for sql in originais] == [f"{n:04}" for n in range(9)]
-    for sql in originais:
-        assert (MIGRACOES / sql.name).read_text(encoding="utf-8") == sql.read_text(encoding="utf-8"), sql.name
-    original, copia = (
-        json.loads((pasta / "meta" / "_journal.json").read_text(encoding="utf-8"))["entries"]
-        for pasta in (RAIZ / "drizzle", MIGRACOES)
-    )
-    assert copia[:9] == original
+def test_todo_sql_esta_no_registro_e_na_ordem() -> None:
+    entradas = json.loads((MIGRACOES / "meta" / "_journal.json").read_text(encoding="utf-8"))["entries"]
+    assert [e["tag"] for e in entradas] == sorted(sql.stem for sql in MIGRACOES.glob("*.sql"))
+    datas = [e["when"] for e in entradas]
+    assert datas == sorted(set(datas))
 
 
 async def test_migrar_banco_vazio_e_repetir(banco_vazio: str, pasta_de_chaves: Path) -> None:
     assert await migrar(banco_vazio) == 9
     assert sorted(a.name for a in pasta_de_chaves.iterdir()) == ["mestra", "senha-app"]
     assert await migrar(banco_vazio) == 0
-
-
-async def test_migrar_respeita_o_registro_do_drizzle(banco_migrado_pelo_drizzle: str) -> None:
-    assert await migrar(banco_migrado_pelo_drizzle) == 0
 
 
 async def test_migracoes_simultaneas_aplicam_uma_vez(banco_vazio: str) -> None:

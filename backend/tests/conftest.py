@@ -1,8 +1,6 @@
 import asyncio
 import json
 import os
-import shutil
-import subprocess
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
@@ -162,15 +160,6 @@ async def tabela(con: Con, nome: str) -> list[dict[str, Any]]:
     linhas = await con.fetch(f"select * from {nome} order by created_at")
     jsons = ("payload_delta", "metadata", "response_body", "payload", "payload_jsonb")
     return [{k: json.loads(v) if k in jsons and v else v for k, v in linha.items()} for linha in linhas]
-
-
-@pytest.fixture
-def banco_migrado_pelo_drizzle(banco_vazio: str) -> str:
-    npx = shutil.which("npx")
-    assert npx, "Instale o Node e rode `npm ci` na raiz do repositório."
-    ambiente = {**os.environ, "DATABASE_URL": banco_vazio}
-    subprocess.run([npx, "--no-install", "drizzle-kit", "migrate"], cwd=RAIZ, env=ambiente, check=True)
-    return banco_vazio
 
 
 class Corpo(BaseModel):

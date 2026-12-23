@@ -1,16 +1,12 @@
-"""`migrar-legados.test.ts` e `preparar-seguranca.test.ts` portados, e a troca de um backend pelo outro."""
+"""`migrar-legados.test.ts` e `preparar-seguranca.test.ts` portados."""
 
 import asyncio
-import os
-import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
 
 import asyncpg
 import pytest
-from conftest import RAIZ, Con, tabela
+from conftest import Con, tabela
 
 from criarce.banco import Pool, conexao
 from criarce.erros import ChaveMestraError
@@ -215,50 +211,3 @@ async def test_falha_no_preparo_das_chaves_termina_com_codigo_1(
     monkeypatch.setenv("DATABASE_URL", "")
     codigo, _, erro = await rodar()
     assert codigo == 1 and "DATABASE_URL não definida" in erro
-
-
-# A troca dos backends, e a volta: o que um converteu ou vinculou, o outro reconhece.
-
-
-async def test_o_typescript_e_o_python_reconhecem_as_conversoes_um_do_outro(
-    rodar: Any,
-    legados: None,
-    pool: Pool,
-    chaves: Chaves,
-    con: Con,
-    inserir_legado: Legado,
-    de_ana: RepositorioPlanos,
-    sem_login: RepositorioPlanos,
-) -> None:
-    npx = shutil.which("npx")
-    assert npx, "Instale o Node e rode `npm ci` na raiz do repositório."
-
-    async def no_typescript(script: str, *argumentos: str) -> str:
-        comando = [npx, "--no-install", "tsx", f"scripts/{script}.ts", *argumentos]
-        r = await asyncio.to_thread(
-            subprocess.run, comando, cwd=RAIZ, env={**os.environ}, capture_output=True, encoding="utf-8", check=True
-        )
-        return r.stdout
-
-    async def repeticoes() -> int:
-        n: int = await con.fetchval("select count(*) from audit.agent_action_log where outcome = 'replayed'")
-        return n
-
-    assert "3 inseridos" in await no_typescript("preparar-seguranca")
-    assert "0 inseridos, 0 atualizados, 3 ignorados, 0 com falha" in (await rodar())[1]
-    # Pela chave do pedido, e não só pela data.
-    assert await repeticoes() == 3
-
-    novo = plano(f"novo-{uuid4()}", "Convertido pelo Python")
-    await inserir_legado(novo)
-    assert "1 inseridos, 0 atualizados, 3 ignorados" in (await rodar())[1]
-    assert "0 inseridos, 0 atualizados, 4 ignorados" in await no_typescript("preparar-seguranca")
-
-    # Um vínculo em cada backend; nenhum dos dois devolve o plano à conta sem dono.
-    await no_typescript("vincular-plano", EMAIL, SEM_DONO.id)
-    assert await vincular_plano(pool, chaves, EMAIL, novo.id) == "vinculado"
-    assert "4 ignorados" in (await rodar())[1]
-    assert "4 ignorados" in await no_typescript("preparar-seguranca")
-    assert await sem_login.listar() == []
-    for dado in (DA_ANA, SEM_DONO, novo):
-        assert await de_ana.obter(dado.id) == dado

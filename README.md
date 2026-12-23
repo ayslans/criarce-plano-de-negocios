@@ -183,7 +183,7 @@ A API grava os planos em PostgreSQL e não inicia sem `DATABASE_URL`, mesmo com 
 
 A API lê a senha do `criarce_app` na pasta de chaves. Só os comandos de operação usam o superusuário, porque criam papéis de acesso e atravessam contas.
 
-Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes de iniciar a API; sem as tabelas e a chave da versão ela responde com erro. Na stack Docker isso é automático. O container `migrar` usa a imagem da API e roda os mesmos comandos em Python:
+Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes de iniciar a API; sem as tabelas e a chave da versão ela responde com erro. Na stack Docker isso é automático. O container `migrar` usa a imagem da API e roda os mesmos comandos:
 
 | Local | Na stack Docker |
 | --- | --- |
@@ -236,7 +236,7 @@ cd backend
 uv run pytest
 ```
 
-Rode uma suíte por vez, e os arquivos em série: cada teste limpa as tabelas. Se o Windows recusar um arquivo do ambiente Python porque o caminho da pasta é longo, defina antes um caminho curto: `$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\criarce-venv"`. Vale também para o `npm run dev:api`.
+Rode uma suíte por vez, e os arquivos em série: cada teste limpa as tabelas. Se o Windows recusar um arquivo do ambiente Python porque o caminho da pasta é longo, defina antes um caminho curto: `$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\criarce-venv"`. Vale também para o `npm run dev:api` e os comandos `npm run db:*`.
 
 ## Containers
 
@@ -416,13 +416,14 @@ tar -C data -cf - chaves | docker compose run --rm --no-deps -T migrar tar -C /a
 | `docker compose up -d postgres` | Sobe só o PostgreSQL local (porta 5432), para o `npm run dev:api` |
 | `docker compose up -d --build --wait` | Sobe a stack completa: Nginx, 3 réplicas da API, 2 do Next.js, PostgreSQL com pgvector e pgAdmin |
 | `bash scripts/smoke-stack.sh` | Teste de fumaça da stack em containers |
-| `npm run db:gerar` | Gera a migração SQL em `drizzle/` após mudar `src/server/db/schema.ts`. Copie o `.sql` e o `_journal.json` para `backend/migracoes/` |
 | `npm run db:migrar` | Aplica as migrações em `DATABASE_URL` (superusuário), prepara as chaves e converte os planos das tabelas antigas |
 | `npm run db:vincular -- <e-mail> <id>` | Dá a uma pessoa um plano sem dono |
 | `npm run db:importar -- [e-mail]` | Importa os planos de `PLANS_DIR`, para a pessoa ou sem dono, e o portfólio da tela de entrada para o banco |
 | `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API (com o login ativo, usa a sessão de `CRIARCE_SESSAO`) |
 | `pwsh scripts/gerar-golden.ps1 -Cenario <nome>` | Recalcula um cenário no Excel e grava a fixture |
 | `python scripts/dump-formulas.py <xlsx> <pasta>` | Exporta as fórmulas da planilha por aba |
+
+**Migração nova.** Crie `backend/migracoes/NNNN_nome.sql`, com `--> statement-breakpoint` entre os comandos, e acrescente a entrada correspondente em `backend/migracoes/meta/_journal.json`, com `tag` igual ao nome do arquivo sem `.sql` e `when` maior que o da anterior.
 
 ## Arquitetura
 
@@ -448,7 +449,7 @@ src/
 │   └── ui/              componentes base (shadcn/ui sobre Base UI)
 ├── engine/              motor de cálculo puro, tabelas da planilha e testes golden
 ├── features/            domínios: entrada, estratégico, mercado, financeiro, plano
-├── server/              backend anterior em TypeScript: ainda atende os comandos `npm run db:*`; as rotas de app/api e app/auth que o usam não recebem mais pedidos
+├── server/              backend anterior em TypeScript: já não atende os comandos `npm run db:*`; as rotas de app/api e app/auth que o usam não recebem mais pedidos
 ├── stores/              estado do plano em edição (Zustand)
 └── lib/                 etapas, formatadores pt-BR, utilitários
 backend/
@@ -458,7 +459,7 @@ backend/
 │   ├── seguranca/       chaves, cifra e contas
 │   ├── operacao/        comandos migrar, importar e vincular
 │   └── *.py             app, configuração, banco, idempotência, portfólio e erros
-├── migracoes/           cópia das migrações SQL de `drizzle/`, conferida por um teste
+├── migracoes/           migrações SQL do banco, aplicadas pelo `db:migrar`
 └── tests/               suíte Python e casos de paridade com o TypeScript
 docker/                  configuração do Nginx, do PostgreSQL e do pgAdmin
 scripts/                 smoke da stack, plano de exemplo e geradores
