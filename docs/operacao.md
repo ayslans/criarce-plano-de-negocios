@@ -191,6 +191,25 @@ docker compose run --rm ia-preparar
 
 O comando pode ser repetido: ele mantém os documentos e reaplica as senhas do `.env`. Não ative o perfil `ia` junto do `up --wait`: o serviço termina ao concluir, e o Compose trata isso como falha. O backup abaixo não inclui essa base, que pode ser refeita a partir dos documentos.
 
+**Carga de documentos da IA.** O MinIO guarda os arquivos, e o Airflow os leva à base. Os dois só precisam estar ligados durante a carga: juntos usam cerca de 1,3 GB de memória, e a imagem do Airflow ocupa 3,7 GB em disco. O texto dos documentos é enviado à OpenAI, com custo por uso, para gerar os vetores da busca: carregue só material que possa ser compartilhado com ela.
+
+1. Preencha no `.env` as variáveis `IA_*` do `.env.example`, com as senhas geradas pelo comando indicado nele, e a `OPENAI_API_KEY`.
+2. Ligue os serviços. A primeira vez demora alguns minutos, porque compila o MinIO:
+
+```bash
+docker compose up -d --build --wait ia-airflow-api
+```
+
+3. No MinIO, em http://localhost:9001, envie arquivos PDF, TXT ou MD para a pasta `criarce/` do bucket `raw-documents`. Arquivos fora dessa pasta são ignorados.
+4. No Airflow, em http://localhost:8082, inicie a DAG `rag_document_ingestion` e acompanhe o resultado.
+5. Desligue os serviços. Os arquivos, a base e o histórico permanecem:
+
+```bash
+docker compose stop ia-airflow-api ia-airflow-scheduler ia-airflow-dag-processor ia-minio
+```
+
+Cada carga deixa a base igual à pasta: arquivo sem mudança é ignorado, alterado é refeito e removido sai da base. A exceção é a pasta vazia, que não apaga nada. PDF digitalizado, sem texto, não entra na base e aparece no resumo como `empty`.
+
 **Backup.** O banco e as chaves formam um par: um backup do banco sem a chave `mestra` não abre nenhum plano. Os comandos gravam os dois em uma pasta com data e hora, fora do projeto, e avisam se a chave não entrou; eles não conferem se ela é a do banco. Guarde essa pasta em local protegido, porque ela dá acesso a todos os planos. Troque `criarce` se mudou `POSTGRES_USER` ou `POSTGRES_DB`. No Windows, rode os blocos desta seção no WSL.
 
 Com a stack completa, as chaves estão no volume:

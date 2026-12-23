@@ -1,0 +1,7 @@
+# Sem versão: vêm do arquivo de constraints do Airflow, usado no Dockerfile.
+apache-airflow-providers-fab
+boto3
+openai
+psycopg2-binary
+# Fora das constraints.
+pymupdf==2.2

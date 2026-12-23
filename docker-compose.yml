@@ -1,5 +1,34 @@
 name: criarce
 
+# Carga de documentos da IA. Só a equipe a liga, e só enquanto carrega: por isso não reinicia sozinha.
+x-airflow: &airflow
+  image: ${COMPOSE_PROJECT_NAME:-criarce}-airflow
+  pull_policy: never
+  profiles: [ia-ingestao]
+  environment: &airflow-ambiente
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    # Cada tarefa em paralelo é um processo a mais na memória.
+    AIRFLOW__CORE__PARALLELISM: "2"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://ia-airflow-api:8080/execution/
+    AIRFLOW__API__WORKERS: "1"
+    AIRFLOW__API_AUTH__JWT_SECRET: ${IA_AIRFLOW_JWT:-}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://criarce_ia_ingestao:${IA_DB_SENHA_INGESTAO:-}@postgres:5432/airflow_meta
+    RAG_DATABASE_URL: postgresql://criarce_ia_ingestao:${IA_DB_SENHA_INGESTAO:-}@postgres:5432/criarce_ia
+    MINIO_ENDPOINT: http://ia-minio:9000
+    MINIO_BUCKET_RAW: raw-documents
+    MINIO_ROOT_USER: ${IA_MINIO_USUARIO:-}
+    MINIO_ROOT_PASSWORD: ${IA_MINIO_SENHA:-}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  volumes:
+    - criarce-airflow-logs:/opt/airflow/logs
+  depends_on:
+    ia-airflow-init:
+      condition: service_completed_successfully
+  restart: "no"
+
 services:
   postgres:
     image: pgvector/pgvector:pg17
@@ -13,7 +42,8 @@ services:
       - criarce-pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-criarce} -d ${POSTGRES_DB:-criarce}"]
+      # Por TCP: na criação do volume, um servidor temporário já responde pelo socket e depois reinicia.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-criarce} -d ${POSTGRES_DB:-criarce}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -103,6 +133,72 @@ services:
         condition: service_healthy
     restart: "no"
 
+  ia-minio:
+    build:
+      context: ./docker/ia
+      dockerfile: minio.Dockerfile
+    profiles: [ia-ingestao]
+    # Sem as variáveis, o MinIO subiria com a senha padrão dele.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        : "$${MINIO_ROOT_USER:?IA_MINIO_USUARIO ausente}" "$${MINIO_ROOT_PASSWORD:?IA_MINIO_SENHA ausente}"
+        exec minio server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${IA_MINIO_USUARIO:-}
+      MINIO_ROOT_PASSWORD: ${IA_MINIO_SENHA:-}
+    volumes:
+      - criarce-minio:/data
+    ports:
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: "no"
+
+  ia-airflow-init:
+    <<: *airflow
+    build: ./ingestao/airflow
+    command: bash /preparar.sh
+    environment:
+      <<: *airflow-ambiente
+      IA_AIRFLOW_USUARIO: ${IA_AIRFLOW_USUARIO:-}
+      IA_AIRFLOW_SENHA: ${IA_AIRFLOW_SENHA:-}
+    depends_on:
+      ia-preparar:
+        condition: service_completed_successfully
+      ia-minio:
+        condition: service_healthy
+
+  ia-airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+
+  ia-airflow-dag-processor:
+    <<: *airflow
+    command: dag-processor
+
+  # Depende de todos os demais: subir este serviço sobe a ingestão inteira.
+  ia-airflow-api:
+    <<: *airflow
+    command: api-server
+    ports:
+      - "127.0.0.1:8082:8080"
+    depends_on:
+      ia-airflow-init:
+        condition: service_completed_successfully
+      ia-airflow-scheduler:
+        condition: service_started
+      ia-airflow-dag-processor:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
   pgadmin:
     image: dpage/pgadmin4:9
     environment:
@@ -126,3 +222,5 @@ volumes:
   criarce-pgdata:
   criarce-chaves:
   criarce-pgadmin:
+  criarce-minio:
+  criarce-airflow-logs:

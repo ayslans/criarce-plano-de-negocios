@@ -91,6 +91,28 @@ jobs:
           saida=$(docker run --rm criarce-api 2>&1) || codigo=$?
           [ "$codigo" = 1 ] && grep -qF "GOOGLE_CLIENT_ID: ausente" <<<"$saida"
 
+  ingestao:
+    name: Ingestão da IA
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ingestao/airflow
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Testes
+        env:
+          PYTHONPATH: plugins
+        run: uv run --no-project --python 3.11 --with "$(grep '^pymupdf==' requirements.txt)" --with openai --with pytest pytest tests
+
+      # A versão do Ruff e as regras são as da API; o Python é o da imagem do Airflow.
+      - name: Lint
+        working-directory: backend
+        run: uv run ruff check --config pyproject.toml --target-version py311 ../ingestao/airflow
+
   stack:
     name: Stack em containers
     runs-on: ubuntu-latest
