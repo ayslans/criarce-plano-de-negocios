@@ -6,6 +6,10 @@ Cada comando foi executado antes em uma stack de teste (projeto `criarce-teste`,
 
 **Onde rodar.** Tudo na pasta do projeto. Os blocos `powershell` são do PowerShell, e os blocos `bash`, do WSL: digite `wsl` no PowerShell, na mesma pasta, para abri-lo. Rode os passos na ordem e só siga se o anterior terminou sem erro. Se você mudou `POSTGRES_USER` ou `POSTGRES_DB` no `.env`, troque `criarce` nos comandos do banco.
 
+**Leia este roteiro no GitHub ou em uma cópia fora do projeto:** a versão anterior não tem este arquivo, e ele some da pasta no começo da [volta](#volta). O passo 3 guarda uma cópia em `~/criarce-backup`.
+
+**Se parar entre os passos 3 e 6, faça a [volta](#volta).** O app continua no ar, mas a pasta e as imagens já estão na versão nova: o próximo reinício o deixaria sem login e sem planos.
+
 **Nunca use `docker compose down -v`:** ele apaga o banco e as chaves.
 
 **Até concluir a troca, evite reiniciar a máquina, o WSL ou o Docker com esta pasta na versão nova.** O Nginx em uso lê o `docker/nginx.conf` da pasta ao iniciar, e a versão nova dele aponta para uma API que ainda não existe na stack atual.
@@ -24,7 +28,9 @@ pasta=~/criarce-backup/$(date +%Y%m%d-%H%M%S)-antes-fastapi
 mkdir -p "$pasta"
 docker compose -p criarce exec -T postgres pg_dump -U criarce -Fc criarce > "$pasta/banco.dump"
 docker compose -p criarce run --rm --no-deps -T migrar tar -C /app/data -cf - chaves > "$pasta/chaves.tar"
-tar -tf "$pasta/chaves.tar" | grep -qx chaves/mestra || { echo "BACKUP INCOMPLETO: falta chaves/mestra em $pasta" >&2; exit 1; }
+for chave in mestra senha-app; do
+  tar -tf "$pasta/chaves.tar" | grep -x "chaves/$chave" > /dev/null || { echo "BACKUP INCOMPLETO: falta chaves/$chave em $pasta" >&2; exit 1; }
+done
 echo "Backup completo em $pasta"
 )
 ```
@@ -46,7 +52,7 @@ docker image ls --filter reference='criarce-*:antes-fastapi'
 )
 ```
 
-A lista precisa mostrar `criarce-app` e `criarce-migrar`.
+A lista precisa mostrar `criarce-app` e `criarce-migrar`. Enquanto quiser poder voltar, não use `docker image prune -a`: ele apaga essas imagens.
 
 ### 3. Código novo
 
@@ -54,6 +60,12 @@ A lista precisa mostrar `criarce-app` e `criarce-migrar`.
 git switch main
 git pull --ff-only
 ```
+
+```bash
+cp docs/troca-backend.md ~/criarce-backup/
+```
+
+O `build-local.bat`, que fica fora do projeto, sobe só o Next.js com `next start` e deixa de servir para abrir o app: a versão nova precisa da API. Use a stack Docker.
 
 ### 4. Build, com o app no ar
 
@@ -137,6 +149,8 @@ docker compose -p criarce restart nginx
 docker compose -p criarce ps
 )
 ```
+
+Se as imagens `antes-fastapi` não existirem mais, troque as duas linhas `docker tag` por `docker compose -p criarce build`, que refaz a versão anterior a partir do código dela.
 
 O `--remove-orphans` retira os containers da API, que não existem na versão anterior. Para verificar, abra um plano no navegador: `curl -si http://localhost:8080/api/health` passa a trazer `X-Upstream` terminado em `:3000`.
 

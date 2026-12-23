@@ -408,7 +408,7 @@ tar -C data -cf - chaves | docker compose run --rm --no-deps -T migrar tar -C /a
 | `npm run dev` | Interface em desenvolvimento (porta 3000). Precisa da API |
 | `npm run dev:api` | API em desenvolvimento (porta 8000), com as variáveis do `.env.local` |
 | `npm run build` | Build de produção |
-| `npm run start` | Servir o build de produção da interface. Precisa de um proxy, como o Nginx da stack, que leve `/api` e `/auth` à API |
+| `npm run start` | Servir o build de produção da interface. Precisa de `API_URL` e `APP_FRONTEND_URL` definidas e de um proxy, como o Nginx da stack, que leve `/api` e `/auth` à API |
 | `npm run test` | Testes unitários, de componentes e golden (Vitest) |
 | `npm run lint` | Análise estática (ESLint) |
 | `npm run typecheck` | Verificação de tipos (TypeScript) |
