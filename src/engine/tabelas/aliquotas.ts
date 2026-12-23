@@ -27,20 +27,40 @@ const faixasLc123 = (aliquotas: number[], deducoes: number[]): FaixaSimples[] =>
   INICIO_FAIXAS_LC123.map((de, i) => ({ de, aliquota: aliquotas[i], deducao: deducoes[i] }))
 
 /**
- * Anexos III, IV e V da LC 123/2006 por ano-calendário, só para as atividades que a planilha põe no anexo V. Cada item
- * vale do ano `desde` até o do item seguinte.
+ * Anexos da LC 123/2006 por ano-calendário. III, IV e V dão o DAS das atividades que a planilha põe no anexo V; todos
+ * entram na contribuição patronal do fator r (I e II só para isso). Cada item vale do ano `desde` até o do item seguinte.
  * shortcut: só a redação da LC 155/2016 (2018 em diante); falta a redução da 6ª faixa em 2027 e 2028 (LC 214/2025).
  */
 const VIGENCIAS_LC123 = [
   {
     desde: 2018,
     anexos: {
+      1: faixasLc123([0.04, 0.073, 0.095, 0.107, 0.143, 0.19], [0, 5940, 13860, 22500, 87300, 378000]),
+      2: faixasLc123([0.045, 0.078, 0.1, 0.112, 0.147, 0.3], [0, 5940, 13860, 22500, 85500, 720000]),
       3: faixasLc123([0.06, 0.112, 0.135, 0.16, 0.21, 0.33], [0, 9360, 17640, 35640, 125640, 648000]),
       4: faixasLc123([0.045, 0.09, 0.102, 0.14, 0.22, 0.33], [0, 8100, 12420, 39780, 183780, 828000]),
       5: faixasLc123([0.155, 0.18, 0.195, 0.205, 0.23, 0.305], [0, 4500, 9900, 17100, 62100, 540000]),
     },
   },
 ]
+
+/**
+ * Parcela da CPP (contribuição patronal) no DAS, por anexo e faixa: "Percentual de Repartição dos Tributos" dos anexos
+ * da LC 123/2006, redação da LC 155/2016. O Anexo IV não tem CPP no DAS.
+ */
+export const REPARTICAO_CPP = {
+  1: [0.415, 0.415, 0.42, 0.42, 0.42, 0.421],
+  2: [0.375, 0.375, 0.375, 0.375, 0.375, 0.235],
+  3: [0.434, 0.434, 0.434, 0.434, 0.434, 0.305],
+  4: [0, 0, 0, 0, 0, 0],
+  5: [0.2885, 0.2785, 0.2385, 0.2385, 0.2385, 0.295],
+} as const
+
+/**
+ * Nota (*) do Anexo III: o ISS para em 5% da receita. Na 5ª faixa, com alíquota efetiva acima de 14,92537%, a CPP é
+ * (alíquota efetiva - 5%) x 65,26%.
+ */
+export const TETO_ISS_ANEXO3 = { faixa: 4, efetivaAcimaDe: 0.1492537, iss: 0.05, cpp: 0.6526 } as const
 
 /** Anexos vigentes no ano-calendário. Ano anterior à primeira vigência usa a primeira. */
 export const anexosLc123DoAno = (ano: number) =>
@@ -129,3 +149,4 @@ export const TABELAS_ALIQUOTAS = {
 
 export type TabelaSimples = keyof typeof TABELAS_ALIQUOTAS.simples
 export type ColunaPresumido = 2 | 3 | 4 | 5
+export type AnexosLc123 = ReturnType<typeof anexosLc123DoAno>

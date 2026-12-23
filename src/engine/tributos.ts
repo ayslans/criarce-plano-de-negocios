@@ -1,8 +1,8 @@
 import type { Financeiro } from "@/types/business-plan"
 import { soma } from "./soma"
-import { TABELAS_ALIQUOTAS as T, anexosLc123DoAno, type ClasseMei, type FaixaSimples } from "./tabelas/aliquotas"
+import { TABELAS_ALIQUOTAS as T, REPARTICAO_CPP, TETO_ISS_ANEXO3, anexosLc123DoAno, type AnexosLc123, type ClasseMei, type FaixaSimples } from "./tabelas/aliquotas"
 import {
-  type FlagsRegime, anexoLc123, colunaPresumido, flagsRegime, pagaIss, patronalForaDoDas, tabelaSimples,
+  type FlagsRegime, anexoLc123, anexoLegal, colunaPresumido, flagsRegime, pagaIss, patronalForaDoDas, tabelaSimples,
 } from "./tabelas/atividades"
 import { OCUPACOES_MEI } from "./tabelas/ocupacoes-mei"
 
@@ -157,13 +157,40 @@ function calcularMei(f: Financeiro, base: BaseTributos, rbruta: number, flags: F
 /** `VLOOKUP(Rbruta, tabela, n, 1)`: última faixa com início <= Rbruta. */
 const faixaPara = (faixas: readonly FaixaSimples[], rbruta: number) => faixas.findLast((faixa) => faixa.de <= rbruta) ?? faixas[0]
 
+/** Alíquota efetiva (LC 123/2006, art. 18, § 1º-A): `(RBT12 x alíquota - dedução) / RBT12`; sem receita, a nominal. */
+const aliquotaEfetiva = ({ aliquota, deducao }: FaixaSimples, rbruta: number) =>
+  rbruta === 0 ? aliquota : aliquota - deducao / rbruta
+
+/** CPP dentro do DAS como fração da receita da atividade. */
+function aliquotaCpp(anexo: 1 | 2 | 3 | 4 | 5, faixas: readonly FaixaSimples[], rbruta: number): number {
+  const faixa = faixaPara(faixas, rbruta)
+  const indice = faixas.indexOf(faixa)
+  const efetiva = aliquotaEfetiva(faixa, rbruta)
+  const teto = TETO_ISS_ANEXO3
+  if (anexo === 3 && indice === teto.faixa && efetiva > teto.efetivaAcimaDe) return (efetiva - teto.iss) * teto.cpp
+  return efetiva * REPARTICAO_CPP[anexo][indice]
+}
+
 /**
- * Fator r (LC 123/2006, art. 18, § 24): folha, pró-labore bruto e FGTS sobre a receita. Receita 0 com folha dá Infinity
- * (Anexo III) e sem folha dá NaN (Anexo V), como na Resolução CGSN 140/2018, art. 26, § 6º.
- * shortcut: não soma a contribuição patronal de dentro do DAS nem 13º e férias; pode indicar o Anexo V perto de 28%.
+ * CPP mensal dentro do DAS, com as atividades sujeitas ao fator r no Anexo III. O anexo depende do fator r, que depende
+ * da CPP, que depende do anexo: partir do III resolve o ciclo, e ele só vale se a razão chegar a 28% com a própria CPP.
  */
-const calcularFatorR = (f: Financeiro, { folha, faturamento }: BaseTributos) =>
-  (folha * (1 + T.encargos.fgts) + f.maoDeObra.proLabore) / faturamento
+const cppNoDas = (f: Financeiro, rbruta: number, anexos: AnexosLc123) =>
+  soma(
+    f.regimeTributario.atividades.map(({ atividade, receitaMensal }) => {
+      const anexo = anexoLegal(atividade, T.fatorR)
+      return anexo === null ? 0 : receitaMensal * aliquotaCpp(anexo, anexos[anexo], rbruta)
+    }),
+  )
+
+/**
+ * Fator r (LC 123/2006, art. 18, § 24): folha, pró-labore bruto, FGTS e a CPP de dentro do DAS sobre a receita. Receita 0
+ * com folha dá Infinity (Anexo III) e sem folha dá NaN (Anexo V), como na Resolução CGSN 140/2018, art. 26, § 6º.
+ * shortcut: não soma 13º e férias nem a CPP paga fora do DAS quando há também atividade do Anexo IV; pode indicar o
+ * Anexo V perto de 28%.
+ */
+const calcularFatorR = (f: Financeiro, { folha, faturamento }: BaseTributos, cpp: number) =>
+  (folha * (1 + T.encargos.fgts) + f.maoDeObra.proLabore + cpp) / faturamento
 
 /**
  * ImpostoDetalhado!F16 = soma de `receita x alíquota - dedução / 12` por atividade. No anexo V a planilha dá #REF!: vale
@@ -171,7 +198,7 @@ const calcularFatorR = (f: Financeiro, { folha, faturamento }: BaseTributos) =>
  */
 function dasSimples(f: Financeiro, base: BaseTributos, rbruta: number, ano: number): number {
   const anexos = anexosLc123DoAno(ano)
-  const fatorR = calcularFatorR(f, base)
+  const fatorR = calcularFatorR(f, base, cppNoDas(f, rbruta, anexos))
   return soma(
     f.regimeTributario.atividades.map(({ atividade, receitaMensal }) => {
       const tabela = tabelaSimples(atividade)
@@ -179,8 +206,7 @@ function dasSimples(f: Financeiro, base: BaseTributos, rbruta: number, ano: numb
         const { aliquota, deducao } = faixaPara(T.simples[tabela], rbruta)
         return receitaMensal * aliquota - deducao / 12
       }
-      const { aliquota, deducao } = faixaPara(anexos[anexoLc123(atividade, fatorR)], rbruta)
-      return receitaMensal * (rbruta === 0 ? aliquota : aliquota - deducao / rbruta)
+      return receitaMensal * aliquotaEfetiva(faixaPara(anexos[anexoLc123(atividade, fatorR)], rbruta), rbruta)
     }),
   )
 }

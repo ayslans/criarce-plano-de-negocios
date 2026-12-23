@@ -83,6 +83,13 @@ export function anexoLc123(atividade: AtividadeSimples, fatorR: number): 3 | 4 |
   return atividade === TRANSPORTE_CARGA || fatorR >= TABELAS_ALIQUOTAS.fatorR ? 3 : 5
 }
 
+/** Anexo da LC 123/2006 de qualquer atividade: o da planilha, com o anexo V dela resolvido por `anexoLc123`. */
+export function anexoLegal(atividade: AtividadeSimples, fatorR: number): Exclude<Anexo, "VETADO"> | null {
+  const anexo = ANEXO_POR_ATIVIDADE[atividade]
+  if (anexo === "VETADO") return null
+  return anexo === 5 ? anexoLc123(atividade, fatorR) : anexo
+}
+
 /** Simples com contribuição patronal fora do DAS (LC 123/2006, art. 13, VI): só o Anexo IV, não o V como na planilha. */
 export const patronalForaDoDas = (f: Financeiro) =>
   f.regimeTributario.atividades.some(

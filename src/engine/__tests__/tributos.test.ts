@@ -170,12 +170,52 @@ describe("Simples (sintético, ImpostoDetalhado!E4:F15 e Tributos!E11)", () => {
       expect(r.dre.federais).toBeCloseTo(5025, 2)
     })
 
-    it("fator r de 28% ou mais usa o Anexo III", () => {
-      // Pró-labore bruto 8400 / 30000 = 28%: 30000 x 11,2% - 9360 / 12 = 2580. Um real a menos volta ao Anexo V.
-      expect(das(SOFTWARE, 30000, 0, 8400)).toBeCloseTo(2580, 2)
-      expect(das(SOFTWARE, 30000, 0, 8399)).toBeCloseTo(5025, 2)
-      // Folha 7800 + FGTS de 8% (624) = 8424, acima de 28%; sem o FGTS seriam 26%.
-      expect(das(SOFTWARE, 30000, 7800)).toBeCloseTo(2580, 2)
+    it("fator r soma a CPP de dentro do DAS e muda de anexo em 28%", () => {
+      // DAS no Anexo III = 30000 x 11,2% - 9360 / 12 = 2580; CPP = 2580 x 43,4% = 1119,72.
+      // 28% de 30000 = 8400, então o pró-labore de corte é 7280,28.
+      expect(das(SOFTWARE, 30000, 0, 7281)).toBeCloseTo(2580, 2)
+      expect(das(SOFTWARE, 30000, 0, 7280)).toBeCloseTo(5025, 2)
+    })
+
+    it("fator r soma o FGTS da folha", () => {
+      // 7000 + FGTS 560 + CPP 1119,72 = 8679,72, acima de 8400; sem o FGTS seriam 8119,72.
+      expect(das(SOFTWARE, 30000, 7000)).toBeCloseTo(2580, 2)
+    })
+
+    it("Anexo III só vale se o fator r chega a 28% com a CPP do próprio Anexo III", () => {
+      // 7100 + CPP do III 1119,72 = 8219,72 (27,4%). Com a CPP do V (5025 x 27,85% = 1399,46) daria 28,3%.
+      expect(das(SOFTWARE, 30000, 0, 7100)).toBeCloseTo(5025, 2)
+    })
+
+    it("5ª faixa do Anexo III: ISS limitado a 5% aumenta a CPP", () => {
+      // RBT12 3600000: efetiva 21% - 125640 / 3600000 = 17,51%. CPP = 300000 x 12,51% x 65,26% = 24492,08.
+      // 28% = 84000, corte em 59507,92. Sem o limite a CPP seria 22798,02.
+      expect(das(SOFTWARE, 300000, 0, 59508)).toBeCloseTo(52530, 2)
+      expect(das(SOFTWARE, 300000, 0, 59507)).toBeCloseTo(63825, 2)
+    })
+
+    it.each([
+      // Comércio: 15000 x (7,3% - 5940 / 360000) x 41,5% = 351,71 de CPP; DAS da planilha 15000 x 4% = 600.
+      ["Comércio", 7489, 600],
+      // Anexo IV não tem CPP no DAS; DAS 15000 x (9% - 8100 / 360000) = 1012,50.
+      ["serviço de vigilância, limpeza ou conservação", 7841, 1012.5],
+    ])("com %s junto, o corte segue a CPP de cada atividade", (outra, corte, dasOutra) => {
+      // Software no III: 15000 x 8,6% = 1290 de DAS e 559,86 de CPP; no V: 15000 x 16,75% = 2512,50.
+      const total = (proLabore: number) =>
+        calculada(
+          calcularTributos(
+            financeiroSchema.parse({
+              regimeTributario: {
+                tipo: "SIMPLES",
+                atividades: [{ atividade: SOFTWARE, receitaMensal: 15000 }, { atividade: outra, receitaMensal: 15000 }],
+              },
+              maoDeObra: { proLabore },
+            }),
+            base({ faturamento: 30000 }),
+          ).simples,
+        ).ir
+      expect(total(corte)).toBeCloseTo(1290 + dasOutra, 2)
+      expect(total(corte - 1)).toBeCloseTo(2512.5 + dasOutra, 2)
     })
 
     it.each([
