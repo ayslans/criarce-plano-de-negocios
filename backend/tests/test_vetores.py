@@ -15,12 +15,12 @@ from typing import Any
 
 import pytest
 
+from criarce.erros import ErroOperacional
 from criarce.login.cripto import cifrar, decifrar, hash_token
 from criarce.login.senhas_hash import hash_codigo, hash_senha, senha_confere
 from criarce.seguranca.canonico import canonicalizar, hash_entidade, hash_requisicao
 from criarce.seguranca.chaves import (
     Chaves,
-    ErroOperacional,
     account_hash,
     criar_segredo,
     derivar_chaves,

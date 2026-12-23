@@ -21,7 +21,10 @@ _PRECISAO = Context(prec=40)
 
 
 def json_js(valor: object) -> str:
-    """O mesmo texto de `JSON.stringify`, para valores sem NaN."""
+    """O mesmo texto de `JSON.stringify` só para textos, booleanos e nulo.
+
+    Números saem diferentes (`1.0`, e não `1`): não use em hash que os contenha. Para hash, há `canonicalizar`.
+    """
     texto = json.dumps(valor, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     # Só um surrogate solto não cabe em UTF-8, e o escape gerado é o mesmo do JavaScript.
     return texto.encode("utf-8", "backslashreplace").decode()

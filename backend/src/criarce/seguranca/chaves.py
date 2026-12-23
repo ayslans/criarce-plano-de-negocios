@@ -10,16 +10,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
+from criarce.erros import ErroOperacional
 from criarce.seguranca.canonico import ESPACOS_JS
 
 Segredo = Literal["mestra", "senha-app"]
 
 # O Windows e alguns volumes não sincronizam pastas.
 _SEM_SUPORTE = (errno.EISDIR, errno.EPERM, errno.EACCES, errno.EINVAL, errno.ENOTSUP, errno.EROFS)
-
-
-class ErroOperacional(Exception):
-    """Mensagem escrita para quem opera o app: sem segredo, e-mail, conteúdo nem valores de consulta."""
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,249 @@
+"""Comando `migrar` e `preparar.test.ts` portado."""
+
+import asyncio
+import json
+import traceback
+from pathlib import Path
+
+import asyncpg
+import pytest
+from conftest import RAIZ, banco_novo
+
+from criarce.erros import ChaveMestraError, ErroOperacional
+from criarce.operacao.__main__ import main
+from criarce.operacao.migrar import MIGRACOES, migrar
+from criarce.operacao.preparar import preparar_chaves, preparar_login_do_app
+from criarce.seguranca.chaves import criar_segredo, derivar_chaves, impressao_da_chave
+
+Conexao = "asyncpg.Connection[asyncpg.Record]"
+
+
+def test_as_migracoes_do_drizzle_sao_iguais_nas_duas_pastas() -> None:
+    originais = sorted((RAIZ / "drizzle").glob("*.sql"))
+    assert [sql.name[:4] for sql in originais] == [f"{n:04}" for n in range(9)]
+    for sql in originais:
+        assert (MIGRACOES / sql.name).read_text(encoding="utf-8") == sql.read_text(encoding="utf-8"), sql.name
+    original, copia = (
+        json.loads((pasta / "meta" / "_journal.json").read_text(encoding="utf-8"))["entries"]
+        for pasta in (RAIZ / "drizzle", MIGRACOES)
+    )
+    assert copia[:9] == original
+
+
+async def test_migrar_banco_vazio_e_repetir(banco_vazio: str, pasta_de_chaves: Path) -> None:
+    assert await migrar(banco_vazio) == 9
+    assert sorted(a.name for a in pasta_de_chaves.iterdir()) == ["mestra", "senha-app"]
+    assert await migrar(banco_vazio) == 0
+
+
+async def test_migrar_respeita_o_registro_do_drizzle(banco_migrado_pelo_drizzle: str) -> None:
+    assert await migrar(banco_migrado_pelo_drizzle) == 0
+
+
+async def test_migracoes_simultaneas_aplicam_uma_vez(banco_vazio: str) -> None:
+    assert sorted(await asyncio.gather(migrar(banco_vazio), migrar(banco_vazio))) == [0, 9]
+
+
+async def test_migracao_que_falha_nao_deixa_nada(banco_vazio: str) -> None:
+    con = await asyncpg.connect(banco_vazio)
+    try:
+        # A tabela já existe: a primeira migração falha.
+        await con.execute("create table planos (id text)")
+        with pytest.raises(asyncpg.DuplicateTableError):
+            await migrar(banco_vazio)
+        assert await con.fetchval("select to_regclass('plano_secoes')") is None
+        assert await con.fetchval("select to_regclass('drizzle.__drizzle_migrations')") is None
+    finally:
+        await con.close()
+
+
+def test_comando_sai_com_1_e_so_mostra_mensagem_segura(
+    servidor: str,
+    senha_preservada: None,
+    pasta_de_chaves: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def rodar() -> tuple[int, str]:
+        return main(["migrar"]), capsys.readouterr().err
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    codigo, erro = rodar()
+    assert codigo == 1 and "DATABASE_URL não definida" in erro
+    monkeypatch.setenv("DATABASE_URL", "postgres://u:sigilosa@127.0.0.1:1/x")
+    codigo, erro = rodar()
+    assert codigo == 1 and erro.startswith("Preparo interrompido: ") and "sigilosa" not in erro
+
+    async def chave_perdida() -> tuple[int, str]:
+        async with banco_novo(servidor) as url:
+            monkeypatch.setenv("DATABASE_URL", url)
+            assert (await asyncio.to_thread(rodar))[0] == 0
+            (pasta_de_chaves / "mestra").unlink()
+            return await asyncio.to_thread(rodar)
+
+    codigo, erro = asyncio.run(chave_perdida())
+    assert codigo == 1 and "Restaure o arquivo do backup" in erro
+    assert main([]) == 2
+
+
+# prepararChaves
+
+
+async def impressoes(con: Conexao) -> list[str]:
+    return [linha[0] for linha in await con.fetch("select impressao from security.chave_mestra")]
+
+
+@pytest.fixture
+async def limpo(con: Conexao) -> Conexao:
+    await con.execute("delete from security.chave_mestra")
+    return con
+
+
+async def test_com_banco_e_pasta_vazios_cria_a_chave_e_a_impressao_e_repetir_nao_muda_nada(
+    limpo: Conexao, tmp_path: Path
+) -> None:
+    pasta = tmp_path / "p"
+    chaves = await preparar_chaves(limpo, pasta)
+    arquivo = (pasta / "mestra").read_text()
+    assert chaves == derivar_chaves(bytes.fromhex(arquivo))
+    assert [a.name for a in pasta.iterdir()] == ["mestra"]
+    assert await impressoes(limpo) == [impressao_da_chave(chaves)]
+    assert await preparar_chaves(limpo, pasta) == chaves
+    assert (pasta / "mestra").read_text() == arquivo
+    assert await impressoes(limpo) == [impressao_da_chave(chaves)]
+
+
+async def test_aproveita_a_chave_que_ficou_no_disco_antes_de_a_impressao_ser_gravada(
+    limpo: Conexao, tmp_path: Path
+) -> None:
+    mestra = criar_segredo(tmp_path, "mestra")
+    assert await preparar_chaves(limpo, tmp_path) == derivar_chaves(bytes.fromhex(mestra))
+
+
+async def test_com_a_impressao_no_banco_e_sem_o_arquivo_lanca_e_nao_cria_nada(limpo: Conexao, tmp_path: Path) -> None:
+    pasta = tmp_path / "p"
+    await preparar_chaves(limpo, pasta)
+    (pasta / "mestra").unlink()
+    pasta.rmdir()
+    # Quem lê isto acabou de rodar o migrar: repetir não resolve.
+    with pytest.raises(ChaveMestraError, match="`mestra`.*Restaure o arquivo do backup.*CHAVES_DIR") as erro:
+        await preparar_chaves(limpo, pasta)
+    assert "Rode" not in str(erro.value) and not pasta.exists()
+
+
+async def test_com_a_chave_de_outro_banco_lanca_e_nao_altera_arquivo_nem_impressao(
+    limpo: Conexao, tmp_path: Path
+) -> None:
+    antes = [impressao_da_chave(await preparar_chaves(limpo, tmp_path))]
+    outra = "ab" * 32
+    (tmp_path / "mestra").write_text(outra)
+    with pytest.raises(ChaveMestraError):
+        await preparar_chaves(limpo, tmp_path)
+    assert (tmp_path / "mestra").read_text() == outra
+    assert await impressoes(limpo) == antes
+
+
+async def test_arquivo_malformado_lanca_sem_gravar_impressao(limpo: Conexao, tmp_path: Path) -> None:
+    (tmp_path / "mestra").write_text("curta")
+    with pytest.raises(ErroOperacional, match="Arquivo de chave inválido: mestra"):
+        await preparar_chaves(limpo, tmp_path)
+    assert await impressoes(limpo) == []
+
+
+async def test_execucoes_simultaneas_na_mesma_pasta_terminam_com_uma_chave_e_uma_impressao(
+    limpo: Conexao, banco: str, tmp_path: Path
+) -> None:
+    pasta = tmp_path / "p"
+    async with (
+        asyncpg.create_pool(banco, min_size=2, max_size=2) as pool,
+        pool.acquire() as um,
+        pool.acquire() as outro,
+    ):
+        a, b = await asyncio.gather(preparar_chaves(um, pasta), preparar_chaves(outro, pasta))
+    assert a == b
+    assert await impressoes(limpo) == [impressao_da_chave(a)]
+    assert [x.name for x in pasta.iterdir()] == ["mestra"]
+
+
+async def test_execucoes_simultaneas_em_pastas_diferentes_so_uma_cria_chave(
+    limpo: Conexao, banco: str, tmp_path: Path
+) -> None:
+    pastas = [tmp_path / "um", tmp_path / "outra"]
+    async with (
+        asyncpg.create_pool(banco, min_size=2, max_size=2) as pool,
+        pool.acquire() as um,
+        pool.acquire() as outro,
+    ):
+        resultados = await asyncio.gather(
+            preparar_chaves(um, pastas[0]), preparar_chaves(outro, pastas[1]), return_exceptions=True
+        )
+    assert sum(isinstance(r, ChaveMestraError) for r in resultados) == 1
+    assert sum(pasta.exists() for pasta in pastas) == 1
+    assert len(await impressoes(limpo)) == 1
+
+
+# prepararLoginDoApp
+
+
+async def senha_no_banco(con: Conexao) -> str | None:
+    senha: str | None = await con.fetchval("select rolpassword from pg_authid where rolname = 'criarce_app'")
+    return senha
+
+
+@pytest.fixture
+async def sem_senha(con: Conexao) -> Conexao:
+    await con.execute("alter role criarce_app password null")
+    return con
+
+
+async def test_grava_a_senha_no_arquivo_e_no_papel_e_repetir_mantem_o_arquivo(
+    sem_senha: Conexao, tmp_path: Path
+) -> None:
+    await preparar_login_do_app(sem_senha, tmp_path)
+    senha = (tmp_path / "senha-app").read_text()
+    assert (await senha_no_banco(sem_senha) or "").startswith("SCRAM-SHA-256$")
+    await preparar_login_do_app(sem_senha, tmp_path)
+    assert (tmp_path / "senha-app").read_text() == senha
+    assert "senha-app" in [a.name for a in tmp_path.iterdir()]
+
+
+async def test_o_comando_com_a_senha_nao_vai_para_o_log_do_servidor(sem_senha: Conexao, tmp_path: Path) -> None:
+    ajustes = (
+        "select concat_ws(',', current_setting('log_statement'), current_setting('log_min_error_statement'),"
+        " current_setting('log_min_duration_statement'))"
+    )
+    # A transação de fora mantém o `set local` visível depois que a de dentro termina.
+    async with sem_senha.transaction():
+        await preparar_login_do_app(sem_senha, tmp_path)
+        assert await sem_senha.fetchval(ajustes) == "none,panic,-1"
+
+
+async def test_execucoes_simultaneas_nao_falham(sem_senha: Conexao, banco: str, tmp_path: Path) -> None:
+    async def preparar() -> None:
+        con = await asyncpg.connect(banco)
+        try:
+            await preparar_login_do_app(con, tmp_path)
+        finally:
+            await con.close()
+
+    await asyncio.gather(*(preparar() for _ in range(4)))
+    assert (await senha_no_banco(sem_senha) or "").startswith("SCRAM-SHA-256$")
+
+
+async def test_falha_sem_a_senha_em_nenhuma_parte_do_erro(sem_senha: Conexao, tmp_path: Path) -> None:
+    senha = criar_segredo(tmp_path, "senha-app")
+    transacao = sem_senha.transaction()
+    await transacao.start()
+    try:
+        await sem_senha.execute("grant all on security.chave_mestra to app_agent_rw")
+        await sem_senha.execute(
+            "grant set on parameter log_statement, log_min_error_statement, log_min_duration_statement to app_agent_rw"
+        )
+        await sem_senha.execute("set local role app_agent_rw")
+        with pytest.raises(ErroOperacional, match="42501") as erro:
+            await preparar_login_do_app(sem_senha, tmp_path)
+        assert erro.value.__cause__ is None and erro.value.__context__ is None
+        assert senha not in "".join(traceback.format_exception(erro.value))
+    finally:
+        await transacao.rollback()
+    assert await senha_no_banco(sem_senha) is None

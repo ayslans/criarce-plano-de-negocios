@@ -1,0 +1,95 @@
+"""Criação da FastAPI, ciclo de vida, saúde e tratadores de erro."""
+
+import logging
+import socket
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from contextlib import asynccontextmanager
+from http import HTTPStatus
+
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from criarce.banco import criar_pool
+from criarce.config import Config, ler_config
+from criarce.erros import BancoIndisponivel, ChaveMestraError, ContaInativaError, sem_mensagem
+
+log = logging.getLogger("criarce")
+
+_PADRAO = {404: "Não encontrado.", 405: "Método não permitido."}
+
+
+def _erro(status: int, mensagem: str, headers: Mapping[str, str] | None = None) -> JSONResponse:
+    return JSONResponse({"erro": mensagem}, status_code=status, headers=headers)
+
+
+def _falha_inesperada() -> JSONResponse:
+    return _erro(500, "Não foi possível concluir a operação. Tente novamente em instantes.")
+
+
+async def _banco_indisponivel(_: Request, erro: Exception) -> JSONResponse:
+    log.error("Banco de dados indisponível %s", sem_mensagem(erro))
+    return _erro(503, "Banco de dados indisponível. Tente novamente em instantes.")
+
+
+async def _conta_inativa(_: Request, __: Exception) -> JSONResponse:
+    return _erro(403, "Esta conta não está ativa.")
+
+
+async def _chave_mestra(_: Request, erro: Exception) -> JSONResponse:
+    log.error("Chave mestra recusada %s", sem_mensagem(erro))
+    return _falha_inesperada()
+
+
+# O detalhe do FastAPI repete o valor recebido.
+async def _pedido_invalido(_: Request, __: Exception) -> JSONResponse:
+    return _erro(400, "Pedido inválido.")
+
+
+async def _http(_: Request, erro: Exception) -> JSONResponse:
+    assert isinstance(erro, HTTPException)
+    padrao = erro.detail == HTTPStatus(erro.status_code).phrase
+    mensagem = _PADRAO.get(erro.status_code, erro.detail) if padrao else erro.detail
+    return _erro(erro.status_code, mensagem, erro.headers)
+
+
+# Middleware, e não tratador de `Exception`: este relança o erro, e o servidor registraria a mensagem e a pilha.
+async def _inesperado(request: Request, seguir: Callable[[Request], Awaitable[Response]]) -> Response:
+    try:
+        return await seguir(request)
+    except Exception as erro:  # noqa: BLE001
+        log.error("Erro inesperado %s", sem_mensagem(erro))
+        return _falha_inesperada()
+
+
+def criar_app(config: Config | None = None) -> FastAPI:
+    ajustes = config or ler_config()
+
+    @asynccontextmanager
+    async def ciclo(app: FastAPI) -> AsyncIterator[None]:
+        async with criar_pool(ajustes) as pool:
+            app.state.pool = pool
+            yield
+
+    fora_de_producao = not ajustes.producao
+    app = FastAPI(
+        lifespan=ciclo,
+        docs_url="/docs" if fora_de_producao else None,
+        redoc_url="/redoc" if fora_de_producao else None,
+        openapi_url="/openapi.json" if fora_de_producao else None,
+    )
+    app.state.config = ajustes
+    app.middleware("http")(_inesperado)
+    app.add_exception_handler(BancoIndisponivel, _banco_indisponivel)
+    app.add_exception_handler(ContaInativaError, _conta_inativa)
+    app.add_exception_handler(ChaveMestraError, _chave_mestra)
+    app.add_exception_handler(RequestValidationError, _pedido_invalido)
+    app.add_exception_handler(HTTPException, _http)
+
+    @app.get("/api/health")
+    async def health(response: Response) -> dict[str, bool | str]:
+        response.headers["Cache-Control"] = "no-store"
+        return {"ok": True, "instancia": socket.gethostname()}
+
+    return app
