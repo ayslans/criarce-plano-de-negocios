@@ -183,6 +183,14 @@ O endereço de retorno do login (`/auth/google/callback`) não gera log no Nginx
 
 Trocar `POSTGRES_PASSWORD` com o volume já criado não altera a senha do banco: rode `docker compose down -v` (apaga os dados e as chaves) ou `ALTER USER` no Postgres.
 
+**Base de conhecimento da IA.** É opcional e fica no mesmo PostgreSQL, no banco `criarce_ia`, com papéis que não leem planos nem usuários. Preencha `IA_DB_SENHA_LEITURA` e `IA_DB_SENHA_INGESTAO` no `.env` e rode, com a stack no ar:
+
+```bash
+docker compose run --rm ia-preparar
+```
+
+O comando pode ser repetido: ele mantém os documentos e reaplica as senhas do `.env`. Não ative o perfil `ia` junto do `up --wait`: o serviço termina ao concluir, e o Compose trata isso como falha. O backup abaixo não inclui essa base, que pode ser refeita a partir dos documentos.
+
 **Backup.** O banco e as chaves formam um par: um backup do banco sem a chave `mestra` não abre nenhum plano. Os comandos gravam os dois em uma pasta com data e hora, fora do projeto, e avisam se a chave não entrou; eles não conferem se ela é a do banco. Guarde essa pasta em local protegido, porque ela dá acesso a todos os planos. Troque `criarce` se mudou `POSTGRES_USER` ou `POSTGRES_DB`. No Windows, rode os blocos desta seção no WSL.
 
 Com a stack completa, as chaves estão no volume:

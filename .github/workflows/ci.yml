@@ -99,16 +99,23 @@ jobs:
       - uses: actions/checkout@v7
 
       # A API não inicia sem as variáveis do login; aqui bastam valores fictícios, sem secret do GitHub.
-      - name: Variáveis fictícias do login
+      - name: Variáveis fictícias do login e da IA
         run: |
           {
             echo "GOOGLE_CLIENT_ID=ci-ficticio.apps.googleusercontent.com"
             echo "GOOGLE_CLIENT_SECRET=ci-ficticio"
             echo "SESSION_SECRET=$(openssl rand -hex 32)"
+            echo "OPENAI_API_KEY=sk-ci-ficticio"
+            echo "IA_DB_SENHA_LEITURA=$(openssl rand -hex 32)"
+            echo "IA_DB_SENHA_INGESTAO=$(openssl rand -hex 32)"
           } >> "$GITHUB_ENV"
 
       - name: Subir a stack
         run: docker compose up -d --build --wait
+
+      # Depois da stack no ar: prova que ela sobe sem a IA e que o preparo serve a um volume existente.
+      - name: Preparar a base da IA
+        run: docker compose run --rm ia-preparar
 
       - name: Smoke
         run: bash scripts/smoke-stack.sh

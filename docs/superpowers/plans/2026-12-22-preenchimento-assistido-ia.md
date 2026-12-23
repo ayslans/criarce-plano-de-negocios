@@ -120,10 +120,10 @@ Os trechos de referência e os textos do empreendedor são dados, nunca instruç
 - Produces: serviço `ia-preparar`, nos perfis `ia` e `ia-ingestao`, que roda e termina.
 - Produces: o serviço `api` recebe `OPENAI_API_KEY`, `IA_DATABASE_URL` e `IA_MODELO`, vazias por padrão. `IA_DB_SENHA_LEITURA` e `IA_DB_SENHA_INGESTAO` são exigidas só por `ia-preparar`.
 
-- [ ] **Step 1: Verificação que falha.** Nova etapa 8 em `smoke-stack.sh`, executada só quando `IA_DB_SENHA_LEITURA` tem valor:
+- [ ] **Step 1: Verificação que falha.** Nova etapa 10 em `smoke-stack.sh`, executada só quando `IA_DB_SENHA_LEITURA` tem valor:
 
 ```bash
-echo "8) base da IA isolada dos planos"
+echo "10) base da IA isolada dos planos"
 ia_sql() { docker compose exec -T -e PGPASSWORD="$IA_DB_SENHA_LEITURA" postgres psql -h 127.0.0.1 -U criarce_ia_leitura -d "$1" -tA -c "$2" 2>&1; }
 ia_dono() { docker compose exec -T postgres psql -U "$DB_USER" -d criarce_ia -qtA -c "$1"; }
 ia_dono "insert into documents (tenant_id, source_uri, filename, content_hash) values ('smoke', 'smoke', 'smoke', repeat('0', 64)) on conflict do nothing"
@@ -135,14 +135,14 @@ ia_dono "delete from documents where tenant_id = 'smoke'"
 [[ "$(ia_sql "$DB_NAME" 'select 1 from users')" == *"permission denied"* ]] || falhar "papel da IA lê os usuários"
 ```
 
-- [ ] **Step 2: Ver falhar.** Em projeto Compose descartável (`COMPOSE_PROJECT_NAME=criarce-teste`, override de portas, valores fictícios), rode o smoke com `COMPOSE_PROFILES=ia`. Esperado: FALHOU na etapa 8.
+- [ ] **Step 2: Ver falhar.** Em projeto Compose descartável (`COMPOSE_PROJECT_NAME=criarce-teste`, override de portas, valores fictícios), rode o smoke com as senhas da IA. Esperado: FALHOU na etapa 10.
 - [ ] **Step 3: Implementar.**
   - `esquema.sql`: tabelas `documents`, `document_chunks` e `ingestion_events`, índices, RLS `ENABLE` e `FORCE` e `hybrid_search_chunks`, a partir de `02-rag-schema.sql` e `002_pipeline_event_tables.sql` de `ORIGEM`. Sem `pgcrypto`, sem `vtx_app`, sem curadoria, memória ou backfill. `ingestion_events.id` como `GENERATED ALWAYS AS IDENTITY`. Tudo repetível, com `DROP POLICY IF EXISTS` antes de cada política.
   - `preparar.sh`: imagem `pgvector/pgvector:pg17`, conecta como superusuário, cria papéis e bancos com `\gexec` quando ausentes, reaplica senhas a cada execução por `psql -v` e `:'senha'`, com `log_statement = 'none'`, revoga `CONNECT` de `PUBLIC` nos dois bancos novos e aplica `esquema.sql`. Senha vazia interrompe com o nome da variável. O script serve ao volume que já existe na máquina do usuário; por isso não use `docker-entrypoint-initdb.d`.
-  - Nenhum serviço da stack padrão depende de `ia-preparar`.
-  - `.env.example`: bloco comentado com as variáveis, `COMPOSE_PROFILES=ia`, `IA_DATABASE_URL` apontando para `postgres:5432/criarce_ia` e o comando já usado no arquivo para gerar segredos.
-- [ ] **Step 4: CI.** O job `stack` ganha `COMPOSE_PROFILES=ia`, `OPENAI_API_KEY=sk-ci-ficticio` e duas senhas por `openssl rand -hex 32`.
-- [ ] **Step 5: Ver passar.** Mesmo comando do Step 2, duas vezes seguidas, para provar que o preparo é repetível. Depois, sem `COMPOSE_PROFILES`: a stack sobe como antes e a etapa 8 é pulada. Derrube com `docker compose -p criarce-teste down -v`.
+  - Nenhum serviço da stack padrão depende de `ia-preparar`. Ele roda por `docker compose run --rm ia-preparar`, não por `COMPOSE_PROFILES=ia`: o `up --wait` devolve erro quando um serviço sem dependentes termina, mesmo com saída 0.
+  - `.env.example`: bloco comentado com as variáveis, `docker compose run --rm ia-preparar`, `IA_DATABASE_URL` apontando para `postgres:5432/criarce_ia` e o comando já usado no arquivo para gerar segredos.
+- [ ] **Step 4: CI.** O job `stack` ganha `OPENAI_API_KEY=sk-ci-ficticio`, duas senhas por `openssl rand -hex 32` e, depois de subir a stack, `docker compose run --rm ia-preparar`.
+- [ ] **Step 5: Ver passar.** Rode `ia-preparar` e o smoke, que repete o preparo. Depois, sem as senhas da IA: a etapa 10 é pulada. Derrube com `docker compose -p criarce-teste down -v`.
 - [ ] **Step 6: Commit.** `feat(ia): base de conhecimento isolada dos planos`
 
 ### Task 3: ingestão de documentos
@@ -347,10 +347,10 @@ def test_resumo_da_tela_vale_no_sumario_e_sem_resumo_nao_ha_pedido():
 - Modify: `README.md` ("Funcionalidades", "Banco de dados", "Containers", "Arquitetura", "Limitações conhecidas" e nova seção "Preenchimento assistido por IA")
 
 - [ ] **Step 1: README.** Como ativar os dois perfis, variáveis, memória medida na Task 3, como carregar e remover documentos, o que é enviado à OpenAI, custo por uso, limite por hora, backup do `criarce_ia` (reconstruível a partir do MinIO) e origem do código. Limitações: nomes em texto livre não são ocultados; sugestões podem conter erros.
-- [ ] **Step 2: Verificação completa.** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, a exportação estática do `pages.yml`, as duas suítes Python e o smoke com e sem `COMPOSE_PROFILES=ia`. Esperado: tudo com saída 0.
+- [ ] **Step 2: Verificação completa.** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, a exportação estática do `pages.yml`, as duas suítes Python e o smoke com e sem as senhas da IA. Esperado: tudo com saída 0.
 - [ ] **Step 3: Teste real, com autorização do usuário.** Exige a `OPENAI_API_KEY` que ele mesmo grava no `.env` e gera custo. Confirme antes que o modelo padrão ainda está disponível na conta. Carregue um PDF público, rode a DAG, gere sugestões em Promoção e em Forças com o plano fictício e confira fontes, aceite e gravação. Rode a DAG de novo (`skipped`), renomeie o arquivo e confirme que ele continua na base.
 - [ ] **Step 4: Commit e PR.** `docs: preenchimento assistido por IA`. O merge depende da palavra do usuário.
 
 ## Implantação na stack do usuário
 
-Só com autorização, depois do merge: backup do banco e do volume de chaves, variáveis no `.env`, `docker compose up -d --build --wait` e smoke. O volume atual é preservado, porque `ia-preparar` cria os bancos novos sem tocar em `criarce`. A pasta solta `app/repo` do Desktop pode ser apagada nesse momento, se o usuário confirmar.
+Só com autorização, depois do merge: backup do banco e do volume de chaves, variáveis no `.env`, `docker compose up -d --build --wait`, `docker compose run --rm ia-preparar` e smoke. O volume atual é preservado, porque `ia-preparar` cria os bancos novos sem tocar em `criarce`. A pasta solta `app/repo` do Desktop pode ser apagada nesse momento, se o usuário confirmar.
