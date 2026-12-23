@@ -155,7 +155,7 @@ ia_dono "delete from documents where tenant_id = 'smoke'"
 **Interfaces:**
 - Consumes: papel `criarce_ia_ingestao`, `airflow_meta`, serviço `ia-preparar`.
 - Produces: `VectorRepository.remove_missing(self, tenant_id: str, source_uris: list[str]) -> int`.
-- Produces: perfil `ia-ingestao` com `ia-minio` (console em `127.0.0.1:9001`), `ia-minio-bucket`, `ia-airflow-init`, `ia-airflow-api` (`127.0.0.1:8082`), `ia-airflow-scheduler` e `ia-airflow-dag-processor`. Sem triggerer: só a curadoria, fora do escopo, o utiliza.
+- Produces: perfil `ia-ingestao` com `ia-minio` (console em `127.0.0.1:9001`), `ia-airflow-init` (tabelas, usuário e bucket), `ia-airflow-api` (`127.0.0.1:8082`), `ia-airflow-scheduler` e `ia-airflow-dag-processor`. Sem triggerer: só a curadoria, fora do escopo, o utiliza.
 
 - [ ] **Step 1: Testes que falham.**
 
@@ -179,14 +179,16 @@ E um teste estrutural por `ast`, no estilo dos existentes: em `discover_document
 - [ ] **Step 2: Ver falhar.** `PYTHONPATH=plugins pytest -v tests` em `ingestao/airflow`. Esperado: FAIL, `remove_missing` não existe.
 - [ ] **Step 3: Implementar.**
   - `remove_missing`: `source_uri <> ALL(%s)`.
-  - DAG: parâmetro `tenant_id` passa a `Param("criarce", enum=["criarce"])`; saem o Asset, `outlets` e `build_indexed_event`. Mantenha `trigger_rule="all_done_min_one_success"`.
+  - `remove_outdated`: apaga o conteúdo antigo de um arquivo que ficou vazio ou igual a outro.
+  - `chunking.py`: textos em UTF-8, UTF-16 e cp1252, sem o caractere nulo.
+  - DAG: o tenant é a constante `criarce`, sem parâmetro; saem o Asset, `outlets` e `build_indexed_event`. Mantenha `trigger_rule="all_done_min_one_success"`.
   - `repository.py` e `config.py`: saem os métodos e campos de curadoria e memória.
-  - `requirements.txt`: saem `astronomer-cosmos` e `pgvector`. `Dockerfile`: sai o venv do dbt.
+  - `requirements.txt`: saem `astronomer-cosmos` e `pgvector`; só `pymupdf` tem versão, porque as demais vêm das constraints do Airflow. `Dockerfile`: sai o venv do dbt.
   - `RAG_DATABASE_URL` e a conexão de metadados usam `criarce_ia_ingestao`, nunca o superusuário.
   - `minio.Dockerfile`: o de `ORIGEM`, com `git clone --branch RELEASE.2025-10-15T17-29-55Z`.
   - Variáveis novas, sem padrão no Compose para os segredos: `IA_AIRFLOW_JWT`, `IA_AIRFLOW_USUARIO`, `IA_AIRFLOW_SENHA`, `IA_MINIO_USUARIO`, `IA_MINIO_SENHA`. O preparo e o Airflow falham citando o nome da que faltar; `docker compose up` sem o perfil não pode exigir nenhuma delas.
-- [ ] **Step 4: Ver passar.** `pytest` e `ruff check` com a configuração da API. Novo job `ingestao` do CI roda esta suíte, com `pymupdf` na versão de `requirements.txt`. Dependabot: `pip` em `/ingestao/airflow`, ignorando `apache-airflow`.
-- [ ] **Step 5: Verificar na stack descartável.** Suba `COMPOSE_PROFILES=ia-ingestao`. `airflow dags list-import-errors` deve sair vazio e `docker stats --no-stream` deve registrar a memória usada. A carga real, com chave da OpenAI, fica na Task 7.
+- [ ] **Step 4: Ver passar.** `pytest` e `ruff check` com a configuração da API. Novo job `ingestao` do CI roda esta suíte, com `pymupdf` na versão de `requirements.txt`. Dependabot: `pip` em `/ingestao/airflow`.
+- [ ] **Step 5: Verificar na stack descartável.** Suba com `docker compose up -d --build --wait ia-airflow-api`, que depende dos demais serviços, e carregue documentos com uma OpenAI falsa. `airflow dags list-import-errors` deve sair vazio e `docker stats --no-stream` deve registrar a memória usada. A carga real, com chave da OpenAI, fica na Task 7.
 - [ ] **Step 6: Commit.** `feat(ia): carga de documentos pelo MinIO e Airflow`
 
 ### Task 4: catálogo de seções e contexto permitido
