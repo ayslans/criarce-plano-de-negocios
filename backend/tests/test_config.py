@@ -115,3 +115,23 @@ def test_auth_desativada_devolve_login_none_em_desenvolvimento_e_lanca_em_produc
 
 def test_database_url_e_obrigatoria_mesmo_sem_login() -> None:
     assert "- DATABASE_URL: ausente" in recusa({"AUTH_DESATIVADA": "1"})
+
+
+def test_sem_openai_api_key_mesmo_vazia_a_ia_fica_desligada() -> None:
+    assert ler_config(VALIDO).ia is None
+    assert ler_config({**VALIDO, "OPENAI_API_KEY": "", "IA_DATABASE_URL": "invalida"}).ia is None
+
+
+def test_le_a_configuracao_da_ia() -> None:
+    ia = ler_config({**VALIDO, "OPENAI_API_KEY": "sk-ficticia", "IA_DATABASE_URL": "", "IA_MODELO": ""}).ia
+    assert ia and (ia.openai_api_key, ia.database_url, ia.modelo) == ("sk-ficticia", None, "gpt-4o-mini")
+    url = "postgres://leitura:senha@localhost:5432/criarce_ia"
+    ia = ler_config({**VALIDO, "OPENAI_API_KEY": "sk-ficticia", "IA_DATABASE_URL": url, "IA_MODELO": "outro"}).ia
+    assert ia and (ia.database_url, ia.modelo) == (url, "outro")
+    assert "sk-ficticia" not in repr(ia) and "senha" not in repr(ia)
+
+
+def test_recusa_ia_database_url_malformada_sem_mostrar_o_valor() -> None:
+    mensagem = recusa({**VALIDO, "OPENAI_API_KEY": "sk-ficticia", "IA_DATABASE_URL": "https://u:sigilo@localhost/a"})
+    assert mensagem.startswith("Configuração da IA inválida:\n- IA_DATABASE_URL: precisa ser uma URL postgres://")
+    assert "sigilo" not in mensagem

@@ -38,7 +38,7 @@
 | Caminho | Papel |
 | --- | --- |
 | `backend/src/criarce/ia/` | `busca`, `sugestoes`, `mascarar`, `contexto`, `consentimento`, `limite`, `rotas`, `catalogo.json` |
-| `backend/migracoes/0009_assistente_ia.sql` | Consentimento e registro de uso |
+| `backend/migracoes/0010_assistente_ia.sql` | Consentimento e registro de uso |
 | `ingestao/airflow/` | DAG de ingestão e plugin `rag_pipeline` |
 | `docker/ia/` | `preparar.sh`, `esquema.sql`, `minio.Dockerfile` |
 | `src/features/assistente/blocos.ts` | Catálogo das seções e campos atendidos |
@@ -264,9 +264,9 @@ def test_resumo_da_tela_vale_no_sumario_e_sem_resumo_nao_ha_pedido():
 ### Task 5: consentimento, limite e rotas
 
 **Files:**
-- Create: `backend/migracoes/0009_assistente_ia.sql`, com os `GRANT` no padrão da `0008`, e a entrada no `_journal.json`
+- Create: `backend/migracoes/0010_assistente_ia.sql`, com os `GRANT` no padrão da `0008`, e a entrada no `_journal.json`
 - Create: `backend/src/criarce/ia/{consentimento,limite,rotas}.py`
-- Modify: `backend/src/criarce/app.py`, `backend/tests/test_isolamento.py` (lista de concessões), `backend/tests/test_migrar.py` (10 migrações)
+- Modify: `backend/src/criarce/app.py`, `backend/tests/test_isolamento.py` (lista de concessões), `backend/tests/test_migrar.py` (11 migrações)
 - Test: `backend/tests/ia/test_rotas.py`
 
 **Interfaces:**
