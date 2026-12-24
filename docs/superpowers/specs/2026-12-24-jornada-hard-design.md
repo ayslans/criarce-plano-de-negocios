@@ -125,7 +125,7 @@ A relação com o plano é proposta deste documento; o edital não a define.
 
 ## 7. Design system
 
-**Base mantida:** cores, temas claro e escuro, fonte do sistema, pílula nos botões, raio de 12 px, curva e durações de `docs/tokens.json`. `docs/tokens.json` ainda cita Sora e Inter, que o app não usa; passa a registrar a fonte do sistema.
+**Cores do logo em primeiro lugar:** grafite `#161A1E`, azul `#2AAAE2`, vermelho `#FF0000` e branco passam a conduzir a identidade em todo o app, inclusive nas telas do plano. A barra superior é grafite nos dois temas, com fio azul à esquerda e vermelho à direita. O vermelho do logo marca o passo atual e a opção escolhida, só em formas; erros usam outro vermelho, sempre com texto. O verde fica para situação concluída e para a assinatura do Governo do Ceará. Os valores e usos estão no design system "Jornada Hard" do Claude e passam para `docs/tokens.json` e `src/app/globals.css`. O relatório em PDF mantém as cores atuais., pílula nos botões, raio de 12 px, curva e durações de `docs/tokens.json`. `docs/tokens.json` ainda cita Sora e Inter, que o app não usa; passa a registrar a fonte do sistema.
 
 **Componentes novos, em `src/components/ui/`**
 
@@ -134,10 +134,10 @@ A relação com o plano é proposta deste documento; o edital não a define.
 | `Personagem` | Ilustração do guia com balão de fala; poses "acenando" e "apresentando" |
 | `CartaoEscolha` | Opção com etiqueta, ícone, título, descrição, itens e ação; indica a escolha atual |
 | `Passos` | Posição em uma sequência, com texto "Passo 1 de 2" |
-| `Etiqueta` | Pílula informativa nos tons neutro, info e positivo |
+| `Etiqueta` | Pílula informativa nos tons neutro, info, marca e positivo |
 | `CartaoFase` | Fase do mapa, com número, resumo, verificação e ligação com o plano |
 
-`CampoFormulario` ganha os tipos telefone e confirmação. Ícones vêm do Phosphor, já instalado. Nenhuma dependência npm nova.
+`Topbar` recebe a barra grafite com o logo à esquerda. `CampoFormulario` ganha os tipos telefone e confirmação. Ícones vêm do Phosphor, já instalado. Nenhuma dependência npm nova.
 
 **Página viva:** `/design-system`, sem login e sem dados de pessoas, com tokens e componentes novos nos dois temas. Fica fora dos buscadores e entra também na demonstração do GitHub Pages.
 
@@ -180,7 +180,7 @@ A entrega 2 definirá como a jornada passa da conta para a equipe.
 4. Uma conta nunca lê a jornada de outra.
 5. Sessão encerrada ou falha de rede não apaga o que foi digitado.
 6. O fluxo funciona na demonstração, por teclado, nos dois temas e em 360 px.
-7. As telas e os cálculos do plano permanecem iguais, exceto a marca no topo.
+7. As telas e os cálculos do plano permanecem iguais, exceto a marca, a barra superior e a paleta.
 
 ## 12. Em aberto, sem impedir esta entrega
 
