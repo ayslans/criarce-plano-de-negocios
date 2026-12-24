@@ -1,6 +1,7 @@
 import { businessPlanSchema, planoPadrao } from "@/features/plano/schema"
 import { resumoDoPlano, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
 import { fetchApi, SessaoExpiradaError } from "@/lib/api"
+import { armazenamentoLocal } from "@/lib/armazenamento"
 import { travaPlano } from "@/stores/trava-plano"
 import type { BusinessPlan } from "@/types/business-plan"
 
@@ -118,14 +119,14 @@ export const IDS_DEMO = Array.from({ length: 12 }, (_, i) => `demo-${i + 1}`)
 
 export const PREFIXO_PLANO = "criarce:plano:"
 
-export function lerPlanoLocal(armazenamento: Storage, id: string): BusinessPlan | null {
+export function lerPlanoLocal(armazenamento: Pick<Storage, "getItem">, id: string): BusinessPlan | null {
   const bruto = armazenamento.getItem(PREFIXO_PLANO + id)
   if (!bruto) return null
   const lido = businessPlanSchema.safeParse(JSON.parse(bruto))
   return lido.success ? lido.data : null
 }
 
-export function criarClienteLocal(armazenamento: Storage): ClientePlanos {
+export function criarClienteLocal(armazenamento: Pick<Storage, "getItem" | "setItem">): ClientePlanos {
   const ler = (id: string) => lerPlanoLocal(armazenamento, id)
   const gravar = (plano: BusinessPlan) => armazenamento.setItem(PREFIXO_PLANO + plano.id, JSON.stringify(plano))
 
@@ -164,4 +165,4 @@ export const modoDemo = process.env.NEXT_PUBLIC_MODO_DEMO === "1"
 
 /** No servidor (prerender) não há localStorage; a demonstração só lê planos no navegador. */
 export const clientePlanos: ClientePlanos =
-  modoDemo && typeof window !== "undefined" ? criarClienteLocal(window.localStorage) : clienteHttp
+  modoDemo && typeof window !== "undefined" ? criarClienteLocal(armazenamentoLocal()) : clienteHttp

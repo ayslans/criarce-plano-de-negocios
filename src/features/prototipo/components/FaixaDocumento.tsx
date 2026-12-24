@@ -54,6 +54,11 @@ export function PlanoDoPrototipo({ children }: { children: ReactNode }) {
       </div>
       <div className="print:hidden">
         <AvisoLeitura situacao={situacao} />
+        {editavel(situacao) && (
+          <p className="text-sm text-texto-suave">
+            No protótipo, você experimenta a sugestão da IA no Documento de Requisitos e no Levantamento Técnico.
+          </p>
+        )}
       </div>
       <Conteudo travado={!editavel(situacao)}>{children}</Conteudo>
     </div>

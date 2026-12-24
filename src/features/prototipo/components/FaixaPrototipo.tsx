@@ -2,11 +2,19 @@
 
 import { useRef } from "react"
 import { Button } from "@/components/ui/button"
-import { recomecar } from "@/features/prototipo/store"
+import { recomecar, useGravacao } from "@/features/prototipo/store"
 import { caminhoPublico } from "@/lib/caminho-publico"
 
 export function FaixaPrototipo() {
   const dialogo = useRef<HTMLDialogElement>(null)
+  const continuar = useRef<HTMLButtonElement>(null)
+  const { falhou } = useGravacao()
+
+  function perguntar() {
+    dialogo.current?.showModal()
+    // Sem isto, o foco abriria na ação que apaga.
+    continuar.current?.focus()
+  }
 
   function confirmar() {
     recomecar()
@@ -19,11 +27,16 @@ export function FaixaPrototipo() {
       <span>Protótipo com dados fictícios</span>
       <button
         type="button"
-        onClick={() => dialogo.current?.showModal()}
+        onClick={perguntar}
         className="min-h-11 cursor-pointer underline decoration-destaque underline-offset-4"
       >
         Recomeçar
       </button>
+      {falhou && (
+        <p role="alert" className="w-full pb-2 text-negativo">
+          Este navegador não está guardando as alterações. Elas valem só até a página ser recarregada.
+        </p>
+      )}
       <dialog
         ref={dialogo}
         aria-labelledby="recomecar-titulo"
@@ -37,7 +50,7 @@ export function FaixaPrototipo() {
           <Button className="min-h-11" onClick={confirmar}>
             Recomeçar
           </Button>
-          <Button variant="outline" className="min-h-11" onClick={() => dialogo.current?.close()}>
+          <Button ref={continuar} variant="outline" className="min-h-11" onClick={() => dialogo.current?.close()}>
             Continuar aqui
           </Button>
         </div>

@@ -6,6 +6,7 @@ import { create } from "zustand"
 import { buttonVariants } from "@/components/ui/button"
 import { BarraJornada, CORPO_TELA } from "@/features/prototipo/components/BarraJornada"
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
+import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { usePrototipo } from "@/features/prototipo/store"
 import { nomesDocumento, planoDaStartup, type Jornada, type StartupId, type TipoDocumento } from "@/features/prototipo/tipos"
 import { formatarDataExtenso } from "@/lib/formatters"
@@ -30,7 +31,7 @@ export function TelaAvaliacoes() {
       <BarraJornada variante="mentor" atual="avaliacoes" />
       <main className={CORPO_TELA}>
         <div className="flex flex-col gap-1">
-          <h1 className="titulo-destaque text-2xl sm:text-3xl">Avaliações</h1>
+          <TituloTela>Avaliações</TituloTela>
           <p className="text-sm text-texto-suave">Os documentos que aguardam o seu parecer vêm primeiro.</p>
         </div>
         {aviso && (

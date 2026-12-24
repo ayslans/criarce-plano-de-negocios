@@ -94,6 +94,7 @@ describe("faixa do protótipo", () => {
     render(<m.FaixaPrototipo />)
     expect(screen.getByText("Protótipo com dados fictícios")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Recomeçar" }))
+    expect(screen.getByRole("button", { name: "Continuar aqui" })).toHaveFocus()
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Continuar aqui" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(m.usePrototipo.getState().sessao).toBe("caio")
@@ -112,6 +113,20 @@ describe("faixa do protótipo", () => {
 })
 
 describe("guarda das rotas", () => {
+  it("a casca do plano não aparece para a mentora", async () => {
+    const m = await demo()
+    vi.doMock("next/navigation", () => ({ useRouter: () => ({ push, replace }), usePathname: () => "/planos/prototipo-caio/capa/" }))
+    const { default: DashboardLayout } = await import("@/app/(dashboard)/layout")
+    m.entrarComo("helena")
+    const { container } = render(
+      <m.ComQuery>
+        <DashboardLayout>conteúdo</DashboardLayout>
+      </m.ComQuery>,
+    )
+    expect(container).toBeEmptyDOMElement()
+    expect(replace).toHaveBeenCalledWith("/entrar")
+  })
+
   it.each([null, "helena" as const])("sessão %s não vê a área da startup e volta à entrada", async (id) => {
     const m = await demo()
     if (id) m.entrarComo(id)

@@ -232,3 +232,4 @@ Como visitante, quero percorrer o app com um usuário de teste, para avaliar a p
 - Se uma startup pode ter mais de um mentor.
 - Quais campos a Lista de Compras tem.
 - Quem edita e quem envia dentro da equipe da startup.
+- Como o mentor corrige um parecer antes do novo envio da startup, ou depois do aceite (M3.5). No protótipo, um novo parecer só é possível depois do novo envio.

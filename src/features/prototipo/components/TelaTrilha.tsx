@@ -9,6 +9,7 @@ import { Personagem } from "@/components/ui/personagem"
 import { TRILHAS } from "@/features/prototipo/fases"
 import { BarraJornada, CORPO_TELA } from "@/features/prototipo/components/BarraJornada"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
+import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { escolherTrilha } from "@/features/prototipo/store"
 import { primeiroNome, type Trilha } from "@/features/prototipo/tipos"
 
@@ -36,7 +37,7 @@ export function TelaTrilha() {
           {`${primeiroNome(perfil.nome)}, escolha o caminho que combina com o momento da sua startup. Você pode trocar depois, sem perder respostas.`}
         </Personagem>
         <section className="flex flex-col gap-6">
-          <h1 className="titulo-destaque text-2xl text-balance sm:text-3xl">Em qual momento a sua startup está hoje?</h1>
+          <TituloTela>Em qual momento a sua startup está hoje?</TituloTela>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
             {(Object.keys(TRILHAS) as Trilha[]).map((opcao) => {
               const { nome, acao, ...escolha } = TRILHAS[opcao]

@@ -1,10 +1,11 @@
 import { cloneElement, type ReactElement, type ReactNode } from "react"
-import { act, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import PlanoLayout from "@/app/(dashboard)/planos/[id]/layout"
 import { ComQuery } from "@/features/__tests__/com-query"
 import { FormularioCapa } from "@/features/estrategico/components/FormularioCapa"
+import { FormularioSazonalidade } from "@/features/financeiro/components/FormularioSazonalidade"
 import { clientePlanos, lerPlanoLocal } from "@/features/plano/cliente-planos"
 import { GuardaPrototipo } from "@/features/prototipo/components/GuardaPrototipo"
 import { TelaAvaliacoes } from "@/features/prototipo/components/TelaAvaliacoes"
@@ -138,6 +139,24 @@ describe("preenchimento e envio", () => {
   })
 })
 
+describe("foco e situação", () => {
+  it("depois do envio, o foco vai para o novo título", async () => {
+    entrarComo("marina")
+    for (const { campo } of SECOES.requisitos) responder("marina", "requisitos", campo, "Texto")
+    abrir(<TelaEnvio tipo="requisitos" />)
+    expect(screen.getByRole("heading", { name: "Enviar para avaliação?" })).toHaveFocus()
+    await userEvent.click(botao("Enviar ao mentor"))
+    expect(await screen.findByRole("heading", { name: "Documento em avaliação" })).toHaveFocus()
+  })
+
+  it("editar um documento com ajustes mantém a situação e o prazo até o reenvio", () => {
+    entrarComo("caio")
+    registrarParecer("caio", "requisitos", { resultado: "ajustes", orientacao: "Rever", prazo: hojeMais(5) })
+    responder("caio", "requisitos", "objetivos", "Novo texto")
+    expect(documento("requisitos", "caio")).toMatchObject({ situacao: "ajustes", respostas: { objetivos: "Novo texto" } })
+  })
+})
+
 describe("parecer da mentora", () => {
   it("exige resultado, orientação e prazo que não seja anterior a hoje", async () => {
     entrarComo("helena")
@@ -179,14 +198,12 @@ describe("parecer da mentora", () => {
 
 describe("plano travado", () => {
   const capa = () => lerPlanoLocal(localStorage, "prototipo-caio")!.capa
-  const abrirPlano = (id: string) => {
+  const abrirPlano = (id: string, tela: ReactNode = <FormularioCapa />) => {
     params.id = id
-    return render(
-      <ComQuery>
-        <PlanoLayout>
-          <FormularioCapa />
-        </PlanoLayout>
-      </ComQuery>,
+    return abrir(
+      <PlanoLayout>
+        {tela}
+      </PlanoLayout>,
     )
   }
 
@@ -211,6 +228,20 @@ describe("plano travado", () => {
     expect(await screen.findByRole("textbox", { name: /empresa/i })).toBeDisabled()
     expect(screen.getByText("Este documento está em avaliação. A edição volta quando o parecer chegar.")).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Enviar ao mentor" })).not.toBeInTheDocument()
+  })
+
+  it("travado, as abas e a ajuda continuam disponíveis para leitura", async () => {
+    enviar("caio", "plano")
+    entrarComo("caio")
+    abrirPlano("prototipo-caio", <FormularioSazonalidade />)
+    // O user-event trata como desligado tudo o que está no fieldset; o navegador só desliga controles nativos.
+    fireEvent.click(await screen.findByRole("tab", { name: "Ano 2" }))
+    expect(screen.getByRole("tab", { name: "Ano 2" })).toHaveAttribute("aria-selected", "true")
+    for (const campo of screen.getAllByRole("textbox")) expect(campo).toBeDisabled()
+    const ajuda = screen.getByRole("button", { name: "Como preencher: Projeção por ano" })
+    expect(ajuda.tagName).toBe("SPAN")
+    fireEvent.click(ajuda)
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
   })
 
   it("editar o plano muda para Em preenchimento", async () => {

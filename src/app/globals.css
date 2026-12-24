@@ -244,6 +244,11 @@
   animation: entrar-cascata 700ms cubic-bezier(.4, 0, .2, 1) both;
 }
 
+/* Os rótulos ocultos das células são absolutos: sem esta referência, escapam da rolagem e alargam a página. */
+.tabela-coluna-fixa {
+  position: relative;
+}
+
 /* Tabelas largas: abaixo de 1024 px a primeira coluna fica fixa durante a rolagem horizontal. */
 @media (max-width: 1023px) {
   .tabela-coluna-fixa :is(th, td):first-child {

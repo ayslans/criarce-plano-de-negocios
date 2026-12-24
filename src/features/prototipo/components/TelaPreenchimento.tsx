@@ -9,8 +9,9 @@ import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/features/prototipo/comp
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
 import { AvisoLeitura } from "@/features/prototipo/components/FaixaDocumento"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
+import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { SECOES, type SecaoDocumento } from "@/features/prototipo/secoes-documentos"
-import { responder } from "@/features/prototipo/store"
+import { responder, useGravacao } from "@/features/prototipo/store"
 import { editavel, nomesDocumento } from "@/features/prototipo/tipos"
 
 export const CAMPO_TEXTO =
@@ -87,11 +88,14 @@ export function TelaPreenchimento({ tipo }: { tipo: "requisitos" | "levantamento
   const { id, jornada } = useStartupAtual()
   const { situacao, respostas, pareceres } = jornada.documentos[tipo]
   const travado = !editavel(situacao)
+  const { falhou } = useGravacao()
   const primeiraVazia = SECOES[tipo].find(({ campo }) => !respostas[campo]?.trim())?.campo
 
   // Endereço aberto direto: a seção do link só existe depois da guarda.
   useEffect(() => {
-    document.getElementById(window.location.hash.slice(1))?.scrollIntoView?.()
+    const secao = document.getElementById(window.location.hash.slice(1))
+    secao?.scrollIntoView?.()
+    secao?.querySelector("textarea")?.focus({ preventScroll: true })
   }, [])
 
   return (
@@ -99,14 +103,14 @@ export function TelaPreenchimento({ tipo }: { tipo: "requisitos" | "levantamento
       <BarraJornada variante="startup" atual="documentos" />
       <main className={`${CORPO_TELA} max-w-[860px]`}>
         <div className="flex flex-col items-start gap-2">
-          <h1 className="titulo-destaque text-2xl sm:text-3xl">{nomesDocumento[tipo]}</h1>
+          <TituloTela>{nomesDocumento[tipo]}</TituloTela>
           <EtiquetaSituacao situacao={situacao} />
           {pareceres.length > 0 && (
             <Link href={`/documentos/${tipo}/parecer`} className={ESTILO_LINK}>
               Ver parecer
             </Link>
           )}
-          {!travado && <p className="text-sm text-texto-suave">As respostas são salvas neste navegador enquanto você escreve.</p>}
+          {!travado && !falhou && <p className="text-sm text-texto-suave">As respostas são salvas neste navegador enquanto você escreve.</p>}
         </div>
         <AvisoLeitura situacao={situacao} />
         {SECOES[tipo].map((secao) => (

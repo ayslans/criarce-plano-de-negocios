@@ -8,6 +8,7 @@ import { Personagem } from "@/components/ui/personagem"
 import { FASES, TRILHAS } from "@/features/prototipo/fases"
 import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/features/prototipo/components/BarraJornada"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
+import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { iniciarPlano } from "@/features/prototipo/store"
 import { planoDaStartup, primeiroNome } from "@/features/prototipo/tipos"
 
@@ -31,7 +32,7 @@ export function TelaMapa() {
           {`Olá, ${primeiroNome(perfil.nome)}! Estas são as 11 fases até o DemoDay. Um bom começo é contar quem são os seus clientes, na parte de Mercado do seu plano.`}
         </Personagem>
         <div className="flex flex-col gap-2">
-          <h1 className="titulo-destaque text-2xl sm:text-3xl">Sua jornada</h1>
+          <TituloTela>Sua jornada</TituloTela>
           <p className="text-sm text-texto-suave">{`${perfil.startup}, na trilha ${TRILHAS[trilha].nome}. O avanço de cada fase é avaliado pela equipe do CriarCE.`}</p>
           <div className="flex flex-wrap gap-x-6">
             <Link href="/jornada/boas-vindas" className={ESTILO_LINK}>

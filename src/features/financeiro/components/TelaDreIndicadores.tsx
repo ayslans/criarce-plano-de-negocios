@@ -7,6 +7,7 @@ import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { ProvedorRascunho } from "@/components/shared/contexto-rascunho"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
+import { travaPlano } from "@/stores/trava-plano"
 import { usePlanStore } from "@/stores/usePlanStore"
 import { Cenarios } from "./Cenarios"
 import { GraficoComposicaoCustos } from "./GraficoComposicaoCustos"
@@ -19,6 +20,7 @@ import { TabelaIndicadores } from "./TabelaIndicadores"
 /** Resultados vêm do motor; a única entrada da tela são os parâmetros dos indicadores. */
 export function TelaDreIndicadores() {
   const resultado = usePlanStore((s) => s.resultado)
+  const travado = usePlanStore((s) => Boolean(s.plano && travaPlano.travado(s.plano.id)))
   const { form, salvarRascunho } = useFormularioSecao({ secao: "financeiro" })
 
   if (!resultado) return null
@@ -38,7 +40,7 @@ export function TelaDreIndicadores() {
       </FormProvider>
       <KpisPlano resultado={resultado} />
       <CartaoSecao titulo="Demonstrativo de resultados (DRE)" descricao="Valores mensais. Abra uma linha para ver o detalhe." orientacao={ORIENTACOES_FINANCEIRO.dre}>
-        <TabelaDre linhas={resultado.dre.linhas} />
+        <TabelaDre linhas={resultado.dre.linhas} expandida={travado} />
       </CartaoSecao>
       <TabelaIndicadores indicadores={resultado.indicadores} />
       <GraficoReceitaLucro resultado={resultado} />

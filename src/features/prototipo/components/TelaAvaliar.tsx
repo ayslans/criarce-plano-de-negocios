@@ -15,10 +15,13 @@ import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/features/prototipo/comp
 import { Historico } from "@/features/prototipo/components/CartaoParecer"
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
 import { nomeStartup, useAviso } from "@/features/prototipo/components/TelaAvaliacoes"
+import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
 import { SECOES } from "@/features/prototipo/secoes-documentos"
 import { registrarParecer, usePrototipo } from "@/features/prototipo/store"
 import { editavel, nomesDocumento, planoDaStartup, type StartupId, type TipoDocumento } from "@/features/prototipo/tipos"
+import { armazenamentoLocal } from "@/lib/armazenamento"
+import { cn } from "@/lib/utils"
 
 type Valores = { resultado: "aceito" | "ajustes"; orientacao: string; prazo: string }
 
@@ -50,7 +53,7 @@ function FormularioParecer({ startup, tipo }: { startup: StartupId; tipo: TipoDo
 
   return (
     <FormProvider {...formulario}>
-      <form noValidate onSubmit={formulario.handleSubmit(registrar)} className="flex flex-col items-start gap-4 rounded-card border border-borda bg-superficie p-5">
+      <form id="avaliar" noValidate onSubmit={formulario.handleSubmit(registrar)} className="flex scroll-mt-4 flex-col items-start gap-4 rounded-card border border-borda bg-superficie p-5">
         <h2 className="text-lg font-semibold">Avaliar {nomesDocumento[tipo]}</h2>
         <fieldset aria-describedby={erro && "resultado-erro"} className="flex flex-col">
           <legend className="text-sm font-medium">Resultado</legend>
@@ -86,7 +89,7 @@ function FormularioParecer({ startup, tipo }: { startup: StartupId; tipo: TipoDo
 function Conteudo({ startup, tipo }: { startup: StartupId; tipo: TipoDocumento }) {
   const respostas = usePrototipo((s) => s.startups[startup].documentos[tipo].respostas)
   if (tipo === "plano") {
-    const plano = lerPlanoLocal(window.localStorage, planoDaStartup[startup])
+    const plano = lerPlanoLocal(armazenamentoLocal(), planoDaStartup[startup])
     // O bloco segura a largura: como item direto da grade, o relatório tomaria a da maior tabela.
     // O corte vale para a tabela oculta dos gráficos, que não encolhe.
     return (
@@ -112,6 +115,7 @@ function Conteudo({ startup, tipo }: { startup: StartupId; tipo: TipoDocumento }
 export function TelaAvaliar({ startup, tipo }: { startup: StartupId; tipo: TipoDocumento }) {
   const jornada = usePrototipo((s) => s.startups[startup])
   const { situacao, enviadoEm, pareceres } = jornada.documentos[tipo]
+  const avaliando = situacao === "em-avaliacao"
   // A confirmação anterior vale até a próxima avaliação ser aberta.
   useEffect(() => useAviso.setState({ texto: "" }), [])
 
@@ -125,23 +129,30 @@ export function TelaAvaliar({ startup, tipo }: { startup: StartupId; tipo: TipoD
             <ArrowLeft size={16} aria-hidden />
             Avaliações
           </Link>
-          <h1 className="titulo-destaque text-2xl sm:text-3xl">{nomesDocumento[tipo]}</h1>
+          <TituloTela>{nomesDocumento[tipo]}</TituloTela>
           <p className="text-texto-suave">{nomeStartup(startup, jornada)}</p>
           {enviadoEm && <EtiquetaSituacao situacao={situacao} />}
+          {avaliando && (
+            <a href="#avaliar" className={`${ESTILO_LINK} lg:hidden`}>
+              Ir para a avaliação
+            </a>
+          )}
         </div>
         {!enviadoEm && <p>Este documento ainda não foi enviado para avaliação.</p>}
-        {/* Fora da avaliação e do aceite, a startup está editando: o mentor vê só os pareceres. */}
-        {enviadoEm && !editavel(situacao) && <Conteudo startup={startup} tipo={tipo} />}
-        {situacao === "em-avaliacao" && <FormularioParecer startup={startup} tipo={tipo} />}
-        {pareceres.length > 0 && (
-          <div className="print:hidden">
-            <Historico titulo="Histórico de pareceres" pareceres={pareceres}>
-              {situacao !== "em-avaliacao" && editavel(situacao) && (
-                <p className="text-sm text-texto-suave">O conteúdo volta a aparecer quando a startup enviar o documento de novo.</p>
-              )}
-            </Historico>
+        {/* O parecer fica ao lado de um documento longo. Sem nada a avaliar, o histórico vem antes do conteúdo. */}
+        <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-6", avaliando && "lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start print:block")}>
+          {avaliando && <Conteudo startup={startup} tipo={tipo} />}
+          <div className={cn("flex flex-col gap-6 print:hidden", avaliando && "lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto")}>
+            {avaliando && <FormularioParecer startup={startup} tipo={tipo} />}
+            {pareceres.length > 0 && (
+              <Historico titulo="Histórico de pareceres" pareceres={pareceres}>
+                {editavel(situacao) && <p className="text-sm text-texto-suave">O conteúdo volta a aparecer quando a startup enviar o documento de novo.</p>}
+              </Historico>
+            )}
           </div>
-        )}
+          {/* Fora da avaliação e do aceite, a startup está editando: o mentor vê só os pareceres. */}
+          {situacao === "aceito" && <Conteudo startup={startup} tipo={tipo} />}
+        </div>
       </main>
     </>
   )

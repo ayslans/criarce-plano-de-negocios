@@ -91,7 +91,7 @@ O protótipo é o próprio app, publicado no GitHub Pages para que a equipe perc
 
 - **Entrada:** a pessoa escolhe um dos usuários de teste, sem digitar e-mail ou senha.
 - **Identificação:** toda tela traz a faixa "Protótipo com dados fictícios" e a ação "Recomeçar".
-- **Exemplos:** a sugestão da IA é um texto fixo, com o aviso "Exemplo de sugestão da IA". Nenhum e-mail é enviado, e a tela diz isso.
+- **Exemplos:** a sugestão da IA é um texto fixo, com o aviso "Exemplo de sugestão da IA", no Documento de Requisitos e no Levantamento Técnico. No Plano de Negócios, a tela avisa onde experimentar. Nenhum e-mail é enviado, e a tela diz isso.
 - **Separação:** os usuários de teste existem só no protótipo. O app com servidor continua exigindo conta.
 
 ## Iconografia

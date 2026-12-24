@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { verificarCompletude } from "@/features/plano/completude"
 import { businessPlanSchema } from "@/features/plano/schema"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
@@ -13,7 +13,11 @@ const carregar = async () => {
 
 const plano = (id: "marina" | "caio") => businessPlanSchema.parse(JSON.parse(localStorage.getItem(`criarce:plano:${planoDaStartup[id]}`) ?? "null"))
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+})
+afterEach(() => vi.restoreAllMocks())
 
 describe("dados iniciais", () => {
   it("Marina chega sem perfil e Caio com a jornada em andamento", async () => {
@@ -131,6 +135,57 @@ describe("ações", () => {
 })
 
 describe("registro no navegador", () => {
+  it.each([
+    ["sem parecer", { pareceres: [] }],
+    ["com data inválida", { enviadoEm: "ontem" }],
+  ])("ajustes %s volta aos dados iniciais", async (_, mudanca) => {
+    const { usePrototipo } = await carregar()
+    const { startups } = usePrototipo.getState()
+    startups.caio.documentos.plano = { ...startups.caio.documentos.plano, ...mudanca }
+    localStorage.setItem(CHAVE, JSON.stringify({ state: { startups }, version: 1 }))
+    const nova = await carregar()
+    expect(nova.usePrototipo.getState().startups.caio.documentos.plano).toMatchObject({ enviadoEm: hojeMais(-3), pareceres: [{ prazo: hojeMais(10) }] })
+  })
+
+  it("cada aba tem o seu usuário, com os mesmos documentos", async () => {
+    const { entrarComo, escolherTrilha } = await carregar()
+    entrarComo("marina")
+    escolherTrilha("marina", "tracao")
+    expect((await carregar()).usePrototipo.getState().sessao).toBe("marina")
+    sessionStorage.clear()
+    const { usePrototipo } = await carregar()
+    expect(usePrototipo.getState()).toMatchObject({ sessao: null, startups: { marina: { trilha: "tracao" } } })
+  })
+
+  it("sem cota, abre, segue na memória e avisa; quando volta a gravar, o aviso sai", async () => {
+    const cheio = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("cheio", "QuotaExceededError")
+    })
+    const { entrarComo, escolherTrilha, useGravacao, usePrototipo } = await carregar()
+    entrarComo("marina")
+    escolherTrilha("marina", "tracao")
+    expect(usePrototipo.getState().startups.marina.trilha).toBe("tracao")
+    expect(useGravacao.getState().falhou).toBe(true)
+    cheio.mockRestore()
+    escolherTrilha("marina", "ideacao")
+    expect(useGravacao.getState().falhou).toBe(false)
+  })
+
+  it("com o armazenamento bloqueado, os planos ficam na memória", async () => {
+    vi.stubEnv("NEXT_PUBLIC_MODO_DEMO", "1")
+    for (const nome of ["localStorage", "sessionStorage"] as const)
+      vi.spyOn(window, nome, "get").mockImplementation(() => {
+        throw new DOMException("bloqueado", "SecurityError")
+      })
+    const { entrarComo, useGravacao, usePrototipo } = await carregar()
+    const { clientePlanos } = await import("@/features/plano/cliente-planos")
+    entrarComo("caio")
+    expect(usePrototipo.getState().sessao).toBe("caio")
+    expect((await clientePlanos.obter("prototipo-caio")).nome).toBe("Maré Clara")
+    expect(useGravacao.getState().falhou).toBe(true)
+    vi.unstubAllEnvs()
+  })
+
   it.each([
     ["JSON quebrado", "{"],
     ["formato antigo", JSON.stringify({ state: { usuario: "marina" }, version: 0 })],

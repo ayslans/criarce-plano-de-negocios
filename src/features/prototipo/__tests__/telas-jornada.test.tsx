@@ -79,6 +79,8 @@ describe("boas-vindas", () => {
     abrir(<TelaBoasVindas />)
     expect(fala()).toHaveTextContent("Para começar, como podemos chamar você?")
     await userEvent.type(screen.getByRole("textbox", { name: "Nome" }), "Marina Lopes")
+    expect(fala()).toHaveTextContent("como podemos chamar você?")
+    await userEvent.tab()
     expect(fala()).toHaveTextContent("Prazer, Marina! Agora me conte um pouco sobre a sua startup.")
     await userEvent.type(screen.getByRole("textbox", { name: "Nome da startup" }), "Horta Viva")
     await userEvent.type(screen.getByRole("textbox", { name: "Seu papel na startup" }), "Fundadora")
@@ -244,15 +246,15 @@ describe("rota /planos", () => {
     vi.resetModules()
     vi.doMock("next/navigation", () => ({ useRouter: () => ({ push, replace }), usePathname: () => "/planos/" }))
     const { default: PlanosPage } = await import("@/app/(dashboard)/planos/page")
-    const { AppShell } = await import("@/components/layout/AppShell")
+    const { default: DashboardLayout } = await import("@/app/(dashboard)/layout")
     const { entrarComo } = await import("@/features/prototipo/store")
     const { ComQuery } = await import("@/features/__tests__/com-query")
     entrarComo("marina")
     render(
       <ComQuery>
-        <AppShell>
+        <DashboardLayout>
           <PlanosPage />
-        </AppShell>
+        </DashboardLayout>
       </ComQuery>,
     )
     expect(screen.getByRole("heading", { name: "Meus documentos" })).toBeInTheDocument()

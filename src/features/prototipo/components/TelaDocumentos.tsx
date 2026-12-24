@@ -9,6 +9,7 @@ import { Personagem } from "@/components/ui/personagem"
 import { BarraJornada, CORPO_TELA } from "@/features/prototipo/components/BarraJornada"
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
+import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { USUARIOS } from "@/features/prototipo/dados-iniciais"
 import { editavel, nomesDocumento, planoDaStartup, primeiroNome, type Jornada, type Situacao, type StartupId, type TipoDocumento } from "@/features/prototipo/tipos"
 import { formatarDataExtenso } from "@/lib/formatters"
@@ -70,7 +71,7 @@ export function TelaDocumentos() {
     <>
       <BarraJornada variante="startup" atual="documentos" />
       <main className={CORPO_TELA}>
-        <h1 className="titulo-destaque text-2xl sm:text-3xl">Meus documentos</h1>
+        <TituloTela>Meus documentos</TituloTela>
         <Personagem pose="apontando">{fala(nome, jornada.documentos)}</Personagem>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,400px),1fr))] gap-4">
           {DOCUMENTOS.map(({ tipo, Icone, resumo }) => {

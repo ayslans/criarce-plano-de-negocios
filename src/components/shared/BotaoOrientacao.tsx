@@ -3,12 +3,16 @@
 import { Popover } from "@base-ui/react/popover"
 import { Info, X } from "@phosphor-icons/react"
 import { useEffect, useRef, useState } from "react"
+import { modoDemo } from "@/features/plano/cliente-planos"
 
 export type ItemOrientacao = { campo: string; como: string; exemplo?: string }
 export type Orientacao = { finalidade: string; itens: readonly ItemOrientacao[]; leitura?: true }
 
 type Margens = { top: number; bottom: number; left: number; right: number }
 type Lado = "top" | "bottom"
+
+// No protótipo, o (i) não é <button>: o <fieldset disabled> do documento travado o desligaria, e ele é leitura.
+const leitura = modoDemo ? { nativeButton: false, render: <span /> } : {}
 
 const RESPIRO = 12
 const ALTURA_CONFORTAVEL = 320
@@ -79,6 +83,7 @@ export function BotaoOrientacao({ titulo, orientacao }: { titulo: string; orient
     <Popover.Root open={aberto} onOpenChange={mudarAbertura}>
       <Popover.Trigger
         ref={gatilho}
+        {...leitura}
         openOnHover
         delay={150}
         closeDelay={200}

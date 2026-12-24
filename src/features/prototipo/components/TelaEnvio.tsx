@@ -7,6 +7,7 @@ import { useState } from "react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { lerPlanoLocal } from "@/features/plano/cliente-planos"
 import { salvarPendentes } from "@/features/plano/hooks"
+import { armazenamentoLocal } from "@/lib/armazenamento"
 import { ESTILO_LINK } from "@/features/prototipo/components/BarraJornada"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
 import { TelaGuiada } from "@/features/prototipo/components/TelaGuiada"
@@ -58,7 +59,7 @@ export function TelaEnvio({ tipo }: { tipo: TipoDocumento }) {
       </TelaGuiada>
     )
 
-  const faltas = oQueFalta(id, tipo, jornada, tipo === "plano" ? (aberto ?? lerPlanoLocal(window.localStorage, planoId)) : null)
+  const faltas = oQueFalta(id, tipo, jornada, tipo === "plano" ? (aberto ?? lerPlanoLocal(armazenamentoLocal(), planoId)) : null)
   if (faltas.length > 0)
     return (
       <TelaGuiada tipo={tipo} titulo="Falta pouco para enviar" pose="frente" fala={`${nome}, antes de enviar, complete: ${lista.format(faltas.map((f) => f.nome))}.`}>

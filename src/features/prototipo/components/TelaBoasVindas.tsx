@@ -4,13 +4,15 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { ArrowRight } from "@phosphor-icons/react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { FormProvider, useForm, useWatch } from "react-hook-form"
+import { useState } from "react"
+import { FormProvider, useForm } from "react-hook-form"
 import { z } from "zod"
 import { CampoFormulario, type CampoDef } from "@/components/shared/CampoFormulario"
 import { Button } from "@/components/ui/button"
 import { Personagem } from "@/components/ui/personagem"
 import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/features/prototipo/components/BarraJornada"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
+import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { salvarPerfil } from "@/features/prototipo/store"
 import { primeiroNome, type Perfil } from "@/features/prototipo/tipos"
 
@@ -42,7 +44,8 @@ export function TelaBoasVindas() {
   const { id, jornada } = useStartupAtual()
   const router = useRouter()
   const formulario = useForm<Perfil>({ resolver: zodResolver(perfilSchema), defaultValues: jornada.perfil ?? VAZIO })
-  const nome = primeiroNome(useWatch({ control: formulario.control, name: "nome" }))
+  // Muda ao sair do campo: a cada letra, o leitor de tela repetiria a fala inteira.
+  const [nome, setNome] = useState(primeiroNome(jornada.perfil?.nome ?? ""))
 
   function continuar(perfil: Perfil) {
     salvarPerfil(id, perfil)
@@ -59,9 +62,14 @@ export function TelaBoasVindas() {
             : "Boas-vindas à Jornada Hard! Sou o Ivo e vou acompanhar você da ideia ao DemoDay. Para começar, como podemos chamar você?"}
         </Personagem>
         <FormProvider {...formulario}>
-          <form noValidate onSubmit={formulario.handleSubmit(continuar)} className="flex flex-col gap-6">
+          <form
+            noValidate
+            onBlur={() => setNome(primeiroNome(formulario.getValues("nome")))}
+            onSubmit={formulario.handleSubmit(continuar)}
+            className="flex flex-col gap-6"
+          >
             <div className="flex flex-col gap-2">
-              <h1 className="titulo-destaque text-2xl text-balance sm:text-3xl">Vamos nos conhecer</h1>
+              <TituloTela>Vamos nos conhecer</TituloTela>
               <p className="text-sm text-texto-suave">Usamos estes dados para identificar você e sua startup na jornada. Você pode alterá-los quando quiser.</p>
             </div>
             <div className="grid items-end gap-4 sm:grid-cols-2">

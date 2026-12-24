@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { proximaTela, telaAnterior } from "@/lib/etapas"
+import { travaPlano } from "@/stores/trava-plano"
 
 type Props = { slug: string; planId: string; aoSalvar?: () => Promise<boolean | void> | boolean | void }
 
@@ -12,9 +13,12 @@ export function WizardNavigation({ slug, planId, aoSalvar }: Props) {
   const router = useRouter()
   const anterior = telaAnterior(slug)
   const proxima = proximaTela(slug)
+  const travado = travaPlano.travado(planId)
+  const rotuloFinal = travado ? "Concluir leitura" : "Salvar"
+  const rotuloProxima = travado ? "Continuar" : "Salvar e continuar"
 
   const salvarEContinuar = async () => {
-    const valido = await aoSalvar?.()
+    const valido = travado || (await aoSalvar?.())
     if (valido === false) return
     router.push(proxima ? `/planos/${planId}/${proxima.tela.slug}` : "/planos")
   }
@@ -29,7 +33,7 @@ export function WizardNavigation({ slug, planId, aoSalvar }: Props) {
         </Link>
       )}
       <Button onClick={salvarEContinuar} className="min-h-11 flex-[2] lg:flex-none">
-        {proxima ? "Salvar e continuar" : "Salvar"}
+        {proxima ? rotuloProxima : rotuloFinal}
         {proxima && <ArrowRight size={16} aria-hidden />}
       </Button>
     </div>

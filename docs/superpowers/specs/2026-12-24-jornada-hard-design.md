@@ -251,6 +251,8 @@ Pedido do usuário em 24/12/2026, antes do plano da primeira entrega: uma versã
 
 **Limites**
 - Os dados ficam no `localStorage`, em um registro próprio do protótipo. "Recomeçar" restaura só esse registro e os dois planos do protótipo, depois de confirmação. Planos salvos na demonstração anterior não são tocados.
+- Os documentos são os mesmos em todas as abas, e o usuário escolhido é de cada aba. Sem espaço ou sem acesso ao armazenamento do navegador, o protótipo segue na memória e avisa.
+- A sugestão da IA vale para o Documento de Requisitos e o Levantamento Técnico. No Plano de Negócios, uma nota indica onde experimentar.
 - A sugestão da IA é um texto fixo e identificado como exemplo. Nenhum e-mail é enviado. Nenhum pedido sai para a API.
 - O tipo de conta do protótipo é só uma escolha de percurso. No app com servidor, ele continua definido e conferido no servidor (RF66), e os usuários de teste não aparecem.
 - Enquanto a primeira entrega não estiver pronta, as rotas `/jornada` e `/mentor` existem só no protótipo. No app com servidor, respondem "não encontrado".

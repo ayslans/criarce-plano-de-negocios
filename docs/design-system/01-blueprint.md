@@ -72,7 +72,7 @@ O blueprint mostra a Jornada Hard de ponta a ponta: o que cada pessoa faz, o que
 1. **Não iniciado:** a startup ainda não começou.
 2. **Em preenchimento:** a startup escreve e revisa.
 3. **Em avaliação:** a edição fica pausada e o mentor avalia.
-4. **Ajustes solicitados:** a edição reabre, com orientação e prazo, e o documento volta ao passo 3 depois do novo envio.
+4. **Ajustes solicitados:** a edição reabre, com orientação e prazo. A situação continua assim durante a edição, e o documento volta ao passo 3 depois do novo envio.
 5. **Aceito:** o documento fica concluído e só para leitura.
 
 Cada documento é único e não tem versões. Os pareceres anteriores continuam no histórico.

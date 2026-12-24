@@ -17,6 +17,7 @@ import {
   type Trilha,
   type UsuarioId,
 } from "@/features/prototipo/tipos"
+import { armazenamentoDaAba, armazenamentoLocal, semPersistencia } from "@/lib/armazenamento"
 import { travaPlano } from "@/stores/trava-plano"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -25,16 +26,20 @@ type Estado = { sessao: UsuarioId | null; startups: Record<StartupId, Jornada> }
 const parecerSchema = z.object({
   resultado: z.enum(["aceito", "ajustes"]),
   orientacao: z.string(),
-  prazo: z.string().nullable(),
+  prazo: z.iso.date().nullable(),
   autoria: z.string(),
-  data: z.string(),
+  data: z.iso.date(),
 })
-const documentoSchema = z.object({
-  situacao: z.enum(["nao-iniciado", "em-preenchimento", "em-avaliacao", "ajustes", "aceito"]),
-  respostas: z.record(z.string(), z.string()),
-  enviadoEm: z.string().nullable(),
-  pareceres: z.array(parecerSchema),
-})
+const documentoSchema = z
+  .object({
+    situacao: z.enum(["nao-iniciado", "em-preenchimento", "em-avaliacao", "ajustes", "aceito"]),
+    respostas: z.record(z.string(), z.string()),
+    enviadoEm: z.iso.date().nullable(),
+    pareceres: z.array(parecerSchema),
+  })
+  // As telas contam com o parecer e com o prazo dos ajustes.
+  .refine(({ situacao, pareceres }) => situacao !== "aceito" || pareceres.length > 0)
+  .refine(({ situacao, pareceres }) => situacao !== "ajustes" || Boolean(pareceres.at(-1)?.prazo))
 const jornadaSchema = z.object({
   perfil: z
     .object({ nome: z.string(), startup: z.string(), papel: z.string(), cidade: z.string(), telefone: z.string(), maiorDeIdade: z.boolean() })
@@ -49,23 +54,38 @@ const estadoSchema: z.ZodType<Estado> = z.object({
 
 const estadoInicial = (): Estado => ({ sessao: null, startups: jornadasIniciais() })
 
-// Sem localStorage (servidor, navegador que bloqueia) ou com JSON quebrado, valem os dados iniciais.
+/** `falhou`: o navegador não guardou a última alteração, que vale só até a página ser recarregada. */
+export const useGravacao = create(() => ({ falhou: false }))
+
+function gravar(acao: () => void) {
+  try {
+    acao()
+    useGravacao.setState({ falhou: semPersistencia() })
+  } catch {
+    useGravacao.setState({ falhou: true })
+  }
+}
+
+const CHAVE_SESSAO = "criarce:prototipo:sessao"
+
+// O usuário é de cada aba: dá para ter a startup em uma e a mentora em outra. Os documentos são de todas.
+// Com JSON quebrado ou no servidor, valem os dados iniciais.
 const armazenamento: PersistStorage<Estado> = {
   getItem: (nome) => {
     try {
-      return JSON.parse(window.localStorage.getItem(nome) ?? "null")
+      const lido = JSON.parse(armazenamentoLocal().getItem(nome) ?? "null")
+      if (lido?.state) lido.state.sessao = armazenamentoDaAba().getItem(CHAVE_SESSAO) || null
+      return lido
     } catch {
       return null
     }
   },
-  setItem: (nome, valor) => {
-    try {
-      window.localStorage.setItem(nome, JSON.stringify(valor))
-    } catch {
-      // shortcut: sem cota ou sem acesso, o protótipo segue só na memória; avisar se virar app de verdade.
-    }
-  },
-  removeItem: (nome) => window.localStorage.removeItem(nome),
+  setItem: (nome, { state, version }) =>
+    gravar(() => {
+      armazenamentoDaAba().setItem(CHAVE_SESSAO, state.sessao ?? "")
+      armazenamentoLocal().setItem(nome, JSON.stringify({ state: { startups: state.startups }, version }))
+    }),
+  removeItem: () => {},
 }
 
 export const usePrototipo = create<Estado>()(
@@ -80,7 +100,7 @@ export const usePrototipo = create<Estado>()(
 
 function planoValido(id: StartupId): boolean {
   try {
-    const bruto = window.localStorage.getItem(PREFIXO_PLANO + planoDaStartup[id])
+    const bruto = armazenamentoLocal().getItem(PREFIXO_PLANO + planoDaStartup[id])
     return businessPlanSchema.safeParse(JSON.parse(bruto ?? "null")).success
   } catch {
     return false
@@ -91,7 +111,7 @@ function planoValido(id: StartupId): boolean {
 function garantirPlanos(recriar = false) {
   for (const id of ["marina", "caio"] as const) {
     if (!recriar && planoValido(id)) continue
-    window.localStorage.setItem(PREFIXO_PLANO + planoDaStartup[id], JSON.stringify(planoDeExemplo(id)))
+    gravar(() => armazenamentoLocal().setItem(PREFIXO_PLANO + planoDaStartup[id], JSON.stringify(planoDeExemplo(id))))
   }
 }
 
@@ -101,8 +121,8 @@ if (modoDemo && typeof window !== "undefined") garantirPlanos()
 export const entrarComo = (id: UsuarioId) => {
   // Quem entra não pode ver o plano aberto por outra pessoa nesta aba.
   usePlanStore.setState(usePlanStore.getInitialState())
-  garantirPlanos()
   usePrototipo.setState({ sessao: id })
+  garantirPlanos()
 }
 
 export const sair = () => usePrototipo.setState({ sessao: null })
@@ -140,7 +160,8 @@ export const escolherTrilha = (id: StartupId, trilha: Trilha) => mudarJornada(id
 export const responder = (id: StartupId, tipo: "requisitos" | "levantamento", campo: string, valor: string) => {
   const { situacao, respostas } = documentoDe(id, tipo)
   if (!editavel(situacao)) return
-  mudarDocumento(id, tipo, { situacao: "em-preenchimento", respostas: { ...respostas, [campo]: valor } })
+  // Com ajustes pedidos, a situação e o prazo continuam à vista até o reenvio.
+  mudarDocumento(id, tipo, { situacao: situacao === "ajustes" ? "ajustes" : "em-preenchimento", respostas: { ...respostas, [campo]: valor } })
 }
 
 export const iniciarPlano = (id: StartupId) => {
