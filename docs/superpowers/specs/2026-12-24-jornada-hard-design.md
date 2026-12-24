@@ -15,8 +15,8 @@ O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**
 | Nº | Entrega | Situação |
 |---|---|---|
 | 1 | Design system, marca, boas-vindas, trilha e mapa das fases | Este documento |
-| 2 | Equipes, com no mínimo 2 pessoas, perfil do mentor, que acompanha startups, e perfil do CriarCE, que avalia e libera fases | Especificação própria |
-| 3 | Missões, selos, situação de cada fase e ciclos de verificação | Especificação própria |
+| 2 | Equipes, com no mínimo 2 pessoas, acesso próprio do mentor, por convite, e vínculo entre mentor e startups, administrado pelo CriarCE | Especificação própria |
+| 3 | Envio de documentos ao mentor, parecer com aceite e prazo, situação de cada fase, missões e selos | Especificação própria |
 | 4 | Documento de Requisitos e Levantamento Técnico, preenchidos em tela com ajuda da IA e exportados em PDF; Lista de Compras, criada pelo mentor e recebida pela startup | Especificação própria |
 | 5 | Perguntas próprias de cada trilha, a partir dos temas do formulário do BNDES Garagem | Especificação própria |
 
@@ -32,8 +32,29 @@ A ordem anterior previa boas-vindas e mapa na terceira entrega. Com a escolha "t
 | Lista de Compras | Mentor | Componentes que a startup precisa adquirir | 4 |
 
 - A IA segue a regra atual do plano: sugere por seção, e a pessoa revisa antes de aplicar.
-- A Lista de Compras é de leitura para o empreendedor. O mentor é outro tipo de usuário e só enxerga as startups que acompanha.
+- A Lista de Compras é de leitura para o empreendedor.
 - A Lista de Compras depende do perfil do mentor (entrega 2).
+
+### 2.2 O mentor e o parecer
+
+**Acesso próprio.** O mentor entra por uma tela separada da startup e chega a uma área própria, com "Avaliações" e "Startups".
+- A conta de mentor é criada só por convite do CriarCE. O tipo de conta é gravado e conferido no servidor a cada pedido; a tela usada para entrar nunca o define.
+- O mentor vê só as startups vinculadas a ele e só as versões enviadas para avaliação. Ele não altera o texto da startup.
+- Hoje cada conta cifra os próprios dados. A entrega 2 precisa definir como a versão enviada é compartilhada com o mentor sem abrir os rascunhos.
+
+**Avaliação.** O mentor avalia todos os documentos que a startup preenche: Plano de Negócios, Documento de Requisitos e Levantamento Técnico.
+
+```
+Em preenchimento → Em avaliação → Aceito
+        ↑               ↓
+        └── Ajustes solicitados, com prazo
+```
+
+- O envio guarda uma cópia da versão. A startup pode continuar editando, e o parecer sempre se refere à versão enviada.
+- O parecer traz resultado, orientação, prazo, autoria e data. O prazo é obrigatório quando há ajustes.
+- O parecer enviado não é editado; uma correção gera outro, e o histórico permanece.
+- A startup vê o parecer em "Meus documentos" e na fase correspondente. Um e-mail avisa que há parecer novo, sem revelar o conteúdo.
+- Proposta: uma fase com documento só é concluída quando ele é aceito.
 
 ## 3. Objetivos, não objetivos e antiobjetivos
 
@@ -46,7 +67,8 @@ A ordem anterior previa boas-vindas e mapa na terceira entrega. Com a escolha "t
 
 **Não objetivos**
 - Migrar as telas do plano para os componentes novos.
-- Mostrar fase atual, concluída ou bloqueada: isso depende da avaliação do CriarCE (entregas 2 e 3).
+- Mostrar fase atual, concluída ou bloqueada: isso depende da avaliação do mentor (entregas 2 e 3).
+- Acesso do mentor, envio de documentos e parecer (entregas 2 e 3).
 - Mudar as perguntas do plano conforme a trilha (entrega 5).
 - Inscrição no edital, que ocorre só no formulário oficial.
 - Chat com o personagem, presente apenas na imagem de exemplo.
@@ -200,7 +222,8 @@ A entrega 2 definirá como a jornada passa da conta para a equipe.
 
 - Lista oficial de entregáveis por fase, citada mas não detalhada no edital (entrega 3).
 - Outros documentos produzidos na jornada, além dos quatro da seção 2.1 (entrega 4).
-- Se o mentor também avalia e libera fases ou se isso cabe só à equipe do CriarCE (entrega 2). Este documento mantém os dois perfis separados.
+- Quem conclui as fases sem documento, como as de protótipo, e o que acontece quando um prazo vence (entrega 3).
+- Se uma startup pode ter mais de um mentor (entrega 2).
 - Campos da Lista de Compras, como quantidade, referência, valor e situação da compra (entrega 4).
 - Alternativas de múltipla escolha e régua de avaliação do questionário de startups (entrega 5).
 - Validação do texto de finalidade dos dados pelo CriarCE, antes de abrir o app ao público.
