@@ -1,0 +1,191 @@
+# Jornada Hard: design system, boas-vindas, trilha e mapa
+
+Primeira entrega da evolução do app. Situação: aguardando aprovação.
+
+## 1. Intenção
+
+O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**, a jornada de aceleração de hardware do CriarCE, com gamificação. A jornada segue as 11 fases do Edital 01/2025 da Secitece, e o plano de negócios passa a ser uma parte dela.
+
+**Quem usa:** empreendedores das startups selecionadas e, nas próximas entregas, a equipe do CriarCE.
+
+**Por que gamificar (hipótese ainda não confirmada pelo usuário):** ajudar a startup a concluir os entregáveis no prazo, sabendo sempre qual é o próximo passo.
+
+## 2. A evolução em cinco entregas
+
+| Nº | Entrega | Situação |
+|---|---|---|
+| 1 | Design system, marca, boas-vindas, trilha e mapa das fases | Este documento |
+| 2 | Equipes, com no mínimo 2 pessoas, e perfil do CriarCE, que avalia e libera fases | Especificação própria |
+| 3 | Missões, selos, situação de cada fase e ciclos de verificação | Especificação própria |
+| 4 | Documento de Requisitos e Levantamento Técnico, preenchidos em tela e exportados em PDF | Especificação própria |
+| 5 | Perguntas próprias de cada trilha, a partir dos temas do formulário do BNDES Garagem | Especificação própria |
+
+A ordem anterior previa boas-vindas e mapa na terceira entrega. Com a escolha "telas novas primeiro", eles vêm para a primeira.
+
+## 3. Objetivos, não objetivos e antiobjetivos
+
+**Objetivos**
+- Componentes que as telas novas pedem, construídos sobre os tokens atuais e reunidos em uma página que os mostra.
+- Boas-vindas com personagem, que recebe a pessoa e coleta os dados iniciais.
+- Escolha da trilha pelo momento da startup.
+- Mapa com as 11 fases do edital e o lugar do plano de negócios em cada uma.
+- Marca "Jornada Hard" no app.
+
+**Não objetivos**
+- Migrar as telas do plano para os componentes novos.
+- Mostrar fase atual, concluída ou bloqueada: isso depende da avaliação do CriarCE (entregas 2 e 3).
+- Mudar as perguntas do plano conforme a trilha (entrega 5).
+- Inscrição no edital, que ocorre só no formulário oficial.
+- Chat com o personagem, presente apenas na imagem de exemplo.
+- Produzir a ilustração definitiva do personagem.
+
+**Antiobjetivos**
+- Prometer na tela algo que o app ainda não faz.
+- Impedir quem já usa o app de chegar aos seus planos.
+- Trocar a identidade visual do CriarCE por outra.
+- Expor em repositório público dados de startups reais ou ilustrações de terceiros.
+
+## 4. Abordagens
+
+| Opção | Resumo | Decisão |
+|---|---|---|
+| **Telas novas primeiro** | Componentes para as telas novas; o plano migra depois, tela a tela | **Escolhida pelo usuário** |
+| App inteiro primeiro | Padronizar e migrar todas as telas antes das novas | Descartada: a jornada demoraria a aparecer e telas estáveis seriam alteradas |
+| Kit visual pronto | Adotar componentes de terceiros | Descartada: exigiria refazer a identidade por cima dele |
+
+## 5. Fluxo
+
+```
+/entrar → /jornada ─ sem perfil ──→ /jornada/boas-vindas → /jornada/trilha → /jornada
+                   ─ sem trilha ──→ /jornada/trilha ───────────────────────→ /jornada
+                   ─ completa ────→ mapa das fases ⇄ /planos
+```
+
+- O login por Google, por e-mail e o da demonstração passam a levar a `/jornada`. O caminho escrito em `APP_FRONTEND_URL` deixa de definir o destino; só a origem é usada. O `.env` existente continua válido.
+- `/planos` continua acessível direto, sem exigir o perfil. Quem já tem conta vê as boas-vindas no próximo login e pode seguir para os planos pelo link "Ir para meus planos".
+- `/jornada` exige sessão, como `/planos`.
+- Abrir `/jornada/trilha` sem perfil leva às boas-vindas. Abrir as boas-vindas ou a trilha já preenchidas permite editar.
+
+## 6. Telas
+
+### 6.1 Boas-vindas (`/jornada/boas-vindas`)
+
+Sem barra lateral. Em desktop, personagem à esquerda e formulário à direita; em celular, personagem menor acima do formulário. No topo, logo, "Jornada Hard" e o passo "1 de 2".
+
+**Fala do personagem:** "Boas-vindas à Jornada Hard! Vou acompanhar você da ideia ao DemoDay. Para começar, como podemos chamar você?" Com o nome preenchido, a fala passa a "Prazer, {nome}! Agora me conte um pouco sobre a sua startup."
+
+| Campo | Regra |
+|---|---|
+| Nome | Obrigatório, até 120 caracteres; sugerido a partir da conta Google, quando houver |
+| Nome da startup | Obrigatório, até 120 caracteres |
+| Seu papel na startup | Obrigatório, até 80 caracteres, texto livre |
+| Cidade | Obrigatório, até 80 caracteres |
+| Telefone | Opcional, com DDD, 10 ou 11 dígitos |
+| Tenho 18 anos ou mais | Confirmação obrigatória, conforme o item 5.1 do edital |
+
+- Texto de finalidade, junto ao formulário: "Usamos estes dados para identificar você e sua startup na jornada. Você pode alterá-los quando quiser."
+- CPF, RG, CNPJ, raça, gênero e data de nascimento não são pedidos.
+- Ação: "Continuar". Se a gravação falhar, os campos permanecem preenchidos e a tela explica o que fazer.
+
+### 6.2 Trilha (`/jornada/trilha`)
+
+Personagem à esquerda e duas opções à direita; em celular, uma abaixo da outra. Título: "Em qual momento a sua startup está hoje?"
+
+| | Ideação e Desenvolvimento | Operação e Tração |
+|---|---|---|
+| Etiqueta | Ideia ou protótipo | Clientes e receita |
+| Descrição | Tirar a ideia do papel, validar hipóteses e construir o protótipo inicial. | Ampliar um produto ou serviço que já está no mercado. |
+| Itens | Ideia, rascunho ou protótipo em testes; ainda sem clientes pagantes; foco em validar o problema e a solução | Solução lançada e em uso; faturamento ativo ou recorrente; foco em escala e expansão comercial |
+| Ação | Seguir em Ideação | Seguir em Tração |
+
+As duas opções têm o mesmo destaque visual. Um texto informa que a trilha pode ser trocada depois sem perder respostas. A tela não promete formulário mais curto ou completo, porque isso só existe na entrega 5.
+
+### 6.3 Mapa (`/jornada`)
+
+- Saudação com o nome, a startup e a trilha, com links para editar perfil e trilha.
+- As 11 fases em sequência numerada, com nome, resumo e marca de verificação nas fases 6, 7 e 8. Em desktop, um caminho em grade; em celular, uma linha vertical.
+- As fases que usam o plano mostram o que preencher nele e levam a `/planos`.
+- Um aviso informa que o avanço de cada fase é avaliado pela equipe do CriarCE.
+
+| Fase | Resumo | No plano de negócios |
+|---|---|---|
+| 1. Desenvolvimento de Hardware | Visão prática do caminho, da concepção à fabricação. | |
+| 2. Descoberta do problema e do cliente | Definir o problema real e quem convive com ele. | Mercado |
+| 3. Business Model Canvas | Organizar o modelo de negócio em um único quadro. | Sumário e Marketing |
+| 4. Pesquisa e Benchmark | Conhecer o mercado e comparar soluções. | Mercado e Análise FOFA |
+| 5. Levantamento de Requisitos | Registrar o que o produto precisa fazer. | |
+| 6. Prova de Conceito | Construir o protótipo que confirma a viabilidade técnica. Com verificação. | |
+| 7. Design de Case e Mecânico | Desenvolver a forma física e as peças do produto. Com verificação. | |
+| 8. Produto Mínimo Viável | Validar a proposta de valor com quem vai usar. Com validação. | |
+| 9. Propriedade Intelectual | Proteger as inovações desenvolvidas. | |
+| 10. Retorno, fabricação e lançamento | Planejar viabilidade financeira, montagem e entrada no mercado. | Operacional e Financeiro |
+| 11. DemoDay | Apresentar o produto à sociedade e a investidores. | Relatório |
+
+A relação com o plano é proposta deste documento; o edital não a define.
+
+## 7. Design system
+
+**Base mantida:** cores, temas claro e escuro, fonte do sistema, pílula nos botões, raio de 12 px, curva e durações de `docs/tokens.json`. `docs/tokens.json` ainda cita Sora e Inter, que o app não usa; passa a registrar a fonte do sistema.
+
+**Componentes novos, em `src/components/ui/`**
+
+| Componente | Papel |
+|---|---|
+| `Personagem` | Ilustração do guia com balão de fala; poses "acenando" e "apresentando" |
+| `CartaoEscolha` | Opção com etiqueta, ícone, título, descrição, itens e ação; indica a escolha atual |
+| `Passos` | Posição em uma sequência, com texto "Passo 1 de 2" |
+| `Etiqueta` | Pílula informativa nos tons neutro, info e positivo |
+| `CartaoFase` | Fase do mapa, com número, resumo, verificação e ligação com o plano |
+
+`CampoFormulario` ganha os tipos telefone e confirmação. Ícones vêm do Phosphor, já instalado. Nenhuma dependência npm nova.
+
+**Página viva:** `/design-system`, sem login e sem dados de pessoas, com tokens e componentes novos nos dois temas. Fica fora dos buscadores e entra também na demonstração do GitHub Pages.
+
+**Personagem:** uma ilustração provisória e original, em SVG, ocupa o lugar do guia. A definitiva será produzida fora do app e substitui os arquivos sem mudar código. As imagens enviadas servem só como referência de estilo: trazem assinaturas de autores e marcas. O elenco definitivo deve representar o público do programa em gênero, idade, tom de pele e deficiência.
+
+**Marca:** "Jornada Hard" substitui "Plano de Negócios" no topo, na tela de entrada, no título da aba e no README. O relatório e o rodapé do PDF continuam "Plano de Negócios", que é o nome do documento. O nome do repositório e o endereço da demonstração não mudam.
+
+## 8. Dados e API
+
+- `GET /api/jornada` devolve `{ "jornada": Jornada | null, "nomeSugerido": string | null }`.
+- `PUT /api/jornada` grava a jornada inteira e devolve a versão gravada. Repetir o pedido produz o mesmo resultado.
+- `Jornada = { perfil: { nome, startup, papel, cidade, telefone, maiorDeIdade }, trilha: "ideacao" | "tracao" | null }`.
+- Uma tabela nova guarda uma linha por conta, com isolamento por RLS e o conteúdo cifrado com a chave da conta, como os planos.
+- Na demonstração, os dados ficam só no navegador.
+- Perfil e trilha não vão para log nem para a OpenAI.
+
+A entrega 2 definirá como a jornada passa da conta para a equipe.
+
+## 9. Restrições
+
+- Next 16.5.3, conforme a documentação em `node_modules/next/dist/docs/`; TypeScript `strict`, sem `any`; Python com `mypy --strict`.
+- Contraste WCAG AA, foco visível, alvos de 44 px, uso completo por teclado e movimento desligado com `prefers-reduced-motion`.
+- O personagem é decorativo: sua fala é texto real e a tela funciona sem a imagem. A troca da fala não interrompe quem usa leitor de tela enquanto digita.
+- Sem rolagem horizontal em 360, 768, 1024 e 1440 px.
+- Textos em português do Brasil, sem travessão.
+- Exemplos e testes usam apenas dados fictícios.
+
+## 10. Pontos que quem construir precisa conhecer
+
+- `analisarCaminho` em `src/lib/etapas.ts` leria `/jornada` como o id de um plano; precisa reconhecer só `/planos`.
+- `src/proxy.ts` protege apenas `/planos`; precisa incluir `/jornada`.
+- A exportação estática não executa redirecionamento no servidor: a decisão entre boas-vindas, trilha e mapa ocorre no navegador.
+- `scripts/smoke-stack.sh` deve conferir também `/jornada` sem sessão.
+
+## 11. Critérios de aceite
+
+1. Conta nova entra, preenche as boas-vindas, escolhe a trilha e chega ao mapa.
+2. Sair e entrar de novo leva direto ao mapa, com os dados salvos.
+3. Conta existente chega aos seus planos sem preencher o perfil.
+4. Uma conta nunca lê a jornada de outra.
+5. Sessão encerrada ou falha de rede não apaga o que foi digitado.
+6. O fluxo funciona na demonstração, por teclado, nos dois temas e em 360 px.
+7. As telas e os cálculos do plano permanecem iguais, exceto a marca no topo.
+
+## 12. Em aberto, sem impedir esta entrega
+
+- Lista oficial de entregáveis por fase, citada mas não detalhada no edital (entrega 3).
+- Outros documentos produzidos na jornada (entrega 4).
+- Alternativas de múltipla escolha e régua de avaliação do questionário de startups (entrega 5).
+- Validação do texto de finalidade dos dados pelo CriarCE, antes de abrir o app ao público.
+- Ilustração definitiva do personagem.
