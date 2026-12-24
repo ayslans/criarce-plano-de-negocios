@@ -39,8 +39,8 @@ A ordem anterior previa boas-vindas e mapa na terceira entrega. Com a escolha "t
 
 **Acesso próprio.** O mentor entra por uma tela separada da startup e chega a uma área própria, com "Avaliações" e "Startups".
 - A conta de mentor é criada só por convite do CriarCE. O tipo de conta é gravado e conferido no servidor a cada pedido; a tela usada para entrar nunca o define.
-- O mentor vê só as startups vinculadas a ele e só as versões enviadas para avaliação. Ele não altera o texto da startup.
-- Hoje cada conta cifra os próprios dados. A entrega 2 precisa definir como a versão enviada é compartilhada com o mentor sem abrir os rascunhos.
+- O mentor vê só as startups vinculadas a ele e só os documentos enviados para avaliação. Ele não altera o texto da startup.
+- Hoje cada conta cifra os próprios dados. A entrega 2 precisa definir como o documento enviado é compartilhado com o mentor sem abrir os que ainda estão em preenchimento.
 
 **Avaliação.** O mentor avalia todos os documentos que a startup preenche: Plano de Negócios, Documento de Requisitos e Levantamento Técnico.
 
@@ -50,7 +50,7 @@ Em preenchimento → Em avaliação → Aceito
         └── Ajustes solicitados, com prazo
 ```
 
-- O envio guarda uma cópia da versão. A startup pode continuar editando, e o parecer sempre se refere à versão enviada.
+- Cada documento é único, sem versões. Enquanto está em avaliação, a edição fica pausada, para que o mentor avalie um conteúdo estável. Com ajustes solicitados, a edição reabre. Aceito, o documento fica só para leitura.
 - O parecer traz resultado, orientação, prazo, autoria e data. O prazo é obrigatório quando há ajustes.
 - O parecer enviado não é editado; uma correção gera outro, e o histórico permanece.
 - A startup vê o parecer em "Meus documentos" e na fase correspondente. Um e-mail avisa que há parecer novo, sem revelar o conteúdo.
@@ -161,7 +161,9 @@ A relação com o plano é proposta deste documento; o edital não a define.
 
 ## 7. Design system
 
-**Cores do logo em primeiro lugar:** grafite `#161A1E`, azul `#2AAAE2`, vermelho `#FF0000` e branco passam a conduzir a identidade em todo o app, inclusive nas telas do plano. A barra superior é grafite nos dois temas, com fio azul à esquerda e vermelho à direita. O vermelho do logo marca o passo atual e a opção escolhida, só em formas; erros usam outro vermelho, sempre com texto. O verde fica para situação concluída e para a assinatura do Governo do Ceará. Os valores e usos estão no design system "Jornada Hard" do Claude e passam para `docs/tokens.json` e `src/app/globals.css`. O relatório em PDF mantém as cores atuais., pílula nos botões, raio de 12 px, curva e durações de `docs/tokens.json`. `docs/tokens.json` ainda cita Sora e Inter, que o app não usa; passa a registrar a fonte do sistema.
+**Cores do logo em primeiro lugar:** grafite `#161A1E`, azul `#2AAAE2`, vermelho `#FF0000` e branco passam a conduzir a identidade em todo o app, inclusive nas telas do plano. A barra superior é grafite nos dois temas, com fio azul à esquerda e vermelho à direita. O vermelho do logo marca o passo atual e a opção escolhida, só em formas; em textos e erros, o mesmo matiz aparece em um tom de leitura. As cores de situação usam só o azul e o vermelho do logo, mais os neutros: lucro e confirmação em azul, prejuízo, erro e ajuste em vermelho. O verde fica só na assinatura do Governo do Ceará. Os valores e usos estão no design system "Jornada Hard" do Claude e passam para `docs/tokens.json` e `src/app/globals.css`. O relatório em PDF mantém as cores atuais.
+
+**Base mantida:** temas claro e escuro, fonte do sistema, pílula nos botões, raio de 12 px, curva e durações de `docs/tokens.json`. `docs/tokens.json` ainda cita Sora e Inter, que o app não usa; passa a registrar a fonte do sistema.
 
 **Componentes novos, em `src/components/ui/`**
 
@@ -170,7 +172,7 @@ A relação com o plano é proposta deste documento; o edital não a define.
 | `Personagem` | Ilustração do guia com balão de fala; poses "acenando" e "apresentando" |
 | `CartaoEscolha` | Opção com etiqueta, ícone, título, descrição, itens e ação; indica a escolha atual |
 | `Passos` | Posição em uma sequência, com texto "Passo 1 de 2" |
-| `Etiqueta` | Pílula informativa nos tons neutro, info, marca e positivo |
+| `Etiqueta` | Pílula informativa nos tons neutro, info, marca, alerta e aceito |
 | `CartaoFase` | Fase do mapa, com número, resumo, verificação e ligação com o plano |
 
 `Topbar` recebe a barra grafite com o logo à esquerda. `CampoFormulario` ganha os tipos telefone e confirmação. Ícones vêm do Phosphor, já instalado. Nenhuma dependência npm nova.
