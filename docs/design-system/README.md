@@ -6,10 +6,10 @@ A Jornada Hard acompanha startups de hardware do CriarCE, da ideia ao DemoDay. E
 
 | Componente | Situação |
 |---|---|
-| BarraSuperior, Botao, Campo | Já existem no app. A prévia estática mostra a nova paleta, já usada no protótipo navegável. |
-| Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | No protótipo navegável. Chegam ao app com servidor na primeira entrega. |
-| Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. Chegam ao app com servidor nas entregas 1, 3 e 4. |
-| CartaoDocumento | No protótipo navegável. No app com servidor, o Plano de Negócios já existe, e os outros três documentos chegam com a entrega de documentos e o perfil do mentor. |
+| BarraSuperior, Botao, Campo | No app com servidor e no protótipo navegável, com a paleta da marca. |
+| Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | No protótipo navegável e no app com servidor, desde a primeira entrega. |
+| Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. No app com servidor, boas-vindas, trilha e mapa chegaram na entrega 1, e as demais chegam nas entregas 3 e 4. |
+| CartaoDocumento | No protótipo navegável. No app com servidor, "Meus documentos" traz o Plano de Negócios em uma lista própria, e o cartão chega junto com os outros três documentos e o perfil do mentor. |
 | AcessoMentor, Parecer, FormularioParecer | Parecer e FormularioParecer estão no protótipo navegável. AcessoMentor é proposta para as entregas do mentor. |
 | UsuariosTeste, TelaAvaliacoes | No protótipo navegável. A TelaAvaliacoes vale também para a entrega 3. |
 

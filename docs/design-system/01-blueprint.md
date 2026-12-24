@@ -111,6 +111,8 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 | 5 | Perguntas próprias de cada trilha |
 | 6 | Etapa 5 no Plano de Negócios: as telas atuais passam para o desenho da Jornada Hard, com as mesmas respostas e os mesmos cálculos |
 
+**Situação:** a entrega 1 está implementada desde 24/12/2026 e aguarda a validação do CriarCE, que inclui o texto de finalidade dos dados.
+
 **Ordem:** o código de uma entrega começa depois da validação da entrega anterior. Especificações, decisões e desenhos podem adiantar.
 
 A etapa 5 já funciona hoje para o Plano de Negócios, com ajuda da IA e sem a dica do Ivo. O relatório em PDF mantém o visual atual em todas as entregas.
