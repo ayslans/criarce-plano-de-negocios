@@ -34,8 +34,8 @@ it("todo campo existe no formato da seção e tem orientação", () => {
   }
 })
 
-it("a orientação leva o exemplo quando ele existe", () => {
-  const [concursos, liquidacoes] = BLOCOS.promocao.campos
-  expect(liquidacoes.orientacao).toBe("Diga o desconto, o período e o motivo. Exemplo: 10% de desconto na compra de 5 sensores")
-  expect(concursos.orientacao).not.toContain("Exemplo")
+// A IA copiava o exemplo da ajuda como se fosse um fato do negócio.
+it("a orientação não leva o exemplo da ajuda", () => {
+  expect(BLOCOS.promocao.campos[1].orientacao).toBe("Diga o desconto, o período e o motivo.")
+  expect(blocos.flatMap((b) => b.campos).filter((c) => c.orientacao.includes("Exemplo"))).toEqual([])
 })
