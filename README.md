@@ -213,7 +213,7 @@ flowchart LR
 
 - **Preenchimento.** Cada edição atualiza o plano no navegador, refaz os cálculos e grava só a seção alterada.
 - **Sessão e Bearer.** A interface troca o cookie de sessão por um Bearer de 10 minutos. As rotas de planos e da jornada aceitam apenas o Bearer, conferido com a sessão a cada pedido: sair vale na hora.
-- **Validação nas duas pontas.** O Zod valida os formulários, e o Pydantic, os pedidos à API. O CI confere que os dois aceitam e recusam o mesmo.
+- **Validação nas duas pontas.** O Zod valida os formulários, e o Pydantic, os pedidos à API. No plano de negócios, o CI confere que os dois aceitam e recusam o mesmo.
 - **Gravação segura.** Conteúdo, versão, histórico e auditoria são gravados na mesma transação, e reenviar um pedido não duplica nada.
 - **Isolamento por conta.** O PostgreSQL só mostra à API as linhas da conta que fez o pedido, por RLS.
 - **IA à parte dos planos.** Os materiais ficam em outro banco, com papéis que não leem planos nem usuários. A API só envia à OpenAI os campos de uma lista de permissão, com os dados pessoais ocultados.

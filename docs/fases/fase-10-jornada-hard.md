@@ -30,6 +30,8 @@ Feita em 24/12/2026, no Edge, com contas e dados fictícios. O app com servidor 
 
 - Os sete critérios acima.
 - `scripts/smoke-stack.sh`, agora com gravação e leitura da jornada e conferência de que o banco não guarda o texto claro.
+- Troca de conta em outra aba, com duas contas fictícias: a tela avisa, preserva o texto e nada é gravado na conta nova.
+- As correções abaixo, no app com servidor. As duas de estilo foram conferidas também no build do protótipo.
 - Logs do Nginx, da API, do Next.js e do banco sem nenhum dado do perfil.
 - Protótipo com Marina Lopes, Caio Torres e Helena Prado, inclusive "Recomeçar", sem pedidos a `/api` ou `/auth`.
 - Boas-vindas, trilha, mapa e Meus documentos por teclado, com foco visível, movimento reduzido, nos dois temas e em 360, 768, 1024 e 1440 px.
@@ -40,6 +42,7 @@ Feita em 24/12/2026, no Edge, com contas e dados fictícios. O app com servidor 
 
 - O relatório salvo em PDF com o tema escuro ativo saía com as margens pretas. Agora sai claro nos dois temas.
 - A contagem de startups, na entrada, tinha contraste abaixo de 4,5:1. Agora tem o mesmo do título.
+- Com o formulário aberto por uma conta, a entrada de outra em nova aba levava o perfil para a conta errada. Agora a página só aceita a conta com que abriu.
 
 **Não verificado**
 

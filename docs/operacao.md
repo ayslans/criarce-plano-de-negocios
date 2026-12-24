@@ -176,6 +176,8 @@ Ao atualizar uma stack que já estava no ar, rode também `docker compose restar
 
 **Atualização com a migração `0009`.** Ela apaga do banco os tokens do Google, e isso não tem volta. Faça o [backup](#containers) do banco e das chaves antes de atualizar. O login com Google pode falhar por alguns segundos, entre a migração e a troca das réplicas da API. A API não usa mais a `TOKEN_ENCRYPTION_KEY`, mas mantenha a linha no `.env` enquanto a volta à versão anterior interessar: sem ela, a versão anterior não inicia. Para o login com Google funcionar nela depois da migração, siga a [volta](troca-backend.md#volta).
 
+**Atualização com a Jornada Hard.** Atualize `api` e `app` juntos e, se precisar voltar, volte os dois juntos: depois do login, a API leva a `/jornada`, que responde 404 em um `app` anterior. O `docker compose up -d --build --wait` atualiza os dois. Faça antes o [backup](#containers) do banco e das chaves.
+
 O endereço de retorno do login (`/auth/google/callback`) não gera log no Nginx, nem em falha de proxy: para investigar um erro nele, use `docker compose logs api`.
 
 - App: http://localhost:8080
