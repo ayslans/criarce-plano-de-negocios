@@ -303,7 +303,7 @@ describe("Sair", () => {
 describe("etapas", () => {
   it("lê o plano e a tela com ou sem barra no fim", () => {
     for (const fim of ["", "/"]) expect(analisarCaminho(`/planos/p1/financeiro/custos${fim}`)).toEqual({ planId: "p1", slug: "financeiro/custos" })
-    expect(analisarCaminho("/planos/")).toEqual({ planId: "", slug: "" })
+    for (const semPlano of ["/planos/", "/jornada/trilha"]) expect(analisarCaminho(semPlano)).toEqual({ planId: "", slug: "" })
   })
 
   it("define seis etapas", () => {

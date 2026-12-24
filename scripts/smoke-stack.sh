@@ -75,8 +75,10 @@ echo "$instancias"
 echo "2) login obrigatório"
 codigo=$(codigo_de "$BASE/api/plans")
 [ "$codigo" = 401 ] || falhar "GET /api/plans sem sessão devolveu $codigo"
-obtido=$(destino "$BASE/planos")
-[ "$obtido" = "307 $BASE/entrar" ] || falhar "/planos sem sessão devolveu $obtido"
+for caminho in /planos /jornada; do
+  obtido=$(destino "$BASE$caminho")
+  [ "$obtido" = "307 $BASE/entrar" ] || falhar "$caminho sem sessão devolveu $obtido"
+done
 obtido=$(destino "$BASE/auth/google")
 [[ "$obtido" == "302 https://accounts.google.com/"* ]] || falhar "/auth/google devolveu $obtido"
 psql_stack "with u as (insert into users (email, email_verified) values ('$EMAIL', true) returning id)
@@ -93,7 +95,7 @@ for caminho in /api /api/ /api/health /api/entrada //api/plans /auth /auth/ /aut
   obtido=$(servidor "$caminho")
   [[ "$obtido" == *:8000 ]] || falhar "$caminho foi atendido por '$obtido', esperado a API"
 done
-for caminho in /entrar /saude /planos; do
+for caminho in /entrar /saude /planos /jornada; do
   obtido=$(servidor "$caminho")
   [[ "$obtido" == *:3000 ]] || falhar "$caminho foi atendido por '$obtido', esperado o Next.js"
 done

@@ -2,33 +2,20 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { ArrowRight } from "@phosphor-icons/react"
+import { useMutation } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { FormProvider, useForm } from "react-hook-form"
-import { z } from "zod"
 import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/components/layout/BarraJornada"
 import { TituloTela } from "@/components/layout/TituloTela"
 import { CampoFormulario, type CampoDef } from "@/components/shared/CampoFormulario"
 import { Button } from "@/components/ui/button"
 import { Personagem } from "@/components/ui/personagem"
+import { AvisoFalha } from "@/features/jornada/components/AvisoFalha"
+import { useJornada } from "@/features/jornada/contexto"
+import { perfilSchema } from "@/features/jornada/schema"
 import { primeiroNome, type Perfil } from "@/features/jornada/tipos"
-import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
-import { salvarPerfil } from "@/features/prototipo/store"
-
-const obrigatorio = (maximo: number, falta: string) => z.string().trim().min(1, falta).max(maximo, `Use até ${maximo} caracteres.`)
-
-const perfilSchema = z.object({
-  nome: obrigatorio(120, "Informe o nome."),
-  startup: obrigatorio(120, "Informe o nome da startup."),
-  papel: obrigatorio(80, "Informe o seu papel na startup."),
-  cidade: obrigatorio(80, "Informe a cidade."),
-  telefone: z
-    .string()
-    .trim()
-    .refine((t) => t === "" || (/^[\d\s()-]+$/.test(t) && /^\d{10,11}$/.test(t.replace(/\D/g, ""))), "Informe o telefone com DDD, com 10 ou 11 dígitos."),
-  maiorDeIdade: z.boolean().refine(Boolean, "Confirme que você tem 18 anos ou mais."),
-})
 
 const VAZIO: Perfil = { nome: "", startup: "", papel: "", cidade: "", telefone: "", maiorDeIdade: false }
 
@@ -41,16 +28,15 @@ const CAMPOS: readonly CampoDef[] = [
 ]
 
 export function TelaBoasVindas() {
-  const { id, jornada } = useStartupAtual()
+  const { jornada, nomeSugerido, salvar } = useJornada()
   const router = useRouter()
-  const formulario = useForm<Perfil>({ resolver: zodResolver(perfilSchema), defaultValues: jornada.perfil ?? VAZIO })
+  const formulario = useForm<Perfil>({ resolver: zodResolver(perfilSchema), defaultValues: jornada?.perfil ?? { ...VAZIO, nome: nomeSugerido ?? "" } })
   // Muda ao sair do campo: a cada letra, o leitor de tela repetiria a fala inteira.
-  const [nome, setNome] = useState(primeiroNome(jornada.perfil?.nome ?? ""))
+  const [nome, setNome] = useState(primeiroNome(jornada?.perfil.nome ?? ""))
 
-  function continuar(perfil: Perfil) {
-    salvarPerfil(id, perfil)
-    router.push("/jornada/trilha")
-  }
+  // Sem conexão, o padrão do Query deixaria a gravação em espera, sem avisar.
+  const gravacao = useMutation({ mutationFn: salvar, networkMode: "always" })
+  const continuar = (perfil: Perfil) => gravacao.mutate({ perfil }, { onSuccess: () => router.push("/jornada/trilha") })
 
   return (
     <>
@@ -64,7 +50,7 @@ export function TelaBoasVindas() {
         <FormProvider {...formulario}>
           <form
             noValidate
-            onBlur={() => setNome(primeiroNome(formulario.getValues("nome")))}
+            onBlur={({ target }) => target.name === "nome" && setNome(primeiroNome(formulario.getValues("nome")))}
             onSubmit={formulario.handleSubmit(continuar)}
             className="flex flex-col gap-6"
           >
@@ -78,8 +64,9 @@ export function TelaBoasVindas() {
               ))}
             </div>
             <CampoFormulario nome="maiorDeIdade" rotulo="Tenho 18 anos ou mais" tipo="confirmacao" />
+            <AvisoFalha erro={gravacao.error} />
             <div className="flex flex-wrap items-center gap-4">
-              <Button type="submit" className="min-h-11">
+              <Button type="submit" className="min-h-11 aria-disabled:opacity-50" disabled={gravacao.isPending} focusableWhenDisabled>
                 Continuar
                 <ArrowRight size={16} aria-hidden />
               </Button>

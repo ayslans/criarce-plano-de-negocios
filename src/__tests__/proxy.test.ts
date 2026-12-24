@@ -14,8 +14,8 @@ afterEach(() => {
 })
 
 describe("proxy", () => {
-  it("só cobre as telas de planos", () => {
-    expect(config.matcher).toEqual(["/planos/:path*"])
+  it("só cobre as telas de planos e da jornada", () => {
+    expect(config.matcher).toEqual(["/planos/:path*", "/jornada/:path*"])
   })
 
   it("sem cookie de sessão redireciona para /entrar na origem de APP_FRONTEND_URL", () => {

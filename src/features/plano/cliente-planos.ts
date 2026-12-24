@@ -32,7 +32,7 @@ export function irParaPlanos() {
 /** O padrão do Query (3 repetições), menos quando a sessão acabou. */
 export const repetirConsulta = (falhas: number, erro: Error) => !(erro instanceof SessaoExpiradaError) && falhas < 3
 
-async function lerResposta<T>(url: string, resposta: Response): Promise<T> {
+export async function lerResposta<T>(url: string, resposta: Response): Promise<T> {
   // 202 é gravação pendente: o corpo é um aviso, não o plano.
   if (!resposta.ok || resposta.status === 202) throw new Error(`Falha ${resposta.status} em ${url}`)
   return resposta.json() as Promise<T>

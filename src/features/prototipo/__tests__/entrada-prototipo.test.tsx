@@ -185,9 +185,12 @@ describe("barra da jornada", () => {
     const { rerender } = render(barra({ variante: "mentor", atual: "avaliacoes" }))
     expect(screen.getByText("Mentor")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Avaliações" })).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
     rerender(barra({ variante: "passo", passo: 2 }))
     expect(screen.getByText("Passo 2 de 2")).toBeInTheDocument()
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Sair" })).toHaveAttribute("href", "/entrar")
   })
 })
 
