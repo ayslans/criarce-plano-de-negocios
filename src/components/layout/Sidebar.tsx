@@ -33,10 +33,11 @@ export function MenuEtapas({ planId, slug, progresso, aoNavegar }: Props & { aoN
                 onClick={aoNavegar}
                 aria-current={etapa.numero === atual ? "step" : undefined}
                 className={cn(
-                  "block min-h-11 rounded-xl px-3 py-2.5 transition-colors duration-150 ease-padrao hover:bg-superficie-elevada",
+                  "relative block min-h-11 rounded-xl px-3 py-2.5 transition-colors duration-150 ease-padrao hover:bg-superficie-elevada",
                   etapa.numero === atual && "bg-superficie-elevada font-semibold",
                 )}
               >
+                {etapa.numero === atual && <span aria-hidden className="absolute inset-y-2.5 left-0 w-1 rounded-full bg-vermelho-logo print:hidden" />}
                 <span className="text-sm">{etapa.numero}. {etapa.nome}</span>
                 <span
                   role="progressbar"

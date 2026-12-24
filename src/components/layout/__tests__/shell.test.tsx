@@ -41,6 +41,14 @@ describe("shell da aplicação", () => {
     expect(within(menu).getAllByRole("listitem")).toHaveLength(6)
   })
 
+  it("marca em vermelho só a etapa atual", () => {
+    renderizar()
+    const itens = within(screen.getByRole("navigation", { name: "Etapas do plano" })).getAllByRole("link")
+    const marcados = itens.filter((item) => item.querySelector(".bg-vermelho-logo[aria-hidden]"))
+    expect(marcados).toEqual(itens.filter((item) => item.getAttribute("aria-current") === "step"))
+    expect(marcados).toHaveLength(1)
+  })
+
   it("mostra a marca e o nome no topo", () => {
     renderizar()
     expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
