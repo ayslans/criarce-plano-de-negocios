@@ -3,15 +3,15 @@
 import { ArrowRight } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
+import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
+import { TituloTela } from "@/components/layout/TituloTela"
 import { Button } from "@/components/ui/button"
 import { CartaoEscolha } from "@/components/ui/cartao-escolha"
 import { Personagem } from "@/components/ui/personagem"
-import { TRILHAS } from "@/features/prototipo/fases"
-import { BarraJornada, CORPO_TELA } from "@/features/prototipo/components/BarraJornada"
+import { TRILHAS } from "@/features/jornada/fases"
+import { primeiroNome, type Trilha } from "@/features/jornada/tipos"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
-import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { escolherTrilha } from "@/features/prototipo/store"
-import { primeiroNome, type Trilha } from "@/features/prototipo/tipos"
 
 export function TelaTrilha() {
   const { id, jornada } = useStartupAtual()

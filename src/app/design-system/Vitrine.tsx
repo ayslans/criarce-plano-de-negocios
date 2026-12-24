@@ -11,8 +11,8 @@ import { CartaoFase } from "@/components/ui/cartao-fase"
 import { Etiqueta } from "@/components/ui/etiqueta"
 import { Passos } from "@/components/ui/passos"
 import { Personagem } from "@/components/ui/personagem"
-import { FASES, TRILHAS } from "@/features/prototipo/fases"
-import type { Trilha } from "@/features/prototipo/tipos"
+import { FASES, TRILHAS } from "@/features/jornada/fases"
+import type { Trilha } from "@/features/jornada/tipos"
 
 const CORES = [
   "grafite", "azul-logo", "vermelho-logo", "fundo", "superficie", "superficie-elevada", "borda", "texto", "texto-suave", "acao", "acao-texto",

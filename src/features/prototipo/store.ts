@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { create } from "zustand"
 import { persist, type PersistStorage } from "zustand/middleware"
+import type { Perfil, Trilha } from "@/features/jornada/tipos"
 import { modoDemo, PREFIXO_PLANO } from "@/features/plano/cliente-planos"
 import { businessPlanSchema } from "@/features/plano/schema"
 import { hojeMais, jornadasIniciais, USUARIOS } from "@/features/prototipo/dados-iniciais"
@@ -11,10 +12,8 @@ import {
   type Documento,
   type Jornada,
   type Parecer,
-  type Perfil,
   type StartupId,
   type TipoDocumento,
-  type Trilha,
   type UsuarioId,
 } from "@/features/prototipo/tipos"
 import { armazenamentoDaAba, armazenamentoLocal, semPersistencia } from "@/lib/armazenamento"

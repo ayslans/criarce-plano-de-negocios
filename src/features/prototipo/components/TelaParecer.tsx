@@ -3,11 +3,12 @@
 import { ArrowRight } from "@phosphor-icons/react"
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
+import { primeiroNome } from "@/features/jornada/tipos"
 import { CartaoParecer, Historico } from "@/features/prototipo/components/CartaoParecer"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
 import { TelaGuiada } from "@/features/prototipo/components/TelaGuiada"
 import { USUARIOS } from "@/features/prototipo/dados-iniciais"
-import { editavel, nomesDocumento, planoDaStartup, primeiroNome, type TipoDocumento } from "@/features/prototipo/tipos"
+import { editavel, nomesDocumento, planoDaStartup, type TipoDocumento } from "@/features/prototipo/tipos"
 
 export function TelaParecer({ tipo }: { tipo: TipoDocumento }) {
   const { id, jornada } = useStartupAtual()

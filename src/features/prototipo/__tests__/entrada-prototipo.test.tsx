@@ -35,7 +35,7 @@ const demo = async () => {
     ...(await import("@/features/entrada/components/TelaEntrada")),
     ...(await import("@/features/prototipo/components/FaixaPrototipo")),
     ...(await import("@/features/prototipo/components/GuardaPrototipo")),
-    ...(await import("@/features/prototipo/components/BarraJornada")),
+    ...(await import("@/components/layout/BarraJornada")),
     ...(await import("@/features/prototipo/store")),
     ...(await import("@/components/layout/Topbar")),
     // Os provedores precisam vir do mesmo registro de módulos.

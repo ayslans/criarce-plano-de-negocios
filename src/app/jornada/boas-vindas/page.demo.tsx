@@ -1,4 +1,4 @@
-import { TelaBoasVindas } from "@/features/prototipo/components/TelaBoasVindas"
+import { TelaBoasVindas } from "@/features/jornada/components/TelaBoasVindas"
 
 export const metadata = { title: "Boas-vindas · Jornada Hard" }
 

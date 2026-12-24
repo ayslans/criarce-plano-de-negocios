@@ -7,14 +7,14 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { FormProvider, useForm } from "react-hook-form"
 import { z } from "zod"
+import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/components/layout/BarraJornada"
+import { TituloTela } from "@/components/layout/TituloTela"
 import { CampoFormulario, type CampoDef } from "@/components/shared/CampoFormulario"
 import { Button } from "@/components/ui/button"
 import { Personagem } from "@/components/ui/personagem"
-import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/features/prototipo/components/BarraJornada"
+import { primeiroNome, type Perfil } from "@/features/jornada/tipos"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
-import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { salvarPerfil } from "@/features/prototipo/store"
-import { primeiroNome, type Perfil } from "@/features/prototipo/tipos"
 
 const obrigatorio = (maximo: number, falta: string) => z.string().trim().min(1, falta).max(maximo, `Use até ${maximo} caracteres.`)
 

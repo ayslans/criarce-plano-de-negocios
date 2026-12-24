@@ -3,14 +3,15 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
+import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/components/layout/BarraJornada"
+import { TituloTela } from "@/components/layout/TituloTela"
 import { CartaoFase } from "@/components/ui/cartao-fase"
 import { Personagem } from "@/components/ui/personagem"
-import { FASES, TRILHAS } from "@/features/prototipo/fases"
-import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/features/prototipo/components/BarraJornada"
+import { FASES, TRILHAS } from "@/features/jornada/fases"
+import { primeiroNome } from "@/features/jornada/tipos"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
-import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { iniciarPlano } from "@/features/prototipo/store"
-import { planoDaStartup, primeiroNome } from "@/features/prototipo/tipos"
+import { planoDaStartup } from "@/features/prototipo/tipos"
 
 export function TelaMapa() {
   const { id, jornada } = useStartupAtual()

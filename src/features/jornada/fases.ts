@@ -1,5 +1,5 @@
 import { Lightbulb, RocketLaunch, type Icon } from "@phosphor-icons/react"
-import type { Trilha } from "@/features/prototipo/tipos"
+import type { Trilha } from "@/features/jornada/tipos"
 
 type Escolha = { nome: string; etiqueta: string; Icone: Icon; descricao: string; itens: readonly string[]; acao: string }
 
