@@ -250,10 +250,11 @@ Pedido do usuário em 24/12/2026, antes do plano da primeira entrega: uma versã
 **Usuários de teste.** Marina Lopes (Horta Viva, primeiro acesso), Caio Torres (Maré Clara, jornada em andamento) e Helena Prado (mentora). Todos são fictícios e entram com um clique, sem senha, para que nenhuma credencial seja digitada ou publicada.
 
 **Limites**
-- Os dados ficam no `localStorage`, em um registro próprio do protótipo. "Recomeçar" apaga só esse registro e os planos de demonstração, depois de confirmação.
+- Os dados ficam no `localStorage`, em um registro próprio do protótipo. "Recomeçar" restaura só esse registro e os dois planos do protótipo, depois de confirmação. Planos salvos na demonstração anterior não são tocados.
 - A sugestão da IA é um texto fixo e identificado como exemplo. Nenhum e-mail é enviado. Nenhum pedido sai para a API.
 - O tipo de conta do protótipo é só uma escolha de percurso. No app com servidor, ele continua definido e conferido no servidor (RF66), e os usuários de teste não aparecem.
 - Enquanto a primeira entrega não estiver pronta, as rotas `/jornada` e `/mentor` existem só no protótipo. No app com servidor, respondem "não encontrado".
+- A paleta nova e a marca "Jornada Hard" aparecem só no protótipo até a primeira entrega.
 - As imagens do Ivo entram no repositório só depois da confirmação do direito de uso. Sem elas, o hexágono azul aparece vazio, e a fala continua completa.
 
 **Aceite.** Critérios V1.1 a V1.7, e os de E1 a E5, E7, E8, E11.1, M3 e M4 que não dependem de servidor. Conferência por teclado, nos dois temas e em 360 px.
