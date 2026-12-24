@@ -27,13 +27,13 @@ def test_todo_sql_esta_no_registro_e_na_ordem() -> None:
 
 
 async def test_migrar_banco_vazio_e_repetir(banco_vazio: str, pasta_de_chaves: Path) -> None:
-    assert await migrar(banco_vazio) == 10
+    assert await migrar(banco_vazio) == 11
     assert sorted(a.name for a in pasta_de_chaves.iterdir()) == ["mestra", "senha-app"]
     assert await migrar(banco_vazio) == 0
 
 
 async def test_migracoes_simultaneas_aplicam_uma_vez(banco_vazio: str) -> None:
-    assert sorted(await asyncio.gather(migrar(banco_vazio), migrar(banco_vazio))) == [0, 10]
+    assert sorted(await asyncio.gather(migrar(banco_vazio), migrar(banco_vazio))) == [0, 11]
 
 
 async def test_banco_com_contas_do_google_perde_os_tokens_e_mantem_o_vinculo(
@@ -55,7 +55,7 @@ async def test_banco_com_contas_do_google_perde_os_tokens_e_mantem_o_vinculo(
             " insert into oauth_accounts (user_id, provider, provider_account_id, access_token_encrypted, scope)"
             " select id, 'google', 'sub-1', 'cifrado', 'openid' from u"
         )
-        assert await migrar(banco_vazio) == 1
+        assert await migrar(banco_vazio) == 2
         (conta,) = await con.fetch("select * from oauth_accounts")
         assert conta["provider_account_id"] == "sub-1"
         assert set(conta.keys()) == {

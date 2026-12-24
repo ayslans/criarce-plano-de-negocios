@@ -65,11 +65,15 @@ def destino(url: str) -> tuple[str, float | None]:
     return partes._replace(query=urlencode(consulta)).geturl(), segundos or None
 
 
-# Sem conexões no início: elas abrem na primeira consulta, e a saúde responde mesmo com o banco fora.
 def criar_pool(config: Config) -> "asyncpg.Pool[asyncpg.Record]":
-    url, segundos = destino(url_do_app(config.database_url, config.chaves_dir))
+    return abrir_pool(url_do_app(config.database_url, config.chaves_dir))
+
+
+# Sem conexões no início: elas abrem na primeira consulta, e a saúde responde mesmo com o banco fora.
+def abrir_pool(url: str) -> "asyncpg.Pool[asyncpg.Record]":
+    dsn, segundos = destino(url)
     return asyncpg.create_pool(
-        url,
+        dsn,
         min_size=0,
         max_size=5,
         timeout=segundos,  # type: ignore[arg-type]  # `None` é sem limite; os stubs não dizem

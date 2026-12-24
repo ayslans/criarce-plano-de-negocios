@@ -16,6 +16,8 @@ from starlette.exceptions import HTTPException
 from criarce.banco import criar_pool
 from criarce.config import Config, ler_config
 from criarce.erros import BancoIndisponivel, ChaveMestraError, ContaInativaError, IdempotenciaError, sem_mensagem
+from criarce.ia.rotas import rotas as rotas_da_ia
+from criarce.ia.sugestoes import abrir_servico
 from criarce.login.rotas import rotas as rotas_de_login
 from criarce.planos.rotas import rotas as rotas_de_planos
 from criarce.portfolio import rotas as rotas_da_entrada
@@ -90,9 +92,14 @@ def criar_app(config: Config | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def ciclo(app: FastAPI) -> AsyncIterator[None]:
-        async with criar_pool(ajustes) as pool, httpx.AsyncClient(timeout=8) as http:
+        async with (
+            criar_pool(ajustes) as pool,
+            httpx.AsyncClient(timeout=8) as http,
+            abrir_servico(ajustes.ia) as sugestoes,
+        ):
             app.state.pool = pool
             app.state.http = http
+            app.state.sugestoes = sugestoes
             yield
 
     fora_de_producao = not ajustes.producao
@@ -116,6 +123,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
 
     app.include_router(rotas_de_login)
     app.include_router(rotas_de_planos)
+    app.include_router(rotas_da_ia)
     app.include_router(rotas_da_entrada)
 
     @app.get("/api/health")

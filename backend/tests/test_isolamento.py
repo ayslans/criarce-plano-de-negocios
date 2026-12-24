@@ -551,12 +551,14 @@ async def test_criarce_app_nao_e_superusuario_nao_ignora_rls_e_nao_le_planos(dad
         assert await tentar(dados, "criarce_app", A, f"select 1 from {tabela}") == "42501", tabela
     assert await concessoes(dados, "criarce_app") == [
         *(f"public.codigos_login:{p}" for p in ("DELETE", "INSERT", "SELECT", "UPDATE")),
+        *(f"public.consentimentos_ia:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
         *(
             f"public.{t}:{p}"
             for t in ("oauth_accounts", "senhas_login", "sessoes")
             for p in ("INSERT", "SELECT", "UPDATE")
         ),
         "public.startups_portfolio:SELECT",
+        *(f"public.sugestoes_ia:{p}" for p in ("INSERT", "SELECT")),
         *(f"public.users:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
         "security.chave_mestra:SELECT",
     ]
