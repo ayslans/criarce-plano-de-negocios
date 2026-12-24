@@ -9,7 +9,7 @@ export type CampoDef = {
   nome: string
   rotulo: string
   ajuda?: string
-  tipo?: "linha" | "area" | "selecao" | "data"
+  tipo?: "linha" | "area" | "selecao" | "data" | "telefone" | "confirmacao"
   opcoes?: readonly OpcaoCampo[]
   /** Seleções obrigatórias (sem valor nulo no schema) não oferecem a opção em branco. */
   semOpcaoVazia?: boolean
@@ -33,6 +33,24 @@ export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = 
   const descricoes = [ajuda && `${id}-ajuda`, erro && `${id}-erro`].filter(Boolean).join(" ") || undefined
   const comum = { id, tabIndex, "aria-invalid": Boolean(erro), "aria-describedby": descricoes, className: estiloControle }
 
+  const mensagem = erro && (
+    <p id={`${id}-erro`} role="alert" className="text-sm text-negativo">
+      {erro}
+    </p>
+  )
+
+  // Na confirmação, o rótulo envolve a caixa: o alvo de toque é a linha inteira.
+  if (tipo === "confirmacao")
+    return (
+      <div className="flex flex-col gap-1.5">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-texto">
+          <input type="checkbox" id={id} tabIndex={tabIndex} aria-invalid={Boolean(erro)} aria-describedby={descricoes} className="size-5 accent-acao" {...register(nome)} />
+          {rotulo}
+        </label>
+        {mensagem}
+      </div>
+    )
+
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className={cn("text-sm font-medium text-texto", rotuloOculto && "sr-only")}>
@@ -45,6 +63,7 @@ export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = 
       )}
       {tipo === "area" && <textarea rows={3} {...comum} {...register(nome)} />}
       {tipo === "linha" && <input type="text" list={list} {...comum} {...register(nome)} />}
+      {tipo === "telefone" && <input type="tel" autoComplete="tel-national" {...comum} {...register(nome)} />}
       {tipo === "data" && <input type="date" {...comum} {...register(nome)} />}
       {tipo === "selecao" && (
         <select {...comum} {...register(nome, { setValueAs: (v: string) => (v === "" ? null : v) })}>
@@ -56,11 +75,7 @@ export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = 
           ))}
         </select>
       )}
-      {erro && (
-        <p id={`${id}-erro`} role="alert" className="text-sm text-negativo">
-          {erro}
-        </p>
-      )}
+      {mensagem}
     </div>
   )
 }

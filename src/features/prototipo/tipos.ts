@@ -14,6 +14,9 @@ export type Usuario = { id: UsuarioId; nome: string; papel: "startup" | "mentor"
 
 export const editavel = (situacao: Situacao): boolean => situacao !== "em-avaliacao" && situacao !== "aceito"
 
+/** O Ivo chama a pessoa pelo primeiro nome. */
+export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0]
+
 export const planoDaStartup: Record<StartupId, string> = { marina: "prototipo-marina", caio: "prototipo-caio" }
 
 export const nomesDocumento: Record<TipoDocumento, string> = {

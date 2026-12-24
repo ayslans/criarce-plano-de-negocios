@@ -4,6 +4,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { BotaoSair } from "@/components/layout/BotaoSair"
 import { Etiqueta } from "@/components/ui/etiqueta"
+import { Passos } from "@/components/ui/passos"
 import { caminhoPublico } from "@/lib/caminho-publico"
 
 type Props = { variante: "startup" | "mentor"; atual?: "jornada" | "documentos" | "avaliacoes" } | { variante: "passo"; passo: 1 | 2 }
@@ -17,6 +18,10 @@ const OPCOES = {
   mentor: [{ id: "avaliacoes", rotulo: "Avaliações", href: "/mentor" }],
 }
 
+/** Corpo e links das telas que ficam abaixo desta barra. */
+export const CORPO_TELA = "entrar-tela mx-auto grid w-full max-w-[1120px] gap-6 px-4 py-5 sm:p-8"
+export const ESTILO_LINK = "inline-flex min-h-11 items-center text-sm font-semibold underline decoration-azul-logo underline-offset-4"
+
 export function BarraJornada(props: Props) {
   return (
     // "dark": sobre o grafite, os tokens do tema escuro valem nos dois temas.
@@ -24,7 +29,7 @@ export function BarraJornada(props: Props) {
       <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={64} height={64} className="-my-1 -mr-1 -ml-2 size-16 object-contain" priority />
       <strong className="text-base font-extrabold whitespace-nowrap">Jornada Hard</strong>
       {props.variante === "passo" ? (
-        <span className="text-sm">{`Passo ${props.passo} de 2`}</span>
+        <Passos atual={props.passo} total={2} />
       ) : (
         <>
           {props.variante === "mentor" && <Etiqueta tom="marca">Mentor</Etiqueta>}
