@@ -19,7 +19,8 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTh
 
 const fetchMock = vi.fn()
 const estado = () => usePlanStore.getState()
-const enviados = () => fetchMock.mock.calls.map(([url, init]) => ({ url, keepalive: init.keepalive, dados: JSON.parse(init.body) }))
+// Só as gravações: a tela também consulta o assistente de IA.
+const enviados = () => fetchMock.mock.calls.filter(([, init]) => init?.body).map(([url, init]) => ({ url, keepalive: init.keepalive, dados: JSON.parse(init.body) }))
 
 function Plano({ children }: { children: ReactNode }) {
   useAutosave("p1")

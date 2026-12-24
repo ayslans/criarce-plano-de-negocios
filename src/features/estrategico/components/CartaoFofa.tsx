@@ -4,12 +4,13 @@ import { CampoFormulario } from "@/components/shared/CampoFormulario"
 import type { Orientacao } from "@/components/shared/BotaoOrientacao"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { ListaDinamica } from "@/components/shared/ListaDinamica"
+import { AssistenteSecao } from "@/features/assistente/components/AssistenteSecao"
 
-type Props = { nome: string; titulo: string; ajuda: string; orientacao: Orientacao }
+type Props = { nome: "forcas" | "fraquezas" | "oportunidades" | "ameacas"; titulo: string; ajuda: string; orientacao: Orientacao }
 
 export function CartaoFofa({ nome, titulo, ajuda, orientacao }: Props) {
   return (
-    <CartaoSecao titulo={titulo} descricao={ajuda} orientacao={orientacao}>
+    <CartaoSecao titulo={titulo} descricao={ajuda} orientacao={orientacao} acao={<AssistenteSecao bloco={nome} />}>
       <ListaDinamica
         nome={nome}
         novoItem={() => ({ texto: "" })}
