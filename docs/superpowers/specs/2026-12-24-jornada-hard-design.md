@@ -60,7 +60,7 @@ Em preenchimento → Em avaliação → Aceito
 
 **Objetivos**
 - Componentes que as telas novas pedem, construídos sobre os tokens atuais e reunidos em uma página que os mostra.
-- Boas-vindas com personagem, que recebe a pessoa e coleta os dados iniciais.
+- Boas-vindas com o Ivo Criativo, guia da jornada, que recebe a pessoa e apresenta o formulário dos dados iniciais.
 - Escolha da trilha pelo momento da startup.
 - Mapa com as 11 fases do edital e o lugar do plano de negócios em cada uma.
 - Marca "Jornada Hard" no app.
@@ -72,7 +72,7 @@ Em preenchimento → Em avaliação → Aceito
 - Mudar as perguntas do plano conforme a trilha (entrega 5).
 - Inscrição no edital, que ocorre só no formulário oficial.
 - Chat com o personagem, presente apenas na imagem de exemplo.
-- Produzir a ilustração definitiva do personagem.
+- Animar o Ivo ou criar poses além das cinco entregues.
 
 **Antiobjetivos**
 - Prometer na tela algo que o app ainda não faz.
@@ -108,7 +108,7 @@ Em preenchimento → Em avaliação → Aceito
 
 Sem barra lateral. Em desktop, personagem à esquerda e formulário à direita; em celular, personagem menor acima do formulário. No topo, logo, "Jornada Hard" e o passo "1 de 2".
 
-**Fala do personagem:** "Boas-vindas à Jornada Hard! Vou acompanhar você da ideia ao DemoDay. Para começar, como podemos chamar você?" Com o nome preenchido, a fala passa a "Prazer, {nome}! Agora me conte um pouco sobre a sua startup."
+**Fala do personagem:** "Boas-vindas à Jornada Hard! Sou o Ivo e vou acompanhar você da ideia ao DemoDay. Para começar, como podemos chamar você?" Com o nome preenchido, a fala passa a "Prazer, {nome}! Agora me conte um pouco sobre a sua startup."
 
 | Campo | Regra |
 |---|---|
@@ -138,6 +138,7 @@ As duas opções têm o mesmo destaque visual. Um texto informa que a trilha pod
 
 ### 6.3 Mapa (`/jornada`)
 
+- O Ivo cumprimenta pelo nome e sugere um ponto de partida, sem mencionar avanço.
 - Saudação com o nome, a startup e a trilha, com links para editar perfil e trilha.
 - As 11 fases em sequência numerada, com nome, resumo e marca de verificação nas fases 6, 7 e 8. Em desktop, um caminho em grade; em celular, uma linha vertical.
 - As fases que usam o plano mostram o que preencher nele e levam a `/planos`.
@@ -169,7 +170,7 @@ A relação com o plano é proposta deste documento; o edital não a define.
 
 | Componente | Papel |
 |---|---|
-| `Personagem` | Ilustração do guia com balão de fala; poses "acenando" e "apresentando" |
+| `Personagem` | Ivo Criativo com balão de fala; nesta entrega, poses "acenando", "apontando" e "frente" |
 | `CartaoEscolha` | Opção com etiqueta, ícone, título, descrição, itens e ação; indica a escolha atual |
 | `Passos` | Posição em uma sequência, com texto "Passo 1 de 2" |
 | `Etiqueta` | Pílula informativa nos tons neutro, info, marca, alerta e aceito |
@@ -179,7 +180,7 @@ A relação com o plano é proposta deste documento; o edital não a define.
 
 **Página viva:** `/design-system`, sem login e sem dados de pessoas, com tokens e componentes novos nos dois temas. Fica fora dos buscadores e entra também na demonstração do GitHub Pages.
 
-**Personagem:** uma ilustração provisória e original, em SVG, ocupa o lugar do guia. A definitiva será produzida fora do app e substitui os arquivos sem mudar código. As imagens enviadas servem só como referência de estilo: trazem assinaturas de autores e marcas. O elenco definitivo deve representar o público do programa em gênero, idade, tom de pele e deficiência.
+**Ivo Criativo:** guia da startup em toda a jornada, com a ilustração enviada pelo usuário e cinco poses em WebP com fundo transparente: acenando, frente, apontando, pensando e aprovando. Fica sobre um hexágono azul do logo. Nesta entrega aparece em boas-vindas, trilha e mapa; nas entregas 3 e 4, também em documentos, preenchimento, envio e parecer. Não aparece na área do mentor, nos relatórios em PDF nem em mensagens de erro. A fala é fixa por tela e nunca interpreta o parecer. As telas estão no design system "Jornada Hard". As demais imagens recebidas antes, com assinaturas de autores e marcas, não entram no repositório.
 
 **Marca:** "Jornada Hard" substitui "Plano de Negócios" no topo, na tela de entrada, no título da aba e no README. O relatório e o rodapé do PDF continuam "Plano de Negócios", que é o nome do documento. O nome do repositório e o endereço da demonstração não mudam.
 
@@ -229,4 +230,4 @@ A entrega 2 definirá como a jornada passa da conta para a equipe.
 - Campos da Lista de Compras, como quantidade, referência, valor e situação da compra (entrega 4).
 - Alternativas de múltipla escolha e régua de avaliação do questionário de startups (entrega 5).
 - Validação do texto de finalidade dos dados pelo CriarCE, antes de abrir o app ao público.
-- Ilustração definitiva do personagem.
+- Direito de uso da ilustração do Ivo em repositório público, a confirmar pelo CriarCE antes do envio dos arquivos.
