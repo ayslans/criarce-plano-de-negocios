@@ -6,7 +6,7 @@ Primeira entrega da evolução do app. Situação: aguardando aprovação.
 
 O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**, a jornada de aceleração de hardware do CriarCE, com gamificação. A jornada segue as 11 fases do Edital 01/2025 da Secitece, e o plano de negócios passa a ser uma parte dela.
 
-**Quem usa:** empreendedores das startups selecionadas e, nas próximas entregas, a equipe do CriarCE.
+**Quem usa:** empreendedores das startups selecionadas e, nas próximas entregas, os mentores e a equipe do CriarCE.
 
 **Por que gamificar (hipótese ainda não confirmada pelo usuário):** ajudar a startup a concluir os entregáveis no prazo, sabendo sempre qual é o próximo passo.
 
@@ -15,12 +15,25 @@ O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**
 | Nº | Entrega | Situação |
 |---|---|---|
 | 1 | Design system, marca, boas-vindas, trilha e mapa das fases | Este documento |
-| 2 | Equipes, com no mínimo 2 pessoas, e perfil do CriarCE, que avalia e libera fases | Especificação própria |
+| 2 | Equipes, com no mínimo 2 pessoas, perfil do mentor, que acompanha startups, e perfil do CriarCE, que avalia e libera fases | Especificação própria |
 | 3 | Missões, selos, situação de cada fase e ciclos de verificação | Especificação própria |
-| 4 | Documento de Requisitos e Levantamento Técnico, preenchidos em tela e exportados em PDF | Especificação própria |
+| 4 | Documento de Requisitos e Levantamento Técnico, preenchidos em tela com ajuda da IA e exportados em PDF; Lista de Compras, criada pelo mentor e recebida pela startup | Especificação própria |
 | 5 | Perguntas próprias de cada trilha, a partir dos temas do formulário do BNDES Garagem | Especificação própria |
 
 A ordem anterior previa boas-vindas e mapa na terceira entrega. Com a escolha "telas novas primeiro", eles vêm para a primeira.
+
+### 2.1 Os quatro documentos
+
+| Documento | Quem preenche | Conteúdo | Disponível na entrega |
+|---|---|---|---|
+| Plano de Negócios | Empreendedor, com ajuda da IA | As etapas atuais do app | 1 |
+| Documento de Requisitos | Empreendedor, com ajuda da IA | Objetivos, requisitos, entregas, escopo negativo, tarefas e aprovação | 4 |
+| Levantamento Técnico | Empreendedor, com ajuda da IA | Contexto, abordagens, dados, sugestões, pontos de atenção e o que pesquisar | 4 |
+| Lista de Compras | Mentor | Componentes que a startup precisa adquirir | 4 |
+
+- A IA segue a regra atual do plano: sugere por seção, e a pessoa revisa antes de aplicar.
+- A Lista de Compras é de leitura para o empreendedor. O mentor é outro tipo de usuário e só enxerga as startups que acompanha.
+- A Lista de Compras depende do perfil do mentor (entrega 2).
 
 ## 3. Objetivos, não objetivos e antiobjetivos
 
@@ -58,11 +71,12 @@ A ordem anterior previa boas-vindas e mapa na terceira entrega. Com a escolha "t
 ```
 /entrar → /jornada ─ sem perfil ──→ /jornada/boas-vindas → /jornada/trilha → /jornada
                    ─ sem trilha ──→ /jornada/trilha ───────────────────────→ /jornada
-                   ─ completa ────→ mapa das fases ⇄ /planos
+                   ─ completa ────→ mapa das fases ⇄ Meus documentos (/planos)
 ```
 
 - O login por Google, por e-mail e o da demonstração passam a levar a `/jornada`. O caminho escrito em `APP_FRONTEND_URL` deixa de definir o destino; só a origem é usada. O `.env` existente continua válido.
-- `/planos` continua acessível direto, sem exigir o perfil. Quem já tem conta vê as boas-vindas no próximo login e pode seguir para os planos pelo link "Ir para meus planos".
+- `/planos` continua acessível direto, sem exigir o perfil. Quem já tem conta vê as boas-vindas no próximo login e pode seguir para os planos pelo link "Ver meus documentos".
+- A barra superior tem duas opções: "Jornada" e "Meus documentos". Nesta entrega, "Meus documentos" abre `/planos`, que recebe esse título e mostra a seção "Plano de Negócios" com a lista atual. Os outros três documentos entram na mesma tela na entrega 4, para que a tela não prometa o que ainda não existe. O endereço `/planos` não muda.
 - `/jornada` exige sessão, como `/planos`.
 - Abrir `/jornada/trilha` sem perfil leva às boas-vindas. Abrir as boas-vindas ou a trilha já preenchidas permite editar.
 
@@ -185,7 +199,9 @@ A entrega 2 definirá como a jornada passa da conta para a equipe.
 ## 12. Em aberto, sem impedir esta entrega
 
 - Lista oficial de entregáveis por fase, citada mas não detalhada no edital (entrega 3).
-- Outros documentos produzidos na jornada (entrega 4).
+- Outros documentos produzidos na jornada, além dos quatro da seção 2.1 (entrega 4).
+- Se o mentor também avalia e libera fases ou se isso cabe só à equipe do CriarCE (entrega 2). Este documento mantém os dois perfis separados.
+- Campos da Lista de Compras, como quantidade, referência, valor e situação da compra (entrega 4).
 - Alternativas de múltipla escolha e régua de avaliação do questionário de startups (entrega 5).
 - Validação do texto de finalidade dos dados pelo CriarCE, antes de abrir o app ao público.
 - Ilustração definitiva do personagem.
