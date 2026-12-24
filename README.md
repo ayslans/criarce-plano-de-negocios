@@ -178,8 +178,8 @@ O design system da Jornada Hard é a proposta aprovada do produto. Toda decisão
 | --- | --- |
 | [Guia](docs/design-system/README.md) | Voz, cores, situações dos documentos, regras do Ivo Criativo e acessibilidade |
 | [Blueprint](docs/design-system/01-blueprint.md) | O percurso da startup, do mentor e do CriarCE, etapa por etapa, e quando cada parte chega |
-| [Histórias de usuário](docs/design-system/02-historias-de-usuario.md) | 21 histórias, com critérios de aceitação numerados e decisões em aberto |
-| [Levantamento de requisitos](docs/design-system/03-levantamento-de-requisitos.md) | 17 funcionalidades, 91 requisitos funcionais e 15 não funcionais, ligados às histórias |
+| [Histórias de usuário](docs/design-system/02-historias-de-usuario.md) | 22 histórias, com critérios de aceitação numerados e decisões em aberto |
+| [Levantamento de requisitos](docs/design-system/03-levantamento-de-requisitos.md) | 18 funcionalidades, 95 requisitos funcionais e 15 não funcionais, ligados às histórias |
 | [Componentes](docs/design-system/components/) | 22 componentes e telas, com regras de uso e prévia em HTML |
 | [Tokens](docs/design-system/tokens.json) | Cores, tipografia, espaços, raios e movimento, também em [CSS](docs/design-system/tokens.css) |
 | [Especificação](docs/superpowers/specs/2026-12-24-jornada-hard-design.md) | Escopo das entregas, abordagens consideradas e limites do protótipo |
@@ -356,7 +356,7 @@ O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FO
 - [x] API em FastAPI com Bearer e stack em containers
 - [x] Preenchimento assistido por IA, com materiais do CriarCE, autorização e revisão
 - [x] Design system da Jornada Hard e protótipo navegável, com usuários de teste
-- [ ] Jornada Hard no app com servidor, em cinco [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega)
+- [ ] Jornada Hard no app com servidor, em seis [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega)
 - [ ] Papéis de acesso e envio do plano ao consultor ([#50](https://github.com/ayslans/criarce-plano-de-negocios/issues/50), [#51](https://github.com/ayslans/criarce-plano-de-negocios/issues/51))
 - [ ] Retenção de versões e troca da chave mestra ([#46](https://github.com/ayslans/criarce-plano-de-negocios/issues/46), [#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47), [#48](https://github.com/ayslans/criarce-plano-de-negocios/issues/48), [#49](https://github.com/ayslans/criarce-plano-de-negocios/issues/49))
 - [ ] Refinamento do Simples Nacional e do Fator R ([#78](https://github.com/ayslans/criarce-plano-de-negocios/issues/78), [#79](https://github.com/ayslans/criarce-plano-de-negocios/issues/79), [#80](https://github.com/ayslans/criarce-plano-de-negocios/issues/80), [#81](https://github.com/ayslans/criarce-plano-de-negocios/issues/81))

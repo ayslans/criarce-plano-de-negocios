@@ -2,7 +2,7 @@
 
 Este documento transforma as necessidades da Jornada Hard em funcionalidades e requisitos verificáveis. Ele parte do [blueprint](01-blueprint.md) e das [histórias de usuário](02-historias-de-usuario.md), e cada requisito indica de onde veio e em qual entrega chega.
 
-São **17 funcionalidades**, **91 requisitos funcionais** e **15 não funcionais**, ligados a **21 histórias** e **76 critérios de aceitação**.
+São **18 funcionalidades**, **95 requisitos funcionais** e **15 não funcionais**, ligados a **22 histórias** e **80 critérios de aceitação**.
 
 ## 1. Alinhamento inicial do produto
 
@@ -35,7 +35,7 @@ Empreendedores das startups selecionadas, mentores e equipe do CriarCE.
 
 | Perfil | Objetivo principal | Necessidades | Funcionalidades |
 |---|---|---|---|
-| Empreendedor | Concluir as fases e os documentos da jornada | Ver o próximo passo; receber ajuda para responder; entender o parecer e o prazo | F01 a F12 e F15 |
+| Empreendedor | Concluir as fases e os documentos da jornada | Ver o próximo passo; receber ajuda para responder; entender o parecer e o prazo | F01 a F12, F15 e F18 |
 | Mentor | Avaliar os documentos e orientar as startups | Encontrar o que aguarda parecer; ler sem alterar; registrar orientação e prazo | F13, F14 e F15 |
 | CriarCE | Organizar quem acompanha cada startup | Convidar mentores; criar e encerrar vínculos | F16 |
 
@@ -96,6 +96,7 @@ O percurso completo, com telas e bastidores, está no [blueprint](01-blueprint.m
 | F15 | Lista de Compras | Mentor e empreendedor | RF76 a RF79 |
 | F16 | Administração do CriarCE | CriarCE | RF80 a RF84 |
 | F17 | Protótipo navegável | Visitante | RF85 a RF91 |
+| F18 | Plano de Negócios no novo desenho | Empreendedor | RF92 a RF95 |
 
 ## 5. Requisitos funcionais
 
@@ -110,6 +111,7 @@ A coluna **Origem** cita o critério de aceitação que o requisito atende. "App
 | 3 | 25 |
 | 4 | 7 |
 | 5 | 2 |
+| 6 | 4 |
 
 ### F01. Acesso e conta
 
@@ -287,6 +289,15 @@ A coluna **Origem** cita o critério de aceitação que o requisito atende. "App
 | RF90 | O sistema deve informar, em cada função que depende de servidor, que se trata de um exemplo. | V1.6 | P |
 | RF91 | O sistema deve manter os usuários de teste fora do app com servidor. | V1.7 | P |
 
+### F18. Plano de Negócios no novo desenho
+
+| Código | Requisito | Origem | Entrega |
+|---|---|---|---|
+| RF92 | O sistema deve apresentar as telas do Plano de Negócios com os mesmos componentes das telas da jornada. | E14.1 | 6 |
+| RF93 | O sistema deve preservar respostas, cálculos e salvamento automático na passagem para o novo desenho. | E14.2 | 6 |
+| RF94 | O sistema deve permitir ler todos os valores de tabelas e gráficos do plano no celular, por teclado e por leitor de tela. | E14.3 | 6 |
+| RF95 | O sistema deve manter o visual atual do relatório em PDF. | E14.4 | 6 |
+
 ## 6. Requisitos não funcionais
 
 Valem para todas as funcionalidades e entregas.
@@ -326,6 +337,7 @@ Valem para todas as funcionalidades e entregas.
 | E11. Receber a lista de compras | Empreendedor | Como empreendedor, quero receber a lista de compras do mentor, para adquirir os componentes certos para o protótipo. | RF78, RF79 |
 | E12. Responder perguntas da minha trilha | Empreendedor | Como empreendedor, quero responder perguntas próprias do momento da minha startup, para tratar do que importa agora. | RF34, RF35 |
 | E13. Contar com o Ivo na jornada | Empreendedor | Como empreendedor, quero ter um guia que me acompanhe, para saber sempre qual é o próximo passo. | RF10, RF42, RF43, RF44, RF45 |
+| E14. Usar o plano no novo desenho | Empreendedor | Como empreendedor, quero que o Plano de Negócios siga o mesmo desenho da jornada, para reconhecer cada tela e continuar de onde parei. | RF92, RF93, RF94, RF95 |
 | M1. Entrar como mentor | Mentor | Como mentor, quero um acesso próprio, para chegar direto às avaliações. | RF65, RF66, RF81 |
 | M2. Ver as startups que acompanho | Mentor | Como mentor, quero ver só as startups vinculadas a mim, para concentrar meu trabalho nelas. | RF67, RF68 |
 | M3. Avaliar um documento | Mentor | Como mentor, quero registrar um parecer, para comunicar à startup o resultado, a orientação e o prazo. | RF45, RF71, RF72, RF73, RF74, RF75 |
@@ -337,7 +349,7 @@ Valem para todas as funcionalidades e entregas.
 
 ## 8. Critérios de aceitação
 
-Os 76 critérios estão numerados em [Histórias de usuário](02-historias-de-usuario.md), junto de cada história. Todos têm ao menos um requisito correspondente neste documento. Uma história está concluída quando todos os seus critérios são atendidos.
+Os 80 critérios estão numerados em [Histórias de usuário](02-historias-de-usuario.md), junto de cada história. Todos têm ao menos um requisito correspondente neste documento. Uma história está concluída quando todos os seus critérios são atendidos.
 
 ## 9. Decisões em aberto
 

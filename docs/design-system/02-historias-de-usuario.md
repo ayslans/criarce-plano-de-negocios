@@ -17,6 +17,7 @@ Cada história tem um código, a entrega em que chega e critérios que permitem 
 | E11 | Receber a lista de compras | TelaDocumentos; a lista, sem desenho | 4 |
 | E12 | Responder perguntas da minha trilha | TelaPreenchimento | 5 |
 | E13 | Contar com o Ivo na jornada | Todas as telas com o Ivo | 1, 3 e 4 |
+| E14 | Usar o plano no novo desenho | Telas do Plano de Negócios, a desenhar | 6 |
 | M1 | Entrar como mentor | AcessoMentor | 2 |
 | M2 | Ver as startups que acompanho | Sem desenho | 2 |
 | M3 | Avaliar um documento | TelaAvaliacoes e FormularioParecer | 3 |
@@ -143,6 +144,15 @@ Como empreendedor, quero ter um guia que me acompanhe, para saber sempre qual é
 3. Dado que uso o celular, quando abro a tela, então o Ivo aparece menor, ao lado da fala e antes do conteúdo principal.
 4. Dado que uso leitor de tela, quando a fala muda enquanto digito, então minha digitação não é interrompida.
 5. Dada uma mensagem de erro ou um relatório em PDF, quando o vejo, então o Ivo não aparece.
+
+### E14. Usar o plano no novo desenho
+
+Como empreendedor, quero que o Plano de Negócios siga o mesmo desenho da jornada, para reconhecer cada tela e continuar de onde parei.
+
+1. Dadas as telas do plano, quando as abro a partir de "Meus documentos", então barra, títulos, campos, cartões e botões seguem o mesmo desenho das telas da jornada.
+2. Dado um plano já preenchido, quando o abro no novo desenho, então respostas, cálculos e salvamento automático continuam iguais.
+3. Dada uma tabela ou um gráfico, quando uso o celular, o teclado ou um leitor de tela, então consigo ler todos os valores.
+4. Dado o relatório em PDF, quando o gero, então ele mantém o visual atual.
 
 ## Mentor
 
