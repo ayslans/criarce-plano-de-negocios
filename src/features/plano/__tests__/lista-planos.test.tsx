@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
+import { metadata as metadataRelatorio } from "@/app/(dashboard)/planos/[id]/relatorio/page"
 import PlanosPage, { metadata } from "@/app/(dashboard)/planos/page"
 import { planoPadrao } from "@/features/plano/schema"
 import { comToken, expirarSessao, responderToken } from "@/lib/__tests__/com-token"
@@ -120,7 +121,8 @@ describe("Meus documentos no app", () => {
     expect(screen.queryByText("Não foi possível carregar os planos.")).not.toBeInTheDocument()
   })
 
-  it("define o título da aba", () => {
+  it("define o título da aba da lista e do relatório", () => {
     expect(metadata.title).toBe("Meus documentos · Jornada Hard")
+    expect(metadataRelatorio.title).toBe("Plano de Negócios · CriarCE")
   })
 })

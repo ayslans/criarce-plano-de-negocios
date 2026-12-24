@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render as renderSemProvedor, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { use } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { BotaoSair } from "@/components/layout/BotaoSair"
@@ -107,6 +108,19 @@ describe("shell na lista de planos", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Salvar/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Voltar" })).not.toBeInTheDocument()
+  })
+})
+
+describe("carregamento da rota", () => {
+  it("avisa enquanto os arquivos da tela chegam", () => {
+    const nunca = new Promise<never>(() => {})
+    const Suspensa = () => use(nunca)
+    render(
+      <DashboardLayout>
+        <Suspensa />
+      </DashboardLayout>,
+    )
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando")
   })
 })
 
