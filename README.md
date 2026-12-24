@@ -20,7 +20,7 @@
     <a href="#documentação"><strong>Explorar a documentação »</strong></a>
     <br />
     <br />
-    <a href="https://ayslans.github.io/criarce-plano-de-negocios/">Ver demonstração</a>
+    <a href="https://ayslans.github.io/criarce-plano-de-negocios/">Abrir o protótipo</a>
     &middot;
     <a href="https://github.com/ayslans/criarce-plano-de-negocios/issues/new?labels=bug">Relatar problema</a>
     &middot;
@@ -34,10 +34,12 @@
     <li>
       <a href="#sobre-o-projeto">Sobre o projeto</a>
       <ul>
+        <li><a href="#protótipo-navegável">Protótipo navegável</a></li>
         <li><a href="#funcionalidades">Funcionalidades</a></li>
         <li><a href="#tecnologias">Tecnologias</a></li>
       </ul>
     </li>
+    <li><a href="#design-system">Design system</a></li>
     <li>
       <a href="#arquitetura">Arquitetura</a>
       <ul>
@@ -70,13 +72,61 @@
 
 ## Sobre o projeto
 
-[![Tela de entrada do CriarCE, com o login e as startups do portfólio][product-screenshot]](https://ayslans.github.io/criarce-plano-de-negocios/)
+<a href="https://ayslans.github.io/criarce-plano-de-negocios/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/imagens/prototipo/04-mapa.webp" />
+    <img src="docs/imagens/prototipo/carrossel.webp" alt="Carrossel com nove telas do protótipo: entrada, boas-vindas, trilha, mapa das fases, documentos, preenchimento, indicadores, parecer e avaliação" />
+  </picture>
+</a>
+
+<sub>Quem reduz as animações no sistema vê uma imagem parada e pode <a href="docs/imagens/prototipo/carrossel.webp">abrir o carrossel</a>.</sub>
 
 O aplicativo transforma a planilha SEBRAE de plano de negócios (48 abas) em uma experiência web guiada, em seis etapas: **Identificação, Mercado, Marketing, Operacional, Financeiro e Parecer**. Cada tela salva sozinha, os cálculos são refeitos a cada edição e o plano termina em um relatório pronto para imprimir ou salvar em PDF.
 
 O motor financeiro reproduz a planilha **ao centavo**, validado contra valores recalculados pelo próprio Excel. As diferenças intencionais, como a tabela do Simples por ano, estão documentadas em [`docs/calculos.md`](docs/calculos.md).
 
+### Protótipo navegável
+
+O app evolui para a **Jornada Hard**, que acompanha a startup da ideia ao DemoDay com o guia Ivo Criativo. O [protótipo](https://ayslans.github.io/criarce-plano-de-negocios/) antecipa esse percurso no GitHub Pages, sem servidor. A entrada oferece três usuários de teste, sem e-mail nem senha:
+
+| Usuário de teste | Papel | O que mostra |
+| --- | --- | --- |
+| Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
+| Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento, com parecer, prazo e novo envio |
+| Helena Prado | Mentora | Leitura dos documentos enviados e registro do parecer |
+
+Pessoas e startups são fictícias, e o que se preenche fica só no navegador de quem visita. Use apenas dados fictícios. A ação "Recomeçar" restaura os dados iniciais. O site é atualizado a cada mudança na `main`.
+
+<details>
+  <summary>Ver as telas uma a uma</summary>
+  <br />
+  <table>
+    <tr>
+      <td align="center" width="50%"><img src="docs/imagens/prototipo/01-entrada.webp" alt="Entrada com os usuários de teste e as startups do portfólio" /><br />Entrada</td>
+      <td align="center" width="50%"><img src="docs/imagens/prototipo/02-boas-vindas.webp" alt="Ivo Criativo acenando ao lado do formulário de boas-vindas" /><br />Boas-vindas</td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/imagens/prototipo/03-trilha.webp" alt="Escolha entre as trilhas Ideação e Desenvolvimento e Operação e Tração" /><br />Escolha da trilha</td>
+      <td align="center"><img src="docs/imagens/prototipo/04-mapa.webp" alt="Mapa com as fases da jornada em cartões numerados" /><br />Mapa das fases</td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/imagens/prototipo/05-documentos.webp" alt="Lista de documentos da startup, cada um com a sua situação" /><br />Meus documentos</td>
+      <td align="center"><img src="docs/imagens/prototipo/06-preenchimento.webp" alt="Seção de documento com um exemplo de sugestão da IA para revisar e aplicar" /><br />Preenchimento com sugestão da IA</td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/imagens/prototipo/07-indicadores.webp" alt="Demonstrativo de resultados e indicadores de viabilidade do Plano de Negócios" /><br />Indicadores do Plano de Negócios</td>
+      <td align="center"><img src="docs/imagens/prototipo/08-parecer.webp" alt="Parecer da mentoria com orientação e prazo para os ajustes" /><br />Parecer da mentoria</td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/imagens/prototipo/09-avaliacao.webp" alt="Documento da startup ao lado do formulário de avaliação da mentora" /><br />Avaliação da mentora</td>
+      <td align="center"><img src="docs/imagens/entrada.png" alt="Entrada do app com servidor, com o login e as startups do portfólio" /><br />Login do app com servidor</td>
+    </tr>
+  </table>
+</details>
+
 ### Funcionalidades
+
+As funcionalidades abaixo são as do app com servidor.
 
 | Área | O que oferece |
 | --- | --- |
@@ -117,6 +167,26 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 </table>
 
 A interface usa ainda shadcn/ui sobre Base UI, Zustand, TanStack Query, React Hook Form, Zod e Recharts. A API acessa o banco com asyncpg.
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
+## Design system
+
+O design system da Jornada Hard é a proposta aprovada do produto. Toda decisão de desenvolvimento parte dele, e uma funcionalidade nova entra primeiro nestes documentos e depois no código.
+
+| Documento | O que responde |
+| --- | --- |
+| [Guia](docs/design-system/README.md) | Voz, cores, situações dos documentos, regras do Ivo Criativo e acessibilidade |
+| [Blueprint](docs/design-system/01-blueprint.md) | O percurso da startup, do mentor e do CriarCE, etapa por etapa, e quando cada parte chega |
+| [Histórias de usuário](docs/design-system/02-historias-de-usuario.md) | 21 histórias, com critérios de aceitação numerados e decisões em aberto |
+| [Levantamento de requisitos](docs/design-system/03-levantamento-de-requisitos.md) | 17 funcionalidades, 91 requisitos funcionais e 15 não funcionais, ligados às histórias |
+| [Componentes](docs/design-system/components/) | 22 componentes e telas, com regras de uso e prévia em HTML |
+| [Tokens](docs/design-system/tokens.json) | Cores, tipografia, espaços, raios e movimento, também em [CSS](docs/design-system/tokens.css) |
+| [Especificação](docs/superpowers/specs/2026-12-24-jornada-hard-design.md) | Escopo das entregas, abordagens consideradas e limites do protótipo |
+
+As prévias abrem no navegador depois de clonar o repositório, sem instalar nada.
+
+**Onde a proposta está hoje.** As telas novas funcionam no protótipo. O app com servidor continua com o Plano de Negócios e recebe a Jornada Hard por entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
@@ -246,8 +316,6 @@ O app abre em `http://localhost:8080`, e o pgAdmin, em `http://localhost:5050`. 
 4. Acompanhe os indicadores do bloco financeiro, que mudam a cada edição.
 5. Abra o relatório, veja o que falta preencher e imprima ou salve em PDF.
 
-**Demonstração online.** A [versão estática](https://ayslans.github.io/criarce-plano-de-negocios/) roda no GitHub Pages, sem servidor: a entrada oferece três usuários de teste, sem e-mail nem senha, e tudo o que se preenche fica só no navegador de quem usa. Use apenas dados fictícios. Ela é publicada a cada mudança na `main`.
-
 **Plano de exemplo.** Com os dois processos de desenvolvimento rodando, este comando cria um plano fictício completo:
 
 ```powershell
@@ -287,6 +355,8 @@ O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FO
 - [x] Login com Google e com e-mail, com planos cifrados por conta
 - [x] API em FastAPI com Bearer e stack em containers
 - [x] Preenchimento assistido por IA, com materiais do CriarCE, autorização e revisão
+- [x] Design system da Jornada Hard e protótipo navegável, com usuários de teste
+- [ ] Jornada Hard no app com servidor, em cinco [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega)
 - [ ] Papéis de acesso e envio do plano ao consultor ([#50](https://github.com/ayslans/criarce-plano-de-negocios/issues/50), [#51](https://github.com/ayslans/criarce-plano-de-negocios/issues/51))
 - [ ] Retenção de versões e troca da chave mestra ([#46](https://github.com/ayslans/criarce-plano-de-negocios/issues/46), [#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47), [#48](https://github.com/ayslans/criarce-plano-de-negocios/issues/48), [#49](https://github.com/ayslans/criarce-plano-de-negocios/issues/49))
 - [ ] Refinamento do Simples Nacional e do Fator R ([#78](https://github.com/ayslans/criarce-plano-de-negocios/issues/78), [#79](https://github.com/ayslans/criarce-plano-de-negocios/issues/79), [#80](https://github.com/ayslans/criarce-plano-de-negocios/issues/80), [#81](https://github.com/ayslans/criarce-plano-de-negocios/issues/81))
@@ -315,8 +385,8 @@ A lista completa está nas [issues abertas][issues-url].
 | [`docs/fases/`](docs/fases/README.md) | Especificação de cada fase, com escopo e critérios de conclusão |
 | [`docs/calculos.md`](docs/calculos.md) | Cada fórmula do motor, com id e célula de origem |
 | [`docs/troca-backend.md`](docs/troca-backend.md) | Roteiro de troca do backend para a FastAPI e de volta |
-| [`docs/design-system/`](docs/design-system/README.md) | Design system da Jornada Hard: guia, [blueprint](docs/design-system/01-blueprint.md), [histórias](docs/design-system/02-historias-de-usuario.md), [requisitos](docs/design-system/03-levantamento-de-requisitos.md) e componentes. É a proposta do produto, ainda não implementada |
-| [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento do app atual |
+| [`docs/design-system/`](docs/design-system/README.md) | Proposta do produto, detalhada em [Design system](#design-system) |
+| [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento do app com servidor |
 | [`docs/guia-desenvolvimento.md`](docs/guia-desenvolvimento.md) | Guia que orientou a construção do app |
 | [`docs/superpowers/specs/`](docs/superpowers/specs/) e [`plans/`](docs/superpowers/plans/) | Documentos de design e planos de implementação |
 
@@ -344,7 +414,7 @@ A `main` é protegida, e o merge exige liberar a proteção. Os comandos e padr�
 
 O repositório é público e ainda não define uma licença. Para reutilizar o código em outro projeto, consulte antes os mantenedores.
 
-As fotos e os nomes das startups do portfólio são usados com autorização.
+As fotos e os nomes das startups do portfólio e as imagens do Ivo Criativo são usados com autorização.
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
@@ -377,4 +447,3 @@ Portfólio do programa: [criarce.info](https://criarce.info)
 [issues-url]: https://github.com/ayslans/criarce-plano-de-negocios/issues
 [ci-shield]: https://img.shields.io/github/actions/workflow/status/ayslans/criarce-plano-de-negocios/ci.yml?branch=main&style=for-the-badge&label=CI
 [ci-url]: https://github.com/ayslans/criarce-plano-de-negocios/actions/workflows/ci.yml
-[product-screenshot]: docs/imagens/entrada.png
