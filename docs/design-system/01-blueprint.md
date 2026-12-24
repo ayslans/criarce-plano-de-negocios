@@ -107,9 +107,12 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 | 1 | Etapas 1 a 4, com o Ivo em boas-vindas, trilha e mapa, e Meus documentos com o Plano de Negócios |
 | 2 | Equipes, acesso do mentor e vínculo com as startups |
 | 3 | Etapas 6 a 8, com o Ivo em documentos, envio e parecer, situação das fases, missões e selos |
-| 4 | Documento de Requisitos, Levantamento Técnico, Lista de Compras e a dica do Ivo no preenchimento |
+| 4 | Documento de Requisitos, Levantamento Técnico, Lista de Compras e a dica do Ivo no preenchimento, inclusive nas telas do Plano de Negócios |
 | 5 | Perguntas próprias de cada trilha |
+| 6 | Etapa 5 no Plano de Negócios: as telas atuais passam para o desenho da Jornada Hard, com as mesmas respostas e os mesmos cálculos |
 
-A etapa 5 já funciona hoje para o Plano de Negócios, com ajuda da IA e sem a dica do Ivo.
+A etapa 5 já funciona hoje para o Plano de Negócios, com ajuda da IA e sem a dica do Ivo. O relatório em PDF mantém o visual atual em todas as entregas.
 
 **Telas ainda sem desenho:** startups do mentor, montagem da Lista de Compras, equipe da startup e administração do CriarCE.
+
+**Componentes ainda sem desenho, para a entrega 6:** abas, tabelas, gráficos, cartões de indicador e painel de ajuda "(i)".

@@ -10,7 +10,7 @@ O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**
 
 **Por que gamificar (hipótese ainda não confirmada pelo usuário):** ajudar a startup a concluir os entregáveis no prazo, sabendo sempre qual é o próximo passo.
 
-## 2. A evolução em cinco entregas
+## 2. A evolução em seis entregas
 
 | Nº | Entrega | Situação |
 |---|---|---|
@@ -18,8 +18,9 @@ O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**
 | 1 | Design system, marca, boas-vindas, trilha e mapa das fases | Este documento |
 | 2 | Equipes, com no mínimo 2 pessoas, acesso próprio do mentor, por convite, e vínculo entre mentor e startups, administrado pelo CriarCE | Especificação própria |
 | 3 | Envio de documentos ao mentor, parecer com aceite e prazo, situação de cada fase, missões e selos | Especificação própria |
-| 4 | Documento de Requisitos e Levantamento Técnico, preenchidos em tela com ajuda da IA e exportados em PDF; Lista de Compras, criada pelo mentor e recebida pela startup | Especificação própria |
+| 4 | Documento de Requisitos e Levantamento Técnico, preenchidos em tela com ajuda da IA e exportados em PDF; Lista de Compras, criada pelo mentor e recebida pela startup; dica do Ivo no preenchimento, inclusive nas telas do Plano de Negócios | Especificação própria |
 | 5 | Perguntas próprias de cada trilha, a partir dos temas do formulário do BNDES Garagem | Especificação própria |
+| 6 | Plano de Negócios no desenho da Jornada Hard: desenho de abas, tabelas, gráficos, indicadores e painel "(i)", e passagem das telas estratégicas e financeiras, uma a uma | Seção 2.3 |
 
 A ordem anterior previa boas-vindas e mapa na terceira entrega. Com a escolha "telas novas primeiro", eles vêm para a primeira.
 
@@ -57,6 +58,15 @@ Em preenchimento → Em avaliação → Aceito
 - A startup vê o parecer em "Meus documentos" e na fase correspondente. Um e-mail avisa que há parecer novo, sem revelar o conteúdo.
 - Proposta: uma fase com documento só é concluída quando ele é aceito.
 
+### 2.3 O Plano de Negócios no novo desenho
+
+A entrega 6 completa a escolha "telas novas primeiro" (seção 4). Ela muda a aparência das telas do plano e preserva o que a startup já respondeu.
+
+- **O que muda:** barra, títulos, campos, cartões, abas, tabelas, gráficos, indicadores e painel "(i)" passam a seguir o design system.
+- **O que permanece:** perguntas, regras de validação, cálculos, salvamento automático e endereços das telas. O relatório em PDF mantém o visual atual.
+- **Ordem:** primeiro o desenho dos componentes, depois as telas estratégicas e, por fim, as financeiras. Cada tela passa inteira, para que nenhuma misture os dois desenhos.
+- **Relação com as demais entregas:** começa depois da dica do Ivo (entrega 4), que altera as mesmas telas, e não depende das perguntas por trilha (entrega 5).
+
 ## 3. Objetivos, não objetivos e antiobjetivos
 
 **Objetivos**
@@ -67,7 +77,7 @@ Em preenchimento → Em avaliação → Aceito
 - Marca "Jornada Hard" no app.
 
 **Não objetivos**
-- Migrar as telas do plano para os componentes novos.
+- Migrar as telas do plano para os componentes novos (entrega 6).
 - Mostrar fase atual, concluída ou bloqueada: isso depende da avaliação do mentor (entregas 2 e 3).
 - Acesso do mentor, envio de documentos e parecer (entregas 2 e 3).
 - Mudar as perguntas do plano conforme a trilha (entrega 5).
@@ -85,7 +95,7 @@ Em preenchimento → Em avaliação → Aceito
 
 | Opção | Resumo | Decisão |
 |---|---|---|
-| **Telas novas primeiro** | Componentes para as telas novas; o plano migra depois, tela a tela | **Escolhida pelo usuário** |
+| **Telas novas primeiro** | Componentes para as telas novas; o plano migra depois, tela a tela, na entrega 6 | **Escolhida pelo usuário** |
 | App inteiro primeiro | Padronizar e migrar todas as telas antes das novas | Descartada: a jornada demoraria a aparecer e telas estáveis seriam alteradas |
 | Kit visual pronto | Adotar componentes de terceiros | Descartada: exigiria refazer a identidade por cima dele |
 

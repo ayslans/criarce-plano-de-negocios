@@ -108,4 +108,4 @@ O protótipo é o próprio app, publicado no GitHub Pages para que a equipe perc
 ## Pontos em aberto
 
 - Selos e situação das fases: dependem do perfil da equipe do CriarCE.
-- Fora desta versão: abas, tabelas, gráficos, cartões de indicador e o painel de ajuda "(i)", que continuam no app.
+- Fora desta versão: abas, tabelas, gráficos, cartões de indicador e o painel de ajuda "(i)". Eles continuam no app e ganham desenho na entrega 6, com a passagem das telas do Plano de Negócios.
