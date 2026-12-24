@@ -135,7 +135,7 @@ export function VitrinePortfolio({ startups = STARTUPS_PORTFOLIO }: { startups?:
     >
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
         <h2 id="titulo-portfolio-criarce" className="text-xs font-bold tracking-[0.2em] text-white/60 uppercase">
-          Startups do portfólio <span className="tracking-normal text-white/40">· {startups.length}</span>
+          Startups do portfólio <span className="tracking-normal">· {startups.length}</span>
         </h2>
         <div className="ml-auto flex items-center gap-2">
           {!reduzido && (

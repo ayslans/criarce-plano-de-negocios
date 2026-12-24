@@ -29,6 +29,11 @@ describe("TelaEntrada", () => {
     expect(copia?.querySelectorAll("li")).toHaveLength(STARTUPS_PORTFOLIO.length)
   })
 
+  it("a contagem do portfólio tem o contraste do título", () => {
+    render(<TelaEntrada />)
+    expect(screen.getByText(`· ${STARTUPS_PORTFOLIO.length}`)).not.toHaveClass("text-white/40")
+  })
+
   it("abre os detalhes da startup ao clicar no quadro e para o fluxo enquanto está aberto", async () => {
     render(<TelaEntrada />)
     await userEvent.click(screen.getByRole("button", { name: /safenest/i }))
