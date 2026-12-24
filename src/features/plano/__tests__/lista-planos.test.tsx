@@ -80,6 +80,8 @@ describe("Meus documentos no app", () => {
     await userEvent.click(screen.getByRole("button", { name: "Começar" }))
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/planos/p1/capa"))
     expect(fetchMock.mock.calls.some(([url, init]) => url === "/api/plans" && init?.method === "POST")).toBe(true)
+    // A troca de tela demora: até lá, um segundo clique não pode criar outro plano.
+    expect(screen.getByRole("button", { name: "Começar" })).toBeDisabled()
     semJornada()
   })
 

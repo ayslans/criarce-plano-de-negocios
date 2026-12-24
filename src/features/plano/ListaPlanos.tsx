@@ -32,7 +32,7 @@ export function ListaPlanos() {
   const planoPendente = useSessaoExpirada(sessaoExpirada)
 
   const criarPlano = (rotulo: string, icone?: ReactNode) => (
-    <Button className="min-h-11" onClick={() => novo.mutate()} disabled={novo.isPending}>
+    <Button className="min-h-11" onClick={() => novo.mutate()} disabled={novo.isPending || novo.isSuccess}>
       {icone}
       {rotulo}
     </Button>

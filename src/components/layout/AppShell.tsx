@@ -36,6 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <BarraJornada variante="startup" atual="documentos" />
         <main className={CORPO_TELA}>{children}</main>
         <Footer />
+        <BotaoTopo />
       </div>
     )
 

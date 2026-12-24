@@ -102,6 +102,8 @@ describe("shell na lista de planos", () => {
     const { container } = renderizar()
     expect(screen.getByRole("main")).toHaveTextContent("conteudo")
     expect(screen.getByRole("navigation", { name: "Principal" })).toBeInTheDocument()
+    // Escondido até a rolagem, o botão fica fora da árvore de acessibilidade: busca pelo rótulo.
+    expect(screen.getByLabelText("Voltar ao topo")).toBeInTheDocument()
     expect(container.querySelector("aside")).toBeNull()
     expect(screen.queryByRole("button", { name: "Abrir menu" })).not.toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Etapas do plano" })).not.toBeInTheDocument()
