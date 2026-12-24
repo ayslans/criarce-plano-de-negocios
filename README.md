@@ -231,6 +231,8 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }` | Bearer e `Idempotency-Key` |
 | `GET /api/plans/{plano_id}` | Abrir um plano | Bearer |
 | `PATCH /api/plans/{plano_id}/sections/{secao}` | Gravar uma seção do plano | Bearer e `Idempotency-Key` |
+| `GET /api/jornada` | Ler o perfil e a trilha da conta, com o nome sugerido pela conta Google | Bearer |
+| `PUT /api/jornada` | Gravar o perfil e a trilha, substituindo os anteriores | Bearer |
 | `GET /api/assistente` | Saber se o assistente de IA está disponível e autorizado pela pessoa | Bearer |
 | `POST /api/assistente` | Autorizar o uso da IA, com `{ "versao": 1 }` | Bearer |
 | `DELETE /api/assistente` | Retirar a autorização | Bearer |

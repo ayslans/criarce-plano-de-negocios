@@ -33,6 +33,7 @@ limpar() {
     delete from entities.entity_aliases where account_hash in $CONTA;
     delete from entities.entity_versions where account_hash in $CONTA;
     delete from entities.entity_registry where account_hash in $CONTA;
+    delete from entities.jornadas where account_hash in $CONTA;
     delete from security.accounts where account_hash in $CONTA;
     set local session_replication_role = origin;
     delete from startups_portfolio where arquivo = '$ARQUIVO';
