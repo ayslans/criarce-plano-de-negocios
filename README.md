@@ -246,7 +246,7 @@ O app abre em `http://localhost:8080`, e o pgAdmin, em `http://localhost:5050`. 
 4. Acompanhe os indicadores do bloco financeiro, que mudam a cada edição.
 5. Abra o relatório, veja o que falta preencher e imprima ou salve em PDF.
 
-**Demonstração online.** A [versão estática](https://ayslans.github.io/criarce-plano-de-negocios/) roda no GitHub Pages, sem servidor: qualquer e-mail válido e senha preenchida levam à lista, e os planos ficam só no navegador de quem usa (até 12). Não use nela uma senha sua. Ela é publicada a cada mudança na `main`.
+**Demonstração online.** A [versão estática](https://ayslans.github.io/criarce-plano-de-negocios/) roda no GitHub Pages, sem servidor: a entrada oferece três usuários de teste, sem e-mail nem senha, e tudo o que se preenche fica só no navegador de quem usa. Use apenas dados fictícios. Ela é publicada a cada mudança na `main`.
 
 **Plano de exemplo.** Com os dois processos de desenvolvimento rodando, este comando cria um plano fictício completo:
 

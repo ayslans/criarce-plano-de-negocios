@@ -115,16 +115,16 @@ export const clienteHttp: ClientePlanos = {
  */
 export const IDS_DEMO = Array.from({ length: 12 }, (_, i) => `demo-${i + 1}`)
 
-const PREFIXO = "criarce:plano:"
+export const PREFIXO_PLANO = "criarce:plano:"
 
 export function criarClienteLocal(armazenamento: Storage): ClientePlanos {
   const ler = (id: string): BusinessPlan | null => {
-    const bruto = armazenamento.getItem(PREFIXO + id)
+    const bruto = armazenamento.getItem(PREFIXO_PLANO + id)
     if (!bruto) return null
     const lido = businessPlanSchema.safeParse(JSON.parse(bruto))
     return lido.success ? lido.data : null
   }
-  const gravar = (plano: BusinessPlan) => armazenamento.setItem(PREFIXO + plano.id, JSON.stringify(plano))
+  const gravar = (plano: BusinessPlan) => armazenamento.setItem(PREFIXO_PLANO + plano.id, JSON.stringify(plano))
 
   return {
     async listar() {

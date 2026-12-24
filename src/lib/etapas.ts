@@ -85,6 +85,7 @@ export const telaAnterior = (slug: string): Posicao | undefined => {
 
 /** Extrai planId e slug de `/planos/{planId}/{slug}`. */
 export function analisarCaminho(pathname: string): { planId: string; slug: string } {
-  const [, planId = "", ...resto] = pathname.replace(/^\/planos/, "").split("/")
+  // A demonstração estática usa barra no fim: sem o filtro, o slug sairia "sumario/".
+  const [planId = "", ...resto] = pathname.replace(/^\/planos/, "").split("/").filter(Boolean)
   return { planId, slug: resto.join("/") }
 }

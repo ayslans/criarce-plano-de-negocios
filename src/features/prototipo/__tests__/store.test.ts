@@ -1,0 +1,168 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { verificarCompletude } from "@/features/plano/completude"
+import { businessPlanSchema } from "@/features/plano/schema"
+import { hojeMais } from "@/features/prototipo/dados-iniciais"
+import { editavel, planoDaStartup } from "@/features/prototipo/tipos"
+
+const CHAVE = "criarce:prototipo"
+
+const carregar = async () => {
+  vi.resetModules()
+  return import("@/features/prototipo/store")
+}
+
+const plano = (id: "marina" | "caio") => businessPlanSchema.parse(JSON.parse(localStorage.getItem(`criarce:plano:${planoDaStartup[id]}`) ?? "null"))
+
+beforeEach(() => localStorage.clear())
+
+describe("dados iniciais", () => {
+  it("Marina chega sem perfil e Caio com a jornada em andamento", async () => {
+    const { usePrototipo } = await carregar()
+    const { sessao, startups } = usePrototipo.getState()
+    expect(sessao).toBeNull()
+    expect(startups.marina.perfil).toBeNull()
+    expect(startups.marina.trilha).toBeNull()
+    expect(Object.values(startups.marina.documentos).map((d) => d.situacao)).toEqual(["nao-iniciado", "nao-iniciado", "nao-iniciado"])
+
+    const { perfil, trilha, documentos } = startups.caio
+    expect(perfil).toMatchObject({ nome: "Caio Torres", startup: "Maré Clara", cidade: "Fortaleza" })
+    expect(trilha).toBe("ideacao")
+    expect(documentos.plano.situacao).toBe("ajustes")
+    expect(documentos.plano.pareceres).toEqual([expect.objectContaining({ resultado: "ajustes", prazo: hojeMais(10), data: hojeMais(-2), autoria: "Helena Prado" })])
+    expect(documentos.requisitos).toMatchObject({ situacao: "em-avaliacao", enviadoEm: hojeMais(-1) })
+    expect(Object.keys(documentos.requisitos.respostas)).toEqual(["objetivos", "requisitos", "entregas", "escopoNegativo", "tarefas", "aprovacao"])
+    expect(documentos.levantamento.situacao).toBe("em-preenchimento")
+    expect(Object.keys(documentos.levantamento.respostas)).toEqual(["contexto", "abordagens", "dados", "sugestoes", "pontosDeAtencao"])
+  })
+
+  it("datas usam o dia local no formato AAAA-MM-DD", () => {
+    expect(hojeMais(1, new Date(2026, 11, 31, 23, 30))).toBe("2027-01-01")
+  })
+
+  it("só avaliação e aceite travam a edição", () => {
+    expect((["nao-iniciado", "em-preenchimento", "ajustes"] as const).every(editavel)).toBe(true)
+    expect(editavel("em-avaliacao") || editavel("aceito")).toBe(false)
+  })
+
+  it("entrar cria os planos: o de Caio está completo e o de Marina é o padrão", async () => {
+    const { entrarComo, usePrototipo } = await carregar()
+    entrarComo("caio")
+    expect(usePrototipo.getState().sessao).toBe("caio")
+    expect(verificarCompletude(plano("caio"))).toEqual([])
+    expect(plano("caio")).toMatchObject({ id: "prototipo-caio", nome: "Maré Clara" })
+    expect(plano("marina")).toMatchObject({ id: "prototipo-marina", nome: "Horta Viva" })
+  })
+})
+
+describe("ações", () => {
+  it("sair encerra a sessão e o registro sobrevive à recarga", async () => {
+    const primeira = await carregar()
+    primeira.entrarComo("marina")
+    primeira.salvarPerfil("marina", { nome: "Marina", startup: "Horta", papel: "Sócia", cidade: "Sobral", telefone: "(88) 90000-0000", maiorDeIdade: true })
+    primeira.escolherTrilha("marina", "tracao")
+    primeira.sair()
+
+    const { usePrototipo } = await carregar()
+    expect(usePrototipo.getState().sessao).toBeNull()
+    expect(usePrototipo.getState().startups.marina).toMatchObject({ trilha: "tracao", perfil: { startup: "Horta" } })
+  })
+
+  it("trocar de usuário esvazia o plano aberto", async () => {
+    const { entrarComo } = await carregar()
+    const { usePlanStore } = await import("@/stores/usePlanStore")
+    entrarComo("caio")
+    usePlanStore.getState().hidratar(plano("caio"))
+    entrarComo("marina")
+    expect(usePlanStore.getState().plano).toBeNull()
+  })
+
+  it("responder passa a em preenchimento e não altera documento travado", async () => {
+    const { responder, usePrototipo } = await carregar()
+    responder("marina", "requisitos", "objetivos", "Medir a umidade")
+    expect(usePrototipo.getState().startups.marina.documentos.requisitos).toMatchObject({ situacao: "em-preenchimento", respostas: { objetivos: "Medir a umidade" } })
+
+    const antes = usePrototipo.getState().startups.caio.documentos.requisitos
+    responder("caio", "requisitos", "objetivos", "outro")
+    expect(usePrototipo.getState().startups.caio.documentos.requisitos).toEqual(antes)
+  })
+
+  it("iniciarPlano só muda o que não foi iniciado", async () => {
+    const { iniciarPlano, usePrototipo } = await carregar()
+    iniciarPlano("marina")
+    iniciarPlano("caio")
+    expect(usePrototipo.getState().startups.marina.documentos.plano.situacao).toBe("em-preenchimento")
+    expect(usePrototipo.getState().startups.caio.documentos.plano.situacao).toBe("ajustes")
+  })
+
+  it("enviar só parte de estado editável", async () => {
+    const { enviar, usePrototipo } = await carregar()
+    enviar("caio", "levantamento")
+    expect(usePrototipo.getState().startups.caio.documentos.levantamento).toMatchObject({ situacao: "em-avaliacao", enviadoEm: hojeMais(0) })
+
+    const antes = usePrototipo.getState().startups.caio.documentos.requisitos
+    enviar("caio", "requisitos")
+    expect(usePrototipo.getState().startups.caio.documentos.requisitos).toEqual(antes)
+  })
+
+  it("registrarParecer exige orientação, prazo nos ajustes e documento em avaliação", async () => {
+    const { registrarParecer, usePrototipo } = await carregar()
+    const requisitos = () => usePrototipo.getState().startups.caio.documentos.requisitos
+
+    expect(() => registrarParecer("caio", "requisitos", { resultado: "aceito", orientacao: "  ", prazo: null })).toThrow(/orientação/i)
+    expect(() => registrarParecer("caio", "requisitos", { resultado: "ajustes", orientacao: "Rever", prazo: null })).toThrow(/prazo/i)
+    expect(requisitos().situacao).toBe("em-avaliacao")
+
+    registrarParecer("caio", "requisitos", { resultado: "ajustes", orientacao: " Rever ", prazo: "2030-01-15" })
+    expect(requisitos()).toMatchObject({ situacao: "ajustes", pareceres: [{ resultado: "ajustes", orientacao: "Rever", prazo: "2030-01-15", autoria: "Helena Prado", data: hojeMais(0) }] })
+
+    registrarParecer("caio", "requisitos", { resultado: "aceito", orientacao: "Ignorado", prazo: null })
+    expect(requisitos().pareceres).toHaveLength(1)
+  })
+
+  it("aceite guarda o parecer mais novo no fim, sem prazo", async () => {
+    const { enviar, registrarParecer, usePrototipo } = await carregar()
+    enviar("caio", "plano")
+    registrarParecer("caio", "plano", { resultado: "aceito", orientacao: "Muito bom", prazo: "2030-01-15" })
+    const { situacao, pareceres } = usePrototipo.getState().startups.caio.documentos.plano
+    expect(situacao).toBe("aceito")
+    expect(pareceres).toHaveLength(2)
+    expect(pareceres.at(-1)).toMatchObject({ resultado: "aceito", prazo: null })
+  })
+})
+
+describe("registro no navegador", () => {
+  it.each([
+    ["JSON quebrado", "{"],
+    ["formato antigo", JSON.stringify({ state: { usuario: "marina" }, version: 0 })],
+    ["versão atual com dados inválidos", JSON.stringify({ state: { sessao: "intruso", startups: {} }, version: 1 })],
+    ["valor solto", "5"],
+  ])("%s volta aos dados iniciais", async (_, bruto) => {
+    localStorage.setItem(CHAVE, bruto)
+    const { usePrototipo } = await carregar()
+    expect(usePrototipo.getState().sessao).toBeNull()
+    expect(usePrototipo.getState().startups.caio.documentos.plano.situacao).toBe("ajustes")
+  })
+
+  it("plano do protótipo corrompido é recriado ao entrar; plano válido é mantido", async () => {
+    const { entrarComo } = await carregar()
+    entrarComo("marina")
+    const editado = { ...plano("marina"), nome: "Editado" }
+    localStorage.setItem("criarce:plano:prototipo-marina", JSON.stringify(editado))
+    localStorage.setItem("criarce:plano:prototipo-caio", "{")
+    entrarComo("caio")
+    expect(plano("marina").nome).toBe("Editado")
+    expect(plano("caio").nome).toBe("Maré Clara")
+  })
+
+  it("Recomeçar restaura só o protótipo e preserva planos da demonstração anterior", async () => {
+    localStorage.setItem("criarce:plano:demo-1", "intocado")
+    const { entrarComo, escolherTrilha, recomecar, usePrototipo } = await carregar()
+    entrarComo("marina")
+    escolherTrilha("marina", "tracao")
+    localStorage.setItem("criarce:plano:prototipo-marina", JSON.stringify({ ...plano("marina"), nome: "Editado" }))
+    recomecar()
+    expect(usePrototipo.getState()).toMatchObject({ sessao: null, startups: { marina: { trilha: null } } })
+    expect(plano("marina").nome).toBe("Horta Viva")
+    expect(localStorage.getItem("criarce:plano:demo-1")).toBe("intocado")
+  })
+})

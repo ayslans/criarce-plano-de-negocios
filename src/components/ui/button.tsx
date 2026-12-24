@@ -7,7 +7,7 @@ const variantesBotao = cva(
   {
     variants: {
       variant: {
-        default: "bg-acao text-acao-texto hover:bg-acao-hover",
+        default: "bg-acao text-acao-texto hover:bg-acao-hover hover:text-acao-hover-texto",
         outline:
           "border-borda bg-transparent text-texto hover:border-destaque hover:text-acao aria-expanded:border-destaque",
         secondary:

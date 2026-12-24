@@ -1,29 +1,15 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { renderToString } from "react-dom/server"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { TelaEntrada } from "@/features/entrada/components/TelaEntrada"
 import { planoPadrao } from "@/features/plano/schema"
 import { usePlanStore } from "@/stores/usePlanStore"
-import { validarEntrada } from "@/features/entrada/components/FormularioEntrada"
 import { STARTUPS_PORTFOLIO } from "@/features/entrada/startups-portfolio"
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }))
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
-
-describe("validarEntrada", () => {
-  it("aceita e-mail e senha preenchidos", () => {
-    expect(validarEntrada("ana@startup.com.br", "segredo")).toEqual({})
-  })
-
-  it("rejeita e-mail inválido e senha vazia", () => {
-    expect(validarEntrada("ana", "")).toEqual({ email: "Informe um e-mail válido.", senha: "Informe a senha." })
-  })
-})
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 describe("TelaEntrada", () => {
-  beforeEach(() => push.mockClear())
-
   it("mostra marca, lema e assinatura institucional", () => {
     render(<TelaEntrada />)
     expect(screen.getByRole("heading", { level: 1, name: /seu plano que impulsiona o ceará/i })).toBeInTheDocument()
@@ -146,47 +132,5 @@ describe("TelaEntrada com alterações não salvas", () => {
     const html = renderToString(<TelaEntrada />)
     expect(html).not.toContain("alterações não salvas")
     expect(html).not.toContain('target="_blank" rel="noopener"')
-  })
-})
-
-describe("TelaEntrada em modo demonstração", () => {
-  beforeEach(() => {
-    push.mockClear()
-    vi.stubEnv("NEXT_PUBLIC_MODO_DEMO", "1")
-    vi.resetModules()
-  })
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
-
-  const renderizarDemo = async () => {
-    const { TelaEntrada: Demo } = await import("@/features/entrada/components/TelaEntrada")
-    render(<Demo />)
-  }
-
-  it("não avança com campos inválidos e anuncia os erros", async () => {
-    await renderizarDemo()
-    expect(screen.queryByRole("link", { name: "Entrar com Google" })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Entrar" }))
-    expect(screen.getByLabelText("E-mail")).toHaveAttribute("aria-invalid", "true")
-    expect(screen.getAllByRole("alert")).toHaveLength(2)
-    expect(push).not.toHaveBeenCalled()
-  })
-
-  it("com alterações não salvas continua só o formulário", async () => {
-    const { usePlanStore: store } = await import("@/stores/usePlanStore")
-    editarSemSalvar(store)
-    await renderizarDemo()
-    expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument()
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
-    expect(screen.queryByRole("link", { name: "Voltar ao plano" })).not.toBeInTheDocument()
-  })
-
-  it("segue para os planos com dados válidos", async () => {
-    await renderizarDemo()
-    await userEvent.type(screen.getByLabelText("E-mail"), "ana@startup.com.br")
-    await userEvent.type(screen.getByLabelText("Senha"), "segredo")
-    await userEvent.click(screen.getByRole("button", { name: "Entrar" }))
-    expect(push).toHaveBeenCalledWith("/planos")
   })
 })

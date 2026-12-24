@@ -2,10 +2,11 @@ import Image from "next/image"
 import { caminhoPublico } from "@/lib/caminho-publico"
 import { EntrarComEmail } from "@/features/entrada/components/EntrarComEmail"
 import { EntrarComGoogle } from "@/features/entrada/components/EntrarComGoogle"
-import { FormularioEntrada } from "@/features/entrada/components/FormularioEntrada"
 import { VitrinePortfolio } from "@/features/entrada/components/VitrinePortfolio"
 import type { StartupPortfolio } from "@/features/entrada/startups-portfolio"
 import { modoDemo } from "@/features/plano/cliente-planos"
+import { cn } from "@/lib/utils"
+import { UsuariosTeste } from "@/features/prototipo/components/UsuariosTeste"
 
 /**
  * T0.01 no estilo do portfólio criarce.info: fundo preto fixo, independente do tema do app.
@@ -15,7 +16,7 @@ export function TelaEntrada({ startups, erro, comEmail }: { startups?: readonly 
   return (
     <div className="dark flex min-h-dvh flex-col bg-black text-white">
       <header className="flex items-center justify-end gap-3 px-6 pt-6 lg:px-12">
-        <span className="text-sm font-bold">Plano de Negócios</span>
+        <span className="text-sm font-bold">{modoDemo ? "Jornada Hard" : "Plano de Negócios"}</span>
         <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={56} height={56} className="h-12 w-auto lg:h-14" priority />
       </header>
 
@@ -29,21 +30,29 @@ export function TelaEntrada({ startups, erro, comEmail }: { startups?: readonly 
           >
             Seu plano que impulsiona o <span className="text-verde-ceara">Ceará</span>
           </h1>
-          <p className="entrar-cascata max-w-md text-base text-white/75" style={{ animationDelay: "80ms" }}>
-            Acesse o plano de negócios da sua startup e acompanhe cada etapa com a equipe do CriarCE.
-          </p>
-          <div className="entrar-cascata rounded-2xl border border-white/15 bg-white/5 p-6" style={{ animationDelay: "160ms" }}>
-            {modoDemo ? <FormularioEntrada /> : <EntrarComGoogle erro={erro} />}
-            {!modoDemo && comEmail && (
-              <>
-                <p className="my-4 text-center text-sm text-white/60">ou</p>
-                <EntrarComEmail />
-              </>
-            )}
-          </div>
+          {modoDemo ? (
+            <div className="entrar-cascata" style={{ animationDelay: "80ms" }}>
+              <UsuariosTeste />
+            </div>
+          ) : (
+            <>
+              <p className="entrar-cascata max-w-md text-base text-white/75" style={{ animationDelay: "80ms" }}>
+                Acesse o plano de negócios da sua startup e acompanhe cada etapa com a equipe do CriarCE.
+              </p>
+              <div className="entrar-cascata rounded-2xl border border-white/15 bg-white/5 p-6" style={{ animationDelay: "160ms" }}>
+                <EntrarComGoogle erro={erro} />
+                {comEmail && (
+                  <>
+                    <p className="my-4 text-center text-sm text-white/60">ou</p>
+                    <EntrarComEmail />
+                  </>
+                )}
+              </div>
+            </>
+          )}
         </section>
 
-        <aside className="entrar-cascata vitrine-coluna min-w-0" style={{ animationDelay: "240ms" }}>
+        <aside className={cn("entrar-cascata vitrine-coluna min-w-0", modoDemo && "lg:h-[36rem] lg:self-start")} style={{ animationDelay: "240ms" }}>
           <VitrinePortfolio startups={startups} />
         </aside>
       </main>

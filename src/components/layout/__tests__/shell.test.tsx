@@ -7,7 +7,7 @@ import { BotaoSair } from "@/components/layout/BotaoSair"
 import { SaveStatus } from "@/components/shared/SaveStatus"
 import { WizardNavigation } from "@/components/layout/WizardNavigation"
 import { planoPadrao } from "@/features/plano/schema"
-import { ETAPAS, proximaTela, telaAnterior, telaPorSlug } from "@/lib/etapas"
+import { analisarCaminho, ETAPAS, proximaTela, telaAnterior, telaPorSlug } from "@/lib/etapas"
 import { comToken, responderToken } from "@/lib/__tests__/com-token"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -292,6 +292,11 @@ describe("Sair", () => {
 })
 
 describe("etapas", () => {
+  it("lê o plano e a tela com ou sem barra no fim", () => {
+    for (const fim of ["", "/"]) expect(analisarCaminho(`/planos/p1/financeiro/custos${fim}`)).toEqual({ planId: "p1", slug: "financeiro/custos" })
+    expect(analisarCaminho("/planos/")).toEqual({ planId: "", slug: "" })
+  })
+
   it("define seis etapas", () => {
     expect(ETAPAS.map((e) => e.numero)).toEqual([1, 2, 3, 4, 5, 6])
   })

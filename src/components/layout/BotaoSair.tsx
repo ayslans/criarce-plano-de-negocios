@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { irParaEntrada, modoDemo } from "@/features/plano/cliente-planos"
 import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
 import { RascunhoInvalidoError, salvarPendentes } from "@/features/plano/hooks"
+import { sair as sairDoPrototipo } from "@/features/prototipo/store"
 import { SessaoExpiradaError } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -38,7 +39,7 @@ export function BotaoSair() {
   // A demonstração não tem sessão: sair só volta para a tela de entrada.
   if (modoDemo)
     return (
-      <Link href="/entrar" aria-label="Sair" className={buttonVariants({ variant: "outline", className: estilo })}>
+      <Link href="/entrar" onClick={sairDoPrototipo} aria-label="Sair" className={buttonVariants({ variant: "outline", className: estilo })}>
         <Conteudo />
       </Link>
     )
