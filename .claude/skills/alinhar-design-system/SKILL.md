@@ -37,6 +37,7 @@ O usuário já autorizou esta atualização: faça-a sem pedir de novo. Percorra
 | `tokens.json` | Token novo ou alterado |
 | `components/` | Componente ou tela, com prévia nos dois temas e em 360 px |
 | `docs/superpowers/specs/`, no repositório | Especificação vigente |
+| `docs/design-system/`, no repositório | Cópia versionada do artefato, gerada por `node scripts/copiar-design-system.mjs <pasta project/>` e salva no Git |
 
 - Códigos novos continuam a numeração. Os existentes não mudam, porque outros textos os citam.
 - Decisão que só o usuário pode tomar entra em "Decisões em aberto".

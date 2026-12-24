@@ -1,0 +1,111 @@
+# Jornada Hard
+
+A Jornada Hard acompanha startups de hardware do CriarCE, da ideia ao DemoDay. Este design system dá prioridade às cores do logo do CriarCE, grafite, azul, vermelho e branco, e acrescenta os componentes das telas novas: boas-vindas, escolha da trilha e mapa das fases.
+
+**Situação dos componentes**
+
+| Componente | Situação |
+|---|---|
+| BarraSuperior, Botao, Campo | Já existem no app. A prévia estática mostra a nova paleta, que o app ainda não usa. |
+| Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | Propostas para a primeira entrega da Jornada Hard, ainda não implementadas. |
+| Telas com o Ivo Criativo | Propostas. Mostram os componentes juntos, com dados fictícios. |
+| CartaoDocumento | Proposta. O Plano de Negócios já existe no app; os outros três documentos chegam com a entrega de documentos e o perfil do mentor. |
+| AcessoMentor, Parecer, FormularioParecer | Propostas para as entregas do mentor. |
+| UsuariosTeste, TelaAvaliacoes | Propostas para o protótipo navegável. A TelaAvaliacoes vale também para a entrega 3. |
+
+## Documentos
+
+| Documento | Quem preenche |
+|---|---|
+| Plano de Negócios | Empreendedor, com ajuda da IA |
+| Documento de Requisitos | Empreendedor, com ajuda da IA |
+| Levantamento Técnico | Empreendedor, com ajuda da IA |
+| Lista de Compras | Mentor, que a envia ao empreendedor |
+
+A IA sugere, e a pessoa revisa antes de aplicar. A Lista de Compras é de leitura para o empreendedor.
+
+O mentor tem acesso próprio, avalia todos os documentos que a startup preenche e responde com um parecer. O caminho é sempre o mesmo:
+
+1. **Em preenchimento:** a startup escreve e revisa.
+2. **Em avaliação:** a startup enviou o documento ao mentor, e a edição fica pausada.
+3. **Ajustes solicitados:** o parecer explica o que mudar e até quando, e a edição volta a ficar aberta.
+4. **Aceito:** o documento está concluído.
+
+Cada documento é único e não tem versões.
+
+| Situação | Cor |
+|---|---|
+| Não iniciado | Contorno neutro, `borda` |
+| Em preenchimento | Contorno azul, `link` |
+| Em avaliação | Fundo `azul-logo` com texto `grafite` |
+| Ajustes solicitados | Contorno e texto em vermelho, `negativo` |
+| Aceito | Fundo cheio na cor de `texto`, com sinal de confirmação |
+
+## Voz
+
+- Português do Brasil, formal e acolhedor, com frases curtas e afirmativas. Sem travessão.
+- O Ivo fala com a pessoa pelo nome: "Prazer, Marina! Agora me conte um pouco sobre a sua startup."
+- Diga o próximo passo com um verbo: "Continuar", "Seguir em Ideação", "Ver meus documentos".
+- O parecer orienta e nunca pune: diz o que está bom, o que ajustar e até quando. Prefira "Ajustes solicitados" a "Reprovado".
+- Prazos aparecem por extenso: "Faça os ajustes até 15 de janeiro de 2027."
+- Use "IA", e não "AI". Moeda no formato R$ 1.234,56.
+- Prometa só o que o app já faz.
+
+## Fundamentos visuais
+
+- **Cor:** as quatro cores do logo vêm primeiro. `grafite` é a base, `branco` escreve sobre ela, `azul-logo` realça a ação e as escolhas, e `vermelho-logo` marca onde a pessoa está.
+- **Assinatura:** azul à esquerda e vermelho à direita, como nas bordas do logo. Aparece no fio da barra superior, nos hexágonos e no `halo` da opção escolhida.
+- **Situações:** usam só os matizes do logo, azul e vermelho, mais os neutros. O preenchimento distingue uma da outra, além do texto.
+- **Vermelho com cuidado:** `vermelho-logo` puro só em formas. Em textos, o mesmo matiz aparece como `negativo`, com leitura garantida.
+- **Verde:** `verde-ceara` fica só na assinatura do Governo do Ceará.
+- **Temas:** claro por padrão, com escuro opcional. A barra superior é `grafite` nos dois.
+- **Tipografia:** fonte do sistema, a mesma do portfólio do CriarCE. Títulos de página em maiúsculas, com peso 800. Números com `tabular-nums`.
+- **Forma:** cartões com `raio-card`, campos com `raio-campo` e botões com `raio-pilula`. Profundidade por contorno. A única sombra é o `halo`.
+- **Espaço:** `space-5` dentro dos cartões, `space-4` entre eles e `space-6` entre blocos.
+- **Movimento:** curva `cubic-bezier(.4,0,.2,1)`, com 150 ms para cor, 300 ms para cartão, 500 ms para entrada de conteúdo e 700 ms para troca de tela. Tudo desligado com movimento reduzido.
+
+## Ivo Criativo
+
+O Ivo Criativo é o guia da Jornada Hard. Ele acompanha a startup das boas-vindas ao aceite dos documentos, sempre com uma fala curta e um próximo passo.
+
+| Momento | Tela | Pose |
+|---|---|---|
+| Primeiro acesso | TelaBoasVindas | acenando |
+| Escolha da trilha | TelaTrilha | apontando |
+| Mapa das fases | TelaMapa | frente |
+| Lista de documentos | TelaDocumentos | apontando |
+| Dúvida em uma seção | TelaPreenchimento | pensando |
+| Envio ao mentor | TelaEnvio | frente |
+| Ajustes solicitados | TelaAjustes | pensando |
+| Documento aceito | TelaAceito | aprovando |
+
+- **Presença:** um Ivo por tela. Ele fica sobre um hexágono `azul-logo`, que destaca a roupa escura nos dois temas.
+- **Aparência:** use as cinco poses como estão, sem recolorir, espelhar ou trocar a roupa. Novas poses seguem a mesma ilustração.
+- **Papel:** ele orienta e celebra. Quem avalia é o mentor, e as sugestões de texto são sempre identificadas como da IA. O Ivo não é um chat.
+- **Onde não aparece:** área do mentor, relatórios em PDF e mensagens de erro.
+- **Nome:** "Ivo Criativo" na apresentação e acima da fala. No texto corrido, "Ivo".
+
+## Protótipo navegável
+
+O protótipo é o próprio app, publicado no GitHub Pages para que a equipe percorra a proposta antes das entregas. Não há servidor: tudo fica no navegador de quem visita.
+
+- **Entrada:** a pessoa escolhe um dos usuários de teste, sem digitar e-mail ou senha.
+- **Identificação:** toda tela traz a faixa "Protótipo com dados fictícios" e a ação "Recomeçar".
+- **Exemplos:** a sugestão da IA é um texto fixo, com o aviso "Exemplo de sugestão da IA". Nenhum e-mail é enviado, e a tela diz isso.
+- **Separação:** os usuários de teste existem só no protótipo. O app com servidor continua exigindo conta.
+
+## Iconografia
+
+Ícones Phosphor, em 20 px nos cartões e 16 px nos botões. Traço regular nas ações e `duotone` nos destaques. Emojis não são usados como ícones.
+
+## Acessibilidade
+
+- Texto com contraste de 4,5:1, e contornos de componentes com 3:1.
+- Foco sempre visível com `foco`, e alvos com `alvo-toque`.
+- Cor nunca é o único sinal: toda situação tem texto.
+- A fala do Ivo é texto real, e a tela funciona sem a ilustração.
+
+## Pontos em aberto
+
+- Selos e situação das fases: dependem do perfil da equipe do CriarCE.
+- Fora desta versão: abas, tabelas, gráficos, cartões de indicador e o painel de ajuda "(i)", que continuam no app.

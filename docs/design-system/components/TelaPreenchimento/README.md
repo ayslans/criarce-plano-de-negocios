@@ -1,0 +1,5 @@
+Uma seção de documento com a dica do Ivo. Proposta de evolução das telas atuais do plano, com perguntas de exemplo.
+
+- O Ivo aparece no tamanho mini, dentro da seção, e a dica vem da orientação "(i)" que o app já tem.
+- Ele indica o botão "Sugerir com IA". A sugestão continua identificada como da IA e só entra no texto depois da revisão.
+- Uma dica por tela, na seção em que a pessoa está.

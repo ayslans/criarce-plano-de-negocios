@@ -315,7 +315,8 @@ A lista completa está nas [issues abertas][issues-url].
 | [`docs/fases/`](docs/fases/README.md) | Especificação de cada fase, com escopo e critérios de conclusão |
 | [`docs/calculos.md`](docs/calculos.md) | Cada fórmula do motor, com id e célula de origem |
 | [`docs/troca-backend.md`](docs/troca-backend.md) | Roteiro de troca do backend para a FastAPI e de volta |
-| [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento |
+| [`docs/design-system/`](docs/design-system/README.md) | Design system da Jornada Hard: guia, [blueprint](docs/design-system/01-blueprint.md), [histórias](docs/design-system/02-historias-de-usuario.md), [requisitos](docs/design-system/03-levantamento-de-requisitos.md) e componentes. É a proposta do produto, ainda não implementada |
+| [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento do app atual |
 | [`docs/guia-desenvolvimento.md`](docs/guia-desenvolvimento.md) | Guia que orientou a construção do app |
 | [`docs/superpowers/specs/`](docs/superpowers/specs/) e [`plans/`](docs/superpowers/plans/) | Documentos de design e planos de implementação |
 

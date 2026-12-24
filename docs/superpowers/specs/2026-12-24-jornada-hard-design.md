@@ -14,6 +14,7 @@ O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**
 
 | Nº | Entrega | Situação |
 |---|---|---|
+| P | Protótipo navegável no GitHub Pages, com usuários de teste | Seção 13 |
 | 1 | Design system, marca, boas-vindas, trilha e mapa das fases | Este documento |
 | 2 | Equipes, com no mínimo 2 pessoas, acesso próprio do mentor, por convite, e vínculo entre mentor e startups, administrado pelo CriarCE | Especificação própria |
 | 3 | Envio de documentos ao mentor, parecer com aceite e prazo, situação de cada fase, missões e selos | Especificação própria |
@@ -231,3 +232,28 @@ A entrega 2 definirá como a jornada passa da conta para a equipe.
 - Alternativas de múltipla escolha e régua de avaliação do questionário de startups (entrega 5).
 - Validação do texto de finalidade dos dados pelo CriarCE, antes de abrir o app ao público.
 - Direito de uso da ilustração do Ivo em repositório público, a confirmar pelo CriarCE antes do envio dos arquivos.
+
+## 13. Protótipo navegável
+
+Pedido do usuário em 24/12/2026, antes do plano da primeira entrega: uma versão real do app em `github.io`, com usuários de teste na tela de entrada.
+
+**Abordagens**
+
+| Opção | Resumo | Decisão |
+|---|---|---|
+| **Evoluir a demonstração do app** | As telas novas são construídas no próprio Next e publicadas pelo `pages.yml`, com dados no navegador | **Proposta**: o código serve às entregas seguintes |
+| Páginas estáticas separadas | Ligar as prévias do design system em HTML | Descartada: não seria o app e o trabalho se perderia |
+| Publicar com servidor | Hospedar a API e contas de teste reais | Descartada: o GitHub Pages não executa servidor |
+
+**Escopo.** Etapas 1 a 8 do blueprint: boas-vindas, trilha, mapa, Meus documentos, preenchimento, envio, avaliação e parecer. O Plano de Negócios usa as telas atuais. O Documento de Requisitos e o Levantamento Técnico têm uma seção de texto por item da tabela 2.1. A Lista de Compras aparece como "Aguardando o mentor".
+
+**Usuários de teste.** Marina Lopes (Horta Viva, primeiro acesso), Caio Torres (Maré Clara, jornada em andamento) e Helena Prado (mentora). Todos são fictícios e entram com um clique, sem senha, para que nenhuma credencial seja digitada ou publicada.
+
+**Limites**
+- Os dados ficam no `localStorage`, em um registro próprio do protótipo. "Recomeçar" apaga só esse registro e os planos de demonstração, depois de confirmação.
+- A sugestão da IA é um texto fixo e identificado como exemplo. Nenhum e-mail é enviado. Nenhum pedido sai para a API.
+- O tipo de conta do protótipo é só uma escolha de percurso. No app com servidor, ele continua definido e conferido no servidor (RF66), e os usuários de teste não aparecem.
+- Enquanto a primeira entrega não estiver pronta, as rotas `/jornada` e `/mentor` existem só no protótipo. No app com servidor, respondem "não encontrado".
+- As imagens do Ivo entram no repositório só depois da confirmação do direito de uso. Sem elas, o hexágono azul aparece vazio, e a fala continua completa.
+
+**Aceite.** Critérios V1.1 a V1.7, e os de E1 a E5, E7, E8, E11.1, M3 e M4 que não dependem de servidor. Conferência por teclado, nos dois temas e em 360 px.
