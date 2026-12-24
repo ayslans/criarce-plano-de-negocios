@@ -7,15 +7,14 @@ import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/components/layout/Barra
 import { TituloTela } from "@/components/layout/TituloTela"
 import { CartaoFase } from "@/components/ui/cartao-fase"
 import { Personagem } from "@/components/ui/personagem"
+import { useJornada } from "@/features/jornada/contexto"
 import { FASES, TRILHAS } from "@/features/jornada/fases"
 import { primeiroNome } from "@/features/jornada/tipos"
-import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
-import { iniciarPlano } from "@/features/prototipo/store"
-import { planoDaStartup } from "@/features/prototipo/tipos"
 
 export function TelaMapa() {
-  const { id, jornada } = useStartupAtual()
-  const { perfil, trilha } = jornada
+  const { jornada, abrirFase } = useJornada()
+  const perfil = jornada?.perfil
+  const trilha = jornada?.trilha
   const router = useRouter()
 
   useEffect(() => {
@@ -48,12 +47,7 @@ export function TelaMapa() {
           {FASES.map(({ plano, ...fase }, i) => (
             <CartaoFase key={fase.titulo} numero={i + 1} {...fase}>
               {plano && (
-                <Link
-                  href={`/planos/${planoDaStartup[id]}/${plano.slug}`}
-                  // Ler o relatório não é começar a preencher.
-                  onClick={plano.slug === "relatorio" ? undefined : () => iniciarPlano(id)}
-                  className={ESTILO_LINK}
-                >
+                <Link {...abrirFase(plano.slug)} className={ESTILO_LINK}>
                   {plano.rotulo}
                 </Link>
               )}
