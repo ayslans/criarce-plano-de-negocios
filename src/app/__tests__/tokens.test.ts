@@ -28,7 +28,7 @@ const bloco = (seletor: string) => {
 
 const papeis = [
   "fundo", "superficie", "superficie-elevada", "borda", "texto", "texto-suave",
-  "acao", "acao-texto", "acao-hover", "acao-hover-texto", "link", "foco", "positivo", "negativo", "alerta", "info", "destaque", "verde-texto",
+  "acao", "acao-texto", "acao-hover", "acao-hover-texto", "link", "foco", "positivo", "negativo", "alerta", "info", "destaque", "verde-texto", "serie-receita",
 ]
 
 describe("tokens CriarCE", () => {
@@ -53,6 +53,12 @@ describe("tokens CriarCE", () => {
         expect(contraste(t[papel], t[base])).toBeGreaterThanOrEqual(4.5),
       ),
     )
+  })
+
+  it.each(["claro", "escuro"] as const)("receita difere do lucro e tem 3:1 sobre o fundo no tema %s", (tema) => {
+    const t = tokens.semanticos[tema]
+    expect(t["serie-receita"]).not.toBe(t.positivo)
+    expect(contraste(t["serie-receita"], t.fundo)).toBeGreaterThanOrEqual(3)
   })
 
   it.each(["claro", "escuro"] as const)("verde-texto legível (4,5:1) sobre fundo e superfície no tema %s", (tema) => {
@@ -98,7 +104,7 @@ describe("tokens CriarCE", () => {
 
   it("a impressão mantém as cores", () => {
     const impressao = css.slice(css.indexOf("@media print"))
-    const cores = { acao: "#1679AC", link: "#1679AC", positivo: "#0B7A3F", negativo: "#C9272D", "acao-hover-texto": "#FFFFFF" }
+    const cores = { acao: "#1679AC", link: "#1679AC", positivo: "#0B7A3F", negativo: "#C9272D", "acao-hover-texto": "#FFFFFF", "serie-receita": "#1679AC" }
     Object.entries(cores).forEach(([papel, valor]) => expect(impressao).toContain(`--${papel}: ${valor};`))
   })
 

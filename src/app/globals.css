@@ -21,6 +21,7 @@
   --info: #126A97;
   --destaque: #2AAAE2;
   --verde-texto: #126A97;
+  --serie-receita: #161A1E;
   --verde-ceara: #0F8E4A;
   /* Azul-marinho do relatório impresso (capa e faixas das etapas). */
   --marinho: #0B3556;
@@ -52,6 +53,7 @@
   --info: #2AAAE2;
   --destaque: #2AAAE2;
   --verde-texto: #2AAAE2;
+  --serie-receita: #F4F6F7;
 }
 
 @theme inline {
@@ -71,6 +73,7 @@
   --color-info: var(--info);
   --color-destaque: var(--destaque);
   --color-verde-texto: var(--verde-texto);
+  --color-serie-receita: var(--serie-receita);
   --color-verde-ceara: var(--verde-ceara);
   --color-grafite: var(--grafite);
   --color-azul-logo: var(--azul-logo);
@@ -271,6 +274,7 @@ main table :is(th, td):not(:first-child) {
       --destaque: #2AAAE2;
     --link: #1679AC;
     --acao-hover-texto: #FFFFFF;
+    --serie-receita: #1679AC;
   }
   body {
     -webkit-print-color-adjust: exact;

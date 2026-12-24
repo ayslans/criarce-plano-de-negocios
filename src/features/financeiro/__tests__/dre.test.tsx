@@ -125,6 +125,13 @@ describe("DRE e indicadores", () => {
     expect(within(cenarios).getByText("Acréscimo de preço")).toBeInTheDocument()
   })
 
+  it("a legenda do gráfico anual distingue receita de lucro pela cor", () => {
+    abrir()
+    const quadrado = (rotulo: string) => screen.getByText(rotulo, { selector: "li" }).querySelector("[aria-hidden]")
+    expect(quadrado("Receita")).toHaveClass("bg-serie-receita")
+    expect(quadrado("Lucro líquido")).toHaveClass("bg-positivo")
+  })
+
   describe("indicadores", () => {
     const tabela = () => screen.getByRole("table", { name: "Indicadores de viabilidade" })
     const celula = (rotulo: string) => within(tabela()).getByRole("row", { name: new RegExp(rotulo) })
