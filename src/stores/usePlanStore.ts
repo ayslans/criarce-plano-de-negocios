@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { ZodError } from "zod"
 import { calcularPlano, type ResultadoPlano } from "@/engine"
 import type { ChaveSalvavel } from "@/lib/etapas"
+import { travaPlano } from "@/stores/trava-plano"
 import type { BusinessPlan } from "@/types/business-plan"
 
 export type EstadoSalvamento = "salvo" | "salvando" | "erro" | "pendente"
@@ -45,7 +46,7 @@ export const usePlanStore = create<PlanState>()((set) => ({
 
   atualizarSecao: (secao, dados) =>
     set((s) => {
-      if (!s.plano) return s
+      if (!s.plano || travaPlano.travado(s.plano.id)) return s
       const plano = { ...s.plano, [secao]: dados }
       return {
         plano,

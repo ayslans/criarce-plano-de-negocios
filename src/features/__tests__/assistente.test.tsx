@@ -7,6 +7,7 @@ import { ComQuery } from "@/features/__tests__/com-query"
 import { FormularioFofa } from "@/features/estrategico/components/FormularioFofa"
 import { FormularioOperacional } from "@/features/estrategico/components/FormularioOperacional"
 import { planoPadrao } from "@/features/plano/schema"
+import { usePrototipo } from "@/features/prototipo/store"
 import { comToken } from "@/lib/__tests__/com-token"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -78,8 +79,9 @@ it("sem IA no servidor, o botão não aparece", async () => {
 
 it("na demonstração, o botão não aparece e nada é pedido", async () => {
   demo.ativo = true
+  usePrototipo.setState({ sessao: "caio" })
   emTela(<FormularioOperacional />)
-  await new Promise((r) => setTimeout(r, 20))
+  expect(await screen.findByRole("textbox", { name: /Capacidade máxima/ })).toBeInTheDocument()
   expect(screen.queryByRole("button", { name: /Sugerir com IA/ })).toBeNull()
   expect(pedidos()).toHaveLength(0)
 })

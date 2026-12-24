@@ -9,6 +9,7 @@ import { Sidebar } from "@/components/layout/Sidebar"
 import { Topbar } from "@/components/layout/Topbar"
 import { WizardNavigation } from "@/components/layout/WizardNavigation"
 import { SaveStatus } from "@/components/shared/SaveStatus"
+import { modoDemo } from "@/features/plano/cliente-planos"
 import { useProgresso } from "@/features/plano/hooks"
 import { analisarCaminho } from "@/lib/etapas"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -24,6 +25,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const salvoEm = usePlanStore((s) => s.salvoEm)
   const aoSalvar = useSalvarTela((s) => s.aoSalvar)
   const planoAberto = usePlanStore((s) => Boolean(planId) && s.plano?.id === planId)
+
+  // No protótipo, a lista vira "Meus documentos", que traz a própria barra e o próprio <main>.
+  if (modoDemo && !planId) return children
 
   return (
     <div className="flex min-h-dvh lg:flex-row print:block">

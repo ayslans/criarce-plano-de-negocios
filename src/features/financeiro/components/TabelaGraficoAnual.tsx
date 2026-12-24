@@ -6,7 +6,7 @@ export type PontoAnual = { ano: string; receita: number; lucro: number }
 /** Alternativa em tabela do gráfico, lida por leitores de tela. */
 export function TabelaGraficoAnual({ dados }: { dados: PontoAnual[] }) {
   return (
-    <table aria-label="Receita e lucro líquido por ano" className="sr-only">
+    <div className="sr-only"><table aria-label="Receita e lucro líquido por ano">
       <thead>
         <tr><th scope="col">Ano</th><th scope="col">Receita</th><th scope="col">Lucro líquido</th></tr>
       </thead>
@@ -19,6 +19,6 @@ export function TabelaGraficoAnual({ dados }: { dados: PontoAnual[] }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   )
 }

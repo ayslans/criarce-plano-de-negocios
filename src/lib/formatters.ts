@@ -14,6 +14,14 @@ export const formatarData = (d: Date | string) => {
   return dataBR.format(typeof d === "string" ? new Date(d) : d)
 }
 
+const dataExtenso = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" })
+
+/** "2027-01-15" vira "15 de janeiro de 2027", sem passar pelo fuso. */
+export const formatarDataExtenso = (iso: string) => {
+  const [ano, mes, dia] = iso.split("-").map(Number)
+  return dataExtenso.format(new Date(ano, mes - 1, dia))
+}
+
 const FORMATO_BR = /^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/
 
 /** Converte texto em formato brasileiro ("R$ 1.234,56", "12,5%", "-300") em número; inválido vira null. */

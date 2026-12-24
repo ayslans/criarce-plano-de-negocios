@@ -1,0 +1,61 @@
+/* Gerado de tokens.json por scripts/copiar-design-system.mjs. */
+:root {
+  --grafite: #161a1e;
+  --azul-logo: #2aaae2;
+  --vermelho-logo: #ff0000;
+  --branco: #ffffff;
+  --fundo: #ffffff;
+  --superficie: #f4f6f7;
+  --superficie-elevada: #ffffff;
+  --borda: #7a828a;
+  --texto: #161a1e;
+  --texto-suave: #4a535b;
+  --acao: var(--grafite);
+  --acao-texto: var(--branco);
+  --acao-hover: var(--azul-logo);
+  --acao-hover-texto: var(--grafite);
+  --link: #126a97;
+  --foco: var(--link);
+  --positivo: var(--link);
+  --negativo: #c80000;
+  --alerta: var(--negativo);
+  --verde-ceara: #0f8e4a;
+  --marinho: #0b3556;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --alvo-toque: 44px;
+  --raio-campo: 8px;
+  --raio-card: 12px;
+  --raio-pilula: 999px;
+  --halo: -3px 3px 0 #2aaae2, 3px -3px 0 #ff0000;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme="escuro"] {
+  --grafite: #161a1e;
+  --azul-logo: #2aaae2;
+  --vermelho-logo: #ff0000;
+  --branco: #ffffff;
+  --fundo: #161a1e;
+  --superficie: #1f252a;
+  --superficie-elevada: #282f35;
+  --borda: #7f8891;
+  --texto: #f4f6f7;
+  --texto-suave: #a9b2ba;
+  --acao: var(--azul-logo);
+  --acao-texto: var(--grafite);
+  --acao-hover: var(--branco);
+  --acao-hover-texto: var(--grafite);
+  --link: var(--azul-logo);
+  --foco: var(--azul-logo);
+  --positivo: var(--azul-logo);
+  --negativo: #ff7a7a;
+  --alerta: var(--negativo);
+  --verde-ceara: #0f8e4a;
+  --marinho: #0b3556;
+}

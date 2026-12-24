@@ -246,7 +246,7 @@ O app abre em `http://localhost:8080`, e o pgAdmin, em `http://localhost:5050`. 
 4. Acompanhe os indicadores do bloco financeiro, que mudam a cada edição.
 5. Abra o relatório, veja o que falta preencher e imprima ou salve em PDF.
 
-**Demonstração online.** A [versão estática](https://ayslans.github.io/criarce-plano-de-negocios/) roda no GitHub Pages, sem servidor: qualquer e-mail válido e senha preenchida levam à lista, e os planos ficam só no navegador de quem usa (até 12). Não use nela uma senha sua. Ela é publicada a cada mudança na `main`.
+**Demonstração online.** A [versão estática](https://ayslans.github.io/criarce-plano-de-negocios/) roda no GitHub Pages, sem servidor: a entrada oferece três usuários de teste, sem e-mail nem senha, e tudo o que se preenche fica só no navegador de quem usa. Use apenas dados fictícios. Ela é publicada a cada mudança na `main`.
 
 **Plano de exemplo.** Com os dois processos de desenvolvimento rodando, este comando cria um plano fictício completo:
 
@@ -315,7 +315,8 @@ A lista completa está nas [issues abertas][issues-url].
 | [`docs/fases/`](docs/fases/README.md) | Especificação de cada fase, com escopo e critérios de conclusão |
 | [`docs/calculos.md`](docs/calculos.md) | Cada fórmula do motor, com id e célula de origem |
 | [`docs/troca-backend.md`](docs/troca-backend.md) | Roteiro de troca do backend para a FastAPI e de volta |
-| [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento |
+| [`docs/design-system/`](docs/design-system/README.md) | Design system da Jornada Hard: guia, [blueprint](docs/design-system/01-blueprint.md), [histórias](docs/design-system/02-historias-de-usuario.md), [requisitos](docs/design-system/03-levantamento-de-requisitos.md) e componentes. É a proposta do produto, ainda não implementada |
+| [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento do app atual |
 | [`docs/guia-desenvolvimento.md`](docs/guia-desenvolvimento.md) | Guia que orientou a construção do app |
 | [`docs/superpowers/specs/`](docs/superpowers/specs/) e [`plans/`](docs/superpowers/plans/) | Documentos de design e planos de implementação |
 

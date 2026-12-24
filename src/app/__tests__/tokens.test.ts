@@ -66,6 +66,17 @@ describe("tokens CriarCE", () => {
   })
 
   it.each([
+    [":root[data-prototipo]", ":root"],
+    ["[data-prototipo] .dark", '[data-theme="escuro"]'],
+  ])("a paleta do protótipo em %s segue o design system", (seletor, origem) => {
+    const ds = readFileSync(join(raiz, "docs/design-system/tokens.css"), "utf8")
+    const tema = ds.slice(ds.indexOf(`${origem} {`), ds.indexOf("}", ds.indexOf(`${origem} {`)))
+    const corpo = bloco(seletor).toLowerCase()
+    const cores = ["fundo", "superficie", "superficie-elevada", "borda", "texto", "texto-suave", "negativo"]
+    cores.forEach((papel) => expect(corpo).toContain(`--${papel}: ${tema.match(new RegExp(`--${papel}: (#[0-9a-f]+)`))![1]};`))
+  })
+
+  it.each([
     [":root", "claro"],
     [".dark", "escuro"],
   ] as const)("globals.css declara todos os papéis em %s com o valor do tema %s", (seletor, tema) => {

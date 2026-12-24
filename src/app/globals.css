@@ -22,6 +22,13 @@
   --verde-ceara: #0F8E4A;
   /* Azul-marinho do relatório impresso (capa e faixas das etapas). */
   --marinho: #0B3556;
+  /* Nomes da Jornada Hard. Fora do protótipo nada muda de cor. */
+  --grafite: #161A1E;
+  --azul-logo: #2AAAE2;
+  --vermelho-logo: #FF0000;
+  --link: var(--acao);
+  --acao-hover-texto: var(--acao-texto);
+  --halo: -3px 3px 0 var(--azul-logo), 3px -3px 0 var(--vermelho-logo);
   --ease-padrao: cubic-bezier(.4, 0, .2, 1);
   --raio-card: 12px;
 }
@@ -43,6 +50,53 @@
   --info: #2AAAE2;
   --destaque: #2AAAE2;
   --verde-texto: #3DD68C;
+  --acao-hover-texto: var(--acao-texto);
+}
+
+/* Paleta do protótipo (docs/design-system/tokens.css). Só na tela: a impressão mantém as cores do relatório. */
+@media screen {
+  :root[data-prototipo] {
+    --fundo: #FFFFFF;
+    --superficie: #F4F6F7;
+    --superficie-elevada: #FFFFFF;
+    --borda: #7A828A;
+    --texto: #161A1E;
+    --texto-suave: #4A535B;
+    --acao: var(--grafite);
+    --acao-texto: #FFFFFF;
+    --acao-hover: var(--azul-logo);
+    --acao-hover-texto: var(--grafite);
+    --link: #126A97;
+    --foco: var(--link);
+    --positivo: var(--link);
+    --negativo: #C80000;
+    --alerta: var(--negativo);
+    --info: var(--link);
+    --destaque: var(--azul-logo);
+    --verde-texto: var(--link);
+  }
+  /* Tema escuro e o trecho "dark" aninhado (entrada e barra superior). */
+  :root[data-prototipo].dark,
+  [data-prototipo] .dark {
+    --fundo: #161A1E;
+    --superficie: #1F252A;
+    --superficie-elevada: #282F35;
+    --borda: #7F8891;
+    --texto: #F4F6F7;
+    --texto-suave: #A9B2BA;
+    --acao: var(--azul-logo);
+    --acao-texto: var(--grafite);
+    --acao-hover: #FFFFFF;
+    --acao-hover-texto: var(--grafite);
+    --link: var(--azul-logo);
+    --foco: var(--azul-logo);
+    --positivo: var(--azul-logo);
+    --negativo: #FF7A7A;
+    --alerta: var(--negativo);
+    --info: var(--link);
+    --destaque: var(--azul-logo);
+    --verde-texto: var(--link);
+  }
 }
 
 @theme inline {
@@ -63,6 +117,12 @@
   --color-destaque: var(--destaque);
   --color-verde-texto: var(--verde-texto);
   --color-verde-ceara: var(--verde-ceara);
+  --color-grafite: var(--grafite);
+  --color-azul-logo: var(--azul-logo);
+  --color-vermelho-logo: var(--vermelho-logo);
+  --color-link: var(--link);
+  --color-acao-hover-texto: var(--acao-hover-texto);
+  --shadow-halo: var(--halo);
 
   --color-background: var(--fundo);
   --color-foreground: var(--texto);
@@ -115,6 +175,13 @@
 }
 
 @layer components {
+  /* Assinatura da Jornada Hard: azul à esquerda, vermelho à direita. */
+  .fio-logo {
+    background-image: linear-gradient(90deg, var(--azul-logo) 50%, var(--vermelho-logo) 50%);
+    background-position: bottom;
+    background-size: 100% 3px;
+    background-repeat: no-repeat;
+  }
   .titulo-destaque {
     font-family: var(--font-heading);
     font-weight: 800;
@@ -175,6 +242,11 @@
 /* Troca de tela no app: mesma entrada, com a duração de troca de etapa (700 ms). */
 .entrar-tela {
   animation: entrar-cascata 700ms cubic-bezier(.4, 0, .2, 1) both;
+}
+
+/* Os rótulos ocultos das células são absolutos: sem esta referência, escapam da rolagem e alargam a página. */
+.tabela-coluna-fixa {
+  position: relative;
 }
 
 /* Tabelas largas: abaixo de 1024 px a primeira coluna fica fixa durante a rolagem horizontal. */

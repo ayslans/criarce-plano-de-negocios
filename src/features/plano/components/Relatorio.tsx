@@ -8,7 +8,9 @@ import { Cenarios } from "@/features/financeiro/components/Cenarios"
 import { KpisPlano } from "@/features/financeiro/components/KpisPlano"
 import { TabelaDre } from "@/features/financeiro/components/TabelaDre"
 import { TabelaIndicadores } from "@/features/financeiro/components/TabelaIndicadores"
+import { calcularPlano } from "@/engine"
 import { usePlanStore } from "@/stores/usePlanStore"
+import type { BusinessPlan } from "@/types/business-plan"
 import { AvaliacoesEtapa } from "./AvaliacoesEtapa"
 import { BlocoTexto } from "./BlocoTexto"
 import { CapaRelatorio } from "./CapaRelatorio"
@@ -16,9 +18,12 @@ import { EtapaRelatorio } from "./EtapaRelatorio"
 
 const imprimir = () => window.print()
 
-export function Relatorio() {
-  const plano = usePlanStore((s) => s.plano)
-  const resultado = usePlanStore((s) => s.resultado)
+/** `leitura` mostra um plano sem torná-lo o plano aberto para edição. */
+export function Relatorio({ leitura }: { leitura?: BusinessPlan }) {
+  const aberto = usePlanStore((s) => s.plano)
+  const calculado = usePlanStore((s) => s.resultado)
+  const plano = leitura ?? aberto
+  const resultado = leitura ? calcularPlano(leitura) : calculado
   if (!plano) return null
   const { avaliacoes } = plano
 
