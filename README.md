@@ -53,6 +53,7 @@
       </ul>
     </li>
     <li><a href="#como-usar">Como usar</a></li>
+    <li><a href="#preenchimento-assistido-por-ia">Preenchimento assistido por IA</a></li>
     <li>
       <a href="#roteiro">Roteiro</a>
       <ul>
@@ -83,6 +84,7 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
+| Assistente de IA | Sugestões de texto por seção, com autorização, revisão e aceite de quem escreve o plano (opcional) |
 | Avaliação | Nota do consultor por tela (Regular, Bom ou Ótimo) e parecer final |
 | Relatório | Versão para impressão, com a lista do que falta preencher |
 | Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
@@ -133,6 +135,9 @@ flowchart LR
   Nginx -->|"/api e /auth"| API["FastAPI<br/>3 réplicas"]
   API --> Banco[("PostgreSQL<br/>planos cifrados")]
   API <--> Externos["Google e Resend<br/>login"]
+  API <-->|"com autorização"| IA["OpenAI<br/>sugestões"]
+  API --> Base[("PostgreSQL<br/>materiais do CriarCE")]
+  Carga["MinIO e Airflow<br/>carga de documentos"] --> Base
 ```
 
 - **Preenchimento.** Cada edição atualiza o plano no navegador, refaz os cálculos e grava só a seção alterada.
@@ -140,6 +145,7 @@ flowchart LR
 - **Validação nas duas pontas.** O Zod valida os formulários, e o Pydantic, os pedidos à API. O CI confere que os dois aceitam e recusam o mesmo.
 - **Gravação segura.** Conteúdo, versão, histórico e auditoria são gravados na mesma transação, e reenviar um pedido não duplica nada.
 - **Isolamento por conta.** O PostgreSQL só mostra à API as linhas da conta que fez o pedido, por RLS.
+- **IA à parte dos planos.** Os materiais ficam em outro banco, com papéis que não leem planos nem usuários. A API só envia à OpenAI os campos de uma lista de permissão, com os dados pessoais ocultados.
 
 A organização das pastas está em [Estrutura do código](CONTRIBUTING.md#estrutura-do-código).
 
@@ -236,8 +242,9 @@ O app abre em `http://localhost:8080`, e o pgAdmin, em `http://localhost:5050`. 
 
 1. Entre com a conta Google, com e-mail e senha ou com o código recebido por e-mail.
 2. Crie um plano e preencha as seis etapas, na ordem que preferir. O botão (i) de cada seção explica a finalidade e como responder.
-3. Acompanhe os indicadores do bloco financeiro, que mudam a cada edição.
-4. Abra o relatório, veja o que falta preencher e imprima ou salve em PDF.
+3. Se quiser um ponto de partida, use "Sugerir com IA" nas seções de texto, revise e aplique o que servir.
+4. Acompanhe os indicadores do bloco financeiro, que mudam a cada edição.
+5. Abra o relatório, veja o que falta preencher e imprima ou salve em PDF.
 
 **Demonstração online.** A [versão estática](https://ayslans.github.io/criarce-plano-de-negocios/) roda no GitHub Pages, sem servidor: qualquer e-mail válido e senha preenchida levam à lista, e os planos ficam só no navegador de quem usa (até 12). Não use nela uma senha sua. Ela é publicada a cada mudança na `main`.
 
@@ -251,6 +258,27 @@ Com o login ativo, defina antes `CRIARCE_SESSAO` com o valor do cookie `criarce_
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
+## Preenchimento assistido por IA
+
+O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FOFA, marketing e operação. Ele propõe um texto para cada campo, a partir do que a pessoa já escreveu e dos materiais do CriarCE. Capa, preço, fornecedores, concorrentes, financeiro e parecer continuam manuais.
+
+1. **Autorização.** No primeiro uso, a pessoa lê o que será enviado e decide. Sem o aceite, nada é enviado à OpenAI, e ele pode ser retirado a qualquer momento.
+2. **Revisão.** Cada proposta pode ser editada. Campo já preenchido vem desmarcado, com o texto atual à vista.
+3. **Aplicação.** Só o que estiver marcado vai para o plano. Na FOFA, os itens são acrescentados à lista.
+
+| | O que acontece com os dados |
+| --- | --- |
+| Enviado à OpenAI | Resumo do negócio, setor e textos dos campos atendidos da seção |
+| Ocultado antes do envio | E-mails, telefones, CPF, CNPJ e valores em reais |
+| Não enviado | Capa, com o nome da empresa e os empreendedores, valores financeiros, e-mail da conta e as demais seções |
+| Registrado pelo app | Conta, seção e horário de cada pedido, sem o conteúdo |
+
+**Como ativar.** O recurso é opcional: sem `OPENAI_API_KEY`, o botão não aparece, e o restante do app funciona igual. As variáveis, a base de materiais e a carga de documentos estão em [Sugestões de IA](docs/operacao.md#sugestões-de-ia).
+
+**Custo.** Cada pedido é cobrado na conta da OpenAI. No teste com o modelo padrão, `gpt-4o-mini`, uma seção usou em média cerca de 830 tokens de entrada e 310 de saída. Cada conta faz até 20 pedidos por hora.
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
 ## Roteiro
 
 - [x] Fundação, design system e modelagem do domínio
@@ -258,9 +286,7 @@ Com o login ativo, defina antes `CRIARCE_SESSAO` com o valor do cookie `criarce_
 - [x] Relatório para impressão, com a lista do que falta preencher
 - [x] Login com Google e com e-mail, com planos cifrados por conta
 - [x] API em FastAPI com Bearer e stack em containers
-- [ ] Preenchimento assistido por IA
-    - [ ] Serviço de sugestões e base de conhecimento ([#59](https://github.com/ayslans/criarce-plano-de-negocios/issues/59), [#60](https://github.com/ayslans/criarce-plano-de-negocios/issues/60), [#61](https://github.com/ayslans/criarce-plano-de-negocios/issues/61))
-    - [ ] Sugestões por seção, com consentimento e revisão ([#62](https://github.com/ayslans/criarce-plano-de-negocios/issues/62), [#63](https://github.com/ayslans/criarce-plano-de-negocios/issues/63), [#64](https://github.com/ayslans/criarce-plano-de-negocios/issues/64), [#65](https://github.com/ayslans/criarce-plano-de-negocios/issues/65))
+- [x] Preenchimento assistido por IA, com materiais do CriarCE, autorização e revisão
 - [ ] Papéis de acesso e envio do plano ao consultor ([#50](https://github.com/ayslans/criarce-plano-de-negocios/issues/50), [#51](https://github.com/ayslans/criarce-plano-de-negocios/issues/51))
 - [ ] Retenção de versões e troca da chave mestra ([#46](https://github.com/ayslans/criarce-plano-de-negocios/issues/46), [#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47), [#48](https://github.com/ayslans/criarce-plano-de-negocios/issues/48), [#49](https://github.com/ayslans/criarce-plano-de-negocios/issues/49))
 - [ ] Refinamento do Simples Nacional e do Fator R ([#78](https://github.com/ayslans/criarce-plano-de-negocios/issues/78), [#79](https://github.com/ayslans/criarce-plano-de-negocios/issues/79), [#80](https://github.com/ayslans/criarce-plano-de-negocios/issues/80), [#81](https://github.com/ayslans/criarce-plano-de-negocios/issues/81))
@@ -274,6 +300,8 @@ A lista completa está nas [issues abertas][issues-url].
 - **Versões sem prazo de retenção:** no banco, cada salvamento automático grava uma versão completa e cifrada do plano, e nenhuma é apagada. O banco cresce com o uso.
 - **Chave mestra sem troca:** ainda não há comando para substituí-la. Proteja o arquivo e o backup dele.
 - **Senha do `criarce_app` em extensões:** o `db:migrar` a mantém fora do log do PostgreSQL, mas `pg_stat_statements` ou `pgaudit`, se ativadas, podem registrá-la.
+- **Sugestões de IA podem errar:** algarismos que a pessoa não informou viram `[complete aqui]`, mas a IA ainda pode escrever números por extenso ou afirmar algo que a empresa não tem ou não fez. A tela pede a conferência antes de aplicar.
+- **Nomes em texto livre:** o app não reconhece nomes de pessoas ou da empresa para ocultá-los da OpenAI. O aviso de autorização pede que nomes de pessoas não sejam escritos nesses campos.
 - **Legislação da planilha:** regras tributárias desatualizadas são mantidas por fidelidade e listadas em `docs/calculos.md`.
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
@@ -282,7 +310,7 @@ A lista completa está nas [issues abertas][issues-url].
 
 | Documento | Conteúdo |
 | --- | --- |
-| [`docs/operacao.md`](docs/operacao.md) | Login, banco de dados, containers, backup e restauração |
+| [`docs/operacao.md`](docs/operacao.md) | Login, banco de dados, containers, sugestões de IA, backup e restauração |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Comandos, estrutura do código, motor de cálculo, design system e boas práticas |
 | [`docs/fases/`](docs/fases/README.md) | Especificação de cada fase, com escopo e critérios de conclusão |
 | [`docs/calculos.md`](docs/calculos.md) | Cada fórmula do motor, com id e célula de origem |
