@@ -131,6 +131,7 @@ As funcionalidades abaixo são as do app com servidor.
 | Área | O que oferece |
 | --- | --- |
 | Entrada | Login com Google, com e-mail e senha ou com código por e-mail, ao lado das startups do portfólio [criarce.info](https://criarce.info) |
+| Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases e Meus documentos, com o Plano de Negócios |
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
@@ -138,7 +139,7 @@ As funcionalidades abaixo são as do app com servidor.
 | Avaliação | Nota do consultor por tela (Regular, Bom ou Ótimo) e parecer final |
 | Relatório | Versão para impressão, com a lista do que falta preencher |
 | Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
-| Privacidade | Planos cifrados no banco, com cada pessoa vendo só os seus |
+| Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus |
 
 ### Tecnologias
 
@@ -186,7 +187,7 @@ O design system da Jornada Hard é a proposta aprovada do produto. Toda decisão
 
 As prévias abrem no navegador depois de clonar o repositório, sem instalar nada.
 
-**Onde a proposta está hoje.** As telas novas funcionam no protótipo. O app com servidor continua com o Plano de Negócios e recebe a Jornada Hard por entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
+**Onde a proposta está hoje.** O app com servidor já traz a primeira entrega: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios. A [fase 10](docs/fases/fase-10-jornada-hard.md) registra o que foi verificado. Os outros documentos, o envio, o parecer e a área da mentora funcionam só no protótipo e chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
@@ -203,7 +204,7 @@ flowchart LR
   Navegador --> Nginx["Nginx<br/>balanceamento"]
   Nginx -->|"demais endereços"| Web["Next.js<br/>2 réplicas"]
   Nginx -->|"/api e /auth"| API["FastAPI<br/>3 réplicas"]
-  API --> Banco[("PostgreSQL<br/>planos cifrados")]
+  API --> Banco[("PostgreSQL<br/>planos e jornada cifrados")]
   API <--> Externos["Google e Resend<br/>login"]
   API <-->|"com autorização"| IA["OpenAI<br/>sugestões"]
   API --> Base[("PostgreSQL<br/>materiais do CriarCE")]
@@ -211,7 +212,7 @@ flowchart LR
 ```
 
 - **Preenchimento.** Cada edição atualiza o plano no navegador, refaz os cálculos e grava só a seção alterada.
-- **Sessão e Bearer.** A interface troca o cookie de sessão por um Bearer de 10 minutos. As rotas de planos aceitam apenas o Bearer, conferido com a sessão a cada pedido: sair vale na hora.
+- **Sessão e Bearer.** A interface troca o cookie de sessão por um Bearer de 10 minutos. As rotas de planos e da jornada aceitam apenas o Bearer, conferido com a sessão a cada pedido: sair vale na hora.
 - **Validação nas duas pontas.** O Zod valida os formulários, e o Pydantic, os pedidos à API. O CI confere que os dois aceitam e recusam o mesmo.
 - **Gravação segura.** Conteúdo, versão, histórico e auditoria são gravados na mesma transação, e reenviar um pedido não duplica nada.
 - **Isolamento por conta.** O PostgreSQL só mostra à API as linhas da conta que fez o pedido, por RLS.
@@ -289,7 +290,7 @@ npm run dev
 
 O app abre em `http://localhost:3000`, na tela de entrada, e o Next.js encaminha `/api` e `/auth` para a API, em `http://127.0.0.1:8000`. Com `AUTH_DESATIVADA=1`, o botão "Entrar com Google" leva direto à jornada, sem conta. Sem essa linha, a API só inicia com as variáveis do [login](docs/operacao.md#login-com-google) definidas. Ela vale só para desenvolvimento: em produção (`npm run start` e containers) a API e o Next.js se recusam a iniciar com ela.
 
-**Onde ficam os dados.** No PostgreSQL, com os planos cifrados. Os arquivos JSON de `data/plans`, usados por versões anteriores sem banco, entram nele com o comando de [importação](docs/operacao.md#banco-de-dados).
+**Onde ficam os dados.** No PostgreSQL, com os planos, o perfil e a trilha cifrados. Os arquivos JSON de `data/plans`, usados por versões anteriores sem banco, entram nele com o comando de [importação](docs/operacao.md#banco-de-dados).
 
 ### Stack em containers
 
@@ -306,17 +307,20 @@ docker compose up -d --build --wait
 bash scripts/smoke-stack.sh
 ```
 
-O app abre em `http://localhost:8080`, e o pgAdmin, em `http://localhost:5050`. Antes de atualizar uma stack com dados, faça o backup do banco e das chaves: **sem a chave mestra, os planos ficam ilegíveis**. O passo a passo está em [Containers](docs/operacao.md#containers).
+O app abre em `http://localhost:8080`, e o pgAdmin, em `http://localhost:5050`. Antes de atualizar uma stack com dados, faça o backup do banco e das chaves: **sem a chave mestra, os planos, o perfil e a trilha ficam ilegíveis**. O passo a passo está em [Containers](docs/operacao.md#containers).
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
 ## Como usar
 
 1. Entre com a conta Google, com e-mail e senha ou com o código recebido por e-mail.
-2. Crie um plano e preencha as seis etapas, na ordem que preferir. O botão (i) de cada seção explica a finalidade e como responder.
-3. Se quiser um ponto de partida, use "Sugerir com IA" nas seções de texto, revise e aplique o que servir.
-4. Acompanhe os indicadores do bloco financeiro, que mudam a cada edição.
-5. Abra o relatório, veja o que falta preencher e imprima ou salve em PDF.
+2. No primeiro acesso, preencha as boas-vindas e escolha a trilha. O mapa mostra as 11 fases e o que preencher no plano em cada uma.
+3. Em "Meus documentos", crie um plano e preencha as seis etapas, na ordem que preferir. O botão (i) de cada seção explica a finalidade e como responder.
+4. Se quiser um ponto de partida, use "Sugerir com IA" nas seções de texto, revise e aplique o que servir.
+5. Acompanhe os indicadores do bloco financeiro, que mudam a cada edição.
+6. Abra o relatório, veja o que falta preencher e imprima ou salve em PDF.
+
+As boas-vindas podem ficar para depois: o link "Ver meus documentos" leva direto aos planos.
 
 **Plano de exemplo.** Com os dois processos de desenvolvimento rodando, este comando cria um plano fictício completo:
 
@@ -340,7 +344,7 @@ O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FO
 | --- | --- |
 | Enviado à OpenAI | Resumo do negócio, setor e textos dos campos atendidos da seção |
 | Ocultado antes do envio | E-mails, telefones, CPF, CNPJ e valores em reais |
-| Não enviado | Capa, com o nome da empresa e os empreendedores, valores financeiros, e-mail da conta e as demais seções |
+| Não enviado | Capa, com o nome da empresa e os empreendedores, valores financeiros, e-mail da conta, perfil, trilha e as demais seções |
 | Registrado pelo app | Conta, seção e horário de cada pedido, sem o conteúdo |
 
 **Como ativar.** O recurso é opcional: sem `OPENAI_API_KEY`, o botão não aparece, e o restante do app funciona igual. As variáveis, a base de materiais e a carga de documentos estão em [Sugestões de IA](docs/operacao.md#sugestões-de-ia).
@@ -358,7 +362,8 @@ O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FO
 - [x] API em FastAPI com Bearer e stack em containers
 - [x] Preenchimento assistido por IA, com materiais do CriarCE, autorização e revisão
 - [x] Design system da Jornada Hard e protótipo navegável, com usuários de teste
-- [ ] Jornada Hard no app com servidor, em seis [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega)
+- [x] Primeira entrega da Jornada Hard no app com servidor: boas-vindas, trilha, mapa e Meus documentos ([fase 10](docs/fases/fase-10-jornada-hard.md))
+- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: equipes e mentores, parecer, novos documentos, perguntas por trilha e plano no novo desenho
 - [ ] Papéis de acesso e envio do plano ao consultor ([#50](https://github.com/ayslans/criarce-plano-de-negocios/issues/50), [#51](https://github.com/ayslans/criarce-plano-de-negocios/issues/51))
 - [ ] Retenção de versões e troca da chave mestra ([#46](https://github.com/ayslans/criarce-plano-de-negocios/issues/46), [#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47), [#48](https://github.com/ayslans/criarce-plano-de-negocios/issues/48), [#49](https://github.com/ayslans/criarce-plano-de-negocios/issues/49))
 - [ ] Refinamento do Simples Nacional e do Fator R ([#78](https://github.com/ayslans/criarce-plano-de-negocios/issues/78), [#79](https://github.com/ayslans/criarce-plano-de-negocios/issues/79), [#80](https://github.com/ayslans/criarce-plano-de-negocios/issues/80), [#81](https://github.com/ayslans/criarce-plano-de-negocios/issues/81))
