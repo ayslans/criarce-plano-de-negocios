@@ -58,6 +58,7 @@ Cada documento é único e não tem versões.
 - **Situações:** usam só os matizes do logo, azul e vermelho, mais os neutros. O preenchimento distingue uma da outra, além do texto.
 - **Vermelho com cuidado:** `vermelho-logo` puro só em formas. Em textos, o mesmo matiz aparece como `negativo`, com leitura garantida.
 - **Verde:** `verde-ceara` fica na assinatura do Governo do Ceará, na palavra "Ceará" da frase de abertura da entrada e na capa do relatório.
+- **Gráfico anual:** receita em `serie-receita`, lucro em `positivo` e prejuízo em `negativo`, sempre com legenda em texto.
 - **Temas:** claro por padrão, com escuro opcional. A barra superior é `grafite` nos dois.
 - **Tipografia:** fonte do sistema, a mesma do portfólio do CriarCE. Títulos de página em maiúsculas, com peso 800. Números com `tabular-nums`.
 - **Forma:** cartões com `raio-card`, campos com `raio-campo` e botões com `raio-pilula`. Profundidade por contorno. A única sombra é o `halo`.

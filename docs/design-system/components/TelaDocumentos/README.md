@@ -4,4 +4,4 @@ Os documentos da startup, com a orientação do Ivo sobre o que fazer primeiro. 
 - Em preenchimento: "Caio, o seu Levantamento Técnico está em preenchimento. Vale continuar de onde você parou."
 - Não iniciado, depois do primeiro: "Marina, o próximo é o Documento de Requisitos. Vamos começar?"
 - Editar um documento com ajustes não muda a situação: o prazo continua à vista até o novo envio.
-- Na primeira entrega há só o Plano de Negócios. Sem nenhum plano, a fala é "Seu primeiro documento é o Plano de Negócios. Vamos começar?"
+- Na primeira entrega há só o Plano de Negócios, sem o Ivo. Sem nenhum plano, a tela traz o texto "Seu primeiro documento é o Plano de Negócios. Vamos começar?" e a ação "Começar". O Ivo chega à tela com os demais documentos.
