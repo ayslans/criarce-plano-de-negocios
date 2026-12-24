@@ -3,9 +3,6 @@ import type { CSSProperties, ReactNode } from "react"
 import { caminhoPublico } from "@/lib/caminho-publico"
 import { cn } from "@/lib/utils"
 
-// shortcut: as imagens do Ivo não podem entrar no repositório público; com o uso confirmado, adicionar public/personagem/ e trocar para true.
-const IMAGENS_DO_IVO: boolean = false
-
 /** Medidas das prévias: x é o centro da figura, em % da largura da imagem. */
 const POSES = {
   acenando: { x: 54, largura: 227, altura: 496 },
@@ -21,7 +18,7 @@ const TAMANHOS = {
   inteiro: {
     caixa: "w-24 aspect-[1/1.155] sm:w-[220px] sm:aspect-auto sm:h-[470px]",
     fundo: "inset-0 sm:top-9 sm:bottom-auto sm:h-[254px]",
-    recorte: "",
+    recorte: "max-sm:[clip-path:polygon(-40%_-40%,140%_-40%,140%_75%,100%_75%,50%_100%,0_75%,-40%_75%)]",
     imagem: "top-0 h-[173px] sm:h-[460px]",
   },
   padrao: {
@@ -50,18 +47,16 @@ export function Personagem({ pose, tamanho = "padrao", coluna = false, children 
     <div className={cn("flex items-center gap-4 sm:gap-7", coluna && "sm:flex-col sm:gap-6")}>
       <div className={cn("relative shrink-0", caixa)}>
         <span aria-hidden className={cn("absolute bg-azul-logo", fundo, HEXAGONO)} />
-        {IMAGENS_DO_IVO && (
-          <span className={cn("absolute inset-0", recorte)}>
-            <Image
-              src={caminhoPublico(`/personagem/ivo-${pose}.webp`)}
-              alt=""
-              width={largura}
-              height={altura}
-              className={cn("absolute left-1/2 w-auto max-w-none -translate-x-(--centro)", imagem)}
-              style={{ "--centro": `${centro}%` } as CSSProperties}
-            />
-          </span>
-        )}
+        <span className={cn("absolute inset-0", recorte)}>
+          <Image
+            src={caminhoPublico(`/personagem/ivo-${pose}.webp`)}
+            alt=""
+            width={largura}
+            height={altura}
+            className={cn("absolute left-1/2 w-auto max-w-none -translate-x-(--centro)", imagem)}
+            style={{ "--centro": `${centro}%` } as CSSProperties}
+          />
+        </span>
       </div>
       <div className={cn("min-w-0 max-w-[420px] rounded-card border border-borda bg-superficie-elevada p-4 text-texto", coluna && "sm:order-first sm:w-full")}>
         <strong className="mb-1 block text-sm">Ivo Criativo</strong>

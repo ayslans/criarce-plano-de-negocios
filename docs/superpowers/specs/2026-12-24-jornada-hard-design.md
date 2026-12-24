@@ -163,7 +163,7 @@ A relação com o plano é proposta deste documento; o edital não a define.
 
 ## 7. Design system
 
-**Cores do logo em primeiro lugar:** grafite `#161A1E`, azul `#2AAAE2`, vermelho `#FF0000` e branco passam a conduzir a identidade em todo o app, inclusive nas telas do plano. A barra superior é grafite nos dois temas, com fio azul à esquerda e vermelho à direita. O vermelho do logo marca o passo atual e a opção escolhida, só em formas; em textos e erros, o mesmo matiz aparece em um tom de leitura. As cores de situação usam só o azul e o vermelho do logo, mais os neutros: lucro e confirmação em azul, prejuízo, erro e ajuste em vermelho. O verde fica só na assinatura do Governo do Ceará. Os valores e usos estão no design system "Jornada Hard" do Claude e passam para `docs/tokens.json` e `src/app/globals.css`. O relatório em PDF mantém as cores atuais.
+**Cores do logo em primeiro lugar:** grafite `#161A1E`, azul `#2AAAE2`, vermelho `#FF0000` e branco passam a conduzir a identidade em todo o app, inclusive nas telas do plano. A barra superior é grafite nos dois temas, com fio azul à esquerda e vermelho à direita. O vermelho do logo marca o passo atual e a opção escolhida, só em formas; em textos e erros, o mesmo matiz aparece em um tom de leitura. As cores de situação usam só o azul e o vermelho do logo, mais os neutros: lucro e confirmação em azul, prejuízo, erro e ajuste em vermelho. O verde fica na assinatura do Governo do Ceará, na palavra "Ceará" da frase de abertura da entrada e na capa do relatório. Os valores e usos estão no design system "Jornada Hard" do Claude e passam para `docs/tokens.json` e `src/app/globals.css`. O relatório em PDF mantém as cores atuais.
 
 **Base mantida:** temas claro e escuro, fonte do sistema, pílula nos botões, raio de 12 px, curva e durações de `docs/tokens.json`. `docs/tokens.json` ainda cita Sora e Inter, que o app não usa; passa a registrar a fonte do sistema.
 
@@ -231,7 +231,7 @@ A entrega 2 definirá como a jornada passa da conta para a equipe.
 - Campos da Lista de Compras, como quantidade, referência, valor e situação da compra (entrega 4).
 - Alternativas de múltipla escolha e régua de avaliação do questionário de startups (entrega 5).
 - Validação do texto de finalidade dos dados pelo CriarCE, antes de abrir o app ao público.
-- Direito de uso da ilustração do Ivo em repositório público, a confirmar pelo CriarCE antes do envio dos arquivos.
+- Direito de uso da ilustração do Ivo em repositório público: autorizado pelo CriarCE, conforme confirmação do usuário em 24/12/2026.
 
 ## 13. Protótipo navegável
 
@@ -257,6 +257,6 @@ Pedido do usuário em 24/12/2026, antes do plano da primeira entrega: uma versã
 - O tipo de conta do protótipo é só uma escolha de percurso. No app com servidor, ele continua definido e conferido no servidor (RF66), e os usuários de teste não aparecem.
 - Enquanto a primeira entrega não estiver pronta, as rotas `/jornada` e `/mentor` existem só no protótipo. No app com servidor, respondem "não encontrado".
 - A paleta nova e a marca "Jornada Hard" aparecem só no protótipo até a primeira entrega.
-- As imagens do Ivo entram no repositório só depois da confirmação do direito de uso. Sem elas, o hexágono azul aparece vazio, e a fala continua completa.
+- As cinco poses do Ivo ficam em `public/personagem/`, com o uso autorizado em 24/12/2026.
 
 **Aceite.** Critérios V1.1 a V1.7, e os de E1 a E5, E7, E8, E11.1, M3 e M4 que não dependem de servidor. Conferência por teclado, nos dois temas e em 360 px.
