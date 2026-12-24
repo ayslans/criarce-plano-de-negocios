@@ -14,6 +14,7 @@ describe("TelaEntrada", () => {
     render(<TelaEntrada />)
     expect(screen.getByRole("heading", { level: 1, name: /seu plano que impulsiona o ceará/i })).toBeInTheDocument()
     expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
+    expect(screen.getByText("Jornada Hard")).toBeInTheDocument()
     expect(screen.getByText("Ceará")).toHaveClass("text-verde-ceara")
     expect(screen.getByAltText(/governo do estado do ceará/i)).toBeInTheDocument()
   })
@@ -26,6 +27,11 @@ describe("TelaEntrada", () => {
     const copia = vitrine.querySelector("ul[aria-hidden]")
     expect(copia).toHaveAttribute("inert")
     expect(copia?.querySelectorAll("li")).toHaveLength(STARTUPS_PORTFOLIO.length)
+  })
+
+  it("a contagem do portfólio tem o contraste do título", () => {
+    render(<TelaEntrada />)
+    expect(screen.getByText(`· ${STARTUPS_PORTFOLIO.length}`).className).not.toContain("text-white/")
   })
 
   it("abre os detalhes da startup ao clicar no quadro e para o fluxo enquanto está aberto", async () => {

@@ -35,7 +35,7 @@ const demo = async () => {
     ...(await import("@/features/entrada/components/TelaEntrada")),
     ...(await import("@/features/prototipo/components/FaixaPrototipo")),
     ...(await import("@/features/prototipo/components/GuardaPrototipo")),
-    ...(await import("@/features/prototipo/components/BarraJornada")),
+    ...(await import("@/components/layout/BarraJornada")),
     ...(await import("@/features/prototipo/store")),
     ...(await import("@/components/layout/Topbar")),
     // Os provedores precisam vir do mesmo registro de módulos.
@@ -83,7 +83,7 @@ describe("entrada do protótipo", () => {
     )
     expect(screen.queryByRole("button", { name: /entrar como/i })).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Entrar com Google" })).toBeInTheDocument()
-    expect(screen.getByText("Plano de Negócios")).toBeInTheDocument()
+    expect(screen.getByText("Jornada Hard")).toBeInTheDocument()
   })
 })
 
@@ -185,14 +185,17 @@ describe("barra da jornada", () => {
     const { rerender } = render(barra({ variante: "mentor", atual: "avaliacoes" }))
     expect(screen.getByText("Mentor")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Avaliações" })).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
     rerender(barra({ variante: "passo", passo: 2 }))
     expect(screen.getByText("Passo 2 de 2")).toBeInTheDocument()
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Sair" })).toHaveAttribute("href", "/entrar")
   })
 })
 
 describe("topo do plano no protótipo", () => {
-  it("troca a marca para Jornada Hard", async () => {
+  it("mostra a marca Jornada Hard e a trilha", async () => {
     const m = await demo()
     render(
       <m.ThemeProvider>

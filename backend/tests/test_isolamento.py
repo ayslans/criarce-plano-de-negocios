@@ -162,6 +162,7 @@ class Mutavel:
 MUTAVEIS = [
     Mutavel("app_agent_rw", "entities.entity_registry", "status", "archived"),
     Mutavel("app_agent_rw", "entities.dedup_candidates", "resolution_status", "dismissed"),
+    Mutavel("app_agent_rw", "entities.jornadas", "pii_envelope", "\\x01"),
     Mutavel("app_agent_rw", "idempotency.keys", "state", "failed_retryable"),
     Mutavel("app_provisioning_rw", "security.accounts", "status", "suspended"),
 ]
@@ -243,10 +244,15 @@ def inserir_conta(conta: str) -> str:
     return f"insert into security.accounts (account_hash, external_subject_ref) values ('{conta}', 'ref-{conta}')"
 
 
+def inserir_jornada(conta: str) -> str:
+    return f"insert into entities.jornadas (account_hash, pii_envelope) values ('{conta}', '\\x00')"
+
+
 # Uma linha em cada tabela com account_hash, na ordem das chaves estrangeiras.
 def inserir_tudo(conta: str) -> list[str]:
     return [
         inserir_conta(conta),
+        inserir_jornada(conta),
         inserir_entidade(conta, 1),
         inserir_entidade(conta, 2),
         inserir_versao(conta, id_de(conta, 1)),
@@ -303,7 +309,9 @@ def atualizar_tudo(m: Mutavel) -> str:
 
 
 async def valores(con: Conexao, m: Mutavel) -> dict[str, str]:
-    linhas = await con.fetch(f"select account_hash, string_agg(distinct {m.coluna}, ',') from {m.tabela} group by 1")
+    linhas = await con.fetch(
+        f"select account_hash, string_agg(distinct {m.coluna}::text, ',') from {m.tabela} group by 1"
+    )
     return {linha[0]: linha[1] for linha in linhas}
 
 
@@ -401,6 +409,7 @@ async def test_app_agent_rw_insere_na_propria_conta_le_a_impressao_e_tem_so_os_p
             *(f"{t}:INSERT" for t in COM_CONTA if t != "security.accounts"),
             "security.chave_mestra:SELECT",
             "entities.dedup_candidates:UPDATE(resolution_status,resolved_at,resolved_by)",
+            "entities.jornadas:UPDATE(pii_envelope)",
             REGISTRO,
             CHAVES,
         ]

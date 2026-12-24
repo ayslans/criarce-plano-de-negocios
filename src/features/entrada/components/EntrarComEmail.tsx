@@ -6,7 +6,7 @@ import { useState, type FormEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { CampoSenha } from "@/features/entrada/components/CampoSenha"
 import { estiloBotao, estiloCampo, estiloErro, estiloRotulo } from "@/features/entrada/components/estilos"
-import { irParaPlanos } from "@/features/plano/cliente-planos"
+import { irParaJornada } from "@/features/plano/cliente-planos"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const FALHA = "Não foi possível falar com o servidor. Tente novamente."
@@ -65,7 +65,7 @@ export function EntrarComEmail() {
     // Com texto não salvo na store, a navegação completa o apagaria.
     const { dirty, plano } = usePlanStore.getState()
     if (dirty.size > 0 && plano) return router.push(`/planos/${plano.id}/capa`)
-    irParaPlanos()
+    irParaJornada()
   }
 
   function enviar(evento: FormEvent<HTMLFormElement>) {

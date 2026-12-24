@@ -1,4 +1,4 @@
-import { TelaTrilha } from "@/features/prototipo/components/TelaTrilha"
+import { TelaTrilha } from "@/features/jornada/components/TelaTrilha"
 
 export const metadata = { title: "Escolha da trilha · Jornada Hard" }
 

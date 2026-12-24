@@ -18,7 +18,7 @@ A API confere as variáveis ao iniciar e, se faltar alguma, encerra citando o no
 | --- | --- |
 | `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` | Credencial criada no Google Cloud (passos abaixo) |
 | `GOOGLE_REDIRECT_URI` | `<origem do app>/auth/google/callback`, igual à cadastrada no Google |
-| `APP_FRONTEND_URL` | `<origem do app>/planos`, para onde a pessoa vai depois de entrar |
+| `APP_FRONTEND_URL` | Endereço do app. Só a origem é usada (o caminho, como `/planos`, é ignorado): depois de entrar, a pessoa vai para `<origem do app>/jornada` |
 | `DATABASE_URL` | PostgreSQL com as migrações aplicadas, com o login `criarce_app` e sem senha na URL |
 | `SESSION_SECRET` | Ao menos 32 caracteres; assina o cookie temporário do login |
 
@@ -97,8 +97,8 @@ Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes d
 
 Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara.
 
-**Chaves.** Os planos ficam cifrados no banco. `npm run db:migrar` cria a pasta `data/chaves` (fora do Git; mude com `CHAVES_DIR`) com dois arquivos:
-- `mestra` abre todos os planos. **Sem ela, os planos do banco ficam ilegíveis, e não há como recuperá-la.** O `db:migrar` nunca a substitui: se o arquivo faltar ou for de outro banco, ele para e pede o backup. Em um banco que ainda não registrou nenhuma chave, usa o arquivo existente ou cria um.
+**Chaves.** Os planos, o perfil e a trilha ficam cifrados no banco. `npm run db:migrar` cria a pasta `data/chaves` (fora do Git; mude com `CHAVES_DIR`) com dois arquivos:
+- `mestra` abre todos os planos, perfis e trilhas. **Sem ela, os planos, o perfil e a trilha de cada conta ficam ilegíveis, e não há como recuperá-la.** O `db:migrar` nunca a substitui: se o arquivo faltar ou for de outro banco, ele para e pede o backup. Em um banco que ainda não registrou nenhuma chave, usa o arquivo existente ou cria um.
 - `senha-app` é a senha do `criarce_app`, o login sem superusuário com que a API entra no banco.
 
 Use uma única pasta de chaves por servidor PostgreSQL. O `criarce_app` vale para o servidor inteiro, então dois bancos com pastas diferentes trocam a senha um do outro. Veja em [Containers](#containers) como fazer backup, esteja a pasta em `data/chaves` ou no volume da stack, e como usar o banco da stack no `npm run dev`.
@@ -115,6 +115,7 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m
 
 **Tabelas em uso**
 - `entities.entity_registry` guarda cada plano, com nome, empresa e conteúdo cifrados, e `entities.entity_versions`, todas as suas versões.
+- `entities.jornadas` guarda o perfil e a trilha de cada conta, cifrados, em uma linha por conta.
 - `idempotency.keys`, `ledger.transactions` e `audit.agent_action_log` guardam as chaves de reenvio, as alterações e a auditoria, sem o conteúdo dos planos.
 - `security.accounts` guarda uma conta por pessoa, com a chave dela cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem a API, ou com a tabela vazia, a tela usa a lista padrão do código.
@@ -175,6 +176,8 @@ Ao atualizar uma stack que já estava no ar, rode também `docker compose restar
 
 **Atualização com a migração `0009`.** Ela apaga do banco os tokens do Google, e isso não tem volta. Faça o [backup](#containers) do banco e das chaves antes de atualizar. O login com Google pode falhar por alguns segundos, entre a migração e a troca das réplicas da API. A API não usa mais a `TOKEN_ENCRYPTION_KEY`, mas mantenha a linha no `.env` enquanto a volta à versão anterior interessar: sem ela, a versão anterior não inicia. Para o login com Google funcionar nela depois da migração, siga a [volta](troca-backend.md#volta).
 
+**Atualização com a Jornada Hard.** Atualize `api` e `app` juntos e, se precisar voltar, volte os dois juntos: depois do login, a API leva a `/jornada`, que responde 404 em um `app` anterior. O `docker compose up -d --build --wait` atualiza os dois. Faça antes o [backup](#containers) do banco e das chaves.
+
 O endereço de retorno do login (`/auth/google/callback`) não gera log no Nginx, nem em falha de proxy: para investigar um erro nele, use `docker compose logs api`.
 
 - App: http://localhost:8080
@@ -184,7 +187,7 @@ O endereço de retorno do login (`/auth/google/callback`) não gera log no Nginx
 
 Trocar `POSTGRES_PASSWORD` com o volume já criado não altera a senha do banco: rode `docker compose down -v` (apaga os dados e as chaves) ou `ALTER USER` no Postgres.
 
-**Backup.** O banco e as chaves formam um par: um backup do banco sem a chave `mestra` não abre nenhum plano. Os comandos gravam os dois em uma pasta com data e hora, fora do projeto, e avisam se a chave não entrou; eles não conferem se ela é a do banco. Guarde essa pasta em local protegido, porque ela dá acesso a todos os planos. Troque `criarce` se mudou `POSTGRES_USER` ou `POSTGRES_DB`. No Windows, rode os blocos desta seção no WSL.
+**Backup.** O banco e as chaves formam um par: o backup do banco guarda os planos, o perfil e a trilha de cada conta, e só a chave `mestra` abre esse conteúdo. Os comandos gravam os dois em uma pasta com data e hora, fora do projeto, e avisam se a chave não entrou; eles não conferem se ela é a do banco. Guarde essa pasta em local protegido, porque ela dá acesso aos planos, aos perfis e às trilhas de todas as contas. Troque `criarce` se mudou `POSTGRES_USER` ou `POSTGRES_DB`. No Windows, rode os blocos desta seção no WSL.
 
 Com a stack completa, as chaves estão no volume:
 

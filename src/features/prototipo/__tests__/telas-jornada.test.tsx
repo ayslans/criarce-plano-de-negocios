@@ -1,16 +1,17 @@
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ComQuery } from "@/features/__tests__/com-query"
+import { TelaBoasVindas } from "@/features/jornada/components/TelaBoasVindas"
+import { TelaMapa } from "@/features/jornada/components/TelaMapa"
+import { TelaTrilha } from "@/features/jornada/components/TelaTrilha"
+import type { Perfil } from "@/features/jornada/tipos"
 import { GuardaPrototipo } from "@/features/prototipo/components/GuardaPrototipo"
-import { TelaBoasVindas } from "@/features/prototipo/components/TelaBoasVindas"
+import { JornadaDoPrototipo } from "@/features/prototipo/components/JornadaDoPrototipo"
 import { TelaDocumentos } from "@/features/prototipo/components/TelaDocumentos"
-import { TelaMapa } from "@/features/prototipo/components/TelaMapa"
-import { TelaTrilha } from "@/features/prototipo/components/TelaTrilha"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
 import { entrarComo, enviar, escolherTrilha, recomecar, registrarParecer, responder, salvarPerfil, usePrototipo } from "@/features/prototipo/store"
-import type { Perfil } from "@/features/prototipo/tipos"
 import { formatarDataExtenso } from "@/lib/formatters"
 
 const { push, replace } = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }))
@@ -25,7 +26,9 @@ beforeEach(() => {
 const abrir = (tela: ReactNode) =>
   render(
     <ComQuery>
-      <GuardaPrototipo papel="startup">{tela}</GuardaPrototipo>
+      <GuardaPrototipo papel="startup">
+        <JornadaDoPrototipo>{tela}</JornadaDoPrototipo>
+      </GuardaPrototipo>
     </ComQuery>,
   )
 
@@ -238,7 +241,7 @@ describe("rota /planos", () => {
         <PlanosPage />
       </ComQuery>,
     )
-    expect(screen.getByRole("heading", { name: "Planos de negócios" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Meus documentos" })).toBeInTheDocument()
   })
 
   it("no protótipo é Meus documentos, com a barra da jornada no lugar da casca", async () => {
@@ -261,6 +264,34 @@ describe("rota /planos", () => {
     expect(screen.getByRole("link", { name: "Meus documentos" })).toHaveAttribute("aria-current", "page")
     expect(screen.getAllByRole("banner")).toHaveLength(1)
     expect(screen.getAllByRole("main")).toHaveLength(1)
+    vi.unstubAllEnvs()
+  })
+})
+
+describe("rotas da jornada", () => {
+  it("no protótipo, a jornada vem da store, sem pedidos à API", async () => {
+    vi.stubEnv("NEXT_PUBLIC_MODO_DEMO", "1")
+    vi.resetModules()
+    const pedidos = vi.fn()
+    vi.stubGlobal("fetch", pedidos)
+    const { default: JornadaLayout } = await import("@/app/jornada/layout")
+    const { TelaTrilha } = await import("@/features/jornada/components/TelaTrilha")
+    const { entrarComo, usePrototipo } = await import("@/features/prototipo/store")
+    const { ComQuery } = await import("@/features/__tests__/com-query")
+    entrarComo("caio")
+    render(
+      <ComQuery>
+        <JornadaLayout>
+          <TelaTrilha />
+        </JornadaLayout>
+      </ComQuery>,
+    )
+    expect(screen.getByText("Trilha atual")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Seguir em Ideação" }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/jornada"))
+    expect(usePrototipo.getState().startups.caio.trilha).toBe("ideacao")
+    expect(pedidos).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
     vi.unstubAllEnvs()
   })
 })

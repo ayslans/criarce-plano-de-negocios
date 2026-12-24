@@ -6,10 +6,10 @@ A Jornada Hard acompanha startups de hardware do CriarCE, da ideia ao DemoDay. E
 
 | Componente | Situação |
 |---|---|
-| BarraSuperior, Botao, Campo | Já existem no app. A prévia estática mostra a nova paleta, já usada no protótipo navegável. |
-| Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | No protótipo navegável. Chegam ao app com servidor na primeira entrega. |
-| Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. Chegam ao app com servidor nas entregas 1, 3 e 4. |
-| CartaoDocumento | No protótipo navegável. No app com servidor, o Plano de Negócios já existe, e os outros três documentos chegam com a entrega de documentos e o perfil do mentor. |
+| BarraSuperior, Botao, Campo | No app com servidor e no protótipo navegável, com a paleta da marca. |
+| Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | No protótipo navegável e no app com servidor, desde a primeira entrega. |
+| Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. No app com servidor, boas-vindas, trilha e mapa chegaram na entrega 1, e as demais chegam nas entregas 3 e 4. |
+| CartaoDocumento | No protótipo navegável. No app com servidor, "Meus documentos" traz o Plano de Negócios em uma lista própria, e o cartão chega junto com os outros três documentos e o perfil do mentor. |
 | AcessoMentor, Parecer, FormularioParecer | Parecer e FormularioParecer estão no protótipo navegável. AcessoMentor é proposta para as entregas do mentor. |
 | UsuariosTeste, TelaAvaliacoes | No protótipo navegável. A TelaAvaliacoes vale também para a entrega 3. |
 
@@ -58,6 +58,7 @@ Cada documento é único e não tem versões.
 - **Situações:** usam só os matizes do logo, azul e vermelho, mais os neutros. O preenchimento distingue uma da outra, além do texto.
 - **Vermelho com cuidado:** `vermelho-logo` puro só em formas. Em textos, o mesmo matiz aparece como `negativo`, com leitura garantida.
 - **Verde:** `verde-ceara` fica na assinatura do Governo do Ceará, na palavra "Ceará" da frase de abertura da entrada e na capa do relatório.
+- **Gráfico anual:** receita em `serie-receita`, lucro em `positivo` e prejuízo em `negativo`, sempre com legenda em texto.
 - **Temas:** claro por padrão, com escuro opcional. A barra superior é `grafite` nos dois.
 - **Tipografia:** fonte do sistema, a mesma do portfólio do CriarCE. Títulos de página em maiúsculas, com peso 800. Números com `tabular-nums`.
 - **Forma:** cartões com `raio-card`, campos com `raio-campo` e botões com `raio-pilula`. Profundidade por contorno. A única sombra é o `halo`.

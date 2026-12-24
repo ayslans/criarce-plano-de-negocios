@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Teste de fumaça da stack: balanceamento, login com Bearer, divisão entre API e Next.js, gravação/leitura via Nginx,
-# pgvector, leitura do banco pelas réplicas, limite de tentativas de login e, com a IA configurada, a base dela.
+# Teste de fumaça da stack: balanceamento, login com Bearer, divisão entre API e Next.js, gravação/leitura de plano e
+# jornada via Nginx, pgvector, leitura do banco pelas réplicas, limite de tentativas de login e, com a IA configurada, a base dela.
 # Precisa das variáveis de login com que a stack subiu (.env ou ambiente). Tudo o que ele cria no banco é apagado no fim.
 # Outra stack: COMPOSE_PROJECT_NAME (padrão criarce), COMPOSE_FILE e BASE, com a mesma origem de APP_FRONTEND_URL.
 set -euo pipefail
@@ -33,6 +33,7 @@ limpar() {
     delete from entities.entity_aliases where account_hash in $CONTA;
     delete from entities.entity_versions where account_hash in $CONTA;
     delete from entities.entity_registry where account_hash in $CONTA;
+    delete from entities.jornadas where account_hash in $CONTA;
     delete from security.accounts where account_hash in $CONTA;
     set local session_replication_role = origin;
     delete from startups_portfolio where arquivo = '$ARQUIVO';
@@ -72,10 +73,14 @@ echo "$instancias"
 [ "$(echo "$instancias" | wc -l)" -ge 3 ] || falhar "menos de 3 instâncias distintas"
 
 echo "2) login obrigatório"
-codigo=$(codigo_de "$BASE/api/plans")
-[ "$codigo" = 401 ] || falhar "GET /api/plans sem sessão devolveu $codigo"
-obtido=$(destino "$BASE/planos")
-[ "$obtido" = "307 $BASE/entrar" ] || falhar "/planos sem sessão devolveu $obtido"
+for caminho in /api/plans /api/jornada; do
+  codigo=$(codigo_de "$BASE$caminho")
+  [ "$codigo" = 401 ] || falhar "GET $caminho sem sessão devolveu $codigo"
+done
+for caminho in /planos /jornada; do
+  obtido=$(destino "$BASE$caminho")
+  [ "$obtido" = "307 $BASE/entrar" ] || falhar "$caminho sem sessão devolveu $obtido"
+done
 obtido=$(destino "$BASE/auth/google")
 [[ "$obtido" == "302 https://accounts.google.com/"* ]] || falhar "/auth/google devolveu $obtido"
 psql_stack "with u as (insert into users (email, email_verified) values ('$EMAIL', true) returning id)
@@ -92,7 +97,7 @@ for caminho in /api /api/ /api/health /api/entrada //api/plans /auth /auth/ /aut
   obtido=$(servidor "$caminho")
   [[ "$obtido" == *:8000 ]] || falhar "$caminho foi atendido por '$obtido', esperado a API"
 done
-for caminho in /entrar /saude /planos; do
+for caminho in /entrar /saude /planos /jornada; do
   obtido=$(servidor "$caminho")
   [[ "$obtido" == *:3000 ]] || falhar "$caminho foi atendido por '$obtido', esperado o Next.js"
 done
@@ -121,7 +126,7 @@ echo "5) sem GOOGLE_CLIENT_ID a API não inicia"
 if saida=$(timeout 60 docker compose run --rm --no-deps -T -e GOOGLE_CLIENT_ID= api 2>&1); then falhar "a API iniciou sem GOOGLE_CLIENT_ID"; fi
 grep -qF "GOOGLE_CLIENT_ID: ausente" <<<"$saida" || falhar "o erro não cita GOOGLE_CLIENT_ID: $saida"
 
-echo "6) gravação idempotente e leitura pelo Nginx, com Bearer"
+echo "6) gravação e leitura de plano e jornada pelo Nginx, com Bearer"
 chave="smoke-$(openssl rand -hex 16)"
 resposta=$(criar_plano "$chave" "Smoke Containers")
 [ "${resposta##*$'\n'}" = 201 ] || falhar "POST /api/plans devolveu ${resposta##*$'\n'}"
@@ -149,6 +154,19 @@ envelopes=$(psql_stack "select count(*), count(*) filter (where pii_envelope is 
     union all select account_hash, pii_envelope, to_jsonb(v)::text from entities.entity_versions v) t
   where account_hash in $CONTA")
 [ "$envelopes" = "2|0" ] || falhar "plano e versão da conta, e quantos estão em texto claro: $envelopes, esperado 2|0"
+# Perfil e trilha: a leitura devolve o que foi gravado, e o banco guarda só o envelope cifrado.
+jornada='{"perfil":{"nome":"Smoke Pessoa","startup":"Smoke Startup","papel":"Smoke Papel","cidade":"Smoke Cidade","telefone":"(85) 90000-0000","maiorDeIdade":true},"trilha":"tracao"}'
+resposta=$(curl -s -w '\n%{http_code}' -X PUT "$BASE/api/jornada" -H "$BEARER" -H "Origin: $BASE" -H 'content-type: application/json' -d "$jornada")
+[ "$resposta" = "$jornada"$'\n'200 ] || falhar "PUT /api/jornada devolveu $resposta"
+resposta=$(curl -s -w '\n%{http_code}' -H "$BEARER" "$BASE/api/jornada")
+[ "$resposta" = "{\"jornada\":$jornada,\"nomeSugerido\":null}"$'\n'200 ] || falhar "GET /api/jornada devolveu $resposta"
+envelopes=$(psql_stack "select count(*), count(*) filter (where pii_envelope is null
+    or to_jsonb(j)::text ~ 'Smoke|90000-0000|tracao'
+    or exists (select from unnest(array['Smoke', '90000-0000', 'tracao']) texto where position(convert_to(texto, 'UTF8') in pii_envelope) > 0)
+    or '\x1f8b08'::bytea in (substring(pii_envelope from 1 for 3), substring(pii_envelope from 29 for 3)))
+  from entities.jornadas j where account_hash in $CONTA")
+[ "$envelopes" = "1|0" ] || falhar "jornada da conta, e quantas estão em texto claro: $envelopes, esperado 1|0"
+
 # O nome separa a API do psql e do pgAdmin, que usam o superusuário.
 logins=$(psql_stack "select string_agg(distinct usename, ',') from pg_stat_activity where datname = current_database() and application_name = 'criarce-api'")
 [ "$logins" = criarce_app ] || falhar "a API conecta ao banco como '$logins', esperado criarce_app"

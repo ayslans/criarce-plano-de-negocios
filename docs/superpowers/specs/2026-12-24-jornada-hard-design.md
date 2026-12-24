@@ -1,6 +1,6 @@
 # Jornada Hard: design system, boas-vindas, trilha e mapa
 
-Primeira entrega da evolução do app. Situação: aguardando aprovação.
+Primeira entrega da evolução do app. Situação: aprovada pelo usuário e implementada em 24/12/2026, com a validação registrada na [fase 10](../../fases/fase-10-jornada-hard.md). Plano de implementação: [`2026-12-24-jornada-hard-entrega-1.md`](../plans/2026-12-24-jornada-hard-entrega-1.md).
 
 ## 1. Intenção
 
@@ -21,6 +21,8 @@ O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**
 | 4 | Documento de Requisitos e Levantamento Técnico, preenchidos em tela com ajuda da IA e exportados em PDF; Lista de Compras, criada pelo mentor e recebida pela startup; dica do Ivo no preenchimento, inclusive nas telas do Plano de Negócios | Especificação própria |
 | 5 | Perguntas próprias de cada trilha, a partir dos temas do formulário do BNDES Garagem | Especificação própria |
 | 6 | Plano de Negócios no desenho da Jornada Hard: desenho de abas, tabelas, gráficos, indicadores e painel "(i)", e passagem das telas estratégicas e financeiras, uma a uma | Seção 2.3 |
+
+**Passagem entre entregas.** O código de uma entrega começa depois da validação da anterior, porque entregas seguidas mudam os mesmos arquivos. Especificações, decisões e desenhos podem adiantar. Em cada entrega, a ordem é decisão, desenho, código e validação.
 
 A ordem anterior previa boas-vindas e mapa na terceira entrega. Com a escolha "telas novas primeiro", eles vêm para a primeira.
 
@@ -240,7 +242,7 @@ A entrega 2 definirá como a jornada passa da conta para a equipe.
 - Se uma startup pode ter mais de um mentor (entrega 2).
 - Campos da Lista de Compras, como quantidade, referência, valor e situação da compra (entrega 4).
 - Alternativas de múltipla escolha e régua de avaliação do questionário de startups (entrega 5).
-- Validação do texto de finalidade dos dados pelo CriarCE, antes de abrir o app ao público.
+- Validação do texto de finalidade dos dados pelo CriarCE ([#111](https://github.com/ayslans/criarce-plano-de-negocios/issues/111)), antes de abrir o app ao público. Até a decisão, a tela mantém o texto da seção 6.1.
 - Direito de uso da ilustração do Ivo em repositório público: autorizado pelo CriarCE, conforme confirmação do usuário em 24/12/2026.
 
 ## 13. Protótipo navegável
@@ -265,8 +267,7 @@ Pedido do usuário em 24/12/2026, antes do plano da primeira entrega: uma versã
 - A sugestão da IA vale para o Documento de Requisitos e o Levantamento Técnico. No Plano de Negócios, uma nota indica onde experimentar.
 - A sugestão da IA é um texto fixo e identificado como exemplo. Nenhum e-mail é enviado. Nenhum pedido sai para a API.
 - O tipo de conta do protótipo é só uma escolha de percurso. No app com servidor, ele continua definido e conferido no servidor (RF66), e os usuários de teste não aparecem.
-- Enquanto a primeira entrega não estiver pronta, as rotas `/jornada` e `/mentor` existem só no protótipo. No app com servidor, respondem "não encontrado".
-- A paleta nova e a marca "Jornada Hard" aparecem só no protótipo até a primeira entrega.
+- As rotas `/mentor` e `/documentos` existem só no protótipo. No app com servidor, respondem "não encontrado". `/jornada`, a paleta e a marca "Jornada Hard" valem nos dois desde a primeira entrega.
 - As cinco poses do Ivo ficam em `public/personagem/`, com o uso autorizado em 24/12/2026.
 
 **Aceite.** Critérios V1.1 a V1.7, e os de E1 a E5, E7, E8, E11.1, M3 e M4 que não dependem de servidor. Conferência por teclado, nos dois temas e em 360 px.

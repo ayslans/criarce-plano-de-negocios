@@ -19,6 +19,7 @@
   --positivo: var(--link);
   --negativo: #c80000;
   --alerta: var(--negativo);
+  --serie-receita: var(--texto);
   --verde-ceara: #0f8e4a;
   --marinho: #0b3556;
   --space-1: 4px;
@@ -56,6 +57,7 @@
   --positivo: var(--azul-logo);
   --negativo: #ff7a7a;
   --alerta: var(--negativo);
+  --serie-receita: var(--texto);
   --verde-ceara: #0f8e4a;
   --marinho: #0b3556;
 }

@@ -145,6 +145,61 @@ describe("fetchApi", () => {
   })
 })
 
+describe("conta da página", () => {
+  const vencer = () => vi.setSystemTime(Date.now() + 10 * MINUTO)
+
+  beforeEach(async () => {
+    responderToken(200, "token-a", "conta-a")
+    await api.renovarToken()
+  })
+
+  it("a mesma conta renova", async () => {
+    vencer()
+    responderToken(200, "token-a2", "conta-a")
+    await api.fetchApi("/api/plans")
+    expect(autorizacoes()).toEqual(["Bearer token-a2"])
+  })
+
+  it("com o token vencido, outra conta é recusada em pedidos simultâneos e nas novas tentativas, e nada sai", async () => {
+    vencer()
+    responderToken(200, "token-b", "conta-b")
+    const falhas = await Promise.allSettled([1, 2, 3].map((n) => api.fetchApi(`/api/plans/${n}`)))
+    for (const falha of falhas) expect(falha).toMatchObject({ status: "rejected", reason: expect.any(api.SessaoExpiradaError) })
+    await expect(api.fetchApi("/api/plans")).rejects.toBeInstanceOf(api.SessaoExpiradaError)
+    expect(pedidoDeToken).toHaveBeenCalledTimes(3)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("com a sessão encerrada antes de o token vencer, o 401 não é repetido com a outra conta", async () => {
+    responderToken(200, "token-b", "conta-b")
+    fetchMock.mockImplementation(async () => resposta(401))
+    const falhas = await Promise.allSettled([1, 2].map((n) => api.fetchApi(`/api/plans/${n}`)))
+    for (const falha of falhas) expect(falha).toMatchObject({ status: "rejected", reason: expect.any(api.SessaoExpiradaError) })
+    await expect(api.fetchApi("/api/plans")).rejects.toBeInstanceOf(api.SessaoExpiradaError)
+    expect(autorizacoes()).toEqual(Array(3).fill("Bearer token-a"))
+  })
+
+  it("voltar à conta original funciona", async () => {
+    vencer()
+    responderToken(200, "token-b", "conta-b")
+    await expect(api.fetchApi("/api/plans")).rejects.toBeInstanceOf(api.SessaoExpiradaError)
+    responderToken(200, "token-a2", "conta-a")
+    expect((await api.fetchApi("/api/plans")).status).toBe(200)
+    expect(autorizacoes()).toEqual(["Bearer token-a2"])
+  })
+
+  it("resposta sem conta é aceita e não apaga a conta guardada", async () => {
+    vencer()
+    responderToken(200, "token-sem-conta")
+    await api.fetchApi("/api/plans")
+    expect(autorizacoes()).toEqual(["Bearer token-sem-conta"])
+    vencer()
+    responderToken(200, "token-b", "conta-b")
+    await expect(api.fetchApi("/api/plans")).rejects.toBeInstanceOf(api.SessaoExpiradaError)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("manterToken", () => {
   it("renova um minuto antes de vencer e ao voltar para a aba", async () => {
     await api.renovarToken()

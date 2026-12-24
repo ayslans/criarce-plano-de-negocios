@@ -12,7 +12,7 @@ import { sair as sairDoPrototipo } from "@/features/prototipo/store"
 import { SessaoExpiradaError } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
-const estilo = "size-11 px-0 sm:size-auto sm:min-h-10 sm:px-4"
+const estilo = "size-11 px-0 sm:size-auto sm:min-h-11 sm:px-4"
 
 const Conteudo = () => (
   <>

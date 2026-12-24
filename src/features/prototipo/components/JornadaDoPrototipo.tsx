@@ -1,0 +1,27 @@
+"use client"
+
+import type { ReactNode } from "react"
+import { ContextoJornada, type FonteJornada } from "@/features/jornada/contexto"
+import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
+import { escolherTrilha, iniciarPlano, salvarPerfil } from "@/features/prototipo/store"
+import { planoDaStartup } from "@/features/prototipo/tipos"
+
+export function JornadaDoPrototipo({ children }: { children: ReactNode }) {
+  const { id, jornada } = useStartupAtual()
+  const { perfil, trilha } = jornada
+
+  const fonte: FonteJornada = {
+    jornada: perfil && { perfil, trilha },
+    nomeSugerido: null,
+    async salvar(mudanca) {
+      if (mudanca.perfil) salvarPerfil(id, mudanca.perfil)
+      if (mudanca.trilha) escolherTrilha(id, mudanca.trilha)
+    },
+    abrirFase: (slug) => ({
+      href: `/planos/${planoDaStartup[id]}/${slug}`,
+      // Ler o relatório não é começar a preencher.
+      onClick: slug === "relatorio" ? undefined : () => iniciarPlano(id),
+    }),
+  }
+  return <ContextoJornada value={fonte}>{children}</ContextoJornada>
+}

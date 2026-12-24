@@ -112,9 +112,9 @@ async def test_redireciona_ao_google_e_guarda_state_e_verifier_no_cookie(cliente
     }
 
 
-async def test_iniciar_com_o_login_desativado_vai_para_planos_sem_cookie(subir: Subir) -> None:
+async def test_iniciar_com_o_login_desativado_vai_para_a_jornada_sem_cookie(subir: Subir) -> None:
     r = await (await subir(AUTH_DESATIVADA="1")).get("/auth/google")
-    assert (r.status_code, r.headers["location"]) == (302, "/planos")
+    assert (r.status_code, r.headers["location"]) == (302, "/jornada")
     assert "set-cookie" not in r.headers
 
 
@@ -126,7 +126,7 @@ async def test_cria_usuario_vinculo_e_sessao_e_volta_para_o_app(
 ) -> None:
     externo.respostas = google_responde()
     r = await pedir_valido(cliente)
-    assert (r.status_code, r.headers["location"]) == (302, ENV["APP_FRONTEND_URL"])
+    assert (r.status_code, r.headers["location"]) == (302, f"{ORIGEM}/jornada")
     conferir_oauth_limpo(r)
     sessao = cookie_de(r, "criarce_sessao")
     assert sessao and sessao.endswith("; Path=/; Max-Age=604800; HttpOnly; SameSite=Lax")
@@ -139,7 +139,7 @@ async def test_cria_usuario_vinculo_e_sessao_e_volta_para_o_app(
 async def test_em_https_os_cookies_saem_com_secure_e_o_prefixo_host(subir: Subir, externo: Externo) -> None:
     externo.respostas = google_responde()
     r = await pedir(await subir(**HTTPS), f"code={CODE}&state=estado", f"__Host-criarce_oauth={oauth()}")
-    assert r.headers["location"] == "https://exemplo.com/planos"
+    assert r.headers["location"] == "https://exemplo.com/jornada"
     cookies = r.headers.get_list("set-cookie")
     assert len(cookies) == 2
     for cookie in cookies:

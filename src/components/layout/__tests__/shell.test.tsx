@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render as renderSemProvedor, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { use } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { BotaoSair } from "@/components/layout/BotaoSair"
@@ -41,10 +42,19 @@ describe("shell da aplicação", () => {
     expect(within(menu).getAllByRole("listitem")).toHaveLength(6)
   })
 
+  it("marca em vermelho só a etapa atual", () => {
+    renderizar()
+    const itens = within(screen.getByRole("navigation", { name: "Etapas do plano" })).getAllByRole("link")
+    const marcados = itens.filter((item) => item.querySelector(".bg-vermelho-logo[aria-hidden]"))
+    expect(marcados).toEqual(itens.filter((item) => item.getAttribute("aria-current") === "step"))
+    expect(marcados).toHaveLength(1)
+  })
+
   it("mostra a marca e o nome no topo", () => {
     renderizar()
-    expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
-    expect(screen.getByText("Plano de Negócios")).toBeInTheDocument()
+    const logo = screen.getByAltText("CriarCE")
+    expect(screen.getByText("Jornada Hard")).toHaveClass("sr-only", "sm:not-sr-only")
+    expect(logo.compareDocumentPosition(screen.getByRole("navigation", { name: "Trilha" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it("mostra o rodapé institucional", () => {
@@ -88,27 +98,31 @@ describe("shell na lista de planos", () => {
     caminho.atual = "/planos/p1/financeiro/dre-indicadores"
   })
 
-  it("mostra só a marca e o tema, sem etapas, progresso nem botão Salvar", () => {
-    renderizar()
-    expect(screen.getByText("conteudo")).toBeInTheDocument()
-    expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
+  it("mostra a barra da jornada e o conteúdo, sem etapas, progresso nem botão Salvar", () => {
+    const { container } = renderizar()
+    expect(screen.getByRole("main")).toHaveTextContent("conteudo")
+    expect(screen.getByRole("navigation", { name: "Principal" })).toBeInTheDocument()
+    // Escondido até a rolagem, o botão fica fora da árvore de acessibilidade: busca pelo rótulo.
+    expect(screen.getByLabelText("Voltar ao topo")).toBeInTheDocument()
+    expect(container.querySelector("aside")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Abrir menu" })).not.toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Etapas do plano" })).not.toBeInTheDocument()
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Salvar/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Voltar" })).not.toBeInTheDocument()
   })
+})
 
-  it("não tem barra lateral nem menu do celular, e a marca fica à esquerda, uma vez só", () => {
-    const { container } = renderizar()
-    expect(container.querySelector("aside")).toBeNull()
-    expect(screen.queryByRole("button", { name: "Abrir menu" })).not.toBeInTheDocument()
-    expect(screen.getAllByText("Plano de Negócios")).toHaveLength(1)
-    expect(screen.getByText("Plano de Negócios")).toHaveClass("font-bold")
-    const topo = container.querySelector("header")!
-    const filhos = [...topo.children]
-    expect(filhos[0]).toContainElement(screen.getByAltText("CriarCE"))
-    expect(filhos.at(-1)).toContainElement(screen.getByRole("button", { name: "Sair" }))
+describe("carregamento da rota", () => {
+  it("avisa enquanto os arquivos da tela chegam", () => {
+    const nunca = new Promise<never>(() => {})
+    const Suspensa = () => use(nunca)
+    render(
+      <DashboardLayout>
+        <Suspensa />
+      </DashboardLayout>,
+    )
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando")
   })
 })
 
@@ -294,7 +308,7 @@ describe("Sair", () => {
 describe("etapas", () => {
   it("lê o plano e a tela com ou sem barra no fim", () => {
     for (const fim of ["", "/"]) expect(analisarCaminho(`/planos/p1/financeiro/custos${fim}`)).toEqual({ planId: "p1", slug: "financeiro/custos" })
-    expect(analisarCaminho("/planos/")).toEqual({ planId: "", slug: "" })
+    for (const semPlano of ["/planos/", "/jornada/trilha"]) expect(analisarCaminho(semPlano)).toEqual({ planId: "", slug: "" })
   })
 
   it("define seis etapas", () => {

@@ -13,5 +13,6 @@ Cada fase tem uma especificação curta, com objetivo, escopo e critérios de co
 | 7 | [Exportação e polimento](fase-7-exportacao-e-polimento.md) | Entregar o relatório para impressão e concluir o acabamento do app em qualquer dispositivo. | [Milestone](https://github.com/ayslans/criarce-plano-de-negocios/milestone/7) |
 | 8 | [Backend em FastAPI](fase-8-backend-fastapi.md) | Concentrar todo o backend em uma API FastAPI, com autenticação Bearer, sem mudança para quem usa o app. | [Milestone](https://github.com/ayslans/criarce-plano-de-negocios/milestone/8) |
 | 9 | [Preenchimento assistido por IA](fase-9-preenchimento-assistido-ia.md) | Propor textos para cada seção do plano a partir do próprio negócio e dos materiais do CriarCE, sempre com revisão e aceite da pessoa. | [Milestone](https://github.com/ayslans/criarce-plano-de-negocios/milestone/9) |
+| 10 | [Jornada Hard, boas-vindas, trilha e mapa](fase-10-jornada-hard.md) | Receber a startup com o Ivo Criativo, registrar o perfil e a trilha e mostrar as 11 fases até o DemoDay. | [Milestone](https://github.com/ayslans/criarce-plano-de-negocios/milestone/10) |
 
-As fases 1 a 7 vêm do [guia de desenvolvimento](../guia-desenvolvimento.md). As fases 8 e 9 foram definidas em 22/12/2026.
+As fases 1 a 7 vêm do [guia de desenvolvimento](../guia-desenvolvimento.md). As fases 8 e 9 foram definidas em 22/12/2026. A fase 10 foi definida em 24/12/2026 e corresponde à entrega 1 do [design system](../design-system/01-blueprint.md#quando-cada-parte-chega).

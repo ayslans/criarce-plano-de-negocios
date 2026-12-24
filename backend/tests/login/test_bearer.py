@@ -38,9 +38,9 @@ def conferir_401(r: httpx.Response) -> None:
 # Troca do cookie
 
 
-async def test_troca_cookie_por_bearer(cliente: httpx.AsyncClient, sessao_ana: dict[str, str]) -> None:
+async def test_troca_cookie_por_bearer(cliente: httpx.AsyncClient, sessao_ana: dict[str, str], ana: UUID) -> None:
     r = await cliente.post("/auth/token", headers={"origin": ORIGEM, **sessao_ana})
-    assert r.json() == {"access_token": ANY, "token_type": "bearer", "expires_in": 600}
+    assert r.json() == {"access_token": ANY, "token_type": "bearer", "expires_in": 600, "conta": str(ana)}
     assert r.headers["cache-control"] == "no-store"
 
 

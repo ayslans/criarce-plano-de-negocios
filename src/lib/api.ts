@@ -6,6 +6,8 @@ const SEM_LOGIN = { access_token: null, expires_in: 600 }
 
 /** Só em memória, nunca no armazenamento do navegador. `valor` nulo: login desativado no servidor. */
 let token: { valor: string | null; venceEm: number } | undefined
+/** Conta do primeiro token. Só uma nova carga da página a troca. */
+let conta: string | undefined
 let renovacao: Promise<void> | undefined
 
 // O relógio decide, e não um timer: timers param com o computador suspenso.
@@ -17,7 +19,10 @@ async function pedirToken(): Promise<void> {
   const resposta = await fetch("/auth/token", { method: "POST", signal: AbortSignal.timeout(LIMITE_TOKEN_MS) })
   if (resposta.status === 401) throw new SessaoExpiradaError("Sessão expirada")
   if (!resposta.ok) throw new Error(`Falha ${resposta.status} em /auth/token`)
-  const lido: { access_token: string | null; expires_in: number } = resposta.status === 204 ? SEM_LOGIN : await resposta.json()
+  const lido: { access_token: string | null; expires_in: number; conta?: string } = resposta.status === 204 ? SEM_LOGIN : await resposta.json()
+  // Outra pessoa entrou em outra aba: o que está nesta página não pode ser gravado na conta dela.
+  if (conta && lido.conta && lido.conta !== conta) throw new SessaoExpiradaError("Sessão de outra conta")
+  conta ??= lido.conta
   token = { valor: lido.access_token, venceEm: enviadoEm + lido.expires_in * 1000 }
 }
 

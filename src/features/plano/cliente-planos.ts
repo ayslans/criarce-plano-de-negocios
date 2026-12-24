@@ -24,15 +24,15 @@ export function irParaEntrada() {
 }
 
 /** Depois do login, também de página inteira: o Next pode ter guardado o redirecionamento do proxy para a entrada. */
-export function irParaPlanos() {
+export function irParaJornada() {
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/planos")
+  window.location.assign("/jornada")
 }
 
 /** O padrão do Query (3 repetições), menos quando a sessão acabou. */
 export const repetirConsulta = (falhas: number, erro: Error) => !(erro instanceof SessaoExpiradaError) && falhas < 3
 
-async function lerResposta<T>(url: string, resposta: Response): Promise<T> {
+export async function lerResposta<T>(url: string, resposta: Response): Promise<T> {
   // 202 é gravação pendente: o corpo é um aviso, não o plano.
   if (!resposta.ok || resposta.status === 202) throw new Error(`Falha ${resposta.status} em ${url}`)
   return resposta.json() as Promise<T>

@@ -37,14 +37,14 @@ async function chegarAoCodigo(atalho = "Entrar com código") {
 }
 
 describe("EntrarComEmail", () => {
-  it("pede o código, confirma e abre os planos", async () => {
+  it("pede o código, confirma e abre a jornada", async () => {
     const campo = await chegarAoCodigo()
     expect(screen.getByRole("link", { name: "Entrar com Google" })).toBeInTheDocument()
     expect(campo).toHaveFocus()
     expect(campo).toHaveValue("")
     expect(screen.getByRole("status")).toHaveTextContent("ana@exemplo.com")
     await userEvent.type(campo, "012345{Enter}")
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/planos"))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/jornada"))
     expect(corpos()).toEqual([
       ["/auth/email", { email: "ana@exemplo.com" }],
       ["/auth/email/verificar", { email: "ana@exemplo.com", codigo: "012345" }],
@@ -55,7 +55,7 @@ describe("EntrarComEmail", () => {
     render(<TelaEntrada comEmail />)
     await userEvent.type(screen.getByLabelText("E-mail"), "ana@exemplo.com")
     await userEvent.type(screen.getByLabelText("Senha"), " minha senha{Enter}")
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/planos"))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/jornada"))
     expect(corpos()).toEqual([["/auth/senha", { email: "ana@exemplo.com", senha: " minha senha" }]])
   })
 
@@ -84,7 +84,7 @@ describe("EntrarComEmail", () => {
     await userEvent.type(campo, "012345")
     await userEvent.type(screen.getByLabelText(/^Nova senha/), "senha-nova-1")
     await clicar("Salvar e entrar")
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/planos"))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/jornada"))
     expect(corpos()[1]).toEqual(["/auth/email/verificar", { email: "ana@exemplo.com", codigo: "012345", senha: "senha-nova-1" }])
   })
 

@@ -236,7 +236,7 @@ async def test_plano_gravado_fora_do_formato_responde_500_sem_levar_as_chaves_de
         "update entities.entity_registry set pii_envelope = $1", selar_json(invalido, conta.dek, contexto)
     )
     assert resposta(await ana.abrir(plano["id"])) == FALHA
-    assert registros(caplog) == ["Plano gravado fora do formato {'name': 'ValidationError'}"]
+    assert registros(caplog) == ["Conteúdo gravado fora do formato {'name': 'ValidationError'}"]
     # A lista não valida o plano inteiro: ele continua aparecendo.
     assert [p["id"] for p in (await ana.listar()).json()] == [plano["id"]]
 

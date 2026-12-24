@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react"
+import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
+import { TituloTela } from "@/components/layout/TituloTela"
 import { Personagem } from "@/components/ui/personagem"
-import { BarraJornada, CORPO_TELA } from "@/features/prototipo/components/BarraJornada"
-import { TituloTela } from "@/features/prototipo/components/TituloTela"
 import { nomesDocumento, type TipoDocumento } from "@/features/prototipo/tipos"
 
 type Props = { tipo: TipoDocumento; titulo: string; pose: ComponentProps<typeof Personagem>["pose"]; fala: string; children: ReactNode }
