@@ -231,7 +231,7 @@ A entrega 2 definirá como a jornada passa da conta para a equipe.
 - Campos da Lista de Compras, como quantidade, referência, valor e situação da compra (entrega 4).
 - Alternativas de múltipla escolha e régua de avaliação do questionário de startups (entrega 5).
 - Validação do texto de finalidade dos dados pelo CriarCE, antes de abrir o app ao público.
-- Direito de uso da ilustração do Ivo em repositório público, a confirmar pelo CriarCE antes do envio dos arquivos.
+- Direito de uso da ilustração do Ivo em repositório público: autorizado pelo CriarCE, conforme confirmação do usuário em 24/12/2026.
 
 ## 13. Protótipo navegável
 
@@ -257,6 +257,6 @@ Pedido do usuário em 24/12/2026, antes do plano da primeira entrega: uma versã
 - O tipo de conta do protótipo é só uma escolha de percurso. No app com servidor, ele continua definido e conferido no servidor (RF66), e os usuários de teste não aparecem.
 - Enquanto a primeira entrega não estiver pronta, as rotas `/jornada` e `/mentor` existem só no protótipo. No app com servidor, respondem "não encontrado".
 - A paleta nova e a marca "Jornada Hard" aparecem só no protótipo até a primeira entrega.
-- As imagens do Ivo entram no repositório só depois da confirmação do direito de uso. Sem elas, o hexágono azul aparece vazio, e a fala continua completa.
+- As cinco poses do Ivo ficam em `public/personagem/`, com o uso autorizado em 24/12/2026.
 
 **Aceite.** Critérios V1.1 a V1.7, e os de E1 a E5, E7, E8, E11.1, M3 e M4 que não dependem de servidor. Conferência por teclado, nos dois temas e em 360 px.
