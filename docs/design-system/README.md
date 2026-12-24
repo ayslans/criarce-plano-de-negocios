@@ -57,7 +57,7 @@ Cada documento é único e não tem versões.
 - **Assinatura:** azul à esquerda e vermelho à direita, como nas bordas do logo. Aparece no fio da barra superior, nos hexágonos e no `halo` da opção escolhida.
 - **Situações:** usam só os matizes do logo, azul e vermelho, mais os neutros. O preenchimento distingue uma da outra, além do texto.
 - **Vermelho com cuidado:** `vermelho-logo` puro só em formas. Em textos, o mesmo matiz aparece como `negativo`, com leitura garantida.
-- **Verde:** `verde-ceara` fica só na assinatura do Governo do Ceará.
+- **Verde:** `verde-ceara` fica na assinatura do Governo do Ceará, na palavra "Ceará" da frase de abertura da entrada e na capa do relatório.
 - **Temas:** claro por padrão, com escuro opcional. A barra superior é `grafite` nos dois.
 - **Tipografia:** fonte do sistema, a mesma do portfólio do CriarCE. Títulos de página em maiúsculas, com peso 800. Números com `tabular-nums`.
 - **Forma:** cartões com `raio-card`, campos com `raio-campo` e botões com `raio-pilula`. Profundidade por contorno. A única sombra é o `halo`.
