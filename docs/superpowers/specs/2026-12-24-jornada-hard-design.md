@@ -1,6 +1,6 @@
 # Jornada Hard: design system, boas-vindas, trilha e mapa
 
-Primeira entrega da evolução do app. Situação: aguardando aprovação.
+Primeira entrega da evolução do app. Situação: aprovada pelo usuário em 24/12/2026. Plano de implementação: [`2026-12-24-jornada-hard-entrega-1.md`](../plans/2026-12-24-jornada-hard-entrega-1.md).
 
 ## 1. Intenção
 
