@@ -287,7 +287,7 @@ npm run dev:api
 npm run dev
 ```
 
-O app abre em `http://localhost:3000`, na tela de entrada, e o Next.js encaminha `/api` e `/auth` para a API, em `http://127.0.0.1:8000`. Com `AUTH_DESATIVADA=1`, o botão "Entrar com Google" leva direto à lista de planos, sem conta. Sem essa linha, a API só inicia com as variáveis do [login](docs/operacao.md#login-com-google) definidas. Ela vale só para desenvolvimento: em produção (`npm run start` e containers) a API e o Next.js se recusam a iniciar com ela.
+O app abre em `http://localhost:3000`, na tela de entrada, e o Next.js encaminha `/api` e `/auth` para a API, em `http://127.0.0.1:8000`. Com `AUTH_DESATIVADA=1`, o botão "Entrar com Google" leva direto à jornada, sem conta. Sem essa linha, a API só inicia com as variáveis do [login](docs/operacao.md#login-com-google) definidas. Ela vale só para desenvolvimento: em produção (`npm run start` e containers) a API e o Next.js se recusam a iniciar com ela.
 
 **Onde ficam os dados.** No PostgreSQL, com os planos cifrados. Os arquivos JSON de `data/plans`, usados por versões anteriores sem banco, entram nele com o comando de [importação](docs/operacao.md#banco-de-dados).
 

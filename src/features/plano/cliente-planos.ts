@@ -24,9 +24,9 @@ export function irParaEntrada() {
 }
 
 /** Depois do login, também de página inteira: o Next pode ter guardado o redirecionamento do proxy para a entrada. */
-export function irParaPlanos() {
+export function irParaJornada() {
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/planos")
+  window.location.assign("/jornada")
 }
 
 /** O padrão do Query (3 repetições), menos quando a sessão acabou. */

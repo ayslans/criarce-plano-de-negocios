@@ -18,7 +18,7 @@ A API confere as variáveis ao iniciar e, se faltar alguma, encerra citando o no
 | --- | --- |
 | `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` | Credencial criada no Google Cloud (passos abaixo) |
 | `GOOGLE_REDIRECT_URI` | `<origem do app>/auth/google/callback`, igual à cadastrada no Google |
-| `APP_FRONTEND_URL` | `<origem do app>/planos`, para onde a pessoa vai depois de entrar |
+| `APP_FRONTEND_URL` | Endereço do app. Só a origem é usada (o caminho, como `/planos`, é ignorado): depois de entrar, a pessoa vai para `<origem do app>/jornada` |
 | `DATABASE_URL` | PostgreSQL com as migrações aplicadas, com o login `criarce_app` e sem senha na URL |
 | `SESSION_SECRET` | Ao menos 32 caracteres; assina o cookie temporário do login |
 
