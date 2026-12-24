@@ -28,6 +28,7 @@ beforeEach(async () => {
   usePlanStore.setState(usePlanStore.getInitialState())
 })
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   onlineManager.setOnline(true)
 })
@@ -218,6 +219,23 @@ describe("boas-vindas da conta", () => {
     expect(within(aviso).getByRole("link", { name: "Entrar em outra aba" })).toHaveAttribute("target", "_blank")
     expect(screen.getByRole("textbox", { name: "Nome" })).toHaveValue("Marina Lopes")
     expect(assign).not.toHaveBeenCalled()
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it("se outra conta entrar em outra aba, avisa, mantém os campos e não envia", async () => {
+    responderToken(200, "token-a", "conta-a")
+    await renovarToken()
+    abrir(<TelaBoasVindas />)
+    await preencher()
+    // Só o relógio: com os timers falsos, o userEvent ficaria parado.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 600_000 })
+    responderToken(200, "token-b", "conta-b")
+    await continuar()
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sua sessão expirou.")
+    await continuar()
+    expect(screen.getByRole("textbox", { name: "Cidade" })).toHaveValue("Sobral")
+    expect(enviados()).toEqual([])
+    expect(servidor.jornada).toBeNull()
     expect(push).not.toHaveBeenCalled()
   })
 

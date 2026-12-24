@@ -1,15 +1,17 @@
 import { vi } from "vitest"
 
-const respostaDeToken = (status: number, valor = "token-1") => ({
+const respostaDeToken = (status: number, valor = "token-1", conta?: string) => ({
   ok: status < 400,
   status,
-  json: async () => ({ access_token: valor, token_type: "bearer", expires_in: 600 }),
+  json: async () => ({ access_token: valor, token_type: "bearer", expires_in: 600, conta }),
 })
 
 /** Resposta de `/auth/token`. Com `expirarSessao`, o cookie deixa de valer. */
 export const pedidoDeToken = vi.fn<(init?: RequestInit) => Promise<ReturnType<typeof respostaDeToken>>>(async () => respostaDeToken(200))
 export const expirarSessao = () => pedidoDeToken.mockImplementation(async () => respostaDeToken(401))
-export const responderToken = (status: number, valor?: string) => pedidoDeToken.mockImplementation(async () => respostaDeToken(status, valor))
+/** Sem `conta`, a resposta é a de uma API anterior. */
+export const responderToken = (status: number, valor?: string, conta?: string) =>
+  pedidoDeToken.mockImplementation(async () => respostaDeToken(status, valor, conta))
 
 /** Segura a próxima resposta de `/auth/token` até a função devolvida ser chamada. */
 export function adiarToken(): () => void {

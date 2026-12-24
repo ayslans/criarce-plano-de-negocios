@@ -26,7 +26,7 @@ Para quem usa o app, nada muda: mesmas telas, mesmos endereços, mesma sessão e
 | Item | Regra |
 | --- | --- |
 | Login | Google, senha ou código por e-mail criam a sessão de 7 dias, como hoje, no cookie `HttpOnly` |
-| `POST /auth/token` | Confere origem e cookie. Devolve `{ "access_token", "token_type": "bearer", "expires_in": 600 }` |
+| `POST /auth/token` | Confere origem e cookie. Devolve `{ "access_token", "token_type": "bearer", "expires_in": 600, "conta" }`, com o identificador do usuário em `conta` |
 | Token | JWT HS256, 10 minutos, com `iss`, `aud`, `sub` (usuário), `sid` (hash da sessão), `iat` e `exp` |
 | Chave do token | `HMAC-SHA256(SESSION_SECRET, "criarce\|bearer\|v1")` |
 | `/api/*` | Só aceita o Bearer; o cookie sozinho recebe 401. A cada pedido a sessão também é conferida no banco: sair invalida o token na hora |

@@ -147,7 +147,9 @@ async def _concluir_google(request: Request, login: ConfigLogin, verifier: str) 
     try:
         dados = await trocar_codigo(request.app.state.http, login, code, verifier)
         usuario_id = await gravar_login_google(pool, dados)
-        return await _abrir_sessao(_redirecionar(f"{origem_do_app(login.app_url)}/jornada"), pool, usuario_id, login.cookie_seguro)
+        return await _abrir_sessao(
+            _redirecionar(f"{origem_do_app(login.app_url)}/jornada"), pool, usuario_id, login.cookie_seguro
+        )
     except CodigoInvalido:
         return ao_login("tente-novamente")
     except EmailNaoVerificado:
@@ -218,7 +220,9 @@ async def trocar_por_bearer(request: Request) -> Response:
     cookie = ler_cookie(request, "sessao", login.cookie_seguro)
     acesso = await exigir_sessao(request, hash_token(cookie) if cookie else None)
     token = emitir_token(acesso, login.segredo_sessao, datetime.now(UTC))
-    return JSONResponse({"access_token": token, "token_type": "bearer", "expires_in": VALIDADE_TOKEN_S})
+    # A interface compara `conta` entre renovações: o cookie pode ter passado a outra pessoa.
+    conta = str(acesso.usuario_id)
+    return JSONResponse({"access_token": token, "token_type": "bearer", "expires_in": VALIDADE_TOKEN_S, "conta": conta})
 
 
 # E-mail e senha
