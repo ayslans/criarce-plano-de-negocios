@@ -22,6 +22,8 @@ O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**
 | 5 | Perguntas próprias de cada trilha, a partir dos temas do formulário do BNDES Garagem | Especificação própria |
 | 6 | Plano de Negócios no desenho da Jornada Hard: desenho de abas, tabelas, gráficos, indicadores e painel "(i)", e passagem das telas estratégicas e financeiras, uma a uma | Seção 2.3 |
 
+**Passagem entre entregas.** O código de uma entrega começa depois da validação da anterior, porque entregas seguidas mudam os mesmos arquivos. Especificações, decisões e desenhos podem adiantar. Em cada entrega, a ordem é decisão, desenho, código e validação.
+
 A ordem anterior previa boas-vindas e mapa na terceira entrega. Com a escolha "telas novas primeiro", eles vêm para a primeira.
 
 ### 2.1 Os quatro documentos
