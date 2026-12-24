@@ -28,12 +28,12 @@ const bloco = (seletor: string) => {
 
 const papeis = [
   "fundo", "superficie", "superficie-elevada", "borda", "texto", "texto-suave",
-  "acao", "acao-texto", "acao-hover", "foco", "positivo", "negativo", "alerta", "info", "destaque", "verde-texto",
+  "acao", "acao-texto", "acao-hover", "acao-hover-texto", "link", "foco", "positivo", "negativo", "alerta", "info", "destaque", "verde-texto",
 ]
 
 describe("tokens CriarCE", () => {
   it("define a cor de ação de cada tema", () => {
-    expect(tokens.semanticos.claro.acao).toBe("#1679AC")
+    expect(tokens.semanticos.claro.acao).toBe("#161A1E")
     expect(tokens.semanticos.escuro.acao).toBe("#2AAAE2")
   })
 
@@ -41,7 +41,9 @@ describe("tokens CriarCE", () => {
     const t = tokens.semanticos[tema]
     expect(contraste(t.texto, t.fundo)).toBeGreaterThanOrEqual(4.5)
     expect(contraste(t["acao-texto"], t.acao)).toBeGreaterThanOrEqual(4.5)
-    expect(contraste(t["acao-texto"], t["acao-hover"])).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(t["acao-hover-texto"], t["acao-hover"])).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(t.link, t.fundo)).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(t.link, t.superficie)).toBeGreaterThanOrEqual(4.5)
   })
 
   it.each(["claro", "escuro"] as const)("positivo e negativo legíveis sobre fundo e superfície no tema %s", (tema) => {
@@ -66,14 +68,22 @@ describe("tokens CriarCE", () => {
   })
 
   it.each([
-    [":root[data-prototipo]", ":root"],
-    ["[data-prototipo] .dark", '[data-theme="escuro"]'],
-  ])("a paleta do protótipo em %s segue o design system", (seletor, origem) => {
+    [":root", "claro"],
+    ['[data-theme="escuro"]', "escuro"],
+  ] as const)("os tokens seguem o design system em %s", (seletor, tema) => {
     const ds = readFileSync(join(raiz, "docs/design-system/tokens.css"), "utf8")
-    const tema = ds.slice(ds.indexOf(`${origem} {`), ds.indexOf("}", ds.indexOf(`${origem} {`)))
-    const corpo = bloco(seletor).toLowerCase()
-    const cores = ["fundo", "superficie", "superficie-elevada", "borda", "texto", "texto-suave", "negativo"]
-    cores.forEach((papel) => expect(corpo).toContain(`--${papel}: ${tema.match(new RegExp(`--${papel}: (#[0-9a-f]+)`))![1]};`))
+    const inicio = ds.indexOf(`${seletor} {`)
+    const corpo = ds.slice(inicio, ds.indexOf("}", inicio))
+    const resolver = (papel: string): string => {
+      const valor = corpo.match(new RegExp(`--${papel}: ([^;]+);`))?.[1] ?? ""
+      const alvo = valor.match(/^var\(--(.+)\)$/)?.[1]
+      return alvo ? resolver(alvo) : valor.toUpperCase()
+    }
+    // Papéis que só o app tem: o tokens.css do design system não os declara.
+    const soDoApp = ["info", "destaque", "verde-texto"]
+    Object.entries(tokens.semanticos[tema])
+      .filter(([papel]) => !soDoApp.includes(papel))
+      .forEach(([papel, valor]) => expect([papel, resolver(papel)]).toEqual([papel, valor]))
   })
 
   it.each([
@@ -82,8 +92,17 @@ describe("tokens CriarCE", () => {
   ] as const)("globals.css declara todos os papéis em %s com o valor do tema %s", (seletor, tema) => {
     const corpo = bloco(seletor)
     papeis.forEach((papel) => {
-      expect(corpo).toContain(`--${papel}: ${tokens.semanticos[tema][papel]}`)
+      expect(corpo).toContain(`--${papel}: ${tokens.semanticos[tema][papel]};`)
     })
   })
-})
 
+  it("a impressão mantém as cores", () => {
+    const impressao = css.slice(css.indexOf("@media print"))
+    const cores = { acao: "#1679AC", link: "#1679AC", positivo: "#0B7A3F", negativo: "#C9272D", "acao-hover-texto": "#FFFFFF" }
+    Object.entries(cores).forEach(([papel, valor]) => expect(impressao).toContain(`--${papel}: ${valor};`))
+  })
+
+  it("não resta data-prototipo em globals.css", () => {
+    expect(css).not.toContain("data-prototipo")
+  })
+})

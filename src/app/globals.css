@@ -4,99 +4,54 @@
 
 :root {
   --fundo: #FFFFFF;
-  --superficie: #F4F6F8;
+  --superficie: #F4F6F7;
   --superficie-elevada: #FFFFFF;
-  --borda: #7A828E;
-  --texto: #1A1D21;
-  --texto-suave: #4B5563;
-  --acao: #1679AC;
+  --borda: #7A828A;
+  --texto: #161A1E;
+  --texto-suave: #4A535B;
+  --acao: #161A1E;
   --acao-texto: #FFFFFF;
-  --acao-hover: #0B7A3F;
-  --foco: #1679AC;
-  --positivo: #0B7A3F;
-  --negativo: #C9272D;
-  --alerta: #B45309;
-  --info: #1679AC;
+  --acao-hover: #2AAAE2;
+  --acao-hover-texto: #161A1E;
+  --link: #126A97;
+  --foco: #126A97;
+  --positivo: #126A97;
+  --negativo: #C80000;
+  --alerta: #C80000;
+  --info: #126A97;
   --destaque: #2AAAE2;
-  --verde-texto: #0B7A3F;
+  --verde-texto: #126A97;
   --verde-ceara: #0F8E4A;
   /* Azul-marinho do relatório impresso (capa e faixas das etapas). */
   --marinho: #0B3556;
-  /* Nomes da Jornada Hard. Fora do protótipo nada muda de cor. */
+  /* Cores do logo. */
   --grafite: #161A1E;
   --azul-logo: #2AAAE2;
   --vermelho-logo: #FF0000;
-  --link: var(--acao);
-  --acao-hover-texto: var(--acao-texto);
   --halo: -3px 3px 0 var(--azul-logo), 3px -3px 0 var(--vermelho-logo);
   --ease-padrao: cubic-bezier(.4, 0, .2, 1);
   --raio-card: 12px;
 }
 
 .dark {
-  --fundo: #111827;
-  --superficie: #1A1D21;
-  --superficie-elevada: #262B33;
-  --borda: #6B7280;
-  --texto: #F3F4F6;
-  --texto-suave: #9CA3AF;
+  --fundo: #161A1E;
+  --superficie: #1F252A;
+  --superficie-elevada: #282F35;
+  --borda: #7F8891;
+  --texto: #F4F6F7;
+  --texto-suave: #A9B2BA;
   --acao: #2AAAE2;
-  --acao-texto: #000000;
-  --acao-hover: #0F8E4A;
+  --acao-texto: #161A1E;
+  --acao-hover: #FFFFFF;
+  --acao-hover-texto: #161A1E;
+  --link: #2AAAE2;
   --foco: #2AAAE2;
-  --positivo: #3DD68C;
-  --negativo: #FF6B6B;
-  --alerta: #F5A524;
+  --positivo: #2AAAE2;
+  --negativo: #FF7A7A;
+  --alerta: #FF7A7A;
   --info: #2AAAE2;
   --destaque: #2AAAE2;
-  --verde-texto: #3DD68C;
-  --acao-hover-texto: var(--acao-texto);
-}
-
-/* Paleta do protótipo (docs/design-system/tokens.css). Só na tela: a impressão mantém as cores do relatório. */
-@media screen {
-  :root[data-prototipo] {
-    --fundo: #FFFFFF;
-    --superficie: #F4F6F7;
-    --superficie-elevada: #FFFFFF;
-    --borda: #7A828A;
-    --texto: #161A1E;
-    --texto-suave: #4A535B;
-    --acao: var(--grafite);
-    --acao-texto: #FFFFFF;
-    --acao-hover: var(--azul-logo);
-    --acao-hover-texto: var(--grafite);
-    --link: #126A97;
-    --foco: var(--link);
-    --positivo: var(--link);
-    --negativo: #C80000;
-    --alerta: var(--negativo);
-    --info: var(--link);
-    --destaque: var(--azul-logo);
-    --verde-texto: var(--link);
-  }
-  /* Tema escuro e o trecho "dark" aninhado (entrada e barra superior). */
-  :root[data-prototipo].dark,
-  [data-prototipo] .dark {
-    --fundo: #161A1E;
-    --superficie: #1F252A;
-    --superficie-elevada: #282F35;
-    --borda: #7F8891;
-    --texto: #F4F6F7;
-    --texto-suave: #A9B2BA;
-    --acao: var(--azul-logo);
-    --acao-texto: var(--grafite);
-    --acao-hover: #FFFFFF;
-    --acao-hover-texto: var(--grafite);
-    --link: var(--azul-logo);
-    --foco: var(--azul-logo);
-    --positivo: var(--azul-logo);
-    --negativo: #FF7A7A;
-    --alerta: var(--negativo);
-    --info: var(--link);
-    --destaque: var(--azul-logo);
-    --verde-texto: var(--link);
-  }
+  --verde-texto: #2AAAE2;
 }
 
 @theme inline {
@@ -314,6 +269,8 @@ main table :is(th, td):not(:first-child) {
       --alerta: #B45309;
       --foco: #1679AC;
       --destaque: #2AAAE2;
+    --link: #1679AC;
+    --acao-hover-texto: #FFFFFF;
   }
   body {
     -webkit-print-color-adjust: exact;
