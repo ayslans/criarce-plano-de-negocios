@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
 import { PlanoCarregado } from "@/features/plano/components/PlanoCarregado"
-import { IDS_DEMO } from "@/features/plano/cliente-planos"
+import { IDS_DEMO, modoDemo } from "@/features/plano/cliente-planos"
+import { PlanoDoPrototipo } from "@/features/prototipo/components/FaixaDocumento"
+import { GuardaPrototipo } from "@/features/prototipo/components/GuardaPrototipo"
 import { planoDaStartup } from "@/features/prototipo/tipos"
 
 /**
@@ -13,5 +15,13 @@ export function generateStaticParams() {
 }
 
 export default function PlanoLayout({ children }: { children: ReactNode }) {
-  return <PlanoCarregado>{children}</PlanoCarregado>
+  if (!modoDemo) return <PlanoCarregado>{children}</PlanoCarregado>
+
+  return (
+    <GuardaPrototipo papel="startup">
+      <PlanoDoPrototipo>
+        <PlanoCarregado>{children}</PlanoCarregado>
+      </PlanoDoPrototipo>
+    </GuardaPrototipo>
+  )
 }

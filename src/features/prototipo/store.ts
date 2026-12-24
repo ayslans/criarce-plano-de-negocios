@@ -17,6 +17,7 @@ import {
   type Trilha,
   type UsuarioId,
 } from "@/features/prototipo/tipos"
+import { travaPlano } from "@/stores/trava-plano"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 type Estado = { sessao: UsuarioId | null; startups: Record<StartupId, Jornada> }
@@ -122,6 +123,15 @@ const mudarDocumento = (id: StartupId, tipo: TipoDocumento, mudanca: Partial<Doc
   const { documentos } = usePrototipo.getState().startups[id]
   mudarJornada(id, { documentos: { ...documentos, [tipo]: { ...documentos[tipo], ...mudanca } } })
 }
+
+travaPlano.travado = (planoId) =>
+  (["marina", "caio"] as const).some((id) => planoDaStartup[id] === planoId && !editavel(documentoDe(id, "plano").situacao))
+
+// Outra aba enviou ou avaliou: esta relê antes de gravar por cima.
+if (typeof window !== "undefined")
+  window.addEventListener("storage", ({ key }) => {
+    if (key === "criarce:prototipo") void usePrototipo.persist.rehydrate()
+  })
 
 export const salvarPerfil = (id: StartupId, perfil: Perfil) => mudarJornada(id, { perfil })
 

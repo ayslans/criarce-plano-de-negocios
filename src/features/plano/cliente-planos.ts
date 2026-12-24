@@ -1,6 +1,7 @@
 import { businessPlanSchema, planoPadrao } from "@/features/plano/schema"
 import { resumoDoPlano, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
 import { fetchApi, SessaoExpiradaError } from "@/lib/api"
+import { travaPlano } from "@/stores/trava-plano"
 import type { BusinessPlan } from "@/types/business-plan"
 
 /** Acesso aos planos pelo cliente: API do servidor ou, na demonstração estática, o navegador. */
@@ -117,13 +118,15 @@ export const IDS_DEMO = Array.from({ length: 12 }, (_, i) => `demo-${i + 1}`)
 
 export const PREFIXO_PLANO = "criarce:plano:"
 
+export function lerPlanoLocal(armazenamento: Storage, id: string): BusinessPlan | null {
+  const bruto = armazenamento.getItem(PREFIXO_PLANO + id)
+  if (!bruto) return null
+  const lido = businessPlanSchema.safeParse(JSON.parse(bruto))
+  return lido.success ? lido.data : null
+}
+
 export function criarClienteLocal(armazenamento: Storage): ClientePlanos {
-  const ler = (id: string): BusinessPlan | null => {
-    const bruto = armazenamento.getItem(PREFIXO_PLANO + id)
-    if (!bruto) return null
-    const lido = businessPlanSchema.safeParse(JSON.parse(bruto))
-    return lido.success ? lido.data : null
-  }
+  const ler = (id: string) => lerPlanoLocal(armazenamento, id)
   const gravar = (plano: BusinessPlan) => armazenamento.setItem(PREFIXO_PLANO + plano.id, JSON.stringify(plano))
 
   return {
@@ -146,6 +149,7 @@ export function criarClienteLocal(armazenamento: Storage): ClientePlanos {
       return plano
     },
     async salvarSecao(id, secao, dados) {
+      if (travaPlano.travado(id)) throw new Error("O documento está fechado para edição.")
       const plano = ler(id)
       if (!plano) throw new Error(`Plano não encontrado: ${id}`)
       const valor = schemasSalvaveis[secao].parse(dados)
