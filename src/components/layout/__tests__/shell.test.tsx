@@ -97,27 +97,16 @@ describe("shell na lista de planos", () => {
     caminho.atual = "/planos/p1/financeiro/dre-indicadores"
   })
 
-  it("mostra só a marca e o tema, sem etapas, progresso nem botão Salvar", () => {
-    renderizar()
-    expect(screen.getByText("conteudo")).toBeInTheDocument()
-    expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
+  it("mostra a barra da jornada e o conteúdo, sem etapas, progresso nem botão Salvar", () => {
+    const { container } = renderizar()
+    expect(screen.getByRole("main")).toHaveTextContent("conteudo")
+    expect(screen.getByRole("navigation", { name: "Principal" })).toBeInTheDocument()
+    expect(container.querySelector("aside")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Abrir menu" })).not.toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Etapas do plano" })).not.toBeInTheDocument()
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Salvar/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Voltar" })).not.toBeInTheDocument()
-  })
-
-  it("não tem barra lateral nem menu do celular, e a marca fica à esquerda, uma vez só", () => {
-    const { container } = renderizar()
-    expect(container.querySelector("aside")).toBeNull()
-    expect(screen.queryByRole("button", { name: "Abrir menu" })).not.toBeInTheDocument()
-    expect(screen.getAllByText("Jornada Hard")).toHaveLength(1)
-    expect(screen.getByText("Jornada Hard")).not.toHaveClass("sr-only")
-    const topo = container.querySelector("header")!
-    const filhos = [...topo.children]
-    expect(filhos[0]).toContainElement(screen.getByAltText("CriarCE"))
-    expect(filhos.at(-1)).toContainElement(screen.getByRole("button", { name: "Sair" }))
   })
 })
 

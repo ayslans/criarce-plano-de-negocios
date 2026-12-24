@@ -4,11 +4,13 @@ import { FileText, Plus } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import type { ReactNode } from "react"
+import { TituloTela } from "@/components/layout/TituloTela"
 import { Button } from "@/components/ui/button"
 import { SessaoExpiradaError } from "@/lib/api"
 import { formatarData } from "@/lib/formatters"
 import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
-import { clientePlanos, IDS_DEMO, modoDemo, repetirConsulta } from "@/features/plano/cliente-planos"
+import { clientePlanos, repetirConsulta } from "@/features/plano/cliente-planos"
 import { useSessaoExpirada } from "@/features/plano/useSessaoExpirada"
 
 const listar = () => clientePlanos.listar()
@@ -29,46 +31,53 @@ export function ListaPlanos() {
   const sessaoExpirada = [error, novo.error].some((e) => e instanceof SessaoExpiradaError)
   const planoPendente = useSessaoExpirada(sessaoExpirada)
 
+  const criarPlano = (rotulo: string, icone?: ReactNode) => (
+    <Button className="min-h-11" onClick={() => novo.mutate()} disabled={novo.isPending}>
+      {icone}
+      {rotulo}
+    </Button>
+  )
+
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="titulo-destaque text-2xl sm:text-3xl">Planos de negócios</h1>
-        <Button onClick={() => novo.mutate()} disabled={novo.isPending}>
-          <Plus size={16} aria-hidden />
-          Novo plano
-        </Button>
-      </div>
-      {modoDemo && (
-        <p className="rounded-xl border border-borda bg-superficie px-4 py-3 text-sm text-texto-suave">
-          Versão de demonstração: os planos ficam salvos apenas neste navegador, até {IDS_DEMO.length} por vez.
-        </p>
-      )}
-      {sessaoExpirada && planoPendente ? (
-        <AvisoPendencias planoId={planoPendente} />
-      ) : (
-        <>
-          {novo.isError && <p role="alert" className="text-negativo">{modoDemo ? novo.error.message : "Não foi possível criar o plano."}</p>}
-          {isError && <p role="alert" className="text-negativo">Não foi possível carregar os planos.</p>}
-        </>
-      )}
-      {isPending && <p className="text-texto-suave">Carregando planos</p>}
-      {planos?.length === 0 && <p className="text-texto-suave">Nenhum plano ainda. Crie o primeiro.</p>}
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {planos?.map((plano) => (
-          <li key={plano.id}>
-            <Link
-              href={`/planos/${plano.id}/capa`}
-              className="flex items-center gap-3 rounded-xl border border-borda bg-superficie p-4 transition-[transform,border-color] duration-300 ease-padrao hover:-translate-y-1 hover:border-destaque motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-            >
-              <FileText size={28} weight="duotone" aria-hidden className="text-acao" />
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-semibold">{plano.nome}</span>
-                <span className="text-sm tabular-nums text-texto-suave">Atualizado em {formatarData(plano.atualizadoEm)}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      <TituloTela>Meus documentos</TituloTela>
+      <section className="flex flex-col gap-4">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-4">
+          <h2 className="text-lg font-semibold">Plano de Negócios</h2>
+          {Boolean(planos?.length) && criarPlano("Novo plano", <Plus size={16} aria-hidden />)}
+        </div>
+        {sessaoExpirada && planoPendente ? (
+          <AvisoPendencias planoId={planoPendente} />
+        ) : (
+          <>
+            {novo.isError && <p role="alert" className="text-negativo">Não foi possível criar o plano.</p>}
+            {isError && <p role="alert" className="text-negativo">Não foi possível carregar os planos.</p>}
+          </>
+        )}
+        {isPending && <p className="text-texto-suave">Carregando planos</p>}
+        {planos?.length === 0 && (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-texto-suave">Seu primeiro documento é o Plano de Negócios. Vamos começar?</p>
+            {criarPlano("Começar")}
+          </div>
+        )}
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {planos?.map((plano) => (
+            <li key={plano.id}>
+              <Link
+                href={`/planos/${plano.id}/capa`}
+                className="flex items-center gap-3 rounded-xl border border-borda bg-superficie p-4 transition-[transform,border-color] duration-300 ease-padrao hover:-translate-y-1 hover:border-destaque motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              >
+                <FileText size={28} weight="duotone" aria-hidden className="text-link" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-semibold">{plano.nome}</span>
+                  <span className="text-sm tabular-nums text-texto-suave">Atualizado em {formatarData(plano.atualizadoEm)}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   )
 }

@@ -54,8 +54,7 @@ describe("sessão expirada", () => {
   it("ao criar um plano, 401 leva a /entrar", async () => {
     fetchMock.mockResolvedValueOnce(resposta(200, [])).mockResolvedValue(resposta(401))
     renderizar(<ListaPlanos />)
-    await screen.findByText(/Nenhum plano ainda/)
-    await userEvent.click(screen.getByRole("button", { name: "Novo plano" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Começar" }))
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/entrar"))
     expect(push).not.toHaveBeenCalled()
   })
@@ -91,7 +90,7 @@ describe("sessão expirada", () => {
     editarSemSalvar()
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => responder(url, init))
     renderizar(<ListaPlanos />)
-    if (caso === "ao criar um plano") await userEvent.click(screen.getByRole("button", { name: "Novo plano" }))
+    if (caso === "ao criar um plano") await userEvent.click(await screen.findByRole("button", { name: "Começar" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Sua sessão expirou e há alterações não salvas. Entre de novo em outra aba e volte ao plano para salvar.",

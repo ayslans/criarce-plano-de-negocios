@@ -241,7 +241,7 @@ describe("rota /planos", () => {
         <PlanosPage />
       </ComQuery>,
     )
-    expect(screen.getByRole("heading", { name: "Planos de negócios" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Meus documentos" })).toBeInTheDocument()
   })
 
   it("no protótipo é Meus documentos, com a barra da jornada no lugar da casca", async () => {

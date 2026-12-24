@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation"
 import type { ReactNode } from "react"
+import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
 import { BotaoTopo } from "@/components/layout/BotaoTopo"
 import { Footer } from "@/components/layout/Footer"
 import { MenuMovel } from "@/components/layout/MenuMovel"
@@ -29,12 +30,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   // No protótipo, a lista vira "Meus documentos", que traz a própria barra e o próprio <main>.
   if (modoDemo && !planId) return children
 
+  if (!planId)
+    return (
+      <div className="flex min-h-dvh flex-col">
+        <BarraJornada variante="startup" atual="documentos" />
+        <main className={CORPO_TELA}>{children}</main>
+        <Footer />
+      </div>
+    )
+
   return (
     <div className="flex min-h-dvh lg:flex-row print:block">
-      {/* Na lista de planos não há etapas: a barra lateral e a gaveta do celular somem. */}
-      {planId && <Sidebar planId={planId} slug={slug} progresso={progresso} />}
+      <Sidebar planId={planId} slug={slug} progresso={progresso} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar planId={planId} slug={slug} menu={planId && <MenuMovel planId={planId} slug={slug} progresso={progresso} />} />
+        <Topbar planId={planId} slug={slug} menu={<MenuMovel planId={planId} slug={slug} progresso={progresso} />} />
         {planoAberto && (
           <div className="flex justify-end px-4 pt-3 sm:px-6 print:hidden">
             <SaveStatus estado={estado} salvoEm={salvoEm} />
@@ -44,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main key={pathname} className="entrar-tela mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8 print:max-w-none print:p-0">
           {children}
         </main>
-        {planId && <WizardNavigation slug={slug} planId={planId} aoSalvar={aoSalvar ?? undefined} />}
+        <WizardNavigation slug={slug} planId={planId} aoSalvar={aoSalvar ?? undefined} />
         <Footer />
       </div>
       <BotaoTopo />
