@@ -55,9 +55,9 @@ async def _idempotencia(_: Request, erro: Exception) -> JSONResponse:
     return _erro(erro.status, str(erro), {"Retry-After": str(erro.esperar_s)} if erro.esperar_s is not None else None)
 
 
-# As rotas tratam o corpo inválido: aqui é o plano gravado que não confere, e o erro cita o conteúdo dele.
-async def _plano_fora_do_formato(_: Request, erro: Exception) -> JSONResponse:
-    log.error("Plano gravado fora do formato %s", sem_mensagem(erro))
+# As rotas tratam o corpo inválido: aqui é o plano ou a jornada já gravados que não conferem, e o erro cita o conteúdo.
+async def _conteudo_fora_do_formato(_: Request, erro: Exception) -> JSONResponse:
+    log.error("Conteúdo gravado fora do formato %s", sem_mensagem(erro))
     return _falha_inesperada()
 
 
@@ -118,7 +118,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.add_exception_handler(ContaInativaError, _conta_inativa)
     app.add_exception_handler(ChaveMestraError, _chave_mestra)
     app.add_exception_handler(IdempotenciaError, _idempotencia)
-    app.add_exception_handler(ValidationError, _plano_fora_do_formato)
+    app.add_exception_handler(ValidationError, _conteudo_fora_do_formato)
     app.add_exception_handler(RequestValidationError, _pedido_invalido)
     app.add_exception_handler(HTTPException, _http)
 

@@ -93,6 +93,7 @@ async def test_com_o_login_desativado_le_e_grava_sem_nome_sugerido(subir: Subir)
         ("telefone", " (88) 3000-0000 ", "(88) 3000-0000"),
         ("telefone", "88900000000", "88900000000"),
         ("telefone", "  ", ""),
+        ("telefone", " 88" + " " * 20 + "30000000 ", "88" + " " * 20 + "30000000"),
         # Um surrogate solto volta como veio, como nos planos.
         ("nome", "a\ud800b", "a\ud800b"),
     ],
@@ -113,6 +114,8 @@ async def test_textos_sao_aparados_antes_do_limite(campo: str, enviado: str, gra
         *(com(**{campo: "a" * 121}) for campo in ("nome", "startup")),
         *(com(**{campo: "a" * 81}) for campo in ("papel", "cidade")),
         *(com(telefone=t) for t in ("(88) 9000-000", "(88) 90000-00000", "+5588900000000", "88.90000-0000", "()-")),
+        # 31 caracteres, com 10 dígitos.
+        com(telefone="88" + " " * 21 + "30000000"),
         *(com(telefone=t) for t in ("٨٨٩٠٠٠٠٠٠٠٠", 88900000000, None)),
         *(com(maiorDeIdade=m) for m in (False, 1, 1.0, "true", None)),
         *(sem(campo) for campo in PERFIL),

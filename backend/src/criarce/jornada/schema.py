@@ -40,7 +40,7 @@ class Perfil(_Modelo):
     startup: _Ate120
     papel: _Ate80
     cidade: _Ate80
-    telefone: Annotated[_Aparado, AfterValidator(_telefone)]
+    telefone: Annotated[_Aparado, Field(max_length=30), AfterValidator(_telefone)]
     # `Literal[True]` aceitaria `1`.
     maiorDeIdade: Annotated[bool, AfterValidator(_confirmado)]
 
