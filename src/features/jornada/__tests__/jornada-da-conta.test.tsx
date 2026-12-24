@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState, type ReactNode } from "react"
@@ -29,7 +29,7 @@ beforeEach(async () => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
-  window.dispatchEvent(new Event("online"))
+  onlineManager.setOnline(true)
 })
 
 // As repetições continuam, só que sem espera.
@@ -58,7 +58,7 @@ describe("leitura da jornada", () => {
   it("antes da resposta, mostra o carregamento e não redireciona", async () => {
     const responder = adiarLeitura()
     abrir(<TelaTrilha />)
-    expect(screen.getByText("Carregando sua jornada")).toBeInTheDocument()
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando sua jornada")
     expect(screen.queryByRole("heading")).not.toBeInTheDocument()
     expect(replace).not.toHaveBeenCalled()
     await responder({ jornada, nomeSugerido: null })
@@ -75,6 +75,46 @@ describe("leitura da jornada", () => {
     expect(assign).not.toHaveBeenCalled()
     fetchMock.mockImplementation(atender)
     await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }))
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Em qual momento a sua startup está hoje?")
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it("durante a nova tentativa, o aviso e o botão permanecem, inativo e com o foco", async () => {
+    fetchMock.mockImplementation(async () => resposta(503))
+    abrir(<TelaTrilha />)
+    const botao = await screen.findByRole("button", { name: "Tentar novamente" })
+    fetchMock.mockClear()
+    const responder = adiarLeitura()
+    await userEvent.click(botao)
+    await waitFor(() => expect(botao).toHaveAttribute("aria-disabled", "true"))
+    expect(botao).toBeInTheDocument()
+    expect(botao).toHaveFocus()
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível carregar sua jornada.")
+    await userEvent.keyboard("{Enter}")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await responder({ jornada, nomeSugerido: null })
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Em qual momento a sua startup está hoje?")
+  })
+
+  it("se a nova tentativa também falhar, o botão volta a valer, com o foco", async () => {
+    fetchMock.mockImplementation(async () => resposta(503))
+    abrir(<TelaTrilha />)
+    const botao = await screen.findByRole("button", { name: "Tentar novamente" })
+    fetchMock.mockClear()
+    await userEvent.click(botao)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
+    await waitFor(() => expect(botao).not.toHaveAttribute("aria-disabled", "true"))
+    expect(botao).toHaveFocus()
+  })
+
+  it("sem conexão na primeira leitura, avisa; quando a rede volta, a jornada abre", async () => {
+    servidor.jornada = jornada
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
+    onlineManager.setOnline(false)
+    abrir(<TelaTrilha />)
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar sua jornada.")
+    fetchMock.mockImplementation(atender)
+    act(() => onlineManager.setOnline(true))
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Em qual momento a sua startup está hoje?")
     expect(replace).not.toHaveBeenCalled()
   })
@@ -163,7 +203,7 @@ describe("boas-vindas da conta", () => {
     abrir(<TelaBoasVindas />)
     await preencher()
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
-    act(() => void window.dispatchEvent(new Event("offline")))
+    onlineManager.setOnline(false)
     await continuar()
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível salvar.")
   })
@@ -195,6 +235,19 @@ describe("boas-vindas da conta", () => {
     await waitFor(() => expect(push).toHaveBeenCalled())
     expect(enviados()).toEqual([jornada])
   })
+
+  it("depois de gravar e antes da troca de tela, um segundo envio não sai", async () => {
+    abrir(<TelaBoasVindas />)
+    await preencher()
+    await continuar()
+    await waitFor(() => expect(push).toHaveBeenCalled())
+    expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute("aria-disabled", "true")
+    await continuar()
+    await userEvent.type(await campo("Cidade"), "{Enter}")
+    expect(enviados()).toEqual([jornada])
+    expect(push).toHaveBeenCalledTimes(1)
+  })
+
   it("telefone com mais de 30 caracteres é recusado na tela, como na API", async () => {
     abrir(<TelaBoasVindas />)
     await preencher()
@@ -235,6 +288,10 @@ describe("trilha da conta", () => {
     await seguir()
     await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/jornada"))
     expect(enviados()).toEqual([{ ...jornada, trilha: "tracao" }])
+    // A troca de tela ainda não aconteceu: um segundo clique não repete o envio.
+    await seguir()
+    expect(screen.getByRole("button", { name: "Seguir em Ideação" })).toHaveAttribute("aria-disabled", "true")
+    expect(enviados()).toHaveLength(1)
   })
 
   it("a trilha gravada recebe Trilha atual", async () => {

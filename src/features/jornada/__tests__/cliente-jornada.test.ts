@@ -39,3 +39,9 @@ it("se a releitura falhar, nada é enviado", async () => {
   await expect(gravarJornada({ trilha: "tracao" })).rejects.toThrow("Falha 503 em /api/jornada")
   expect(enviados()).toEqual([])
 })
+
+it.each([503, 400])("com a releitura feita e a gravação em %s, a promessa é rejeitada", async (status) => {
+  fetchMock.mockImplementation(async (url, init) => (init?.method === "PUT" ? resposta(status) : atender(url, init)))
+  await expect(gravarJornada({ trilha: "tracao" })).rejects.toThrow(`Falha ${status} em /api/jornada`)
+  expect(enviados()).toHaveLength(1)
+})

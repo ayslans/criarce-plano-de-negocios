@@ -4,13 +4,12 @@ import { FileText, Plus } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { SessaoExpiradaError } from "@/lib/api"
 import { formatarData } from "@/lib/formatters"
 import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
-import { usePlanStore } from "@/stores/usePlanStore"
-import { clientePlanos, IDS_DEMO, irParaEntrada, modoDemo, repetirConsulta } from "@/features/plano/cliente-planos"
+import { clientePlanos, IDS_DEMO, modoDemo, repetirConsulta } from "@/features/plano/cliente-planos"
+import { useSessaoExpirada } from "@/features/plano/useSessaoExpirada"
 
 const listar = () => clientePlanos.listar()
 const criar = (nome: string) => clientePlanos.criar(nome)
@@ -28,12 +27,7 @@ export function ListaPlanos() {
   })
 
   const sessaoExpirada = [error, novo.error].some((e) => e instanceof SessaoExpiradaError)
-  const planoPendente = usePlanStore((s) => (s.dirty.size > 0 ? s.plano?.id : undefined))
-
-  // Com edições pendentes a navegação completa as apagaria: nesse caso a tela só avisa.
-  useEffect(() => {
-    if (sessaoExpirada && !planoPendente) irParaEntrada()
-  }, [sessaoExpirada, planoPendente])
+  const planoPendente = useSessaoExpirada(sessaoExpirada)
 
   return (
     <section className="flex flex-col gap-6">

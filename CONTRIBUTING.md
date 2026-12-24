@@ -50,7 +50,7 @@ src/
 │   ├── shared/          campos de moeda e percentual, tabela editável, cartões
 │   └── ui/              componentes base (shadcn/ui sobre Base UI)
 ├── engine/              motor de cálculo puro, tabelas da planilha e testes golden
-├── features/            domínios: entrada, estratégico, mercado, financeiro, plano
+├── features/            domínios: entrada, jornada, estratégico, mercado, financeiro, plano
 ├── stores/              estado do plano em edição (Zustand)
 └── lib/                 etapas, formatadores pt-BR, utilitários
 backend/

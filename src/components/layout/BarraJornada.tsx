@@ -40,10 +40,12 @@ export function BarraJornada(props: Props) {
           <>
             {props.variante === "mentor" && <Etiqueta tom="marca">Mentor</Etiqueta>}
             <nav aria-label="Principal" className="order-last -ml-3 flex w-full gap-1 sm:order-none sm:ml-0 sm:w-auto">
+              {/* Sem prefetch: sem sessão, o Next guardaria o redirecionamento do proxy e o reusaria depois do login. */}
               {OPCOES[props.variante].map(({ id, rotulo, href }) => (
                 <Link
                   key={id}
                   href={href}
+                  prefetch={false}
                   aria-current={props.atual === id ? "page" : undefined}
                   className="inline-flex min-h-11 items-center px-3 text-sm decoration-azul-logo decoration-2 underline-offset-[6px] hover:underline aria-[current]:font-semibold aria-[current]:underline"
                 >

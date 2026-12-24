@@ -48,7 +48,7 @@ export function TelaTrilha() {
                     <Button
                       variant="outline"
                       className="min-h-11 w-full aria-disabled:opacity-50"
-                      disabled={gravacao.isPending}
+                      disabled={gravacao.isPending || gravacao.isSuccess}
                       focusableWhenDisabled
                       onClick={() => escolher(opcao)}
                     >

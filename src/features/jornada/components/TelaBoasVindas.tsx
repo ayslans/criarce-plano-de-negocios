@@ -66,7 +66,7 @@ export function TelaBoasVindas() {
             <CampoFormulario nome="maiorDeIdade" rotulo="Tenho 18 anos ou mais" tipo="confirmacao" />
             <AvisoFalha erro={gravacao.error} />
             <div className="flex flex-wrap items-center gap-4">
-              <Button type="submit" className="min-h-11 aria-disabled:opacity-50" disabled={gravacao.isPending} focusableWhenDisabled>
+              <Button type="submit" className="min-h-11 aria-disabled:opacity-50" disabled={gravacao.isPending || gravacao.isSuccess} focusableWhenDisabled>
                 Continuar
                 <ArrowRight size={16} aria-hidden />
               </Button>
