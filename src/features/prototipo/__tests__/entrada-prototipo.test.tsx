@@ -83,7 +83,7 @@ describe("entrada do protótipo", () => {
     )
     expect(screen.queryByRole("button", { name: /entrar como/i })).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Entrar com Google" })).toBeInTheDocument()
-    expect(screen.getByText("Plano de Negócios")).toBeInTheDocument()
+    expect(screen.getByText("Jornada Hard")).toBeInTheDocument()
   })
 })
 

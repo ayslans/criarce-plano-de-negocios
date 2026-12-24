@@ -14,6 +14,7 @@ describe("TelaEntrada", () => {
     render(<TelaEntrada />)
     expect(screen.getByRole("heading", { level: 1, name: /seu plano que impulsiona o ceará/i })).toBeInTheDocument()
     expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
+    expect(screen.getByText("Jornada Hard")).toBeInTheDocument()
     expect(screen.getByText("Ceará")).toHaveClass("text-verde-ceara")
     expect(screen.getByAltText(/governo do estado do ceará/i)).toBeInTheDocument()
   })

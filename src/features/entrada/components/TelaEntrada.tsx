@@ -16,7 +16,7 @@ export function TelaEntrada({ startups, erro, comEmail }: { startups?: readonly 
   return (
     <div className="dark flex min-h-dvh flex-col bg-black text-white">
       <header className="flex items-center justify-end gap-3 px-6 pt-6 lg:px-12">
-        <span className="text-sm font-bold">{modoDemo ? "Jornada Hard" : "Plano de Negócios"}</span>
+        <span className="text-sm font-bold">Jornada Hard</span>
         <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={56} height={56} className="h-12 w-auto lg:h-14" priority />
       </header>
 

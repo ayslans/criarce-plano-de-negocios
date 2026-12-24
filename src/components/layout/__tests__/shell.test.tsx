@@ -51,8 +51,9 @@ describe("shell da aplicação", () => {
 
   it("mostra a marca e o nome no topo", () => {
     renderizar()
-    expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
-    expect(screen.getByText("Plano de Negócios")).toBeInTheDocument()
+    const logo = screen.getByAltText("CriarCE")
+    expect(screen.getByText("Jornada Hard")).toBeInTheDocument()
+    expect(logo.compareDocumentPosition(screen.getByRole("navigation", { name: "Trilha" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it("mostra o rodapé institucional", () => {
@@ -111,8 +112,8 @@ describe("shell na lista de planos", () => {
     const { container } = renderizar()
     expect(container.querySelector("aside")).toBeNull()
     expect(screen.queryByRole("button", { name: "Abrir menu" })).not.toBeInTheDocument()
-    expect(screen.getAllByText("Plano de Negócios")).toHaveLength(1)
-    expect(screen.getByText("Plano de Negócios")).toHaveClass("font-bold")
+    expect(screen.getAllByText("Jornada Hard")).toHaveLength(1)
+    expect(screen.getByText("Jornada Hard")).not.toHaveClass("sr-only")
     const topo = container.querySelector("header")!
     const filhos = [...topo.children]
     expect(filhos[0]).toContainElement(screen.getByAltText("CriarCE"))

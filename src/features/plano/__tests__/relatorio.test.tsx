@@ -37,6 +37,7 @@ describe("Relatório", () => {
       expect(screen.getByRole("heading", { level: 2, name: `Etapa ${numero} · ${nome}` })).toBeInTheDocument()
     }
     expect(screen.getByText("Plano consistente, ajustar o preço.")).toBeInTheDocument()
+    expect(screen.getByText("Plano de Negócios")).toBeInTheDocument()
   })
 
   it("o botão Imprimir ou salvar PDF chama window.print", async () => {

@@ -5,8 +5,8 @@ import { FaixaPrototipo } from "@/features/prototipo/components/FaixaPrototipo"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: modoDemo ? "CriarCE · Jornada Hard" : "CriarCE · Plano de Negócios",
-  description: "Plano de negócios guiado para startups cearenses.",
+  title: "CriarCE · Jornada Hard",
+  description: "A jornada guiada das startups cearenses de hardware, da ideia ao DemoDay.",
 }
 
 export const viewport: Viewport = {

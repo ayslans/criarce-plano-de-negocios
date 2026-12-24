@@ -12,10 +12,10 @@
     <img src="public/logo-criarce.webp" alt="Logo do CriarCE" width="96" />
   </a>
 
-<h3 align="center">CriarCE · Plano de Negócios</h3>
+<h3 align="center">CriarCE · Jornada Hard</h3>
 
   <p align="center">
-    Plano de negócios guiado para as startups de hardware incubadas no CriarCE, programa da Secitece (Secretaria da Ciência, Tecnologia e Educação Superior do Ceará).
+    A jornada guiada das startups de hardware incubadas no CriarCE, da ideia ao DemoDay. O CriarCE é um programa da Secitece (Secretaria da Ciência, Tecnologia e Educação Superior do Ceará).
     <br />
     <a href="#documentação"><strong>Explorar a documentação »</strong></a>
     <br />
