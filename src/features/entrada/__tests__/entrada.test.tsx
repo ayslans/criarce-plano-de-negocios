@@ -31,7 +31,7 @@ describe("TelaEntrada", () => {
 
   it("a contagem do portfólio tem o contraste do título", () => {
     render(<TelaEntrada />)
-    expect(screen.getByText(`· ${STARTUPS_PORTFOLIO.length}`)).not.toHaveClass("text-white/40")
+    expect(screen.getByText(`· ${STARTUPS_PORTFOLIO.length}`).className).not.toContain("text-white/")
   })
 
   it("abre os detalhes da startup ao clicar no quadro e para o fluxo enquanto está aberto", async () => {

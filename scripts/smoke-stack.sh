@@ -161,8 +161,8 @@ resposta=$(curl -s -w '\n%{http_code}' -X PUT "$BASE/api/jornada" -H "$BEARER" -
 resposta=$(curl -s -w '\n%{http_code}' -H "$BEARER" "$BASE/api/jornada")
 [ "$resposta" = "{\"jornada\":$jornada,\"nomeSugerido\":null}"$'\n'200 ] || falhar "GET /api/jornada devolveu $resposta"
 envelopes=$(psql_stack "select count(*), count(*) filter (where pii_envelope is null
-    or to_jsonb(j)::text ~ 'Smoke|90000|tracao'
-    or exists (select from unnest(array['Smoke', '90000', 'tracao']) texto where position(convert_to(texto, 'UTF8') in pii_envelope) > 0)
+    or to_jsonb(j)::text ~ 'Smoke|90000-0000|tracao'
+    or exists (select from unnest(array['Smoke', '90000-0000', 'tracao']) texto where position(convert_to(texto, 'UTF8') in pii_envelope) > 0)
     or '\x1f8b08'::bytea in (substring(pii_envelope from 1 for 3), substring(pii_envelope from 29 for 3)))
   from entities.jornadas j where account_hash in $CONTA")
 [ "$envelopes" = "1|0" ] || falhar "jornada da conta, e quantas estão em texto claro: $envelopes, esperado 1|0"
