@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import time
 from types import SimpleNamespace
 from typing import Any
 
@@ -144,11 +145,11 @@ async def test_descarta_campo_nao_pedido_valor_vazio_e_excesso() -> None:
             ("promocao.brindes", ["", "um", "dois"]),
             ("promocao.brindes", ["repetido"]),
             ("promocao.sorteios", ["  "]),
-            ("forcas", ["1", "2", "3", "4", "5", "6"]),
+            ("forcas", ["a", "b", "c", "d", "e", "f"]),
         )
     )
     r = await s.sugerir(pedido("promocao.brindes", "promocao.sorteios", "forcas"))
-    assert {c.id: c.valores for c in r.campos} == {"promocao.brindes": ["um"], "forcas": ["1", "2", "3", "4", "5"]}
+    assert {c.id: c.valores for c in r.campos} == {"promocao.brindes": ["um"], "forcas": ["a", "b", "c", "d", "e"]}
 
 
 async def test_corta_o_valor_longo_demais() -> None:
@@ -254,3 +255,39 @@ async def test_falha_do_provedor_chega_a_quem_chamou_sem_nova_tentativa() -> Non
     with pytest.raises(APIStatusError):
         await ServicoSugestoes(None, None, _cliente(responder), "m").sugerir(pedido("promocao.brindes"))
     assert chamadas == 1
+
+
+# No teste com a OpenAI real, ela inventou descontos e faixas de idade mesmo com a proibição no prompt.
+@pytest.mark.parametrize(
+    ("recebido", "entregue"),
+    [
+        ("Vamos oferecer 10% de desconto.", "Vamos oferecer [complete aqui] de desconto."),
+        ("Clientes de 25 a 60 anos", "Clientes de [complete aqui] anos"),
+        ("Entre 25 e 60 anos", "Entre [complete aqui] anos"),
+        ("De 10/05/2027 até 12/05/2027.", "De [complete aqui]."),
+        ("Custa R$ 1.200,50 por mês", "Custa [complete aqui] por mês"),
+        ("A 1ª feira, em 40 m²", "A [complete aqui] feira, em [complete aqui] m²"),
+        ("Prazo: 30\ndias", "Prazo: [complete aqui]\ndias"),
+        # Informados pela pessoa, no resumo ou no texto atual.
+        (
+            "Vendemos 1000 sensores em 2026, com 3,5 horas de uso",
+            "Vendemos 1000 sensores em 2026, com 3,5 horas de uso",
+        ),
+        # Parte de um nome, e não uma quantidade.
+        ("Venda B2B, peças em 3D e rede 4G", "Venda B2B, peças em 3D e rede 4G"),
+        ("Guardamos [valor] para [complete aqui]", "Guardamos [valor] para [complete aqui]"),
+    ],
+)
+async def test_numero_que_a_pessoa_nao_informou_vira_lacuna(recebido: str, entregue: str) -> None:
+    s, _, _ = servico(resposta(("promocao.brindes", [recebido])))
+    p = pedido("promocao.brindes")
+    p.resumo = "Vendemos 1.000 sensores em 2026"
+    p.campos[0].atual = ["Bateria de 3,5 horas"]
+    assert (await s.sugerir(p)).campos[0].valores == [entregue]
+
+
+async def test_troca_de_numeros_e_rapida_em_textos_longos() -> None:
+    s, _, _ = servico(resposta(("promocao.brindes", ["1." * 30_000, "1 a " * 15_000])))
+    inicio = time.perf_counter()
+    await s.sugerir(pedido("promocao.brindes"))
+    assert time.perf_counter() - inicio < 1

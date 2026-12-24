@@ -1,27 +1,20 @@
 """`plans.test.ts`, `repositorio-padrao.test.ts` e o bloco de planos de `com-usuario.test.ts` portados."""
 
 import asyncio
-import json
 import logging
-import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import AsyncExitStack
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import asyncpg
 import httpx
 import pytest
-from conftest import ENV, ORIGEM, SEGREDO, Con, tabela
+from conftest import Cliente, Con, Entrar, Subir, tabela
 
 from criarce.app import criar_app
 from criarce.banco import Pool
 from criarce.config import ler_config
 from criarce.erros import ChaveMestraError
-from criarce.login.bearer import emitir_token
-from criarce.login.cripto import hash_token
-from criarce.login.sessoes import Acesso, criar_sessao, encerrar_sessao
+from criarce.login.sessoes import encerrar_sessao
 from criarce.planos.rotas import chaves_do_app
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import abrir_conta
@@ -34,68 +27,10 @@ FALHA = (500, {"erro": "Não foi possível concluir a operação. Tente novament
 INDISPONIVEL = (503, {"erro": "Banco de dados indisponível. Tente novamente em instantes."})
 
 
-class Cliente:
-    """Pede como a interface: Bearer, origem do app e uma chave nova por gravação."""
-
-    def __init__(self, http: httpx.AsyncClient, token: str | None = None, origem: str = ORIGEM) -> None:
-        self.http = http
-        self.headers = {"origin": origem, **({"authorization": f"Bearer {token}"} if token else {})}
-
-    async def gravar(self, metodo: str, url: str, corpo: Any, chave: str | None = "") -> httpx.Response:
-        # Com escapes, como o navegador manda um surrogate solto.
-        conteudo = corpo if isinstance(corpo, bytes) else json.dumps(corpo).encode()
-        chaves = {} if chave is None else {"idempotency-key": chave or uuid.uuid4().hex}
-        return await self.http.request(metodo, url, content=conteudo, headers={**self.headers, **chaves})
-
-    async def criar(self, corpo: Any, chave: str | None = "") -> httpx.Response:
-        return await self.gravar("POST", "/api/plans", corpo, chave)
-
-    async def salvar(self, plano_id: str, secao: str, corpo: Any, chave: str | None = "") -> httpx.Response:
-        return await self.gravar("PATCH", f"/api/plans/{plano_id}/sections/{secao}", corpo, chave)
-
-    async def abrir(self, plano_id: str) -> httpx.Response:
-        return await self.http.get(f"/api/plans/{plano_id}", headers=self.headers)
-
-    async def listar(self) -> httpx.Response:
-        return await self.http.get("/api/plans", headers=self.headers)
-
-
-type Subir = Callable[..., Awaitable[httpx.AsyncClient]]
-type Entrar = Callable[[str], Awaitable[tuple[Cliente, Acesso, str]]]
-
-
-@pytest.fixture
-async def subir(url_app: str, chaves: Chaves, pasta_de_chaves: Path) -> AsyncIterator[Subir]:
-    async with AsyncExitStack() as pilha:
-
-        async def _subir(**env: str) -> httpx.AsyncClient:
-            app = criar_app(ler_config({**ENV, "DATABASE_URL": url_app, "CHAVES_DIR": str(pasta_de_chaves), **env}))
-            await pilha.enter_async_context(app.router.lifespan_context(app))
-            transporte = httpx.ASGITransport(app=app)
-            return await pilha.enter_async_context(httpx.AsyncClient(transport=transporte, base_url="http://localhost"))
-
-        yield _subir
-
-
 # Com o login desativado, como em `plans.test.ts`.
 @pytest.fixture
 async def api(subir: Subir) -> Cliente:
     return Cliente(await subir(AUTH_DESATIVADA="1"))
-
-
-@pytest.fixture
-async def entrar(subir: Subir, pool: Pool, con: Con) -> Entrar:
-    http = await subir()
-
-    async def _entrar(email: str) -> tuple[Cliente, Acesso, str]:
-        usuario = await con.fetchval(
-            "insert into users (email) values ($1) on conflict (email) do update set email = $1 returning id", email
-        )
-        sessao = await criar_sessao(pool, usuario)
-        acesso = Acesso(usuario, hash_token(sessao))
-        return Cliente(http, emitir_token(acesso, SEGREDO, datetime.now(UTC))), acesso, sessao
-
-    return _entrar
 
 
 @pytest.fixture

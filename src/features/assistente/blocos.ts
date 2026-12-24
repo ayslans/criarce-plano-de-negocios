@@ -43,11 +43,8 @@ const EXCLUIDOS = new Set([
   "consumidores.pj.sazonalidadeGastoMedio",
 ])
 
-const orientar = ({ itens }: Orientacao, rotulo: string) => {
-  const item = itens.find((i) => i.campo === rotulo)
-  if (!item) return ""
-  return item.exemplo ? `${item.como} Exemplo: ${item.exemplo}` : item.como
-}
+// Sem o `exemplo` da ajuda: a IA o copiava como se fosse um fato do negócio.
+const orientar = ({ itens }: Orientacao, rotulo: string) => itens.find((i) => i.campo === rotulo)?.como ?? ""
 
 /** O `id` é o caminho do campo no formulário da seção. */
 const deCampos = (campos: readonly CampoDef[], orientacao: Orientacao, prefixo = ""): CampoAssistido[] =>

@@ -153,6 +153,14 @@ envelopes=$(psql_stack "select count(*), count(*) filter (where pii_envelope is 
 logins=$(psql_stack "select string_agg(distinct usename, ',') from pg_stat_activity where datname = current_database() and application_name = 'criarce-api'")
 [ "$logins" = criarce_app ] || falhar "a API conecta ao banco como '$logins', esperado criarce_app"
 
+# Sem consentimento, nada é enviado à OpenAI, com ou sem a chave dela.
+resposta=$(curl -s -w '\n%{http_code}' -H "$BEARER" "$BASE/api/assistente")
+[[ "$resposta" == *'"consentido":false}'$'\n'200 ]] || falhar "GET /api/assistente devolveu $resposta"
+codigo=$(codigo_de -X POST "$BASE/api/plans/$id/sugestoes" -H "$BEARER" -H "Origin: $BASE" -H 'content-type: application/json' -d '{"bloco":"promocao","rascunho":{}}')
+esperado=403
+[[ "$resposta" == *'"disponivel":true'* ]] || esperado=404
+[ "$codigo" = "$esperado" ] || falhar "sugestão sem consentimento devolveu $codigo, esperado $esperado"
+
 codigo=$(codigo_de -X POST "$BASE/auth/logout" -H "$COOKIE" -H "Origin: $BASE")
 [ "$codigo" = 204 ] || falhar "POST /auth/logout devolveu $codigo"
 codigo=$(codigo_de -H "$BEARER" "$BASE/api/plans")

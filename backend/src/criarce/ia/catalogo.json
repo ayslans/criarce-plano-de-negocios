@@ -9,13 +9,13 @@
         {
           "id": "resumoNegocio",
           "rotulo": "Resumo do negócio (obrigatório)",
-          "orientacao": "Responda em três a cinco frases: o que você vende, para quem, que problema resolve e o que o diferencia dos concorrentes. Exemplo: Vendemos sensores que medem a umidade do solo e avisam pelo celular a hora de irrigar. Atendemos pequenos produtores de frutas que hoje irrigam por estimativa.",
+          "orientacao": "Responda em três a cinco frases: o que você vende, para quem, que problema resolve e o que o diferencia dos concorrentes.",
           "lista": false
         },
         {
           "id": "setor",
           "rotulo": "Setor de atividade",
-          "orientacao": "Indique o setor (indústria, comércio, serviços ou agropecuária) e o ramo dentro dele. Exemplo: Indústria, equipamentos eletrônicos para o campo",
+          "orientacao": "Indique o setor (indústria, comércio, serviços ou agropecuária) e o ramo dentro dele.",
           "lista": false
         }
       ]
@@ -28,7 +28,7 @@
         {
           "id": "forcas",
           "rotulo": "Forças",
-          "orientacao": "Adicione um item por vantagem, em uma frase curta. Pergunte-se: o que fazemos melhor do que os concorrentes? Que conhecimento, parceria ou recurso já temos? Exemplo: Equipe com experiência em eletrônica e protótipo já testado em campo",
+          "orientacao": "Adicione um item por vantagem, em uma frase curta. Pergunte-se: o que fazemos melhor do que os concorrentes? Que conhecimento, parceria ou recurso já temos?",
           "lista": true
         }
       ]
@@ -41,7 +41,7 @@
         {
           "id": "fraquezas",
           "rotulo": "Fraquezas",
-          "orientacao": "Adicione um item por ponto a desenvolver. Pergunte-se: o que falta em equipe, dinheiro, experiência ou processo? Seja franco, pois isso orienta o apoio da incubadora. Exemplo: Nenhum sócio tem experiência em vendas",
+          "orientacao": "Adicione um item por ponto a desenvolver. Pergunte-se: o que falta em equipe, dinheiro, experiência ou processo? Seja franco, pois isso orienta o apoio da incubadora.",
           "lista": true
         }
       ]
@@ -54,7 +54,7 @@
         {
           "id": "oportunidades",
           "rotulo": "Oportunidades",
-          "orientacao": "Adicione um item por situação externa favorável: tendências, novas regras, editais, mudanças de hábito. Se depende só de você, o lugar é em Forças. Exemplo: Produtores buscam reduzir o consumo de água",
+          "orientacao": "Adicione um item por situação externa favorável: tendências, novas regras, editais, mudanças de hábito. Se depende só de você, o lugar é em Forças.",
           "lista": true
         }
       ]
@@ -67,7 +67,7 @@
         {
           "id": "ameacas",
           "rotulo": "Ameaças",
-          "orientacao": "Adicione um item por risco externo: novos concorrentes, alta de custos, dependência de importação, mudanças nas regras. Se está sob o seu controle, o lugar é em Fraquezas. Exemplo: Componentes importados sobem de preço com o dólar",
+          "orientacao": "Adicione um item por risco externo: novos concorrentes, alta de custos, dependência de importação, mudanças nas regras. Se está sob o seu controle, o lugar é em Fraquezas.",
           "lista": true
         }
       ]
@@ -80,43 +80,43 @@
         {
           "id": "produto.qualidade.descricao",
           "rotulo": "Qualidade",
-          "orientacao": "Fale de durabilidade, resistência e confiabilidade, com números se tiver. Exemplo: Resiste a chuva e sol por 5 anos",
+          "orientacao": "Fale de durabilidade, resistência e confiabilidade, com números se tiver.",
           "lista": false
         },
         {
           "id": "produto.imagem.descricao",
           "rotulo": "Imagem",
-          "orientacao": "Descreva marca, embalagem e a impressão que o produto deve passar. Exemplo: Visual simples, associado a tecnologia feita no Ceará",
+          "orientacao": "Descreva marca, embalagem e a impressão que o produto deve passar.",
           "lista": false
         },
         {
           "id": "produto.inovacao.descricao",
           "rotulo": "Inovação",
-          "orientacao": "Diga o que o seu produto tem que os outros ainda não oferecem. Exemplo: Funciona em área sem internet",
+          "orientacao": "Diga o que o seu produto tem que os outros ainda não oferecem.",
           "lista": false
         },
         {
           "id": "produto.informacao.descricao",
           "rotulo": "Informação",
-          "orientacao": "Conte que informações ajudam o cliente a decidir e como ele as recebe. Exemplo: Vídeo de 2 minutos mostrando a instalação",
+          "orientacao": "Conte que informações ajudam o cliente a decidir e como ele as recebe.",
           "lista": false
         },
         {
           "id": "produto.garantia.descricao",
           "rotulo": "Garantia",
-          "orientacao": "Explique como o cliente corre menos risco: prazo, troca, teste ou devolução. Exemplo: 12 meses de garantia e 30 dias para devolver",
+          "orientacao": "Explique como o cliente corre menos risco: prazo, troca, teste ou devolução.",
           "lista": false
         },
         {
           "id": "produto.conveniencia.descricao",
           "rotulo": "Conveniência",
-          "orientacao": "Mostre como você economiza tempo e esforço do cliente. Exemplo: Instala sem ferramenta em 10 minutos",
+          "orientacao": "Mostre como você economiza tempo e esforço do cliente.",
           "lista": false
         },
         {
           "id": "produto.servicos.descricao",
           "rotulo": "Serviços",
-          "orientacao": "Liste os serviços que acompanham o produto, como entrega, instalação e suporte. Exemplo: Suporte por mensagem em horário comercial",
+          "orientacao": "Liste os serviços que acompanham o produto, como entrega, instalação e suporte.",
           "lista": false
         },
         {
@@ -141,31 +141,31 @@
         {
           "id": "promocao.liquidacoes",
           "rotulo": "Liquidações",
-          "orientacao": "Diga o desconto, o período e o motivo. Exemplo: 10% de desconto na compra de 5 sensores",
+          "orientacao": "Diga o desconto, o período e o motivo.",
           "lista": false
         },
         {
           "id": "promocao.cartoes",
           "rotulo": "Cartões de fidelidade",
-          "orientacao": "Explique o benefício de quem volta a comprar. Exemplo: Na terceira compra, instalação gratuita",
+          "orientacao": "Explique o benefício de quem volta a comprar.",
           "lista": false
         },
         {
           "id": "promocao.brindes",
           "rotulo": "Brindes",
-          "orientacao": "Diga o item e em que situação o cliente ganha. Exemplo: Suporte de fixação na primeira compra",
+          "orientacao": "Diga o item e em que situação o cliente ganha.",
           "lista": false
         },
         {
           "id": "promocao.eventos",
           "rotulo": "Eventos",
-          "orientacao": "Liste feiras, demonstrações e visitas, com data aproximada. Exemplo: Demonstração em duas feiras do agronegócio no ano",
+          "orientacao": "Liste feiras, demonstrações e visitas, com data aproximada.",
           "lista": false
         },
         {
           "id": "promocao.parcerias",
           "rotulo": "Parcerias",
-          "orientacao": "Cite quem pode indicar ou vender com você e o que cada lado ganha. Exemplo: Cooperativas indicam e recebem comissão",
+          "orientacao": "Cite quem pode indicar ou vender com você e o que cada lado ganha.",
           "lista": false
         },
         {
@@ -184,43 +184,43 @@
         {
           "id": "comunicacao.objetivoMensagem",
           "rotulo": "Objetivo da mensagem",
-          "orientacao": "Complete a frase: \"depois de ver a nossa mensagem, o cliente deve entender que...\". Exemplo: Que é possível economizar água sem perder produção",
+          "orientacao": "Complete a frase: \"depois de ver a nossa mensagem, o cliente deve entender que...\".",
           "lista": false
         },
         {
           "id": "comunicacao.publico",
           "rotulo": "Público a atingir",
-          "orientacao": "Diga quem precisa receber a mensagem: consumidor final, empresas, revendedores ou representantes. Exemplo: Donos de pequenas propriedades e técnicos agrícolas",
+          "orientacao": "Diga quem precisa receber a mensagem: consumidor final, empresas, revendedores ou representantes.",
           "lista": false
         },
         {
           "id": "comunicacao.panfletos",
           "rotulo": "Panfletos e cartazes",
-          "orientacao": "Informe onde, quantos e com que frequência. Exemplo: 500 folhetos por trimestre em lojas agropecuárias",
+          "orientacao": "Informe onde, quantos e com que frequência.",
           "lista": false
         },
         {
           "id": "comunicacao.internet",
           "rotulo": "Internet e redes sociais",
-          "orientacao": "Cite os canais, o tipo de conteúdo e a frequência. Exemplo: Dois vídeos por semana no Instagram e atendimento pelo WhatsApp",
+          "orientacao": "Cite os canais, o tipo de conteúdo e a frequência.",
           "lista": false
         },
         {
           "id": "comunicacao.catalogos",
           "rotulo": "Catálogos",
-          "orientacao": "Diga se será impresso ou digital e quem recebe. Exemplo: Catálogo em PDF para revendas",
+          "orientacao": "Diga se será impresso ou digital e quem recebe.",
           "lista": false
         },
         {
           "id": "comunicacao.radioTv",
           "rotulo": "Rádio e televisão",
-          "orientacao": "Informe o veículo, o horário e o período. Exemplo: Programa rural de rádio, aos sábados, por 2 meses",
+          "orientacao": "Informe o veículo, o horário e o período.",
           "lista": false
         },
         {
           "id": "comunicacao.outdoor",
           "rotulo": "Outdoor e placas",
-          "orientacao": "Diga o local e por quanto tempo. Exemplo: Placa na entrada da loja parceira",
+          "orientacao": "Diga o local e por quanto tempo.",
           "lista": false
         },
         {
@@ -232,7 +232,7 @@
         {
           "id": "comunicacao.outros",
           "rotulo": "Outros meios",
-          "orientacao": "Registre qualquer outro meio previsto. Exemplo: Palestras em escolas técnicas",
+          "orientacao": "Registre qualquer outro meio previsto.",
           "lista": false
         }
       ]
@@ -245,37 +245,37 @@
         {
           "id": "distribuicao.outrosCanais",
           "rotulo": "Outros canais",
-          "orientacao": "Descreva canais que não estão na lista. Exemplo: Venda pela cooperativa",
+          "orientacao": "Descreva canais que não estão na lista.",
           "lista": false
         },
         {
           "id": "distribuicao.visibilidade",
           "rotulo": "Visibilidade do ponto",
-          "orientacao": "Responda: é fácil localizar? Há algo que esconda a fachada? Exemplo: Fachada visível da avenida",
+          "orientacao": "Responda: é fácil localizar? Há algo que esconda a fachada?",
           "lista": false
         },
         {
           "id": "distribuicao.acessibilidade",
           "rotulo": "Acesso ao ponto",
-          "orientacao": "Observe estacionamento, transporte, degraus e rampas para pessoas com deficiência. Exemplo: Rampa na entrada e duas vagas",
+          "orientacao": "Observe estacionamento, transporte, degraus e rampas para pessoas com deficiência.",
           "lista": false
         },
         {
           "id": "distribuicao.fluxo",
           "rotulo": "Fluxo de pessoas",
-          "orientacao": "Conte quantas pessoas passam em horários diferentes e anote quando há mais movimento. Exemplo: Cerca de 80 pessoas por hora pela manhã",
+          "orientacao": "Conte quantas pessoas passam em horários diferentes e anote quando há mais movimento.",
           "lista": false
         },
         {
           "id": "distribuicao.concorrencia",
           "rotulo": "Concorrência próxima",
-          "orientacao": "Liste os concorrentes por perto e diga se atrapalham ou atraem público. Exemplo: Duas lojas agropecuárias na mesma rua",
+          "orientacao": "Liste os concorrentes por perto e diga se atrapalham ou atraem público.",
           "lista": false
         },
         {
           "id": "distribuicao.estrategiaDestaque",
           "rotulo": "Estratégia para se destacar",
-          "orientacao": "Diga o que fará o cliente notar e escolher o seu ponto. Exemplo: Horta demonstrativa na vitrine",
+          "orientacao": "Diga o que fará o cliente notar e escolher o seu ponto.",
           "lista": false
         }
       ]
@@ -288,25 +288,25 @@
         {
           "id": "forcaVendas.perfil",
           "rotulo": "Perfil dos vendedores",
-          "orientacao": "Descreva experiência, conhecimento do produto e jeito de atender. Exemplo: Técnico agrícola com contato com produtores",
+          "orientacao": "Descreva experiência, conhecimento do produto e jeito de atender.",
           "lista": false
         },
         {
           "id": "forcaVendas.organizacao",
           "rotulo": "Organização da equipe",
-          "orientacao": "Informe quantas pessoas, a região ou carteira de cada uma e quem acompanha os resultados. Exemplo: Um sócio e um vendedor, cada um com uma região",
+          "orientacao": "Informe quantas pessoas, a região ou carteira de cada uma e quem acompanha os resultados.",
           "lista": false
         },
         {
           "id": "forcaVendas.treinamentos",
           "rotulo": "Treinamentos",
-          "orientacao": "Liste o que a equipe precisa aprender sobre produto e vendas, e quando. Exemplo: 8 horas sobre instalação antes de começar",
+          "orientacao": "Liste o que a equipe precisa aprender sobre produto e vendas, e quando.",
           "lista": false
         },
         {
           "id": "forcaVendas.aptidoes",
           "rotulo": "Aptidões necessárias",
-          "orientacao": "Cite as habilidades indispensáveis para a função. Exemplo: Boa comunicação e disposição para viajar",
+          "orientacao": "Cite as habilidades indispensáveis para a função.",
           "lista": false
         }
       ]
@@ -319,19 +319,19 @@
         {
           "id": "capacidadeMaxima",
           "rotulo": "Capacidade máxima de produção ou atendimento",
-          "orientacao": "Calcule: quantas unidades ou clientes cada pessoa atende por dia, vezes pessoas, vezes dias de trabalho. Exemplo: 2 pessoas montam 5 sensores por dia cada; em 22 dias, 220 por mês",
+          "orientacao": "Calcule: quantas unidades ou clientes cada pessoa atende por dia, vezes pessoas, vezes dias de trabalho.",
           "lista": false
         },
         {
           "id": "volumeInicial",
           "rotulo": "Volume inicial esperado",
-          "orientacao": "Informe quanto pretende entregar nos primeiros meses. Deve ser menor que a capacidade e combinar com as quantidades da tela Faturamento. Exemplo: 40 sensores por mês",
+          "orientacao": "Informe quanto pretende entregar nos primeiros meses. Deve ser menor que a capacidade e combinar com as quantidades da tela Faturamento.",
           "lista": false
         },
         {
           "id": "estoquesIniciais",
           "rotulo": "Estoques iniciais",
-          "orientacao": "Liste os materiais necessários para abrir e a quantidade de cada um. O valor total entra em Prazos e estoques. Exemplo: Componentes para 60 sensores",
+          "orientacao": "Liste os materiais necessários para abrir e a quantidade de cada um. O valor total entra em Prazos e estoques.",
           "lista": false
         }
       ]
@@ -344,43 +344,43 @@
         {
           "id": "layout.fluxos",
           "rotulo": "Fluxos de pessoas, materiais e produtos",
-          "orientacao": "Descreva o passo a passo, na ordem em que acontece. Exemplo: Recebimento, estoque, montagem, teste, embalagem e envio",
+          "orientacao": "Descreva o passo a passo, na ordem em que acontece.",
           "lista": false
         },
         {
           "id": "layout.espacoUtil",
           "rotulo": "Espaço útil",
-          "orientacao": "Informe a área em metros quadrados e como será dividida. Exemplo: 40 m²: 25 de produção, 10 de estoque e 5 de atendimento",
+          "orientacao": "Informe a área em metros quadrados e como será dividida.",
           "lista": false
         },
         {
           "id": "layout.disposicaoPostos",
           "rotulo": "Disposição dos postos de trabalho",
-          "orientacao": "Diga onde fica cada atividade e o que precisa estar perto. Exemplo: Bancada de teste ao lado da montagem",
+          "orientacao": "Diga onde fica cada atividade e o que precisa estar perto.",
           "lista": false
         },
         {
           "id": "layout.movimentacao",
           "rotulo": "Movimentação de pessoas e materiais",
-          "orientacao": "Explique como equipe, clientes e mercadorias circulam sem se cruzar. Exemplo: Clientes só na recepção; material entra pelos fundos",
+          "orientacao": "Explique como equipe, clientes e mercadorias circulam sem se cruzar.",
           "lista": false
         },
         {
           "id": "layout.ambiente",
           "rotulo": "Ambiente",
-          "orientacao": "Comente iluminação, ventilação, ruído e temperatura, e como isso favorece o trabalho. Exemplo: Ar-condicionado e luz branca na bancada",
+          "orientacao": "Comente iluminação, ventilação, ruído e temperatura, e como isso favorece o trabalho.",
           "lista": false
         },
         {
           "id": "layout.conforto",
           "rotulo": "Conforto e acessibilidade",
-          "orientacao": "Diga como recebe bem clientes, equipe e pessoas com deficiência. Exemplo: Banheiro acessível e cadeiras na recepção",
+          "orientacao": "Diga como recebe bem clientes, equipe e pessoas com deficiência.",
           "lista": false
         },
         {
           "id": "layout.areasRestritas",
           "rotulo": "Áreas restritas",
-          "orientacao": "Liste os espaços de acesso limitado e quem pode entrar. Exemplo: Estoque, só sócios e montador",
+          "orientacao": "Liste os espaços de acesso limitado e quem pode entrar.",
           "lista": false
         }
       ]
@@ -393,13 +393,13 @@
         {
           "id": "necessidades.necessidadesClientes",
           "rotulo": "Necessidades e desejos dos clientes",
-          "orientacao": "Descreva o problema do ponto de vista do cliente, sem citar o seu produto. Exemplo: O produtor não sabe quando irrigar e gasta água e energia a mais",
+          "orientacao": "Descreva o problema do ponto de vista do cliente, sem citar o seu produto.",
           "lista": false
         },
         {
           "id": "necessidades.descricaoProdutoServico",
           "rotulo": "Produto ou serviço oferecido",
-          "orientacao": "Explique o que é, como funciona e o que está incluído, em palavras simples. Exemplo: Sensor de solo com aplicativo que avisa a hora de irrigar",
+          "orientacao": "Explique o que é, como funciona e o que está incluído, em palavras simples.",
           "lista": false
         }
       ]
@@ -412,31 +412,31 @@
         {
           "id": "segmentacao.geografica",
           "rotulo": "Segmentação geográfica",
-          "orientacao": "Liste bairros, cidades ou regiões onde vai vender primeiro. Exemplo: Municípios do Baixo Jaguaribe",
+          "orientacao": "Liste bairros, cidades ou regiões onde vai vender primeiro.",
           "lista": false
         },
         {
           "id": "segmentacao.demografica",
           "rotulo": "Segmentação demográfica",
-          "orientacao": "Informe idade, renda, escolaridade e ocupação do público. Exemplo: Produtores de 35 a 60 anos, renda de 3 a 6 salários mínimos",
+          "orientacao": "Informe idade, renda, escolaridade e ocupação do público.",
           "lista": false
         },
         {
           "id": "segmentacao.cultural",
           "rotulo": "Segmentação cultural",
-          "orientacao": "Cite hábitos, crenças e tradições que influenciam a compra. Exemplo: Confiam mais na indicação do vizinho do que em anúncio",
+          "orientacao": "Cite hábitos, crenças e tradições que influenciam a compra.",
           "lista": false
         },
         {
           "id": "segmentacao.psicografica",
           "rotulo": "Segmentação psicográfica",
-          "orientacao": "Descreva estilo de vida, valores e preocupações. Exemplo: Preocupados com a conta de água e abertos a tecnologia",
+          "orientacao": "Descreva estilo de vida, valores e preocupações.",
           "lista": false
         },
         {
           "id": "segmentacao.organizacional",
           "rotulo": "Segmentação organizacional",
-          "orientacao": "Se vender para empresas, diga o porte, o setor e se são atacado ou varejo. Se só vender para pessoas, escreva \"não se aplica\". Exemplo: Cooperativas com até 100 associados",
+          "orientacao": "Se vender para empresas, diga o porte, o setor e se são atacado ou varejo. Se só vender para pessoas, escreva \"não se aplica\".",
           "lista": false
         }
       ]
@@ -449,79 +449,79 @@
         {
           "id": "consumidores.pf.idade",
           "rotulo": "Idade",
-          "orientacao": "Informe a faixa que concentra a maioria dos clientes. Exemplo: 35 a 60 anos",
+          "orientacao": "Informe a faixa que concentra a maioria dos clientes.",
           "lista": false
         },
         {
           "id": "consumidores.pf.perfilFamiliar",
           "rotulo": "Perfil familiar",
-          "orientacao": "Diga se são solteiros, casados, com filhos, e se a família participa da compra. Exemplo: Casados; os filhos ajudam com o aplicativo",
+          "orientacao": "Diga se são solteiros, casados, com filhos, e se a família participa da compra.",
           "lista": false
         },
         {
           "id": "consumidores.pf.posicaoProfissional",
           "rotulo": "Posição profissional",
-          "orientacao": "Informe a ocupação e se é autônomo, empregado ou dono. Exemplo: Produtor rural por conta própria",
+          "orientacao": "Informe a ocupação e se é autônomo, empregado ou dono.",
           "lista": false
         },
         {
           "id": "consumidores.pf.poderAquisitivo",
           "rotulo": "Poder aquisitivo",
-          "orientacao": "Indique a faixa de renda mensal da família. Exemplo: R$ 4.000 a R$ 10.000",
+          "orientacao": "Indique a faixa de renda mensal da família.",
           "lista": false
         },
         {
           "id": "consumidores.pf.localResidenciaTrabalho",
           "rotulo": "Local de residência e trabalho",
-          "orientacao": "Diga onde moram e trabalham, e a distância até você. Exemplo: Zona rural, até 60 km da loja",
+          "orientacao": "Diga onde moram e trabalham, e a distância até você.",
           "lista": false
         },
         {
           "id": "consumidores.pf.comoSeInforma",
           "rotulo": "Como se informa",
-          "orientacao": "Liste onde o cliente procura informação sobre esse tipo de produto. Exemplo: Grupos de WhatsApp, rádio e técnico agrícola",
+          "orientacao": "Liste onde o cliente procura informação sobre esse tipo de produto.",
           "lista": false
         },
         {
           "id": "consumidores.pf.localCompra",
           "rotulo": "Onde costuma comprar",
-          "orientacao": "Cite as lojas e os canais que usa hoje. Exemplo: Lojas agropecuárias da cidade",
+          "orientacao": "Cite as lojas e os canais que usa hoje.",
           "lista": false
         },
         {
           "id": "consumidores.pf.importanciaConveniencia",
           "rotulo": "Importância da conveniência",
-          "orientacao": "Diga se é alta, média ou baixa e por quê. Exemplo: Alta: quer receber e instalar sem sair da propriedade",
+          "orientacao": "Diga se é alta, média ou baixa e por quê.",
           "lista": false
         },
         {
           "id": "consumidores.pf.beneficiosProcurados",
           "rotulo": "Benefícios procurados",
-          "orientacao": "Liste o que o cliente espera, do mais para o menos importante. Exemplo: Economizar água, poupar tempo, produzir mais",
+          "orientacao": "Liste o que o cliente espera, do mais para o menos importante.",
           "lista": false
         },
         {
           "id": "consumidores.pf.estrategiasComunicacao",
           "rotulo": "Estratégias de comunicação",
-          "orientacao": "Anote como os concorrentes falam com esse cliente e o que funciona. Exemplo: Demonstração no campo convence mais do que anúncio",
+          "orientacao": "Anote como os concorrentes falam com esse cliente e o que funciona.",
           "lista": false
         },
         {
           "id": "consumidores.pf.criteriosDecisao",
           "rotulo": "Critérios de decisão",
-          "orientacao": "Diga o que pesa na escolha, em ordem de importância. Exemplo: Preço, garantia e indicação",
+          "orientacao": "Diga o que pesa na escolha, em ordem de importância.",
           "lista": false
         },
         {
           "id": "consumidores.pf.quemDecide",
           "rotulo": "Quem decide a compra",
-          "orientacao": "Separe quem usa, quem decide, quem paga e quem influencia. Exemplo: O produtor decide; o técnico influencia",
+          "orientacao": "Separe quem usa, quem decide, quem paga e quem influencia.",
           "lista": false
         },
         {
           "id": "consumidores.pf.regularidadeCompra",
           "rotulo": "Regularidade de compra",
-          "orientacao": "Informe de quanto em quanto tempo compra. Exemplo: Uma vez, com reposição a cada 5 anos",
+          "orientacao": "Informe de quanto em quanto tempo compra.",
           "lista": false
         }
       ]
@@ -534,49 +534,49 @@
         {
           "id": "consumidores.pj.tamanhoEmpresa",
           "rotulo": "Tamanho da empresa",
-          "orientacao": "Informe o porte e o número aproximado de funcionários. Exemplo: Pequenas, de 10 a 50 funcionários",
+          "orientacao": "Informe o porte e o número aproximado de funcionários.",
           "lista": false
         },
         {
           "id": "consumidores.pj.posicaoMercado",
           "rotulo": "Posição no mercado",
-          "orientacao": "Diga se são líderes, médias ou iniciantes, e se estão crescendo. Exemplo: Revendas regionais em crescimento",
+          "orientacao": "Diga se são líderes, médias ou iniciantes, e se estão crescendo.",
           "lista": false
         },
         {
           "id": "consumidores.pj.frequenciaCompra",
           "rotulo": "Frequência de compra",
-          "orientacao": "Informe quantas vezes compram por mês ou por ano. Exemplo: A cada 2 meses",
+          "orientacao": "Informe quantas vezes compram por mês ou por ano.",
           "lista": false
         },
         {
           "id": "consumidores.pj.tomadorDecisao",
           "rotulo": "Quem toma a decisão",
-          "orientacao": "Cite o cargo de quem decide e quem influencia. Exemplo: O dono decide; o comprador pesquisa",
+          "orientacao": "Cite o cargo de quem decide e quem influencia.",
           "lista": false
         },
         {
           "id": "consumidores.pj.beneficiosProcurados",
           "rotulo": "Benefícios procurados",
-          "orientacao": "Liste o que a empresa espera de um fornecedor. Exemplo: Entrega no prazo e margem de revenda",
+          "orientacao": "Liste o que a empresa espera de um fornecedor.",
           "lista": false
         },
         {
           "id": "consumidores.pj.criteriosDecisao",
           "rotulo": "Critérios de decisão",
-          "orientacao": "Diga o que pesa na escolha, em ordem de importância. Exemplo: Margem, prazo de pagamento e garantia",
+          "orientacao": "Diga o que pesa na escolha, em ordem de importância.",
           "lista": false
         },
         {
           "id": "consumidores.pj.suporteTecnico",
           "rotulo": "Suporte técnico",
-          "orientacao": "Informe o peso dado a suporte, serviços de apoio e financiamento. Exemplo: Alto: exigem treinamento da equipe",
+          "orientacao": "Informe o peso dado a suporte, serviços de apoio e financiamento.",
           "lista": false
         },
         {
           "id": "consumidores.pj.canalAtendimento",
           "rotulo": "Canal de atendimento",
-          "orientacao": "Informe como preferem ser atendidas. Exemplo: WhatsApp e visita mensal",
+          "orientacao": "Informe como preferem ser atendidas.",
           "lista": false
         }
       ]
