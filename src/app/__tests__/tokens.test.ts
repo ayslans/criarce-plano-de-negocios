@@ -116,6 +116,11 @@ describe("tokens CriarCE", () => {
     expect(redefinidos.filter((papel) => !claro.includes(`${papel}:`))).toEqual([])
   })
 
+  it("a impressão pede o esquema claro ao navegador", () => {
+    const impressao = css.slice(css.indexOf("@media print"))
+    expect(impressao.slice(0, impressao.indexOf("}"))).toContain("color-scheme: light !important;")
+  })
+
   it("não resta data-prototipo em globals.css", () => {
     expect(css).not.toContain("data-prototipo")
   })

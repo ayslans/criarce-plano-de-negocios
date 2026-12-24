@@ -256,6 +256,8 @@ main table :is(th, td):not(:first-child) {
 @media print {
   /* Relatório sempre em tema claro, independentemente do tema escolhido na tela. */
   :root, .dark {
+    /* O next-themes grava o esquema escuro no style do html, e o navegador pintaria as margens da página de preto. */
+    color-scheme: light !important;
     --fundo: #FFFFFF;
     --superficie: #FFFFFF;
     --superficie-elevada: #FFFFFF;
