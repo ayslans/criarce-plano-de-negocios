@@ -7,8 +7,8 @@ import { ThemeToggle } from "@/components/layout/ThemeToggle"
 import { telaPorSlug } from "@/lib/etapas"
 import { cn } from "@/lib/utils"
 
-// O padding amplia o alvo para 44 px; o da trilha dá folga ao contorno de foco, que o corte com reticências esconderia.
-const estiloLink = "rounded py-[13px] underline-offset-4 hover:text-texto hover:underline focus-visible:outline-2 focus-visible:outline-azul-logo"
+// O link em linha mede a fonte: 15 px garantem 44 px de alvo; a folga da trilha evita que o corte das reticências esconda o foco.
+const estiloLink = "-mx-1.5 rounded px-1.5 py-[15px] underline-offset-4 hover:text-texto hover:underline focus-visible:outline-2 focus-visible:outline-azul-logo"
 
 // "dark": sobre o grafite, os tokens do tema escuro valem nos dois temas. Fica fora do botão de tema, cujo ícone depende do tema real.
 const sobreGrafite = "dark text-texto"
@@ -32,7 +32,7 @@ export function Topbar({ planId, slug, menu }: { planId: string; slug: string; m
       {menu && <div className={cn("contents", sobreGrafite)}>{menu}</div>}
       <Marca nomeOcultoNoCelular={Boolean(posicao)} />
       {posicao && (
-        <nav aria-label="Trilha" className="dark -mx-1 min-w-0 truncate px-1 py-4 text-sm text-texto-suave">
+        <nav aria-label="Trilha" className="dark -mx-2.5 -my-1 min-w-0 truncate px-2.5 py-5 text-sm text-texto-suave">
           <Link href="/planos" className={estiloLink}>Início</Link>
           {" › "}
           <Link href={`/planos/${planId}/${posicao.etapa.telas[0].slug}`} className={estiloLink}>

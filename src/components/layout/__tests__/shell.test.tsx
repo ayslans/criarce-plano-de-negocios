@@ -52,7 +52,7 @@ describe("shell da aplicação", () => {
   it("mostra a marca e o nome no topo", () => {
     renderizar()
     const logo = screen.getByAltText("CriarCE")
-    expect(screen.getByText("Jornada Hard")).toBeInTheDocument()
+    expect(screen.getByText("Jornada Hard")).toHaveClass("sr-only", "sm:not-sr-only")
     expect(logo.compareDocumentPosition(screen.getByRole("navigation", { name: "Trilha" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 

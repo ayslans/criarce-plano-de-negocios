@@ -108,6 +108,14 @@ describe("tokens CriarCE", () => {
     Object.entries(cores).forEach(([papel, valor]) => expect(impressao).toContain(`--${papel}: ${valor};`))
   })
 
+  it("a impressão define todos os papéis que o tema escuro redefine", () => {
+    const impressao = css.slice(css.indexOf("@media print"))
+    const claro = impressao.slice(0, impressao.indexOf("}", impressao.indexOf(":root, .dark")))
+    const redefinidos = [...bloco(".dark").matchAll(/(--[\w-]+):/g)].map((m) => m[1])
+    expect(redefinidos.length).toBeGreaterThan(0)
+    expect(redefinidos.filter((papel) => !claro.includes(`${papel}:`))).toEqual([])
+  })
+
   it("não resta data-prototipo em globals.css", () => {
     expect(css).not.toContain("data-prototipo")
   })

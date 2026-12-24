@@ -192,7 +192,7 @@ describe("barra da jornada", () => {
 })
 
 describe("topo do plano no protótipo", () => {
-  it("troca a marca para Jornada Hard", async () => {
+  it("mostra a marca Jornada Hard e a trilha", async () => {
     const m = await demo()
     render(
       <m.ThemeProvider>
