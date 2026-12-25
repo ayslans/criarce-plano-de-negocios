@@ -3,6 +3,7 @@
 `vincular`, `encerrar` e `encerrar_acesso` rodam na transação de quem chama, na ordem de travas de `travar_pessoas`.
 """
 
+import unicodedata
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -37,6 +38,11 @@ class Startup(BaseModel):
     vinculoId: UUID | None
 
 
+# Sem acentos nem maiúsculas: "Água Viva" vem antes de "Barra Nova".
+def _ordem(nome: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", nome) if not unicodedata.combining(c)).casefold()
+
+
 # O que o mentor alcança, na lista e em cada startup. Os encerramentos já terminam o vínculo; o acesso e a equipe são
 # conferidos de novo para que um vínculo que sobrasse não abrisse nada.
 _ACOMPANHADAS = """
@@ -56,7 +62,7 @@ async def listar_acompanhadas(con: Conexao, chaves: Chaves, mentor_id: UUID) -> 
     """O id e o nome de cada startup, por nome."""
     linhas = await con.fetch(f"select e.id, e.nome_envelope {_ACOMPANHADAS} order by e.criada_em, e.id", mentor_id)
     startups = [(linha["id"], abrir_nome(chaves, linha["id"], linha["nome_envelope"])) for linha in linhas]
-    return sorted(startups, key=lambda startup: startup[1].casefold())
+    return sorted(startups, key=lambda startup: _ordem(startup[1]))
 
 
 async def ler_nome(con: Conexao, chaves: Chaves, equipe_id: UUID) -> str:
@@ -99,7 +105,7 @@ async def listar_startups(con: Conexao, chaves: Chaves) -> list[Startup]:
         )
         for linha in linhas
     ]
-    return sorted(startups, key=lambda startup: startup.nome.casefold())
+    return sorted(startups, key=lambda startup: _ordem(startup.nome))
 
 
 async def vincular(con: Conexao, mentor_id: UUID, equipe_id: UUID, autor: UUID) -> tuple[UUID, bool]:

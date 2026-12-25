@@ -113,13 +113,26 @@ describe("startups do mentor", () => {
   })
 
   // Não é uma falha: o servidor respondeu que a pessoa já não alcança a lista.
-  it("sem acesso na releitura, os nomes saem da tela", async () => {
+  it("sem acesso na releitura, os nomes saem no primeiro 403 e não voltam com uma falha depois", async () => {
     abrir()
     await cartao("Horta Viva")
-    pedidos.mockImplementation(async () => resposta(403, { erro: "Esta conta não está ativa." }))
+    pedidos.mockClear().mockImplementation(async () => resposta(403, { erro: "Esta conta não está ativa." }))
     voltarParaAAba()
     expect(await screen.findByRole("alert")).toHaveTextContent(FALHA)
     expect(screen.queryByText("Horta Viva")).not.toBeInTheDocument()
+    await act(() => new Promise((r) => setTimeout(r, 30)))
+    expect(pedidos).toHaveBeenCalledTimes(1)
+
+    pedidos.mockClear().mockImplementation(async () => resposta(503))
+    voltarParaAAba()
+    await waitFor(() => expect(pedidos).toHaveBeenCalledTimes(4))
+    await act(() => new Promise((r) => setTimeout(r, 30)))
+    expect(screen.getByRole("alert")).toHaveTextContent(FALHA)
+    expect(screen.queryByText("Horta Viva")).not.toBeInTheDocument()
+
+    responder(HORTA)
+    await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }))
+    await cartao("Horta Viva")
   })
 
   it("com a sessão terminada na releitura, os nomes saem da tela e a pessoa vai à entrada", async () => {

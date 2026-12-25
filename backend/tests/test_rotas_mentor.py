@@ -105,6 +105,18 @@ async def test_lista_so_as_vinculadas_por_nome(
         assert (await ler(helena[0], f"{URL}/{equipe_id}")).status_code == 403
 
 
+async def test_as_duas_listas_seguem_o_nome_sem_acentos_nem_maiusculas(
+    helena: Pessoa, entrar: Entrar, con: Con, pool: Pool, chaves: Chaves
+) -> None:
+    rafael, acesso, _ = await entrar("rafael@exemplo.com")
+    await con.execute("update users set tipo = 'criarce' where id = $1", acesso.usuario_id)
+    for nome in ("Zênite", "Água Viva", "ágata", "Barra Nova"):
+        await vincular(con, helena, await formar_equipe(con, pool, chaves, uuid.uuid4(), startup=nome))
+    da_administracao = (await ler(rafael, "/api/administracao/startups")).json()["startups"]
+    for lista in (await listar(helena[0]), da_administracao):
+        assert [startup["nome"] for startup in lista] == ["ágata", "Água Viva", "Barra Nova", "Zênite"]
+
+
 @pytest.mark.parametrize(
     "mudanca",
     [
