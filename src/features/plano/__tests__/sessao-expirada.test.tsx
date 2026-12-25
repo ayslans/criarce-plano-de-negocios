@@ -11,7 +11,7 @@ import { renovarToken } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const push = vi.hoisted(() => vi.fn())
-vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }), useRouter: () => ({ push }) }))
+vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }), usePathname: () => "/planos/p1/capa", useRouter: () => ({ push }) }))
 
 const assign = vi.fn()
 const reload = vi.fn()

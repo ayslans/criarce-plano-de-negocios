@@ -3,8 +3,9 @@
 import { Cloud, CloudArrowUp, CloudCheck, WarningCircle } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
+import type { EstadoSalvamento } from "@/stores/usePlanStore"
 
-type Props = { estado: "salvo" | "salvando" | "erro" | "pendente"; salvoEm?: Date }
+type Props = { estado: EstadoSalvamento; salvoEm?: Date }
 
 function decorrido(segundos: number) {
   if (segundos < 60) return `${segundos}s`
@@ -26,6 +27,7 @@ export function SaveStatus({ estado, salvoEm }: Props) {
     salvando: { Icone: CloudArrowUp, texto: "Salvando", cor: "text-texto-suave" },
     pendente: { Icone: Cloud, texto: "Alterações pendentes", cor: "text-texto-suave" },
     erro: { Icone: WarningCircle, texto: "Não salvo", cor: "text-negativo" },
+    conflito: { Icone: WarningCircle, texto: "Não salvo, escolha o texto", cor: "text-negativo" },
   }
   const { Icone, texto, cor } = itens[estado]
 

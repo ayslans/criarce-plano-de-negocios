@@ -18,7 +18,7 @@ type Props<V extends FieldValues> = {
 
 /** Layout padrão (design 5.6): conteúdo, avaliação do consultor; as ações ficam no shell. */
 export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao, blocoAvaliacao, children }: Props<V>) {
-  const { form, salvarRascunho } = tela
+  const { form, salvarRascunho, somenteLeitura } = tela
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-1">
@@ -28,8 +28,10 @@ export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao
       </header>
       <FormProvider {...form}>
         <ProvedorRascunho value={salvarRascunho}>
-          <form noValidate onBlur={salvarRascunho} onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-6">
-            {children}
+          <form noValidate onBlur={salvarRascunho} onSubmit={(e) => e.preventDefault()}>
+            <fieldset disabled={somenteLeitura} className="flex min-w-0 flex-col gap-6">
+              {children}
+            </fieldset>
           </form>
         </ProvedorRascunho>
       </FormProvider>

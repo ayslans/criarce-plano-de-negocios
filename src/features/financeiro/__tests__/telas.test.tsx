@@ -153,8 +153,9 @@ describe("Rascunho inválido e autosave", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Não salvo")
 
     act(() => {
-      usePlanStore.getState().marcarSalvando()
-      usePlanStore.getState().marcarSalvo("financeiro", new Date())
+      const { plano, marcarSalvando, marcarSalvo } = usePlanStore.getState()
+      marcarSalvando()
+      marcarSalvo(plano!.id, "financeiro", { dados: plano!.financeiro })
     })
     expect(screen.getByRole("status")).toHaveTextContent("Não salvo")
 

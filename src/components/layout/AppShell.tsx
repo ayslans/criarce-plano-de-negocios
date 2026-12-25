@@ -13,16 +13,14 @@ import { SaveStatus } from "@/components/shared/SaveStatus"
 import { modoDemo } from "@/features/plano/cliente-planos"
 import { useProgresso } from "@/features/plano/hooks"
 import { analisarCaminho } from "@/lib/etapas"
-import { usePlanStore } from "@/stores/usePlanStore"
+import { situacaoNaTela, usePlanStore } from "@/stores/usePlanStore"
 import { useSalvarTela } from "@/stores/useSalvarTela"
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const { planId, slug } = analisarCaminho(pathname)
   const progresso = useProgresso()
-  const estadoStore = usePlanStore((s) => s.estadoSalvamento)
-  const rascunhoInvalido = usePlanStore((s) => s.rascunhoInvalido)
-  const estado = rascunhoInvalido ? "erro" : estadoStore
+  const estado = usePlanStore(situacaoNaTela)
   const salvoEm = usePlanStore((s) => s.salvoEm)
   const aoSalvar = useSalvarTela((s) => s.aoSalvar)
   const planoAberto = usePlanStore((s) => Boolean(planId) && s.plano?.id === planId)
