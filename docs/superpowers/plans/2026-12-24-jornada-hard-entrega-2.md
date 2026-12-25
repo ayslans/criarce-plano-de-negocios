@@ -337,7 +337,7 @@ def abrir_nome(chaves: Chaves, equipe_id: UUID, envelope: bytes) -> str
 ```
 GET  /api/equipe -> 200 { equipe: Equipe | null, documentos: { id, nome }[] }
 POST /api/equipe -> 201 Equipe, ou 200 se já existir; 409 "sem_perfil"
-Equipe  = { id, startup, situacao: "em-formacao" | "formada", representante: boolean, pessoas: Pessoa[], convites: Convite[] | null }
+Equipe  = { id, startup, situacao: "em-formacao" | "formada", representante: boolean, pessoas: Pessoa[], convites: Convite[] | null, emailConfigurado: boolean }
 Pessoa  = { id, nome: string | null, email: string | null, funcao: string | null, papel: "representante" | "integrante", voce: boolean }
 ```
 
@@ -472,8 +472,8 @@ consultar, tipo equipe -> { situacao: "valido", tipo: "equipe", startup, documen
 - Aceite, em uma transação: equipe, convite e pessoa travados; confere tipo `startup`, equipe aberta e nenhuma participação ativa; cria a participação, chama `levar_documentos` e grava `perfil_envelope` se houver perfil. A linha de jornada da equipe não muda.
 - Recusas em `consultar` e no aceite: "Você já participa de uma equipe. Saia dela para aceitar este convite." e, para mentor ou CriarCE, o texto da tarefa 4.
 - Passar a representação faz duas alterações na mesma transação: primeiro a atual vira `integrante`.
-- `sair` e `encerrar` gravam `saida_em` e chamam `devolver_originais`. Representante com colegas em `sair`: 409 `passe_a_representacao`. `desfazer` com colegas: 409 `equipe_com_colegas`.
-- Repetir `encerrar`, `representar` e `cancelar` devolve o mesmo estado. Repetir `sair` responde 204.
+- `sair` e `encerrar` gravam `saida_em` e chamam `devolver_originais`. Representante com colegas em `sair`: 409 `passe_a_representacao`. Representante sem colegas em `sair`: 409 `desfaca_a_equipe`. `desfazer` com colegas: 409 `equipe_com_colegas`. Encerrar a própria participação recebe as mesmas recusas de `sair`, e representar quem já saiu recebe 409 `pessoa_saiu`. Reenviar um convite vencido com dez pendentes: 409 `limite_de_convites`.
+- Repetir `encerrar`, `representar` e `cancelar` devolve o mesmo estado. Repetir `sair` ou `desfazer` responde 204.
 - Auditoria na conta da equipe: `equipe.criar`, `equipe.entrar`, `equipe.sair`, `equipe.encerrar`, `equipe.representar`, `equipe.desfazer`.
 
 - [ ] Testes: percurso de duas pessoas até "formada"; documentos do colega chegam à equipe; permissões com pedido direto; sessão aberta perde o acesso no pedido seguinte; saída e transferência; décimo primeiro convite; aceite repetido e simultâneo; aceite simultâneo a `desfazer` termina em um dos dois estados completos; startup só aparece em `consultar` com o e-mail certo; e-mail sem o nome da startup

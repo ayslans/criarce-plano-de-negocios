@@ -40,6 +40,17 @@ Ao abrir, o foco entra na confirmação. Esc equivale a "Voltar". Ao fechar, o f
 
 A representante com colegas passa a função antes de sair. Até lá, "Sair da equipe" fica desativado, com a explicação "Para sair, passe antes a representação a um colega." sempre à vista e ligada ao botão por `aria-describedby`.
 
+**Recusas**
+
+Aparecem junto da ação ou do campo quando a equipe mudou depois que a tela foi aberta. A lista é lida de novo.
+
+| Situação | Texto |
+|---|---|
+| Convite a quem já está na equipe | "Esta pessoa já participa da equipe." |
+| Ação sobre quem acabou de sair | "Esta pessoa não participa mais da equipe." |
+| Desfazer com colegas na equipe | "Para desfazer a equipe, encerre antes a participação dos colegas." |
+| Sair estando sozinha | "Você é a única pessoa da equipe. Para encerrá-la, use "Desfazer equipe"." |
+
 **Aviso de seção alterada**
 
 Aparece no topo da tela do documento, com `role="alert"` e sem o Ivo, quando a mesma seção mudou enquanto a pessoa escrevia. Nenhum texto é substituído sem escolha.
