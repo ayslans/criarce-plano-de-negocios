@@ -1,18 +1,15 @@
 import Link from "next/link"
 import { ESTILO_LINK } from "@/components/layout/BarraJornada"
 import type { Situacao } from "@/features/documentos/tipos"
-import { formatarDataExtenso } from "@/lib/formatters"
+import { formatarDataExtenso, hojeNoCeara } from "@/lib/formatters"
 
 const TEXTOS: Partial<Record<Situacao, string>> = {
   "em-avaliacao": "Este documento está em avaliação. A edição volta quando o parecer chegar.",
   aceito: "Este documento foi aceito e fica só para leitura.",
 }
 
-/** O dia é o do Ceará, como no servidor. O formato sueco é AAAA-MM-DD. */
-const hoje = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Fortaleza" }).format()
-
 export const textoDoPrazo = (prazo: string) =>
-  prazo < hoje()
+  prazo < hojeNoCeara()
     ? `O prazo era ${formatarDataExtenso(prazo)}. Você ainda pode ajustar e enviar.`
     : `Faça os ajustes até ${formatarDataExtenso(prazo)}.`
 

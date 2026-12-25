@@ -1,9 +1,9 @@
-import { AvaliacoesDoMentor } from "@/features/mentor/components/AvaliacoesDoMentor"
+import { AvaliacoesDaApi } from "@/features/mentor/components/AvaliacoesDaApi"
 import { modoDemo } from "@/features/plano/cliente-planos"
-import { TelaAvaliacoes } from "@/features/prototipo/components/TelaAvaliacoes"
+import { AvaliacoesDoPrototipo } from "@/features/prototipo/components/AvaliacoesDoPrototipo"
 
 export const metadata = { title: "Avaliações · Jornada Hard" }
 
 export default function Page() {
-  return modoDemo ? <TelaAvaliacoes /> : <AvaliacoesDoMentor />
+  return modoDemo ? <AvaliacoesDoPrototipo /> : <AvaliacoesDaApi />
 }

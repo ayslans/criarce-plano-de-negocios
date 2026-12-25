@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { verificarCompletude } from "@/features/plano/completude"
 import { businessPlanSchema } from "@/features/plano/schema"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
-import { editavel, planoDaStartup } from "@/features/prototipo/tipos"
+import { editavel, planoDaStartup, type Jornada } from "@/features/prototipo/tipos"
 import publicado from "./registro-publicado.json"
 
 const CHAVE = "criarce:prototipo"
@@ -109,7 +109,7 @@ describe("ações", () => {
     expect(usePrototipo.getState().startups.caio.documentos.requisitos).toEqual(antes)
   })
 
-  it("registrarParecer exige orientação, prazo nos ajustes e documento em avaliação", async () => {
+  it("registrarParecer exige orientação, prazo nos ajustes e, antes do novo envio, não aceita", async () => {
     const { registrarParecer, usePrototipo } = await carregar()
     const requisitos = () => usePrototipo.getState().startups.caio.documentos.requisitos
 
@@ -121,7 +121,9 @@ describe("ações", () => {
     expect(requisitos()).toMatchObject({ situacao: "ajustes", pareceres: [{ resultado: "ajustes", orientacao: "Rever", prazo: "2030-01-15", autoria: "Helena Prado", data: hojeMais(0) }] })
 
     registrarParecer("caio", "requisitos", { resultado: "aceito", orientacao: "Ignorado", prazo: null })
+    registrarParecer("caio", "levantamento", { resultado: "aceito", orientacao: "Nunca enviado", prazo: null })
     expect(requisitos().pareceres).toHaveLength(1)
+    expect(usePrototipo.getState().startups.caio.documentos.levantamento.pareceres).toEqual([])
   })
 
   it("aceite guarda o parecer mais novo no fim, sem prazo", async () => {
@@ -183,6 +185,9 @@ describe("registro no navegador", () => {
     for (const [chave, valor] of Object.entries(publicado.localStorage)) localStorage.setItem(chave, valor)
     localStorage.setItem(CHAVE, JSON.stringify({ ...registro, state: { ...registro.state, ...mudanca } }))
     for (const [chave, valor] of Object.entries(publicado.sessionStorage)) sessionStorage.setItem(chave, valor)
+    // Os pareceres daquela versão não tinham id: cada um ganha o seu ao abrir.
+    for (const { documentos } of Object.values<Jornada>(registro.state.startups))
+      for (const { pareceres } of Object.values(documentos)) for (const parecer of pareceres) parecer.id = expect.any(String)
     return registro.state.startups
   }
 

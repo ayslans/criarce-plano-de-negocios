@@ -3,8 +3,8 @@
 import { ArrowRight } from "@phosphor-icons/react"
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
+import { CartaoParecer, Historico } from "@/features/documentos/components/CartaoParecer"
 import { primeiroNome } from "@/features/jornada/tipos"
-import { CartaoParecer, Historico } from "@/features/prototipo/components/CartaoParecer"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
 import { TelaGuiada } from "@/features/prototipo/components/TelaGuiada"
 import { USUARIOS } from "@/features/prototipo/dados-iniciais"
@@ -38,7 +38,7 @@ export function TelaParecer({ tipo }: { tipo: TipoDocumento }) {
 
   return (
     <TelaGuiada tipo={tipo} titulo="Parecer da mentoria" pose={aceito ? "aprovando" : "pensando"} fala={fala()}>
-      <CartaoParecer parecer={ultimo} />
+      <CartaoParecer parecer={ultimo} vigente={situacao === "ajustes"} />
       <div className="flex flex-wrap gap-3">
         {aceito && (
           <Link href="/jornada" className={buttonVariants({ className: "min-h-11" })}>
@@ -58,7 +58,7 @@ export function TelaParecer({ tipo }: { tipo: TipoDocumento }) {
           </Link>
         )}
       </div>
-      {pareceres.length > 1 && <Historico titulo="Pareceres anteriores" pareceres={pareceres.slice(0, -1)} />}
+      {pareceres.length > 1 && <Historico titulo="Pareceres anteriores" pareceres={pareceres.slice(0, -1).toReversed()} />}
     </TelaGuiada>
   )
 }

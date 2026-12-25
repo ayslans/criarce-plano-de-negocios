@@ -2,7 +2,7 @@ import { z } from "zod"
 import { create } from "zustand"
 import { persist, type PersistStorage } from "zustand/middleware"
 import type { Perfil, Trilha } from "@/features/jornada/tipos"
-import { modoDemo, PREFIXO_PLANO } from "@/features/plano/cliente-planos"
+import { modoDemo, novaChave, PREFIXO_PLANO } from "@/features/plano/cliente-planos"
 import { businessPlanSchema } from "@/features/plano/schema"
 import { equipesIniciais, hojeMais, jornadasIniciais, USUARIOS } from "@/features/prototipo/dados-iniciais"
 import { planoDeExemplo } from "@/features/prototipo/plano-exemplo"
@@ -32,6 +32,8 @@ type Estado = {
 }
 
 const parecerSchema = z.object({
+  // Falta nos registros anteriores à correção de pareceres.
+  id: z.string().catch(novaChave),
   resultado: z.enum(["aceito", "ajustes"]),
   orientacao: z.string(),
   prazo: z.iso.date().nullable(),
@@ -188,15 +190,16 @@ export const enviar = (id: StartupId, tipo: TipoDocumento) => {
 }
 
 export const registrarParecer = (id: StartupId, tipo: TipoDocumento, parecer: Pick<Parecer, "resultado" | "orientacao" | "prazo">) => {
-  const { situacao, pareceres } = documentoDe(id, tipo)
-  if (situacao !== "em-avaliacao") return
+  const { situacao, pareceres, enviadoEm } = documentoDe(id, tipo)
   const { resultado } = parecer
+  // Fora da avaliação, só ajustes: corrigem o parecer anterior ou reabrem o documento aceito.
+  if (!enviadoEm || (situacao === "ajustes" && resultado === "aceito")) return
   const orientacao = parecer.orientacao.trim()
   if (!orientacao) throw new Error("Informe a orientação do parecer.")
   if (resultado === "ajustes" && !parecer.prazo) throw new Error("Informe o prazo dos ajustes.")
   const prazo = resultado === "ajustes" ? parecer.prazo : null
   const autoria = USUARIOS.find((u) => u.papel === "mentor")!.nome
-  mudarDocumento(id, tipo, { situacao: resultado, pareceres: [...pareceres, { resultado, orientacao, prazo, autoria, data: hojeMais(0) }] })
+  mudarDocumento(id, tipo, { situacao: resultado, pareceres: [...pareceres, { id: novaChave(), resultado, orientacao, prazo, autoria, data: hojeMais(0) }] })
 }
 
 // Os documentos do exemplo não mudam com a equipe, e o vínculo termina com ela.

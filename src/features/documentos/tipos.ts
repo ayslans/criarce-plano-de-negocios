@@ -1,6 +1,17 @@
 export type Situacao = "nao-iniciado" | "em-preenchimento" | "em-avaliacao" | "ajustes" | "aceito"
 export type Impedimento = "sem_equipe" | "equipe_incompleta" | "sem_mentor" | "nao_representante"
 
+export type TipoDocumento = "plano" | "requisitos" | "levantamento"
+
+export const nomesDocumento: Record<TipoDocumento, string> = {
+  plano: "Plano de Negócios",
+  requisitos: "Documento de Requisitos",
+  levantamento: "Levantamento Técnico",
+}
+
+/** `prazo` em AAAA-MM-DD, só nos ajustes. `data`: um dia, no protótipo, ou um instante, na API. */
+export type Parecer = { id: string; resultado: "aceito" | "ajustes"; orientacao: string; prazo: string | null; autoria: string; data: string }
+
 export type DocumentoDaJornada = {
   tipo: "plano"
   situacao: Situacao

@@ -2,7 +2,7 @@
 
 import { TelaAdministracao } from "@/features/administracao/components/TelaAdministracao"
 import type { AcoesAdministracao, DadosAdministracao } from "@/features/administracao/tipos"
-import { startupsPorNome } from "@/features/prototipo/components/TelaAvaliacoes"
+import { startupsPorNome } from "@/features/prototipo/startups"
 import { acoesConvite, convitesDeExemplo } from "@/features/prototipo/convites"
 import { USUARIOS } from "@/features/prototipo/dados-iniciais"
 import { definirMentoria, encerrarAcesso, usePrototipo } from "@/features/prototipo/store"

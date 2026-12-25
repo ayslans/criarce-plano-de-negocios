@@ -1,0 +1,15 @@
+import type { StartupDoMentor } from "@/features/mentor/cliente-mentor"
+import { nomesDocumento, planoDaStartup, type Jornada, type StartupId, type TipoDocumento } from "@/features/prototipo/tipos"
+
+export const nomeStartup = (id: StartupId, { perfil }: Jornada) => perfil?.startup ?? { marina: "Horta Viva", caio: "Maré Clara" }[id]
+
+/** Na ordem das listas da API. */
+export const startupsPorNome = (jornadas: Record<StartupId, Jornada>) =>
+  (Object.keys(planoDaStartup) as StartupId[]).map((id) => ({ id, nome: nomeStartup(id, jornadas[id]) })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+
+/** Os documentos de uma startup, no formato da API. */
+export const documentosPara = ({ documentos }: Jornada, tipos = Object.keys(nomesDocumento) as TipoDocumento[]): StartupDoMentor["documentos"] =>
+  tipos.map((tipo) => {
+    const { situacao, enviadoEm, pareceres } = documentos[tipo]
+    return { tipo, situacao, enviadoEm, prazo: situacao === "ajustes" ? pareceres.at(-1)!.prazo : null }
+  })
