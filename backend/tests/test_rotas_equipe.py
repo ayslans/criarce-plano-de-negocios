@@ -577,6 +577,37 @@ async def test_envio_recente_conta_mesmo_com_a_janela_do_endereco_vencida(ana: P
     assert await convidar(ana, "novo@exemplo.com") == (429, ENVIOS)
 
 
+@pytest.mark.parametrize("caminho", ["desfazer", "passar a representação e sair"])
+async def test_o_limite_de_envios_acompanha_a_representante_na_equipe_nova(
+    caminho: str, dupla: tuple[Pessoa, Pessoa], caio: Pessoa, con: Con
+) -> None:
+    ana, bia = dupla
+    antiga = await ultima_equipe(ana, con)
+    await passar(con, "10 minutes")
+    await convidar(ana, "um@exemplo.com")
+    await con.execute("update convites set envios = 19 where email = 'um@exemplo.com'")
+    assert await convidar(ana, "novo@exemplo.com") == (429, ENVIOS)
+
+    if caminho == "desfazer":
+        await agir(ana, "encerrar", await id_de(bia, con))
+        assert await deixar(ana, "desfazer", antiga) == (204, None)
+    else:
+        await agir(ana, "representar", await id_de(bia, con))
+        # A equipe continua com os envios que fez, com outra representante.
+        assert await convidar(bia, "novo@exemplo.com") == (429, ENVIOS)
+        assert await deixar(ana, "sair", antiga) == (204, None)
+    assert (await criar(ana[0]))[0] == 201
+    r = await ana[0].gravar("POST", CONVITES, {"email": "novo@exemplo.com"}, None)
+    assert (r.status_code, r.json()) == (429, ENVIOS)
+    # O primeiro dos vinte, da equipe anterior, saiu há dez minutos.
+    assert 49 * 60 <= int(r.headers["retry-after"]) <= 50 * 60
+
+    await criar(caio[0])
+    assert (await convidar(caio, "novo@exemplo.com"))[0] == 201
+    await passar(con, "50 minutes")
+    assert (await convidar(ana, "outro@exemplo.com"))[0] == 201
+
+
 async def test_repetir_reenviar_e_cancelar_seguem_as_regras_da_administracao(
     ana: Pessoa, bia: Pessoa, externo: Externo, con: Con
 ) -> None:

@@ -107,7 +107,8 @@ async def _conferir_pendentes(con: Conexao, equipe_id: UUID | None) -> None:
         )
 
 
-# Com a linha da equipe travada. Todo envio grava `expira_em`, e por isso ele diz a hora do último, mesmo de um convite
+# Com a linha da equipe travada. Os convites que a representante fez em outra equipe também contam: desfazer e criar de
+# novo não zera o limite. Todo envio grava `expira_em`, e por isso ele diz a hora do último, mesmo de um convite
 # encerrado ou de um envio que falhou. A soma é aproximada, porque a linha não guarda a hora de cada envio: os
 # anteriores contam enquanto o último for recente, e deixam de contar se o convite é reenviado em outra janela do
 # endereço.
@@ -117,7 +118,10 @@ async def _conferir_envios_da_equipe(con: Conexao, equipe_id: UUID, agora: datet
         """
         select max(expira_em) from (
           select expira_em, sum(envios) over (order by expira_em desc) as total
-          from convites where equipe_id = $1 and expira_em > $2
+          from convites where expira_em > $2 and (equipe_id = $1 or criado_por = (
+            select usuario_id from equipe_pessoas
+            where equipe_id = $1 and saida_em is null and papel = 'representante'
+          ))
         ) recentes where total >= $3
         """,
         equipe_id,
