@@ -20,7 +20,7 @@ export interface ClientePlanos {
   salvarSecao(id: string, secao: SecaoSalvavel, dados: unknown, opcoes?: OpcoesGravacao): Promise<PlanoAberto>
 }
 
-const MOTIVOS = ["secao_alterada", "fora_da_equipe"] as const
+const MOTIVOS = ["secao_alterada", "outro_documento", "fora_da_equipe"] as const
 
 /** O servidor recusou a seção sem gravar nada: o texto se baseou em uma versão que não vale mais. */
 export class ConflitoError extends Error {
@@ -28,6 +28,8 @@ export class ConflitoError extends Error {
     super("Gravação recusada")
   }
 }
+
+export class PlanoNaoEncontradoError extends Error {}
 
 export const documentoDaVersao = (versao?: string) => versao?.split(".")[0]
 
@@ -55,6 +57,7 @@ export async function lerResposta<T>(url: string, resposta: Response): Promise<T
 }
 
 async function lerPlano(url: string, resposta: Response): Promise<PlanoAberto> {
+  if (resposta.status === 404) throw new PlanoNaoEncontradoError(`Falha 404 em ${url}`)
   const plano = await lerResposta<BusinessPlan>(url, resposta)
   const versao = resposta.headers.get("plano-versao")
   return versao ? { ...plano, versao } : plano

@@ -31,6 +31,19 @@ describe("bases e conflitos por seção", () => {
     expect(estado().salvoEm).toBeUndefined()
   })
 
+  it("a falha de uma seção não some quando outra é salva", () => {
+    editar("A")
+    estado().atualizarSecao("parecer", { ...estado().plano!.parecer })
+    estado().marcarErro("p1")
+    estado().marcarSalvo("p1", "parecer", { dados: estado().plano!.parecer, base: V(1), versao: V(2) })
+    expect(estado().estadoSalvamento).toBe("erro")
+    estado().marcarSalvo("p1", "capa", { dados: estado().plano!.capa, base: V(1), versao: V(3) })
+    expect(estado().estadoSalvamento).toBe("salvo")
+    // Sem nada por salvar, uma falha atrasada não diz nada.
+    estado().marcarErro("p1")
+    expect(estado().estadoSalvamento).toBe("salvo")
+  })
+
   it("sem versão, como no protótipo, não há base", () => {
     estado().hidratar({ ...planoPadrao("Teste"), id: "demo-1" })
     expect(estado().bases).toEqual({})

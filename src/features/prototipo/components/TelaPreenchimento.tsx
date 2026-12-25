@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { BarraJornada, CORPO_TELA, ESTILO_LINK } from "@/components/layout/BarraJornada"
 import { TituloTela } from "@/components/layout/TituloTela"
+import { estiloLeitura } from "@/components/shared/CampoFormulario"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Personagem } from "@/components/ui/personagem"
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
@@ -13,9 +14,12 @@ import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo
 import { SECOES, type SecaoDocumento } from "@/features/prototipo/secoes-documentos"
 import { responder, useGravacao } from "@/features/prototipo/store"
 import { editavel, nomesDocumento } from "@/features/prototipo/tipos"
+import { cn } from "@/lib/utils"
 
-export const CAMPO_TEXTO =
-  "field-sizing-content min-h-28 w-full rounded-lg border border-borda bg-superficie-elevada px-3 py-2 text-base text-texto disabled:bg-superficie aria-invalid:border-negativo"
+export const CAMPO_TEXTO = cn(
+  "field-sizing-content min-h-28 w-full rounded-lg border border-borda bg-superficie-elevada px-3 py-2 text-base text-texto aria-invalid:border-negativo",
+  estiloLeitura,
+)
 
 type Props = { secao: SecaoDocumento; valor: string; dica: boolean; travado: boolean; mudar: (valor: string) => void }
 

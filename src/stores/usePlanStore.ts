@@ -13,7 +13,7 @@ export type EstadoSalvamento = "salvo" | "salvando" | "erro" | "pendente" | "con
 export type RascunhoDaTela = { tela: string; valores: unknown }
 
 /** `meu` guarda o texto da pessoa enquanto a tela mostra o que está salvo. */
-export type Conflito = { motivo: ConflitoError["motivo"] | "outro_documento"; meu?: unknown; rascunho?: RascunhoDaTela }
+export type Conflito = { motivo: ConflitoError["motivo"]; meu?: unknown; rascunho?: RascunhoDaTela }
 
 /** O que pertence a um plano e nunca passa para outro. */
 type Aberto = {
@@ -42,7 +42,8 @@ type PlanState = Aberto & {
   marcarSalvando: () => void
   /** `base` é a que foi enviada, e `versao`, a da resposta. */
   marcarSalvo: (id: string, secao: ChaveSalvavel, gravado: { dados: unknown; base?: string; versao?: string }) => void
-  marcarErro: () => void
+  /** Vale só para o plano que falhou, e enquanto ele tiver o que salvar. */
+  marcarErro: (id: string) => void
   marcarRascunhoInvalido: (invalido: boolean) => void
   /** A recusa vale para a base enviada: se ela já mudou, a resposta chegou tarde. */
   marcarConflito: (id: string, secao: ChaveSalvavel, motivo: Conflito["motivo"], base?: string) => void
@@ -51,7 +52,7 @@ type PlanState = Aberto & {
   voltarAoMeu: (secao: ChaveSalvavel, naTela: boolean) => void
   usarSalvo: (secao: ChaveSalvavel) => void
   /** O texto da pessoa passa a valer sobre esta versão. */
-  manterMeu: (secao: ChaveSalvavel, versao: string) => void
+  manterMeu: (secao: ChaveSalvavel, versao?: string) => void
 }
 
 const SECOES = Object.keys(schemasSalvaveis) as ChaveSalvavel[]
@@ -90,7 +91,8 @@ const semConflito = ({ conflitos }: Aberto, secao: ChaveSalvavel) => {
 const semPendencia = (s: Aberto, secao: ChaveSalvavel) => {
   const dirty = new Set(s.dirty)
   dirty.delete(secao)
-  return { dirty, estadoSalvamento: dirty.size === 0 ? ("salvo" as const) : ("pendente" as const) }
+  if (dirty.size === 0) return { dirty, estadoSalvamento: "salvo" as const }
+  return { dirty, estadoSalvamento: s.estadoSalvamento === "erro" ? ("erro" as const) : ("pendente" as const) }
 }
 
 const abrir = (plano: PlanoAberto): Aberto => ({
@@ -162,7 +164,7 @@ export const usePlanStore = create<PlanState>()((set) => ({
       }),
     ),
 
-  marcarErro: () => set({ estadoSalvamento: "erro" }),
+  marcarErro: (id) => set((s) => noPlano(s, id, (a) => (a.dirty.size > 0 ? { estadoSalvamento: "erro" } : {}))),
 
   marcarRascunhoInvalido: (invalido) => set({ rascunhoInvalido: invalido }),
 
@@ -193,6 +195,15 @@ export const usePlanStore = create<PlanState>()((set) => ({
 
   manterMeu: (secao, versao) => set((s) => ({ conflitos: semConflito(s, secao), bases: { ...s.bases, [secao]: versao } })),
 }))
+
+type ComPlano = Aberto & { plano: BusinessPlan }
+
+/** Planos com texto que só existe nesta aba, o aberto e os deixados. */
+export const planosPorSalvar = (s: PlanState): ComPlano[] =>
+  [s, ...Object.values(s.guardados)].filter((a): a is ComPlano => a.plano !== null && a.dirty.size > 0)
+
+/** Sair da página perderia o texto deste plano. */
+export const planoPorSalvar = (s: PlanState): string | undefined => planosPorSalvar(s)[0]?.plano.id
 
 /** Sem uma escolha a fazer, o texto recusado aparece como não salvo. */
 export function situacaoNaTela({ conflitos, rascunhoInvalido, estadoSalvamento }: PlanState): EstadoSalvamento {

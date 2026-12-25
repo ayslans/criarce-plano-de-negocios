@@ -129,6 +129,8 @@ const editarSemSalvar = (store: typeof usePlanStore) => {
   const plano = { ...planoPadrao("Teste"), id: "p1" }
   store.getState().hidratar(plano)
   store.getState().atualizarSecao("capa", { ...plano.capa, empresa: "Pendente" })
+  // O plano com o texto por salvar ficou para trás.
+  store.getState().hidratar({ ...planoPadrao("Outro"), id: "p2" })
 }
 
 describe("TelaEntrada com alterações não salvas", () => {

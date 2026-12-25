@@ -103,6 +103,20 @@ describe("sessão expirada", () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ["na lista", () => <ListaPlanos />],
+    ["ao abrir um terceiro plano", () => <PlanoCarregado>conteudo</PlanoCarregado>],
+  ])("%s, o texto por salvar de um plano deixado antes também impede a navegação", async (caso, tela) => {
+    usePlanStore.getState().hidratar({ ...planoPadrao("Deixado"), id: "p3" })
+    usePlanStore.getState().atualizarSecao("capa", { empresa: "Pendente", cliente: "" })
+    usePlanStore.getState().hidratar({ ...planoPadrao("Aberto"), id: "p2" })
+    fetchMock.mockResolvedValue(resposta(401))
+    renderizar(tela())
+    if (caso === "na lista") expect(await screen.findByRole("link", { name: "Voltar ao plano" })).toHaveAttribute("href", "/planos/p3/capa")
+    else await screen.findByText("Não foi possível abrir este plano.")
+    expect(assign).not.toHaveBeenCalled()
+  })
+
   it("ao abrir outro plano com alterações pendentes não navega", async () => {
     editarSemSalvar()
     usePlanStore.setState({ plano: { ...usePlanStore.getState().plano!, id: "p2" } })

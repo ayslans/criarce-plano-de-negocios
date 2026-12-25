@@ -63,6 +63,10 @@ def em_andamento(esperar_s: int) -> IdempotenciaError:
     return IdempotenciaError(409, "Esta gravação ainda está em andamento. Tente novamente em instantes.", esperar_s)
 
 
+def outro_documento() -> Conflito:
+    return Conflito("outro_documento", "Este plano mudou de lugar. O seu texto não foi gravado.")
+
+
 def fora_da_equipe() -> Conflito:
     return Conflito("fora_da_equipe", "Você não participa mais desta equipe. O texto não foi gravado.")
 

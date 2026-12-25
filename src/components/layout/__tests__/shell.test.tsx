@@ -224,7 +224,7 @@ describe("Sair", () => {
     render(<BotaoSair />)
     await sair()
     expect(chamadas()).toEqual([`PATCH /api/plans/${plano.id}/sections/capa`])
-    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações. Você continua conectado.")
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações em Pendente. Você continua conectado.")
     expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
     expect(assign).not.toHaveBeenCalled()
   })
@@ -280,6 +280,8 @@ describe("Sair", () => {
     render(<BotaoSair />)
     await sair()
     expect(Object.keys(usePlanStore.getState().guardados)).toHaveLength(1)
+    // O plano aberto não tem pendência: a mensagem nomeia o que ficou para trás.
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações em Pendente. Você continua conectado.")
     guardadosAoNavegar = { naoNavegou: true }
     await sairSemSalvar()
     expect(guardadosAoNavegar).toEqual({})

@@ -1,7 +1,9 @@
 "use client"
 
 import { useFormContext, type FieldValues } from "react-hook-form"
+import { estiloMarcaLeitura } from "@/components/shared/CampoFormulario"
 import { CANAIS } from "@/features/estrategico/campos-marketing"
+import { cn } from "@/lib/utils"
 
 export function CanaisDistribuicao() {
   const { register } = useFormContext<FieldValues>()
@@ -12,7 +14,7 @@ export function CanaisDistribuicao() {
       <div className="grid gap-2 sm:grid-cols-2">
         {CANAIS.map((canal) => (
           <label key={canal.valor} className="flex items-center gap-2 text-sm text-texto">
-            <input type="checkbox" value={canal.valor} {...register("distribuicao.canais")} className="size-4 accent-acao" />
+            <input type="checkbox" value={canal.valor} {...register("distribuicao.canais")} className={cn("size-4 accent-acao", estiloMarcaLeitura)} />
             {canal.rotulo}
           </label>
         ))}

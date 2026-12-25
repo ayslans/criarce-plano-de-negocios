@@ -8,7 +8,7 @@ import { irParaDestino } from "@/features/conta/cliente-conta"
 import { CampoSenha } from "@/features/entrada/components/CampoSenha"
 import type { Destino } from "@/features/entrada/components/EntrarComGoogle"
 import { estiloBotao, estiloCampo, estiloErro, estiloRotulo } from "@/features/entrada/components/estilos"
-import { usePlanStore } from "@/stores/usePlanStore"
+import { planoPorSalvar, usePlanStore } from "@/stores/usePlanStore"
 
 const FALHA = "Não foi possível falar com o servidor. Tente novamente."
 
@@ -64,8 +64,8 @@ export function EntrarComEmail({ destino }: { destino?: Destino }) {
   async function entrar(url: string, dados: Record<string, string>) {
     if (!(await pedir(url, { email, ...dados }))) return
     // Com texto não salvo na store, a navegação completa o apagaria.
-    const { dirty, plano } = usePlanStore.getState()
-    if (dirty.size > 0 && plano) return router.push(`/planos/${plano.id}/capa`)
+    const planoPendente = planoPorSalvar(usePlanStore.getState())
+    if (planoPendente) return router.push(`/planos/${planoPendente}/capa`)
     // Inativo até a página sair: outro clique repetiria um código que já foi usado.
     setEnviando(true)
     // O convite é consultado de novo na página recarregada, já com a sessão.

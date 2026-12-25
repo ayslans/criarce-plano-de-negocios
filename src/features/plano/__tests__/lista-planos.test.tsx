@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { metadata as metadataRelatorio } from "@/app/(dashboard)/planos/[id]/relatorio/page"
 import PlanosPage, { metadata } from "@/app/(dashboard)/planos/page"
+import { Providers } from "@/components/providers"
 import { planoPadrao } from "@/features/plano/schema"
 import { comToken, expirarSessao, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
@@ -12,7 +14,7 @@ import { usePlanStore } from "@/stores/usePlanStore"
 
 const push = vi.hoisted(() => vi.fn())
 vi.mock("next/navigation", () => ({ usePathname: () => "/planos", useRouter: () => ({ push }) }))
-vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }))
+vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }), ThemeProvider: ({ children }: { children: ReactNode }) => children }))
 
 const fetchMock = vi.fn()
 const resposta = (status: number, corpo: unknown = {}) => ({ ok: status < 400, status, json: async () => corpo })
@@ -126,5 +128,58 @@ describe("Meus documentos no app", () => {
   it("define o título da aba da lista e do relatório", () => {
     expect(metadata.title).toBe("Meus documentos · Jornada Hard")
     expect(metadataRelatorio.title).toBe("Plano de Negócios · CriarCE")
+  })
+})
+
+describe("texto não salvo fora da tela do plano", () => {
+  const { hidratar, atualizarSecao, marcarErro, marcarSalvando } = usePlanStore.getState()
+  const deixar = (nome: string, id: string) => {
+    // O mesmo nome do cartão: o da empresa, quando há.
+    hidratar({ ...planoPadrao("Novo plano"), id, capa: { empresa: nome, cliente: "" } })
+    atualizarSecao("parecer", { ...usePlanStore.getState().plano!.parecer })
+  }
+  const fechar = () => {
+    const evento = new Event("beforeunload", { cancelable: true })
+    window.dispatchEvent(evento)
+    return evento.defaultPrevented
+  }
+
+  it("cada plano tem uma linha no topo, com a ação de abrir", async () => {
+    fetchMock.mockResolvedValue(resposta(200, [plano]))
+    deixar("Plano da Marina", "p1")
+    marcarErro("p1")
+    deixar("Plano do Caio", "p2")
+    marcarErro("p2")
+    hidratar({ ...planoPadrao("Sem pendência"), id: "p3" })
+    abrir()
+    expect(screen.getByText("Plano da Marina tem texto que ainda não foi salvo.")).toBeInTheDocument()
+    expect(screen.getByText("Plano do Caio tem texto que ainda não foi salvo.")).toBeInTheDocument()
+    const acoes = screen.getAllByRole("link", { name: "Abrir o plano" })
+    expect(acoes.map((a) => a.getAttribute("href")).sort()).toEqual(["/planos/p1/capa", "/planos/p2/capa"])
+    expect(screen.queryByText(/^Sem pendência tem/)).not.toBeInTheDocument()
+  })
+
+  it("a gravação feita ao sair da tela não chega a mostrar o aviso; a que falha, sim", () => {
+    fetchMock.mockResolvedValue(resposta(200, [plano]))
+    deixar("Plano da Marina", "p1")
+    abrir()
+    // A lista aparece antes de o envio começar.
+    expect(screen.queryByText(/ainda não foi salvo/)).not.toBeInTheDocument()
+    act(() => marcarSalvando())
+    expect(screen.queryByText(/ainda não foi salvo/)).not.toBeInTheDocument()
+    act(() => marcarErro("p1"))
+    expect(screen.getByText("Plano da Marina tem texto que ainda não foi salvo.")).toBeInTheDocument()
+  })
+
+  it.each([
+    ["aberto", () => deixar("Aberto", "p1"), true],
+    ["deixado", () => (deixar("Deixado", "p1"), hidratar({ ...planoPadrao("Outro"), id: "p2" })), true],
+    ["sem pendência", () => hidratar({ ...planoPadrao("Outro"), id: "p2" }), false],
+  ])("fechar a aba fora do plano, com um plano %s", (_, preparar, pergunta) => {
+    preparar()
+    const { unmount } = render(<Providers>qualquer tela</Providers>)
+    expect(fechar()).toBe(pergunta)
+    unmount()
+    expect(fechar()).toBe(false)
   })
 })

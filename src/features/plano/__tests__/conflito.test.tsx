@@ -53,13 +53,18 @@ beforeEach(async () => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+let irPara: (tela: ReactNode, rota: string) => void
 const client = () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: false } } })
 async function abrir(tela: ReactNode, rota: string, query = client()) {
   caminho.atual = rota
-  render(<DashboardLayout><PlanoCarregado>{tela}</PlanoCarregado></DashboardLayout>, {
+  const { rerender } = render(<DashboardLayout><PlanoCarregado>{tela}</PlanoCarregado></DashboardLayout>, {
     wrapper: ({ children }) => <QueryClientProvider client={query}>{children}</QueryClientProvider>,
   })
   await screen.findByRole("heading", { level: 1 })
+  irPara = (outra, destino) => {
+    caminho.atual = destino
+    rerender(<DashboardLayout><PlanoCarregado>{outra}</PlanoCarregado></DashboardLayout>)
+  }
   return userEvent.setup()
 }
 const empresa = () => screen.getByRole("textbox", { name: /Nome da empresa/ })
@@ -237,12 +242,52 @@ describe("avisos do documento inteiro", () => {
   it("outro documento: o texto fica na tela e nada é gravado", async () => {
     const user = await capaEmConflito()
     servidor.ler = () => lido(plano("Texto do colega"), 5, "00000000-0000-4000-8000-000000000002")
+    servidor.gravar = () => recusa("outro_documento")
     await user.click(botao("Manter o meu"))
     expect(
-      await screen.findByText("O seu plano agora está em outro endereço. O texto não foi gravado. Copie o que precisar antes de sair desta tela."),
+      await screen.findByText("Este plano mudou de lugar. O texto não foi gravado. Copie o que precisar antes de sair desta tela."),
     ).toBeInTheDocument()
     expect(screen.queryByText(ALTERADA)).not.toBeInTheDocument()
     expect(empresa()).toHaveValue("Meu texto")
-    expect(envios()).toHaveLength(1)
+    expect(envios()).toHaveLength(2)
+  })
+
+  it("lista todas as seções com texto não salvo, inclusive a que esperava uma escolha, com link até cada uma", async () => {
+    const user = await capaEmConflito()
+    servidor.gravar = () => recusa("fora_da_equipe")
+    act(() => estado().atualizarSecao("fofa", { ...estado().plano!.fofa, forcas: ["Minha"] }))
+    await screen.findByText(/^Você não participa mais desta equipe\./, undefined, { timeout: 3000 })
+    const lista = screen.getByText(/^Texto não salvo em:/)
+    expect(lista).toHaveTextContent("Texto não salvo em: Capa, Análise FOFA.")
+    expect(within(lista).getByRole("link", { name: "Capa" })).toHaveAttribute("href", "/planos/p1/capa")
+    expect(within(lista).getByRole("link", { name: "Análise FOFA" })).toHaveAttribute("href", "/planos/p1/fofa")
+    expect(screen.getAllByRole("alert")).toHaveLength(1)
+
+    // A que ainda nem foi enviada também seria descartada.
+    act(() => estado().atualizarSecao("parecer", { ...estado().plano!.parecer }))
+    expect(lista).toHaveTextContent("Texto não salvo em: Capa, Análise FOFA, Parecer.")
+    await user.click(within(lista).getByRole("link", { name: "Análise FOFA" }))
+    expect(estado().dirty.size).toBe(3)
+  })
+
+  it("o aviso continua o mesmo ao mudar de tela no plano, para não ser anunciado de novo", async () => {
+    await capaEmConflito()
+    const antes = screen.getByRole("alert")
+    irPara(<FormularioFofa />, "/planos/p1/fofa")
+    expect(await screen.findByRole("button", { name: "Adicionar item em Forças" })).toBeInTheDocument()
+    expect(screen.getByRole("alert")).toBe(antes)
+    expect(within(antes).getByRole("link", { name: "Capa" })).toBeInTheDocument()
+  })
+
+  it("o texto por salvar aparece mesmo quando o plano não pode mais ser lido", async () => {
+    estado().hidratar({ ...plano(), versao: `${DOC}.1` })
+    estado().atualizarSecao("capa", { ...estado().plano!.capa, empresa: "Meu texto" })
+    estado().hidratar({ ...plano(), id: "p2" })
+    servidor.ler = () => ({ ok: false, status: 404, headers: new Headers(), json: async () => ({}) })
+    servidor.gravar = () => recusa("fora_da_equipe")
+    await abrir(<FormularioCapa />, "/planos/p1/capa")
+    expect(empresa()).toHaveValue("Meu texto")
+    expect(await screen.findByText(/^Você não participa mais desta equipe\./, undefined, { timeout: 3000 })).toBeInTheDocument()
+    expect(empresa()).toHaveValue("Meu texto")
   })
 })

@@ -580,6 +580,10 @@ ALTERADA = (
         "motivo": "secao_alterada",
     },
 )
+OUTRO = (
+    409,
+    {"erro": "Este plano mudou de lugar. O seu texto não foi gravado.", "motivo": "outro_documento"},
+)
 FORA = (
     409,
     {"erro": "Você não participa mais desta equipe. O texto não foi gravado.", "motivo": "fora_da_equipe"},
@@ -707,8 +711,10 @@ async def test_versao_inexistente_conflita_e_o_mesmo_texto_ou_a_falta_da_base_gr
     plano_id, base = criado.json()["id"], versao(criado)
     entity_id = base.partition(".")[0]
     await capa(ana, plano_id, "Sol")
-    for inexistente in (f"{entity_id}.3", f"{entity_id}.999999999", f"{'0' * 8}-0000-4000-8000-{'0' * 12}.1"):
+    for inexistente in (f"{entity_id}.3", f"{entity_id}.999999999"):
         assert resposta(await capa(ana, plano_id, "Lua", base=inexistente)) == ALTERADA
+    de_nenhum = f"{'0' * 8}-0000-4000-8000-{'0' * 12}.1"
+    assert resposta(await capa(ana, plano_id, "Lua", base=de_nenhum)) == OUTRO
     # O mesmo texto dos dois lados: não há o que perder.
     assert (await capa(ana, plano_id, "Sol", base=f"{entity_id}.9")).status_code == 200
     assert (await capa(ana, plano_id, "Sem base")).status_code == 200
@@ -802,7 +808,7 @@ async def test_aba_aberta_antes_da_passagem_continua_a_gravar(equipe: Equipe) ->
     # O que um colega mudou depois continua protegido, e a base pessoal só vale para quem trouxe o plano.
     await equipe.ana.salvar(plano_id, "sumario", {"setor": "Turismo"})
     assert resposta(await bia.salvar(plano_id, "sumario", {"setor": "Moda"}, base=base)) == ALTERADA
-    assert resposta(await equipe.ana.salvar(plano_id, "parecer", {"texto": "Bom"}, base=base)) == ALTERADA
+    assert resposta(await equipe.ana.salvar(plano_id, "parecer", {"texto": "Bom"}, base=base)) == OUTRO
 
 
 async def test_reenvio_depois_da_passagem_devolve_uma_versao_que_serve_de_base(equipe: Equipe) -> None:
@@ -839,15 +845,15 @@ async def test_mesma_versao_de_outra_conta_nao_e_aceita(entrar: Entrar) -> None:
     da_ana, da_bia = await ana.criar({"nome": "A"}), await bia.criar({"nome": "B"})
     assert versao(da_ana).endswith(".1") and versao(da_bia).endswith(".1")
     plano_id = da_bia.json()["id"]
-    assert resposta(await capa(bia, plano_id, "Sol", base=versao(da_ana))) == ALTERADA
+    assert resposta(await capa(bia, plano_id, "Sol", base=versao(da_ana))) == OUTRO
     # Nem a de outro plano da mesma conta.
     outro = await bia.criar({"nome": "C"})
-    assert resposta(await capa(bia, plano_id, "Sol", base=versao(outro))) == ALTERADA
+    assert resposta(await capa(bia, plano_id, "Sol", base=versao(outro))) == OUTRO
     # Mesmo que o texto seja igual ao gravado.
-    assert resposta(await capa(bia, plano_id, "", base=versao(outro))) == ALTERADA
+    assert resposta(await capa(bia, plano_id, "", base=versao(outro))) == OUTRO
     # Uma gravação própria deste plano não valida a base de outro.
     await capa(bia, plano_id, "Mar", CHAVE)
-    assert resposta(await capa(bia, plano_id, "Sol", base=versao(outro), pendentes=CHAVE)) == ALTERADA
+    assert resposta(await capa(bia, plano_id, "Sol", base=versao(outro), pendentes=CHAVE)) == OUTRO
 
 
 @pytest.mark.parametrize("presente", [True, False], ids=["plano na conta pessoal", "plano só na equipe"])
@@ -903,7 +909,7 @@ async def test_quem_sai_edita_e_volta_nao_grava_pela_aba_antiga_na_copia_anterio
         # Nem com o texto que já está lá: a resposta traria a versão da cópia, e a gravação seguinte passaria.
         await capa(bia, plano_id, "", base=versao(fora)),
     ]
-    assert [resposta(r) for r in recusadas] == [ALTERADA] * 3
+    assert [resposta(r) for r in recusadas] == [OUTRO] * 3
     # Sem a base, não há como saber de qual documento é o texto.
     assert resposta(await capa(bia, plano_id, "Fora, mais")) == FORA
     assert await gravados(con) == antes

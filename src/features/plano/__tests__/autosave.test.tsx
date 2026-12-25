@@ -561,20 +561,101 @@ describe("edição simultânea", () => {
     expect(envios()).toEqual([])
   })
 
+  const OUTRO = "00000000-0000-4000-8000-000000000002"
+  const doOutro = () => comVersao({ ...aberto(), capa: { ...aberto().capa, empresa: "Texto do colega" } }, 9, OUTRO)
+  const ausente = () => ({ ok: false, status: 404, headers: new Headers(), json: async () => ({ erro: "Plano não encontrado." }) })
+
   it.each([
-    ["Ver", verTextoSalvo],
-    ["Manter", manterMeuTexto],
-  ])("%s que relê outro documento não troca nem grava nada", async (_, escolher) => {
+    ["Ver", "outro_documento", verTextoSalvo, doOutro],
+    ["Manter", "outro_documento", manterMeuTexto, doOutro],
+    ["Ver", "fora_da_equipe", verTextoSalvo, ausente],
+    ["Manter", "fora_da_equipe", manterMeuTexto, ausente],
+  ])("%s sem o mesmo documento na releitura: o servidor decide, com a base antiga (%s)", async (_, motivo, escolher, leitura) => {
     const { client } = await emConflito()
-    fetchMock.mockResolvedValueOnce(comVersao({ ...aberto(), nome: "Outro" }, 9, "00000000-0000-4000-8000-000000000002"))
+    fetchMock.mockResolvedValueOnce(leitura()).mockResolvedValueOnce(recusa(motivo))
     await act(() => escolher(client, "p1", "capa"))
     await espera(5000)
-    expect(estado().conflitos.capa).toEqual({ motivo: "outro_documento" })
+    expect(envios()).toMatchObject([{ secao: "capa", base: `${DOC}.1`, dados: { empresa: "Meu texto" } }])
+    expect(estado().conflitos.capa).toEqual({ motivo })
     expect(estado().plano?.capa.empresa).toBe("Meu texto")
-    expect(estado().bases.capa).toBe(`${DOC}.1`)
-    expect(envios()).toEqual([])
+    expect([...estado().dirty]).toEqual(["capa"])
   })
 
+  it("o documento da pessoa passou para a equipe: a escolha continua com a versão lida", async () => {
+    const { client } = await emConflito()
+    fetchMock.mockResolvedValueOnce(doOutro()).mockResolvedValueOnce(recusa("secao_alterada"))
+    await act(() => verTextoSalvo(client, "p1", "capa"))
+    expect(estado().plano?.capa.empresa).toBe("Texto do colega")
+    expect(estado()).toMatchObject({ bases: { capa: `${OUTRO}.9` }, conflitos: { capa: { motivo: "secao_alterada", meu: { empresa: "Meu texto" } } } })
+
+    act(() => voltarAoMeuTexto("capa"))
+    fetchMock.mockResolvedValueOnce(doOutro()).mockResolvedValueOnce(comVersao(aberto(), 10, OUTRO))
+    await act(() => manterMeuTexto(client, "p1", "capa"))
+    await espera(0)
+    expect(envios().at(-1)).toMatchObject({ base: `${OUTRO}.9`, dados: { empresa: "Meu texto" } })
+    expect(estado()).toMatchObject({ conflitos: {}, estadoSalvamento: "salvo" })
+  })
+
+  it("se o reenvio com a base antiga grava, não há mais o que escolher, e a edição feita durante ele também é gravada", async () => {
+    const { client } = await emConflito()
+    let chegar: (r: unknown) => void = () => {}
+    fetchMock
+      .mockResolvedValueOnce(doOutro())
+      .mockImplementationOnce(() => new Promise((r) => (chegar = r)))
+      .mockResolvedValueOnce(comVersao(aberto(), 11, OUTRO))
+    const escolha = verTextoSalvo(client, "p1", "capa")
+    await espera(0)
+    editar("Meu texto maior")
+    await espera()
+    chegar(comVersao(aberto(), 10, OUTRO))
+    await act(() => escolha)
+    await espera()
+    expect(envios().map(({ base, dados }) => [base, dados.empresa])).toEqual([
+      [`${DOC}.1`, "Meu texto"],
+      [`${OUTRO}.10`, "Meu texto maior"],
+    ])
+    expect(estado()).toMatchObject({ conflitos: {}, estadoSalvamento: "salvo", plano: { capa: { empresa: "Meu texto maior" } } })
+  })
+
+  it("sem o plano na releitura nem no reenvio, o conflito e o texto ficam", async () => {
+    const { client } = await emConflito()
+    fetchMock.mockResolvedValueOnce(ausente()).mockResolvedValueOnce(ausente())
+    await expect(verTextoSalvo(client, "p1", "capa")).rejects.toThrow()
+    expect(envios()).toHaveLength(1)
+    expect(estado().conflitos.capa).toEqual({ motivo: "secao_alterada" })
+    expect(estado().plano?.capa.empresa).toBe("Meu texto")
+  })
+
+  it("o autosave recusado por outro documento registra o motivo", async () => {
+    abrir()
+    fetchMock.mockResolvedValueOnce(recusa("outro_documento"))
+    editar("Meu texto")
+    await espera(5000)
+    expect(estado().conflitos.capa).toEqual({ motivo: "outro_documento" })
+    expect(envios()).toHaveLength(1)
+  })
+
+  it("salvarPendentes grava as seções sem conflito antes de falhar", async () => {
+    const { client } = await emConflito()
+    fetchMock.mockResolvedValueOnce(comVersao(aberto(), 2))
+    editarFofa("Minha")
+    await expect(salvarPendentes(client)).rejects.toThrow()
+    expect(envios().map(({ secao }) => secao)).toEqual(["fofa"])
+    expect([...estado().dirty]).toEqual(["capa"])
+  })
+
+  it("a falha que chega depois da troca de plano é do plano dela", async () => {
+    abrir()
+    let falhar: (e: Error) => void = () => {}
+    fetchMock.mockImplementationOnce(() => new Promise((_, x) => (falhar = x)))
+    editar("Meu texto")
+    await espera()
+    act(() => estado().hidratar({ ...aberto(), id: "p2", versao: `${OUTRO}.1` }))
+    falhar(new TypeError("Failed to fetch"))
+    await espera(0)
+    expect(estado().estadoSalvamento).toBe("salvo")
+    expect(estado().guardados.p1.estadoSalvamento).toBe("erro")
+  })
   it("abrir outro plano não leva bases nem conflitos, e a volta devolve o texto por salvar", async () => {
     await emConflito()
     act(() => estado().hidratar({ ...aberto(), id: "p2", versao: "00000000-0000-4000-8000-000000000003.1" }))
@@ -629,6 +710,18 @@ describe("edição simultânea", () => {
       expect(estado().plano?.capa.empresa).toBe("")
       expect(estado().bases.capa).toBe(`${DOC}.1`)
       campo.remove()
+    })
+
+    it("uma leitura ignorada vale quando se repete igual e a pessoa já saiu do campo", async () => {
+      const client = abrirPlano()
+      const campo = document.body.appendChild(document.createElement("input"))
+      campo.focus()
+      const leitura = relido(4)
+      await receber(client, leitura)
+      campo.remove()
+      await espera(1000)
+      await receber(client, structuredClone(leitura))
+      expect(estado().plano?.capa.empresa).toBe("Texto do colega")
     })
 
     it.each([

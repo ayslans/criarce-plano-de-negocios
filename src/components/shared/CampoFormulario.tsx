@@ -19,11 +19,19 @@ export type CampoDef = {
 
 type Props = CampoDef & { rotuloOculto?: boolean; tabIndex?: number }
 
+/** Só para leitura: sem fundo e com contorno tracejado. O texto fica na cor plena, para ser lido e copiado. */
+export const estiloLeitura = "disabled:border-dashed disabled:bg-transparent disabled:opacity-100"
+
+/** Caixas e opções só para leitura: o navegador as apaga. O sinal é texto, porque o fundo não sai na impressão. */
+export const estiloMarcaLeitura =
+  "disabled:grid disabled:shrink-0 disabled:appearance-none disabled:place-content-center disabled:border disabled:border-dashed disabled:border-borda disabled:text-xs disabled:leading-none disabled:font-bold disabled:text-texto disabled:checked:before:content-['✓']"
+
 export const estiloControle = cn(
   "min-h-11 w-full rounded-lg border border-borda bg-superficie-elevada px-3 py-2 text-base text-texto",
   "transition-colors duration-150 ease-padrao motion-reduce:transition-none",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco",
   "aria-invalid:border-negativo",
+  estiloLeitura,
 )
 
 export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = [], semOpcaoVazia = false, rotuloOculto = false, tabIndex, list }: Props) {
@@ -44,7 +52,7 @@ export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = 
     return (
       <div className="flex flex-col gap-1.5">
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-texto">
-          <input type="checkbox" id={id} tabIndex={tabIndex} aria-invalid={Boolean(erro)} aria-describedby={descricoes} className="size-5 accent-acao" {...register(nome)} />
+          <input type="checkbox" id={id} tabIndex={tabIndex} aria-invalid={Boolean(erro)} aria-describedby={descricoes} className={cn("size-5 accent-acao", estiloMarcaLeitura)} {...register(nome)} />
           {rotulo}
         </label>
         {mensagem}

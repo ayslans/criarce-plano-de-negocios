@@ -15,6 +15,7 @@ from criarce.erros import (
     PlanoNaoEncontrado,
     em_andamento,
     fora_da_equipe,
+    outro_documento,
 )
 from criarce.idempotencia import (
     Divergente,
@@ -391,7 +392,10 @@ def _dados(plano: Plano, secao: str) -> dict[str, Any]:
 async def _segue_da_base(
     con: Conexao, conta: Conta, pessoal: Conta | None, atual: PlanoLido, secao: str, recebido: object, base: Base
 ) -> bool:
-    """Se a seção já tem o texto recebido, ou está como na maior versão entre a base e as pendentes que gravaram."""
+    """Se a seção já tem o texto recebido, ou está como na maior versão entre a base e as pendentes que gravaram.
+
+    Lança `outro_documento` se a base não é deste plano.
+    """
     documentos = [(conta, atual.entity_id)]
     # Até a versão copiada, o histórico do que a pessoa trouxe nesta participação está na conta pessoal dela, com a
     # mesma contagem.
@@ -399,7 +403,7 @@ async def _segue_da_base(
         documentos.append((pessoal, original))
     # Antes de comparar o texto: a resposta traz a versão deste documento, e a aba de outro passaria a gravar aqui.
     if base.entity_id not in [entity_id for _, entity_id in documentos]:
-        return False
+        raise outro_documento()
     if _dados(atual.plano, secao) == recebido:
         return True
 
