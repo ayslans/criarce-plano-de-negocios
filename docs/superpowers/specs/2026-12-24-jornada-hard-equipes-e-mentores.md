@@ -55,7 +55,7 @@ O usuário escolheu a primeira e aprovou as demais, propostas por este documento
 
 | Opção | Resumo | O que custa | Decisão |
 |---|---|---|---|
-| **Conta própria da equipe** | A equipe recebe conta e chave, e os documentos são copiados para ela | Uma passagem com cópia e um comando de volta | **Proposta** |
+| **Conta própria da equipe** | A equipe recebe conta e chave, e os documentos são copiados para ela | Uma passagem com cópia e um comando de volta | **Escolhida** |
 | Conta de quem cria a equipe | Os colegas passam a usar a conta dessa pessoa | A saída dela levaria os documentos de todos | Descartada |
 | Contas separadas, com regra por equipe | O banco confere a equipe em cada linha | Muda todas as políticas de isolamento e a cifra de cada documento | Descartada |
 
@@ -103,7 +103,7 @@ Convites
 
 - Sem sessão, pede a entrada. Com outro e-mail, explica e oferece "Sair e entrar com outro e-mail", sem mostrar o endereço convidado.
 - Convite de equipe: mostra o nome da startup só depois de confirmar o e-mail, lista os documentos da pessoa que os colegas passarão a ver e pede confirmação.
-- Convite de mentor: pede o nome, já preenchido quando a conta o tem, porque o parecer vai citá-lo.
+- Convite de mentor: pede o nome, já preenchido quando a conta o tem, porque o parecer vai citá-lo. O nome confirmado permanece nas entradas seguintes pelo Google.
 - Convite vencido, usado, cancelado ou substituído recebe a mesma explicação: "Este convite não está mais disponível. Peça um novo a quem convidou você."
 
 ### 6.3 Mentor (`/mentor` e `/mentor/startups`)
@@ -129,6 +129,7 @@ Uma ou mais migrações, só com acréscimos. As contas atuais viram `startup`, 
 | `users` | Ganha `tipo` (`startup`, `mentor` ou `criarce`, padrão `startup`) e `acesso_encerrado_em` |
 | `equipes` | Id, nome da startup cifrado, criação e encerramento |
 | `equipe_pessoas` | Equipe, pessoa, papel (`representante` ou `integrante`), nome e função cifrados, entrada e saída. Uma participação ativa por pessoa e uma representante ativa por equipe |
+| `equipe_passagens` | Participação, documento de origem e cópia na equipe, só com identificadores. Permite a volta mesmo quando o id do plano muda na chegada |
 | `convites` | E-mail, tipo (`mentor` ou `equipe`), equipe, hash do token, autoria, criação, validade, envio, aceite e cancelamento. Um pendente por e-mail, tipo e equipe |
 | `vinculos` | Mentor, equipe, criação, encerramento e autoria. **Um ativo por equipe** (D1) |
 
@@ -161,14 +162,14 @@ Regras:
 ### 7.3 Volta
 
 - **Saída de uma pessoa:** os originais dela voltam a `active`.
-- **Desfazer a equipe**, na tela, com uma só pessoa, ou por comando de operação, em qualquer caso: cada pessoa recebe a versão mais recente dos documentos que trouxe. Os criados já na equipe, e os trazidos por quem já saiu, vão para a representante como documentos dela, sem tocar nos de quem saiu. O vínculo com o mentor e os convites pendentes terminam.
+- **Desfazer a equipe**, na tela, com uma só pessoa, ou por comando de operação, em qualquer caso: cada pessoa recebe a versão mais recente dos documentos que trouxe. Os criados já na equipe, e os trazidos por quem já saiu, vão para a representante como documentos dela, sem tocar nos de quem saiu. O vínculo com o mentor e os convites pendentes terminam. Startup, cidade e trilha atuais também voltam com a representante.
 - `docs/operacao.md` recebe o roteiro, com o backup do banco e das chaves antes da atualização.
 
 ### 7.4 Edição simultânea
 
-- A leitura e a gravação do plano devolvem o número da versão em um cabeçalho. A gravação de uma seção informa a versão em que se baseou.
+- A leitura e a gravação do plano devolvem o número da versão em um cabeçalho. A gravação de uma seção informa a versão em que o texto daquela seção se baseou, e as gravações anteriores dela ainda sem resposta, para que a pessoa não entre em conflito com ela mesma. O valor identifica também o documento, porque cada conta tem a sua contagem.
 - O servidor compara a seção atual com a daquela versão. Igual, grava, mesmo que outras seções tenham mudado. Diferente, responde 409 com motivo próprio e sem conteúdo.
-- Na tela, o texto digitado permanece, a gravação automática daquela seção pausa, e a pessoa escolhe entre "Ver o texto do colega" e "Manter o meu".
+- Na tela, o texto digitado permanece, a gravação automática daquela seção pausa, e a pessoa escolhe entre "Ver o texto do colega" e "Manter o meu". Ver o outro texto guarda o próprio, e a pessoa ainda pode voltar a ele.
 - Versão desconhecida conta como conflito. Pedido sem versão, de uma aba aberta antes da atualização, é aceito nesta entrega.
 - Na jornada (cidade, trilha e nome da startup), vale a última gravação: são três campos curtos e fáceis de corrigir.
 
@@ -205,7 +206,7 @@ Regras:
 
 | Opção | Resumo | Decisão |
 |---|---|---|
-| **Ler a versão enviada** | O envio registra o número da versão, e o banco libera ao mentor só ela | **Proposta**: não duplica o conteúdo |
+| **Ler a versão enviada** | O envio registra o número da versão, e o banco libera ao mentor só ela | **Escolhida**: não duplica o conteúdo |
 | Cópia com chave própria | O envio grava outra cópia cifrada | Descartada: dois lugares para guardar, copiar e excluir |
 | Uma chave por documento | Cada documento tem a sua chave | Descartada: exige converter tudo o que já está gravado |
 | Abrir a conta da equipe | O mentor usa a conta da equipe | Descartada: a proteção dependeria só do código da rota |
