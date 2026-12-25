@@ -9,11 +9,11 @@ import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
 import { useSessaoExpirada } from "@/features/plano/useSessaoExpirada"
 import { SessaoExpiradaError } from "@/lib/api"
 
-export const useLeitura = <T,>(queryKey: QueryKey, queryFn: () => Promise<T>) =>
+export const useLeitura = <T,>(queryKey: QueryKey, queryFn: () => Promise<T>, retry = repetirConsulta) =>
   useQuery({
     queryKey,
     queryFn,
-    retry: repetirConsulta,
+    retry,
     // Sem conexão, o padrão do Query deixaria a leitura em espera, sem avisar. O modo "always" desliga a releitura quando a rede volta.
     networkMode: "always",
     refetchOnReconnect: true,

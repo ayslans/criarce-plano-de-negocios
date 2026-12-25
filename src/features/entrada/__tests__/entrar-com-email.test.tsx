@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TelaEntrada } from "@/features/entrada/components/TelaEntrada"
@@ -73,6 +73,9 @@ describe("EntrarComEmail", () => {
     await userEvent.type(screen.getByLabelText("E-mail"), "ana@exemplo.com")
     await userEvent.type(screen.getByLabelText("Senha"), "senha-ficticia{Enter}")
     await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith(destino))
+    // Até a página sair, outro clique repetiria a entrada.
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeDisabled()
   })
 
   it("com a senha errada avisa e mantém o que foi digitado", async () => {

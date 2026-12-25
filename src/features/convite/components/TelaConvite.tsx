@@ -5,16 +5,20 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { TituloTela } from "@/components/layout/TituloTela"
 import { AvisoFalha } from "@/components/shared/AvisoFalha"
 import { Button } from "@/components/ui/button"
-import { DESTINOS, pedirSaida } from "@/features/conta/cliente-conta"
+import { DESTINOS, lerConta, pedirSaida } from "@/features/conta/cliente-conta"
 import { useLeitura } from "@/features/conta/leitura"
 import { aceitar, consultar, receberToken, type Consulta } from "@/features/convite/cliente-convite"
 import { estiloCampo, estiloCartao, estiloRotulo, estiloTitulo } from "@/features/entrada/components/estilos"
 import { OpcoesEntrada } from "@/features/entrada/components/OpcoesEntrada"
+import { repetirConsulta } from "@/features/plano/cliente-planos"
 import { RecusaError } from "@/lib/api"
 
 type Props = { erro?: string; comEmail: boolean }
 
 const BOTAO = "min-h-12 w-full aria-disabled:opacity-50"
+
+// A recusa com texto do servidor aparece na hora: repetir o pedido só gastaria o limite de tentativas.
+const repetir = (falhas: number, erro: Error) => !(erro instanceof RecusaError) && repetirConsulta(falhas, erro)
 
 export function TelaConvite(props: Props) {
   const [recebido, setRecebido] = useState<ReturnType<typeof receberToken>>()
@@ -35,7 +39,7 @@ export function TelaConvite(props: Props) {
 function Convite({ id, token, erro, comEmail }: Props & { id: number; token: string }) {
   const queryClient = useQueryClient()
   const queryKey = ["convite", id]
-  const { data: consulta, error, isFetching, isFetchedAfterMount, refetch } = useLeitura(queryKey, () => consultar(token))
+  const { data: consulta, error, isFetching, isFetchedAfterMount, refetch } = useLeitura(queryKey, () => consultar(token), repetir)
 
   async function mostrar(nova: Consulta) {
     // Uma consulta pedida antes traria a situação anterior de volta.
@@ -61,12 +65,7 @@ function Convite({ id, token, erro, comEmail }: Props & { id: number; token: str
       </Cartao>
     )
   if (consulta.situacao === "outro-email") return <OutroEmail aoSair={() => mostrar({ situacao: "sem-sessao" })} />
-  if (consulta.situacao === "recusado")
-    return (
-      <Cartao key="recusado" titulo="Você recebeu um convite">
-        <p>{consulta.texto}</p>
-      </Cartao>
-    )
+  if (consulta.situacao === "recusado") return <Recusado texto={consulta.texto} />
   if (consulta.situacao === "valido" && consulta.tipo === "mentor")
     return <ConfirmarMentor token={token} nomeSugerido={consulta.nomeSugerido} aoImpedir={mostrar} />
   // Também o convite de equipe, que a API ainda responde como indisponível: a confirmação dele chega com a tela da equipe.
@@ -93,6 +92,23 @@ function OutroEmail({ aoSair }: { aoSair: () => Promise<void> }) {
         <span>
           Sair e entrar com outro <span className="whitespace-nowrap">e-mail</span>
         </span>
+      </Button>
+    </Cartao>
+  )
+}
+
+function Recusado({ texto }: { texto: string }) {
+  const ida = useMutation({
+    mutationFn: lerConta,
+    networkMode: "always",
+    onSuccess: ({ tipo }) => window.location.assign(DESTINOS[tipo]),
+  })
+  return (
+    <Cartao titulo="Você recebeu um convite">
+      <p>{texto}</p>
+      <AvisoFalha erro={ida.error} acao="carregar sua conta" />
+      <Button className={BOTAO} disabled={ida.isPending} focusableWhenDisabled onClick={() => ida.mutate()}>
+        Ir para a minha conta
       </Button>
     </Cartao>
   )
@@ -152,7 +168,7 @@ function ConfirmarMentor({ token, nomeSugerido, aoImpedir }: PropsMentor) {
 
 const Carregando = () => (
   <div className={estiloCartao}>
-    <p role="status" className="text-white/75">
+    <p id="entrada-titulo" role="status" className="text-white/75">
       Carregando
     </p>
   </div>

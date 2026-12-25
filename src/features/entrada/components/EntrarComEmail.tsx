@@ -66,13 +66,12 @@ export function EntrarComEmail({ destino }: { destino?: Destino }) {
     // Com texto não salvo na store, a navegação completa o apagaria.
     const { dirty, plano } = usePlanStore.getState()
     if (dirty.size > 0 && plano) return router.push(`/planos/${plano.id}/capa`)
+    // Inativo até a página sair: outro clique repetiria um código que já foi usado.
+    setEnviando(true)
     // O convite é consultado de novo na página recarregada, já com a sessão.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     if (destino === "convite") return window.location.assign("/convite")
-    // Enquanto a conta é lida, outro clique repetiria um código que já foi usado.
-    setEnviando(true)
     await irParaDestino()
-    setEnviando(false)
   }
 
   function enviar(evento: FormEvent<HTMLFormElement>) {

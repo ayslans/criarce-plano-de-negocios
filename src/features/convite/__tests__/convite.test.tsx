@@ -3,8 +3,9 @@ import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TelaConvite } from "@/features/convite/components/TelaConvite"
+import { MolduraEntrada } from "@/features/entrada/components/MolduraEntrada"
 import { resposta } from "@/features/jornada/__tests__/api-falsa"
-import { comToken, expirarSessao, responderToken } from "@/lib/__tests__/com-token"
+import { comToken, expirarSessao, responderConta, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -17,6 +18,7 @@ const ACEITAR = "/api/convites/aceitar"
 const VALIDO = { situacao: "valido", tipo: "mentor", nomeSugerido: "Helena Prado" }
 const INDISPONIVEL = "Este convite não está mais disponível. Peça um novo a quem convidou você."
 const OUTRO_USO = "Esta conta já é usada de outra forma. Entre com outro e-mail e peça um novo convite."
+const OUTRA_EQUIPE = "Você já participa de uma equipe. Saia dela para aceitar este convite."
 
 const enderecoReal = window.location
 const assign = vi.fn()
@@ -36,10 +38,14 @@ beforeEach(async () => {
     return comToken(pedidos)(url, init)
   })
   responderToken(200)
+  responderConta(200)
   await renovarToken()
   enderecos = []
   // O endereço continua o do jsdom; só a navegação é simulada.
   vi.stubGlobal("location", {
+    get href() {
+      return enderecoReal.href
+    },
     get hash() {
       return enderecoReal.hash
     },
@@ -131,6 +137,29 @@ describe("token", () => {
   })
 })
 
+it("quando o segundo token não pode ser guardado, o primeiro não fica na aba", async () => {
+  abrir()
+  await titulo("Convite para a mentoria")
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("Cheio", "QuotaExceededError")
+  })
+  enderecoReal.hash = OUTRO
+  await waitFor(() => expect(corpos(CONSULTAR)).toEqual([{ token: TOKEN }, { token: OUTRO }]))
+  expect(guardado()).toBeNull()
+})
+
+it("enquanto carrega, a região da página tem nome", () => {
+  pedidos.mockImplementation(() => new Promise(() => {}))
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MolduraEntrada>
+        <TelaConvite comEmail />
+      </MolduraEntrada>
+    </QueryClientProvider>,
+  )
+  expect(screen.getByRole("region", { name: "Carregando" })).toBeInTheDocument()
+})
+
 describe("sem sessão", () => {
   it("oferece as opções da entrada, com volta ao convite e sem o link para a outra entrada", async () => {
     expirarSessao()
@@ -150,6 +179,9 @@ describe("sem sessão", () => {
     await userEvent.type(await screen.findByLabelText("E-mail"), "helena@exemplo.com")
     await userEvent.type(screen.getByLabelText("Senha"), "senha-ficticia{Enter}")
     await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/convite"))
+    // Até a página sair, outro clique repetiria a entrada.
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(botao("Entrar")).toBeDisabled()
 
     unmount()
     responderToken(200)
@@ -271,10 +303,50 @@ describe("outras situações", () => {
     expect(guardado()).toBe(TOKEN)
   })
 
-  it("recusado: mostra o texto da API e mantém o token", async () => {
+  it.each([
+    [OUTRO_USO, "criarce", "/administracao"],
+    [OUTRO_USO, "mentor", "/mentor"],
+    [OUTRA_EQUIPE, "startup", "/jornada"],
+  ])("recusado (%s): a conta %s vai à própria área, e o token fica", async (texto, tipo, destino) => {
+    responderConta(200, { tipo })
+    pedidos.mockResolvedValue(resposta(200, { situacao: "recusado", texto }))
+    abrir()
+    expect(await screen.findByText(texto)).toBeInTheDocument()
+    await userEvent.click(botao("Ir para a minha conta"))
+    await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith(destino))
+    expect(guardado()).toBe(TOKEN)
+  })
+
+  it("recusado: a falha ao ler a conta aparece, e o botão tenta de novo", async () => {
+    responderConta(503)
     pedidos.mockResolvedValue(resposta(200, { situacao: "recusado", texto: OUTRO_USO }))
     abrir()
-    expect(await screen.findByText(OUTRO_USO)).toBeInTheDocument()
+    await titulo("Você recebeu um convite")
+    await userEvent.click(botao("Ir para a minha conta"))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar sua conta. Confira a conexão e tente novamente.")
+    expect(assign).not.toHaveBeenCalled()
+    expect(guardado()).toBe(TOKEN)
+    responderConta(200, { tipo: "mentor" })
+    await userEvent.click(botao("Ir para a minha conta"))
+    await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/mentor"))
+  })
+
+  // A confirmação da equipe chega com a tela dela.
+  it("convite de equipe válido ainda aparece como não disponível, sem aceite", async () => {
+    pedidos.mockResolvedValue(resposta(200, { ...VALIDO, tipo: "equipe" }))
+    abrir()
+    await titulo("Convite não disponível")
+    expect(screen.getByText(INDISPONIVEL)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Aceitar convite" })).not.toBeInTheDocument()
+  })
+
+  it("recusa com texto do servidor aparece na hora, sem repetir o pedido", async () => {
+    const aviso = "Muitas tentativas. Aguarde um pouco e tente novamente."
+    pedidos.mockResolvedValue(resposta(429, { erro: aviso }))
+    abrir()
+    expect(await screen.findByRole("alert")).toHaveTextContent(aviso)
+    expect(corpos(CONSULTAR)).toHaveLength(1)
+    expect(botao("Tentar novamente")).toBeEnabled()
     expect(guardado()).toBe(TOKEN)
   })
 
@@ -290,6 +362,8 @@ describe("outras situações", () => {
     pedidos.mockRejectedValue(new TypeError("Failed to fetch"))
     abrir()
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível abrir o convite. Confira a conexão e tente novamente.")
+    // Sem resposta do servidor, a consulta se repete sozinha antes do aviso.
+    expect(corpos(CONSULTAR)).toHaveLength(4)
     expect(screen.queryByRole("link", { name: "Entrar com Google" })).not.toBeInTheDocument()
     expect(guardado()).toBe(TOKEN)
     pedidos.mockResolvedValue(resposta(200, VALIDO))

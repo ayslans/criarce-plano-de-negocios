@@ -22,10 +22,12 @@ export function receberToken(): { id: number; token: string | null } {
   const token = hash.slice(1)
   if (!token) return { id, token: armazenamentoDaAba().getItem(CHAVE) }
   window.history.replaceState(null, "", pathname + search)
+  const aba = armazenamentoDaAba()
   try {
-    armazenamentoDaAba().setItem(CHAVE, token)
+    aba.setItem(CHAVE, token)
   } catch {
-    // Armazenamento cheio: o token vale só nesta página.
+    // Armazenamento cheio: o token vale só nesta página, e o de um link anterior não pode voltar no lugar dele.
+    aba.removeItem(CHAVE)
   }
   return { id, token }
 }
