@@ -13,7 +13,7 @@ Guia de configuração, banco, containers, backup e restauração. A visão gera
 
 ## Login com Google
 
-Cada pessoa entra com a conta Google e vê só os planos da própria conta ou, se participar de uma [equipe](#equipes), os da equipe. A sessão dura 7 dias. **Consultores também só veem os próprios planos** até existirem papéis no sistema.
+Cada pessoa entra com a conta Google e vê só os planos da própria conta ou, se participar de uma [equipe](#equipes), os da equipe. A sessão dura 7 dias. O tipo da conta (startup, mentor ou CriarCE) define a área que se abre depois da entrada, e o servidor o confere a cada pedido. **Um [mentor](#mentores-e-vínculos) vê só as startups vinculadas a ele e a situação do plano**, sem o conteúdo.
 
 A API confere as variáveis ao iniciar e, se faltar alguma, encerra citando o nome dela. O Next.js só usa `APP_FRONTEND_URL` e o endereço da API (`API_URL`), e não recebe segredos:
 
@@ -58,7 +58,7 @@ from ledger.transactions t join sessoes s on s.token_hash = t.actor_id join user
 where u.email = lower('pessoa@exemplo.com') and t.status = 'committed' order by t.created_at desc;
 ```
 
-`entity_id` identifica o plano no banco. O id que aparece no endereço fica só no conteúdo cifrado, então não serve de filtro em SQL. Ele muda quando o plano vai para uma [equipe](#equipes). Importação, conversão, vínculo e gravações com o login desativado são registrados sem sessão e não entram nesta consulta. O conteúdo de cada versão fica cifrado em `entities.entity_versions`; ainda não há tela para voltar a uma versão anterior.
+`entity_id` identifica o plano no banco. O id que aparece no endereço fica só no conteúdo cifrado, então não serve de filtro em SQL. Quando o plano vai para uma [equipe](#equipes), o `entity_id` muda, e o endereço só muda se o id já estiver em uso nela. Importação, conversão, vínculo e gravações com o login desativado são registrados sem sessão e não entram nesta consulta. O conteúdo de cada versão fica cifrado em `entities.entity_versions`; ainda não há tela para voltar a uma versão anterior.
 
 ## Administrador do CriarCE
 
@@ -91,12 +91,12 @@ Opção ao lado do Google: a pessoa entra com e-mail e senha ou com um código d
 
 | Variável | Valor |
 | --- | --- |
-| `RESEND_API_KEY` | Chave criada em **API Keys** no Resend. Sem ela, a tela oferece só o Google |
+| `RESEND_API_KEY` | Chave criada em **API Keys** no Resend. Sem ela, a entrada oferece só o Google, e o envio de convites a mentores e colegas fica inativo |
 | `RESEND_FROM` | Remetente, como `CriarCE <acesso@seudominio.com>`. Padrão: `CriarCE <onboarding@resend.dev>` |
 
 O remetente padrão serve só para teste: o Resend entrega apenas ao e-mail da própria conta. Para enviar a outras pessoas, verifique um domínio em **Domains** e defina `RESEND_FROM` com um endereço dele. As variáveis do [login com Google](#login-com-google) continuam obrigatórias.
 
-O código vale por 10 minutos, funciona uma vez e aceita até 5 tentativas. Cada e-mail recebe no máximo um código por minuto e 5 por hora. O banco guarda só o HMAC do código. Na stack Docker, o Nginx também limita os pedidos de login por endereço IP: 30 por minuto, com rajada de 20. Atrás de outro proxy, todos chegariam com o mesmo endereço; nesse caso, aplique o limite no proxy externo.
+O código vale por 10 minutos, funciona uma vez e aceita até 5 tentativas. Cada e-mail recebe no máximo um código por minuto e 5 por hora. O banco guarda só o HMAC do código. Na stack Docker, o Nginx também limita por endereço IP os pedidos de login e os de consultar e aceitar convites, somados: 30 por minuto, com rajada de 20. Atrás de outro proxy, todos chegariam com o mesmo endereço; nesse caso, aplique o limite no proxy externo.
 
 A senha tem de 8 a 128 caracteres, e o banco guarda só o hash (scrypt, com sal por pessoa). Depois de 10 tentativas sem acerto, a entrada com senha daquela conta para por 15 minutos; o código e o Google continuam funcionando. Trocar a senha encerra as sessões abertas da pessoa.
 
@@ -147,13 +147,14 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m
 - `entities.entity_registry` guarda cada plano, com nome, empresa e conteúdo cifrados, e `entities.entity_versions`, todas as suas versões. Um plano com `status` igual a `archived` está guardado, e não aparece no app: foi para uma equipe, ou era de uma equipe desfeita.
 - `entities.jornadas` guarda, cifrados, o perfil e a trilha de cada pessoa e a cidade e a trilha de cada equipe, em uma linha por conta.
 - `equipes`, `equipe_pessoas` e `equipe_passagens` guardam cada equipe, quem participa ou participou dela e qual plano da equipe veio de qual plano da pessoa. Os nomes ficam cifrados.
+- `convites` guarda os convites de mentores e de colegas: o e-mail, a situação, as datas e o hash do token, nunca o link. Noventa dias depois de um convite vencer ou ser cancelado, o próximo envio de convite retira o e-mail da linha.
 - `vinculos` guarda qual mentor acompanha ou acompanhou cada equipe, só com identificadores e datas.
 - `idempotency.keys`, `ledger.transactions` e `audit.agent_action_log` guardam as chaves de reenvio, as alterações e a auditoria, sem o conteúdo dos planos.
 - `security.accounts` guarda uma conta por pessoa e uma por equipe, cada uma com a sua chave cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem a API, ou com a tabela vazia, a tela usa a lista padrão do código.
 - `codigos_login` guarda o código de entrada por e-mail em andamento (só o HMAC), até ser usado ou, depois de vencido, até um novo pedido de código.
 - `senhas_login` guarda o hash da senha de quem criou uma e as tentativas recentes.
-- `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (sem tokens do Google) e as sessões (só o hash do token). A linha da sessão permanece depois de sair ou expirar, sem dar acesso.
+- `users`, `oauth_accounts` e `sessoes` guardam as pessoas, com o tipo da conta, o vínculo com o Google (sem tokens do Google) e as sessões (só o hash do token). A linha da sessão permanece depois de sair ou expirar, sem dar acesso.
 
 **Tabelas antigas.** `planos`, `plano_secoes`, `plano_avaliacoes` e `plano_alteracoes` não são mais usadas pelo app, mas **continuam com os dados em texto claro** até serem apagadas. Elas permitem voltar à versão anterior do app e guardam o histórico de alterações dela. Quando não precisar mais disso, confira que o último `db:migrar` terminou com `0 com falha`, vincule os planos sem dono e faça um backup. Depois apague as linhas, e não as tabelas, que o `db:migrar` ainda consulta:
 
@@ -181,12 +182,13 @@ Ao criar uma equipe, os planos da pessoa são copiados para a conta da equipe, e
 | Situação | O que acontece com os planos |
 | --- | --- |
 | Uma pessoa sai da equipe | Ela volta a ver os seus planos como estavam no dia em que entrou. As cópias ficam na equipe |
+| Uma pessoa volta à mesma equipe | O plano que ela guardou entra de novo, ao lado da cópia que tinha ficado. A equipe vê os dois, com o mesmo nome |
 | A equipe é desfeita por este comando | Cada pessoa que ainda participa recebe os planos que trouxe, com o texto atual. Os criados na equipe, e os trazidos por quem já saiu, ficam com a representante. Entre estes, os que vieram de outra pessoa mudam de endereço |
 
 **Roteiro de atualização**
 
 1. Faça o [backup](#containers) do banco e das chaves. Guarde os dois juntos.
-2. Atualize o app: `docker compose up -d --build --wait` na stack Docker, ou `npm run db:migrar` antes de iniciar a API local.
+2. Atualize o app: `docker compose up -d --build --wait` e depois `docker compose restart nginx` na stack Docker, ou `npm run db:migrar` antes de iniciar a API local.
 3. Confira que a conversão terminou com `0 com falha`. Na stack Docker, o resultado está em `docker compose logs migrar`; localmente, na saída do comando. Se houver falha, veja abaixo.
 4. A passagem não tem comando: ela acontece quando a pessoa cria a equipe no app. Um plano das tabelas antigas que não converteu antes disso vai para a equipe no próximo `db:migrar`.
 
@@ -213,12 +215,12 @@ Um plano das tabelas antigas convertido quando o dono já estava na equipe conta
 2. Liste um e-mail de cada equipe ativa:
 
    ```bash
-   docker compose exec postgres psql -U criarce -c "select min(u.email) from equipe_pessoas p join users u on u.id = p.usuario_id where p.saida_em is null group by p.equipe_id"
+   docker compose exec -T postgres psql -U criarce -c "select min(u.email) from equipe_pessoas p join users u on u.id = p.usuario_id where p.saida_em is null group by p.equipe_id"
    ```
 
 3. Rode o `desfazer-equipe` para cada e-mail da lista.
 4. Repita a consulta. Se ainda houver linhas, volte ao passo 3.
-5. Só com a consulta vazia, troque a versão do app e inicie a API.
+5. Só com a consulta vazia, troque a versão do app e inicie a API. Na stack Docker, use os dois comandos do passo 2 do roteiro de atualização.
 
 Prefira o comando a restaurar o backup: a restauração perde tudo o que foi escrito depois dele, em todas as contas.
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Teste de fumaça da stack: balanceamento, login com Bearer, divisão entre API e Next.js, gravação/leitura de plano e
-# jornada via Nginx, pgvector, leitura do banco pelas réplicas, limite de tentativas de login e, com a IA configurada, a base dela.
+# jornada via Nginx, tipos de conta, equipe de duas pessoas, pgvector, leitura do banco pelas réplicas, limite de tentativas
+# de login e, com a IA configurada, a base dela. Nenhum e-mail é enviado: o convite da equipe é gravado direto no banco.
 # Precisa das variáveis de login com que a stack subiu (.env ou ambiente). Tudo o que ele cria no banco é apagado no fim.
 # Outra stack: COMPOSE_PROJECT_NAME (padrão criarce), COMPOSE_FILE e BASE, com a mesma origem de APP_FRONTEND_URL.
 set -euo pipefail
@@ -12,19 +13,25 @@ DB_NAME="${POSTGRES_DB:-criarce}"
 # Arquivo fora da lista do portfólio real: o smoke nunca toca em linhas existentes.
 ARQUIVO="smoke-containers.webp"
 EMAIL="smoke@criarce.invalid"
+COLEGA="smoke-colega@criarce.invalid"
+MENTOR="smoke-mentor@criarce.invalid"
 TOKEN=$(openssl rand -hex 32)
 COOKIE="Cookie: criarce_sessao=$TOKEN"
 
 falhar() { echo "FALHOU: $*" >&2; exit 1; }
 psql_stack() { docker compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME" -tA -c "$1"; }
 inserir_portfolio() { psql_stack "insert into startups_portfolio (arquivo, nome, segmento, descricao, ordem) values ('$ARQUIVO', '$1', 'smoke', 'smoke', 0) on conflict (arquivo) do nothing" >/dev/null; }
-# Conta do usuário do smoke; as demais nunca entram na limpeza.
-CONTA="(select account_hash from security.accounts where external_subject_ref in (select id::text from users where email = '$EMAIL'))"
+# Pessoas do smoke, e as contas delas e das equipes delas; as demais nunca entram na limpeza.
+PESSOAS="(select id from users where email in ('$EMAIL', '$COLEGA', '$MENTOR'))"
+CONTA="(select account_hash from security.accounts where external_subject_ref in (
+  select id::text from users where id in $PESSOAS union all select 'equipe:' || equipe_id from equipe_pessoas where usuario_id in $PESSOAS))"
 # Os gatilhos append-only valem também para o superusuário; `replica` os desliga só nesta transação.
 # Antes de apagar o usuário volta a `origin`, porque `replica` desliga também as chaves estrangeiras e o cascade das sessões.
 limpar() {
   psql_stack "begin;
+    create temp table smoke_equipes on commit drop as select distinct equipe_id from equipe_pessoas where usuario_id in $PESSOAS;
     set local session_replication_role = replica;
+    delete from equipe_passagens where participacao_id in (select id from equipe_pessoas where equipe_id in (select equipe_id from smoke_equipes));
     delete from audit.agent_action_log where account_hash in $CONTA;
     delete from ledger.outbox_events where account_hash in $CONTA;
     delete from ledger.transactions where account_hash in $CONTA;
@@ -37,14 +44,35 @@ limpar() {
     delete from security.accounts where account_hash in $CONTA;
     set local session_replication_role = origin;
     delete from startups_portfolio where arquivo = '$ARQUIVO';
-    delete from planos where usuario_id in (select id from users where email = '$EMAIL');
-    delete from users where email = '$EMAIL';
+    delete from convites where equipe_id in (select equipe_id from smoke_equipes);
+    delete from equipe_pessoas where equipe_id in (select equipe_id from smoke_equipes);
+    delete from equipes where id in (select equipe_id from smoke_equipes);
+    delete from planos where usuario_id in $PESSOAS;
+    delete from users where id in $PESSOAS;
     commit" >/dev/null
 }
 # Corpo da resposta e, na última linha, o código HTTP.
 criar_plano() { curl -s -w '\n%{http_code}' -X POST "$BASE/api/plans" -H "$BEARER" -H "Origin: $BASE" -H 'content-type: application/json' -H "Idempotency-Key: $1" -d "{\"nome\":\"$2\"}"; }
 id_do_plano() { sed -n 's/.*"id":"\([^"]*\)".*/\1/p' <<<"$1"; }
 codigo_de() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+# Cria a pessoa, se faltar, abre uma sessão de uma hora e devolve o Bearer: entrar <e-mail> <tipo>.
+entrar() {
+  local token
+  token=$(openssl rand -hex 32)
+  psql_stack "with u as (insert into users (email, email_verified, tipo) values ('$1', true, '$2')
+      on conflict (email) do update set tipo = excluded.tipo returning id)
+    insert into sessoes (token_hash, user_id, expira_em)
+    select encode(sha256('$token'::bytea), 'hex'), id, now() + interval '1 hour' from u" >/dev/null
+  curl -fsS -X POST "$BASE/auth/token" -H "Cookie: criarce_sessao=$token" -H "Origin: $BASE" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'
+}
+# pedir <Bearer> <método> <caminho> [opções do curl]: a resposta com os cabeçalhos, para as três funções seguintes.
+pedir() { curl -si -X "$2" "$BASE$3" -H "Authorization: Bearer $1" -H "Origin: $BASE" -H 'content-type: application/json' "${@:4}" | tr -d '\r'; }
+codigo_em() { sed -n '1s/^[^ ]* \([0-9]*\).*/\1/p' <<<"$1"; }
+versao_em() { sed -n 's/^plano-versao: //Ip' <<<"$1"; }
+corpo_em() { sed '1,/^$/d' <<<"$1"; }
+exigir() { [ "$(codigo_em "$1")" = "$2" ] || falhar "$3 devolveu $(codigo_em "$1"), esperado $2: $(corpo_em "$1" | cut -c 1-300)"; }
+# gravar <Bearer> <seção> <corpo> <Plano-Base>
+gravar() { pedir "$1" PATCH "/api/plans/$id/sections/$2" -H "Idempotency-Key: smoke-$(openssl rand -hex 16)" -H "Plano-Base: $4" -d "$3"; }
 # Endereço da réplica que respondeu: a API atende na porta 8000 e o Next.js, na 3000.
 servidor() { curl -s -o /dev/null -D - "$BASE$1" | tr -d '\r' | sed -n 's/^x-upstream: //Ip'; }
 # Código HTTP e destino do redirecionamento, sem seguir.
@@ -184,10 +212,58 @@ codigo=$(codigo_de -X POST "$BASE/auth/logout" -H "$COOKIE" -H "Origin: $BASE")
 codigo=$(codigo_de -H "$BEARER" "$BASE/api/plans")
 [ "$codigo" = 401 ] || falhar "o Bearer continuou valendo depois de sair: $codigo"
 
-echo "7) extensão pgvector"
+echo "7) tipos de conta, equipe de duas pessoas e edição simultânea"
+ana=$(entrar "$EMAIL" startup)
+bia=$(entrar "$COLEGA" startup)
+mentor=$(entrar "$MENTOR" mentor)
+for caminho in convites mentores startups; do
+  exigir "$(pedir "$ana" GET "/api/administracao/$caminho")" 403 "a startup em /api/administracao/$caminho"
+  exigir "$(pedir "$mentor" GET "/api/administracao/$caminho")" 403 "o mentor em /api/administracao/$caminho"
+done
+exigir "$(pedir "$ana" GET /api/mentor/startups)" 403 "a startup em /api/mentor/startups"
+exigir "$(pedir "$mentor" GET /api/mentor/startups)" 200 "o mentor em /api/mentor/startups"
+for caminho in plans jornada equipe; do
+  exigir "$(pedir "$mentor" GET "/api/$caminho")" 403 "o mentor em /api/$caminho"
+done
+
+antes=$(corpo_em "$(pedir "$ana" GET "/api/plans/$id")")
+resposta=$(pedir "$ana" POST /api/equipe)
+exigir "$resposta" 201 "POST /api/equipe"
+grep -qF '"situacao":"em-formacao"' <<<"$resposta" || falhar "a equipe de uma pessoa não está em formação"
+equipe=$(psql_stack "select equipe_id from equipe_pessoas p join users u on u.id = p.usuario_id where u.email = '$EMAIL' and p.saida_em is null")
+convite=$(openssl rand -hex 32)
+psql_stack "insert into convites (email, tipo, token_hash, criado_por, expira_em, enviado_em, equipe_id)
+  select '$COLEGA', 'equipe', encode(sha256('$convite'::bytea), 'hex'), id, now() + interval '1 hour', now(), '$equipe' from users where email = '$EMAIL'" >/dev/null
+# O aceite entra no limite de tentativas por IP, que a execução anterior pode ter esgotado há pouco.
+for _ in $(seq 10); do
+  resposta=$(pedir "$bia" POST /api/convites/aceitar -d "{\"token\":\"$convite\"}")
+  [ "$(codigo_em "$resposta")" = 429 ] || break
+  sleep 3
+done
+exigir "$resposta" 200 "o aceite do convite da equipe"
+grep -qF '"situacao":"formada"' <<<"$(pedir "$ana" GET /api/equipe)" || falhar "a equipe de duas pessoas não está formada"
+grep -qF '"startup":"Smoke Startup"' <<<"$(pedir "$bia" GET /api/jornada)" || falhar "a colega não vê a jornada da equipe"
+lida=$(pedir "$bia" GET "/api/plans/$id")
+[ "$(corpo_em "$lida")" = "$antes" ] || falhar "a colega não lê o plano com o conteúdo de antes da passagem"
+
+base=$(versao_em "$lida")
+exigir "$(gravar "$ana" sumario '{"resumoNegocio":"Smoke Texto da Ana"}' "$base")" 200 "a primeira gravação do sumário"
+exigir "$(gravar "$bia" parecer '{"texto":"Smoke Texto da Bia"}' "$base")" 200 "a gravação de outra seção, a partir da mesma versão"
+resposta=$(gravar "$bia" sumario '{"resumoNegocio":"Smoke Texto Perdido"}' "$base")
+exigir "$resposta" 409 "a gravação do sumário já mudado pela colega"
+grep -qF '"motivo":"secao_alterada"' <<<"$resposta" || falhar "o conflito veio sem o motivo: $(corpo_em "$resposta")"
+lida=$(pedir "$bia" GET "/api/plans/$id")
+{ grep -qF 'Smoke Texto da Ana' <<<"$lida" && grep -qF 'Smoke Texto da Bia' <<<"$lida"; } || falhar "o plano não reúne os textos das duas"
+! grep -qF 'Smoke Texto Perdido' <<<"$lida" || falhar "a gravação recusada mudou o plano"
+
+exigir "$(pedir "$bia" POST /api/equipe/sair -d "{\"equipe\":\"$equipe\"}")" 204 "a saída da equipe"
+exigir "$(pedir "$bia" GET "/api/plans/$id")" 404 "o plano da equipe, para quem saiu,"
+exigir "$(pedir "$ana" GET "/api/plans/$id")" 200 "o plano da equipe, para quem ficou,"
+
+echo "8) extensão pgvector"
 [ -n "$(psql_stack "select extversion from pg_extension where extname='vector'")" ] || falhar "extensão vector ausente"
 
-echo "8) réplicas leem startups_portfolio"
+echo "9) réplicas leem startups_portfolio"
 nome="Smoke Containers $(date +%s)"
 inserir_portfolio "$nome"
 for i in 1 2 3; do
@@ -195,7 +271,7 @@ for i in 1 2 3; do
   grep -qF "$nome" <<<"$corpo" || falhar "/entrar sem '$nome' na requisição $i"
 done
 
-echo "9) limite de tentativas de login por IP"
+echo "10) limite de tentativas de login por IP"
 # Mais pedidos do que a rajada de 20: ao menos um é recusado, mesmo logo depois de outra execução.
 # O limite é por IP: por cerca de 40 s, o login por e-mail desta máquina também o encontra.
 recusada=""
@@ -210,9 +286,9 @@ for esperado in "Content-Type: application/json" "Retry-After: 60" "Cache-Contro
 done
 
 if [ -z "$IA_LEITURA" ]; then
-  echo "10) base da IA: pulada, sem IA_DB_SENHA_LEITURA"
+  echo "11) base da IA: pulada, sem IA_DB_SENHA_LEITURA"
 else
-  echo "10) base da IA isolada dos planos"
+  echo "11) base da IA isolada dos planos"
   ia_dono "delete from documents where tenant_id = 'smoke';
     with d as (insert into documents (tenant_id, source_uri, filename, content_hash)
       values ('smoke', 'smoke', 'smoke', repeat('0', 64)) returning id)
@@ -245,5 +321,11 @@ else
   atributos=$(psql_stack "select count(*) from pg_roles where rolname in ('criarce_ia_leitura', 'criarce_ia_ingestao') and rolcanlogin and not (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb)")
   [ "$atributos" = 2 ] || falhar "papéis da IA com atributos inesperados"
 fi
+
+echo "12) limpeza"
+limpar_tudo
+restou=$(psql_stack "select (select count(*) from users where id in $PESSOAS) + (select count(*) from equipes where id = '$equipe')
+  + (select count(*) from security.accounts where external_subject_ref = 'equipe:$equipe') + (select count(*) from convites where email in ('$EMAIL', '$COLEGA', '$MENTOR'))")
+[ "$restou" = 0 ] || falhar "a limpeza deixou $restou linhas"
 
 echo "OK"
