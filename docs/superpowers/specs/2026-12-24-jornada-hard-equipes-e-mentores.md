@@ -196,7 +196,7 @@ Regras:
 - O banco guarda só o hash do token. O link leva o token depois de `#`, para que ele não chegue ao servidor no endereço nem aos registros. A página o guarda na sessão da aba e o retira do endereço.
 - Na volta do Google, o destino vem de uma lista fixa, no cookie assinado do login.
 - O aceite exige sessão com o mesmo e-mail, já confirmado. Repetir o aceite pela mesma pessoa devolve o mesmo resultado.
-- Qualquer conta pode criar uma equipe e, com isso, fazer o app enviar e-mails. Por isso há limites: um envio por minuto e cinco por hora para o mesmo endereço, e dez convites pendentes por equipe. A rota de aceite entra no limite por IP do Nginx.
+- Qualquer conta pode criar uma equipe e, com isso, fazer o app enviar e-mails. Por isso há limites: um envio por minuto e cinco por hora para o mesmo endereço, dez convites pendentes por equipe e vinte envios por hora por equipe. O limite por endereço vale entre equipes: a recusa diz só que aquele e-mail recebeu um convite há pouco, sem dizer de quem. A rota de aceite entra no limite por IP do Nginx.
 - Se o envio falhar, o convite fica como "não enviado", com a ação "Reenviar". Sem o Resend configurado, a tela informa isso.
 - A resposta ao convidar não revela se o e-mail já tem conta ou equipe.
 

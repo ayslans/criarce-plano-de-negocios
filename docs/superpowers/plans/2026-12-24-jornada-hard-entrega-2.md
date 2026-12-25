@@ -461,8 +461,8 @@ POST /api/equipe/convites/{id}/reenviar        -> 200 Convite
 POST /api/equipe/convites/{id}/cancelar        -> 200 Convite
 POST /api/equipe/pessoas/{id}/encerrar         -> 200 Equipe
 POST /api/equipe/pessoas/{id}/representar      -> 200 Equipe
-POST /api/equipe/sair                          -> 204
-POST /api/equipe/desfazer                      -> 204
+POST /api/equipe/sair { equipe }               -> 204
+POST /api/equipe/desfazer { equipe }           -> 204
 consultar, tipo equipe -> { situacao: "valido", tipo: "equipe", startup, documentos: { id, nome }[] }
 ```
 
@@ -473,7 +473,8 @@ consultar, tipo equipe -> { situacao: "valido", tipo: "equipe", startup, documen
 - Recusas em `consultar` e no aceite: "Você já participa de uma equipe. Saia dela para aceitar este convite." e, para mentor ou CriarCE, o texto da tarefa 4.
 - Passar a representação faz duas alterações na mesma transação: primeiro a atual vira `integrante`.
 - `sair` e `encerrar` gravam `saida_em` e chamam `devolver_originais`. Representante com colegas em `sair`: 409 `passe_a_representacao`. Representante sem colegas em `sair`: 409 `desfaca_a_equipe`. `desfazer` com colegas: 409 `equipe_com_colegas`. Encerrar a própria participação recebe as mesmas recusas de `sair`, e representar quem já saiu recebe 409 `pessoa_saiu`. Reenviar um convite vencido com dez pendentes: 409 `limite_de_convites`.
-- Repetir `encerrar`, `representar` e `cancelar` devolve o mesmo estado. Repetir `sair` ou `desfazer` responde 204.
+- Repetir `encerrar`, `representar` e `cancelar` devolve o mesmo estado. Repetir `sair` ou `desfazer` responde 204. Os dois levam o id da equipe da tela, obrigatório: se não for a equipe atual da pessoa, 204 sem mudança, para que uma aba antiga não encerre outra equipe.
+- Até vinte envios de convite por hora e por equipe, contados com a equipe travada. O seguinte recebe 429, sem revelar endereço.
 - Auditoria na conta da equipe: `equipe.criar`, `equipe.entrar`, `equipe.sair`, `equipe.encerrar`, `equipe.representar`, `equipe.desfazer`.
 
 - [ ] Testes: percurso de duas pessoas até "formada"; documentos do colega chegam à equipe; permissões com pedido direto; sessão aberta perde o acesso no pedido seguinte; saída e transferência; décimo primeiro convite; aceite repetido e simultâneo; aceite simultâneo a `desfazer` termina em um dos dois estados completos; startup só aparece em `consultar` com o e-mail certo; e-mail sem o nome da startup

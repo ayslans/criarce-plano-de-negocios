@@ -21,7 +21,8 @@ A equipe da startup, em `/equipe`, com pessoas e convites. Desenho da entrega 2,
 - Sem o envio de e-mails configurado, o texto junto do campo é o da TelaAdministracao: "O envio de e-mails ainda não está configurado. Os convites ficam disponíveis depois disso."
 - A equipe tem até dez convites pendentes. No limite, o erro é "A equipe já tem dez convites pendentes. Cancele um deles para convidar outra pessoa."
 - Se o endereço chegar ao limite, de um envio por minuto e cinco por hora, o erro é "Este endereço recebeu um convite há pouco. Aguarde para enviar outro."
-- Nos dois limites, o erro fica junto do campo, e o e-mail digitado permanece.
+- A equipe envia até vinte convites por hora. No limite, o erro é "A equipe enviou muitos convites na última hora. Aguarde para enviar outro."
+- Nos três limites, o erro fica junto do campo, e o e-mail digitado permanece.
 - Se a leitura falhar, a mensagem é "Não foi possível carregar a sua equipe.", com "Tentar novamente".
 
 **Confirmações**
