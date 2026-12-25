@@ -4,7 +4,8 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 - O convite pede só o e-mail. Se o envio falhar, o que foi digitado permanece, e o erro fica junto do campo.
 - Sem o envio de e-mails configurado, o texto junto do campo é "O envio de e-mails ainda não está configurado. Os convites ficam disponíveis depois disso." O campo fica só para leitura, e o botão, inativo.
 - Se o endereço chegar ao limite, de um envio por minuto e cinco por hora, o erro é "Este endereço recebeu um convite há pouco. Aguarde para enviar outro."
-- "Encerrar acesso" fica junto de cada mentor. Quem já teve o acesso encerrado continua na lista, com a etiqueta "Acesso encerrado" e sem ações.
+- "Encerrar acesso" fica junto de cada mentor. A lista se chama "Contas de mentor", porque quem já teve o acesso encerrado continua nela, com a etiqueta "Acesso encerrado" e sem ações.
+- Cada mentor traz o e-mail e quantas startups acompanha: "acompanha 1 startup", "acompanha 2 startups" ou "sem startups".
 
 | Convite | Etiqueta | Ações |
 |---|---|---|
@@ -50,6 +51,7 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 | Vincular sem escolher | "Escolha um mentor." |
 | Startup já acompanhada | "Esta startup já tem mentor. Encerre o vínculo atual antes de criar outro." |
 | Mentor com acesso encerrado | "O acesso deste mentor foi encerrado. Escolha outro." |
+| Registro inexistente | "Mentor não encontrado.", "Startup não encontrada." ou "Vínculo não encontrado." |
 | Equipe desfeita | "Esta equipe foi desfeita." |
 | Falha ao ler a tela | "Não foi possível carregar a administração." |
 | Falha ao ler a conta, em qualquer área | "Não foi possível carregar sua conta." |
