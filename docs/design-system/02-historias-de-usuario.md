@@ -9,22 +9,22 @@ Cada história tem um código, a entrega em que chega e critérios que permitem 
 | E3 | Conhecer o mapa da jornada | TelaMapa | 1 |
 | E4 | Encontrar meus documentos | TelaDocumentos | 1 |
 | E5 | Preencher com ajuda da IA | TelaPreenchimento | 1, no Plano de Negócios; dica do Ivo na 4 |
-| E6 | Trabalhar em equipe | Sem desenho | 2 |
+| E6 | Trabalhar em equipe | TelaEquipe | 2 |
 | E7 | Enviar um documento ao mentor | TelaEnvio | 3 |
 | E8 | Receber o parecer e ajustar | TelaAjustes e TelaAceito | 3 |
 | E9 | Acompanhar o avanço | TelaMapa, a evoluir | 3 |
 | E10 | Preencher requisitos e levantamento | TelaPreenchimento | 4 |
 | E11 | Receber a lista de compras | TelaDocumentos; a lista, sem desenho | 4 |
 | E12 | Responder perguntas da minha trilha | TelaPreenchimento | 5 |
-| E13 | Contar com o Ivo na jornada | Todas as telas com o Ivo | 1, 3 e 4 |
+| E13 | Contar com o Ivo na jornada | Todas as telas com o Ivo | 1 a 4 |
 | E14 | Usar o plano no novo desenho | Telas do Plano de Negócios, a desenhar | 6 |
 | M1 | Entrar como mentor | AcessoMentor | 2 |
-| M2 | Ver as startups que acompanho | Sem desenho | 2 |
+| M2 | Ver as startups que acompanho | TelaStartupsMentor | 2 |
 | M3 | Avaliar um documento | TelaAvaliacoes e FormularioParecer | 3 |
 | M4 | Acompanhar prazos | TelaAvaliacoes | 3 |
 | M5 | Enviar a lista de compras | Sem desenho | 4 |
-| C1 | Convidar um mentor | Sem desenho | 2 |
-| C2 | Vincular mentor e startup | Sem desenho | 2 |
+| C1 | Convidar um mentor | TelaAdministracao | 2 |
+| C2 | Vincular mentor e startup | TelaAdministracao | 2 |
 | V1 | Conhecer o protótipo | UsuariosTeste | P, protótipo |
 
 ## Empreendedor
@@ -84,6 +84,10 @@ Como empreendedor, quero incluir as pessoas da minha startup, para construirmos 
 
 1. Dada uma startup, quando a equipe se forma, então ela tem no mínimo duas pessoas, como pede o edital.
 2. Dado que faço parte da equipe, quando entro, então vejo a mesma jornada e os mesmos documentos dos colegas.
+3. Dado que crio a equipe ou aceito um convite, quando vou confirmar, então vejo antes quais dos meus documentos os colegas passarão a ver.
+4. Dado que um colega já mudou a seção que edito, quando minha gravação chega, então meu texto permanece na tela e escolho qual manter.
+5. Dado que saio da equipe, quando volto à minha conta, então encontro os documentos que trouxe, como estavam no dia da entrada.
+6. Dado que represento a equipe, quando abro a tela dela, então convido colegas, encerro participações e posso passar essa função.
 
 ### E7. Enviar um documento ao mentor
 
@@ -203,6 +207,7 @@ Como equipe do CriarCE, quero convidar mentores, para que só pessoas autorizada
 
 1. Dado um e-mail, quando envio o convite, então só essa pessoa pode criar a conta de mentor.
 2. Dado que alguém deixa a mentoria, quando encerro o acesso, então os pareceres já enviados permanecem.
+3. Dado um convite vencido, usado ou cancelado, quando a pessoa o abre, então recebe uma explicação e o próximo passo.
 
 ### C2. Vincular mentor e startup
 
@@ -210,6 +215,7 @@ Como equipe do CriarCE, quero vincular cada mentor às suas startups, para organ
 
 1. Dado um vínculo criado, quando o mentor entra, então a startup aparece na lista dele.
 2. Dado um vínculo encerrado, quando o mentor entra, então ele não vê mais os documentos dessa startup.
+3. Dada uma startup que já tem mentor, quando quero trocar, então encerro o vínculo atual antes de criar outro.
 
 ## Visitante
 
@@ -224,6 +230,7 @@ Como visitante, quero percorrer o app com um usuário de teste, para avaliar a p
 5. Dado que escolhi "Recomeçar", quando confirmo, então os dados iniciais voltam.
 6. Dada uma função que depende de servidor, como a IA ou o e-mail, quando a uso, então a tela informa que se trata de um exemplo.
 7. Dado o app com servidor, quando abro a entrada, então os usuários de teste não aparecem.
+8. Dado que escolho o usuário de teste do CriarCE, quando entro, então vejo a administração com convites e vínculos de exemplo (entrega 2).
 
 ## Critérios que valem para todas
 
@@ -239,7 +246,5 @@ Como visitante, quero percorrer o app com um usuário de teste, para avaliar a p
 
 - Quem conclui as fases sem documento, como as de protótipo.
 - O que acontece quando um prazo vence.
-- Se uma startup pode ter mais de um mentor.
 - Quais campos a Lista de Compras tem.
-- Quem edita e quem envia dentro da equipe da startup.
 - Como o mentor corrige um parecer antes do novo envio da startup, ou depois do aceite (M3.5). No protótipo, um novo parecer só é possível depois do novo envio.

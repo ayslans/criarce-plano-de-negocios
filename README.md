@@ -180,8 +180,8 @@ O design system da Jornada Hard é a proposta aprovada do produto. Toda decisão
 | [Guia](docs/design-system/README.md) | Voz, cores, situações dos documentos, regras do Ivo Criativo e acessibilidade |
 | [Blueprint](docs/design-system/01-blueprint.md) | O percurso da startup, do mentor e do CriarCE, etapa por etapa, e quando cada parte chega |
 | [Histórias de usuário](docs/design-system/02-historias-de-usuario.md) | 22 histórias, com critérios de aceitação numerados e decisões em aberto |
-| [Levantamento de requisitos](docs/design-system/03-levantamento-de-requisitos.md) | 18 funcionalidades, 95 requisitos funcionais e 15 não funcionais, ligados às histórias |
-| [Componentes](docs/design-system/components/) | 22 componentes e telas, com regras de uso e prévia em HTML |
+| [Levantamento de requisitos](docs/design-system/03-levantamento-de-requisitos.md) | 18 funcionalidades, 102 requisitos funcionais e 15 não funcionais, ligados às histórias |
+| [Componentes](docs/design-system/components/) | 25 componentes e telas, com regras de uso e prévia em HTML |
 | [Tokens](docs/design-system/tokens.json) | Cores, tipografia, espaços, raios e movimento, também em [CSS](docs/design-system/tokens.css) |
 | [Especificação](docs/superpowers/specs/2026-12-24-jornada-hard-design.md) | Escopo das entregas, abordagens consideradas e limites do protótipo |
 
