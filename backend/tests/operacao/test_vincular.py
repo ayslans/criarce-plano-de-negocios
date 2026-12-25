@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import Con, tabela
+from conftest import Con, formar_equipe, mudar_durante, sair_da_equipe, tabela
 
 from criarce.banco import Pool, com_conta, criar_pool
 from criarce.config import Config
@@ -379,6 +379,36 @@ async def test_falha_antes_da_copia_nao_manda_repetir(
     monkeypatch.setattr(vincular, "copiar", recusada)
     with pytest.raises(ErroOperacional, match="^A cópia para a conta da pessoa foi recusada. Nada foi removido.$"):
         await vincular_p1()
+
+
+async def test_entrada_em_equipe_durante_o_vinculo_leva_o_plano_a_ela(
+    importar: Importar, vincular_p1: Vincular, pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
+) -> None:
+    await importar(DADO)
+    entrar = lambda: formar_equipe(con, pool, chaves, ANA)
+    assert await mudar_durante(con, ANA, vincular_p1(), entrar) == "vinculado"
+    assert await de_ana.obter("p1") == DADO
+    await sair_da_equipe(con, ANA)
+    assert await de_ana.listar() == []
+
+
+async def test_saida_da_equipe_durante_o_vinculo_nao_diz_que_ele_parou_no_meio(
+    importar: Importar, vincular_p1: Vincular, pool: Pool, chaves: Chaves, con: Con, sem_login: RepositorioPlanos
+) -> None:
+    await importar(DADO)
+    await formar_equipe(con, pool, chaves, ANA)
+    with pytest.raises(ErroOperacional, match="^A pessoa entrou ou saiu de uma equipe durante a cópia"):
+        await mudar_durante(con, ANA, vincular_p1(), lambda: sair_da_equipe(con, ANA))
+    assert await sem_login.obter("p1") == DADO
+    assert await vincular_p1() == "vinculado"
+
+
+async def test_entrada_em_equipe_durante_a_importacao_leva_o_plano_a_ela(
+    importar: Importar, pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
+) -> None:
+    entrar = lambda: formar_equipe(con, pool, chaves, ANA)
+    assert await mudar_durante(con, ANA, importar(DADO, ANA), entrar) == Resultado(inseridos=1)
+    assert await de_ana.obter("p1") == DADO
 
 
 async def test_comando_vincula_e_explica_cada_recusa_sem_repetir_os_argumentos(

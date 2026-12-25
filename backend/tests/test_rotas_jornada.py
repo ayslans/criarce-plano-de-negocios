@@ -300,12 +300,41 @@ async def estado(con: Con) -> list[Any]:
     return [await con.fetch(f"select * from {t}") for t in ("entities.jornadas", "equipes", "equipe_pessoas")]
 
 
-async def test_entrada_durante_a_gravacao_leva_a_jornada_a_equipe(
+async def test_integrante_que_entra_durante_a_gravacao_grava_so_o_perfil(
+    dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    (ana, de_ana), (bia, de_bia) = dupla
+    entrar_na_equipe = lambda: formar_equipe(con, pool, chaves, de_bia.usuario_id, de_ana.usuario_id)
+    assert await mudar_durante(con, de_ana.usuario_id, gravar(ana, JORNADA), entrar_na_equipe) == (200, DA_EQUIPE)
+    assert await ler(ana) == (200, {"jornada": DA_EQUIPE, "nomeSugerido": None, "equipe": EQUIPE})
+    assert (await ler(bia))[1]["equipe"] == EQUIPE
+    conta = await abrir_conta(pool, chaves, de_ana)
+    participacao = await con.fetchval(
+        "select perfil_envelope from equipe_pessoas where usuario_id = $1", de_ana.usuario_id
+    )
+    perfil = abrir_json(participacao, conta.dek, f"{conta.account_hash}|pessoa|{de_ana.usuario_id}")
+    assert perfil == {"nome": "Marina Lopes", "papel": "Fundadora"}
+    # Já na equipe, a edição seguinte vale para todos.
+    outra = com(startup="Maré Nova")
+    assert await gravar(ana, outra) == (200, outra)
+    assert (await ler(bia))[1]["equipe"]["startup"] == "Maré Nova"
+    # A startup que ela informou antes de entrar continua a ser a dela.
+    await sair_da_equipe(con, de_ana.usuario_id)
+    assert (await ler(ana))[1]["jornada"] == JORNADA
+
+
+async def test_quem_nao_tem_equipe_nao_consulta_equipes(ana: Cliente, con: Con) -> None:
+    await gravar(ana, JORNADA)
+    await con.execute("revoke select on equipes from criarce_app")
+    assert (await ler(ana))[1]["jornada"] == JORNADA
+
+
+async def test_representante_que_cria_a_equipe_durante_a_gravacao_grava_tudo(
     dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con
 ) -> None:
     (ana, de_ana), (bia, de_bia) = dupla
     enviada = {**JORNADA, "trilha": None}
-    entrar_na_equipe = lambda: formar_equipe(con, pool, chaves, de_bia.usuario_id, de_ana.usuario_id)
+    entrar_na_equipe = lambda: formar_equipe(con, pool, chaves, de_ana.usuario_id, de_bia.usuario_id)
     gravada = await mudar_durante(con, de_ana.usuario_id, gravar(ana, enviada), entrar_na_equipe)
     assert gravada == (200, {**JORNADA, "trilha": "tracao"})
     assert (await ler(bia))[1]["equipe"] == {"startup": "Horta Viva", "cidade": "Sobral", "trilha": "tracao"}

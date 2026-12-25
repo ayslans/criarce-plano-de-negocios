@@ -142,7 +142,8 @@ async def na_conta_atual[T](abrir: Callable[[], Awaitable[Conta]], gravar: Calla
 
 
 # Ordem das travas, a mesma em toda transação, para que nenhuma espere outra em círculo:
-#   1. linha de `convites`; 2. linha de `equipes`; 3. pessoas, aqui, em ordem de id; 4. linha de `users`.
+#   1. linha de `equipes`; 2. linha de `convites`; 3. pessoas, aqui, em ordem de id; 4. linha de `users`.
+# O `equipe_id` de um convite não muda: leia-o sem trava para travar a equipe primeiro.
 _TRAVA = "hashtextextended('participacao:' || $1::text, 0)"
 
 

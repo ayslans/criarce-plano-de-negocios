@@ -548,6 +548,25 @@ async def test_entrada_durante_o_pedido_grava_na_equipe(
     assert await de_ana.criar("Padaria", CHAVE) == criado
 
 
+async def test_entrada_durante_a_gravacao_de_uma_secao_grava_na_copia_da_equipe(
+    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    plano = await de_ana.criar("Padaria")
+    pessoal = await abrir_conta(pool, chaves, ANA)
+    antes = await linhas_da(con, pessoal)
+
+    async def entrar() -> None:
+        equipe_id = await formar_equipe(con, pool, chaves, ANA.usuario_id, BIA.usuario_id)
+        await copiar_para_a_equipe(pool, chaves, equipe_id, plano)
+
+    salvo = await mudar_durante(
+        con, ANA.usuario_id, de_ana.salvar_secao(plano.id, "capa", {"empresa": "Sol"}, CHAVE), entrar
+    )
+    assert salvo.capa.empresa == "Sol"
+    assert await de_bia.obter(plano.id) == salvo
+    assert await linhas_da(con, pessoal) == antes
+
+
 @pytest.mark.parametrize("destino", ["nenhuma equipe", "outra equipe"])
 async def test_saida_durante_o_pedido_recusa_e_nao_grava_na_conta_pessoal(
     destino: str, de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con

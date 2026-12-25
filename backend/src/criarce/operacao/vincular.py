@@ -1,17 +1,25 @@
 """Passa um plano sem dono para a conta de uma pessoa."""
 
 import asyncio
+from functools import partial
 from typing import Literal
 from uuid import UUID
 
 from criarce.banco import Conexao, Pool, com_conta, conexao
 from criarce.erros import ErroOperacional
 from criarce.idempotencia import Efeito, Gravado, Recusa, executar
-from criarce.operacao.copiar import conta_do_sistema, copiar, descrever, pedido_da_versao
+from criarce.operacao.copiar import (
+    Situacao,
+    conta_do_sistema,
+    copiar,
+    descrever,
+    na_conta_do_sistema,
+    pedido_da_versao,
+)
 from criarce.planos.repositorio import PlanoLido, gravar_plano, ler_plano
 from criarce.seguranca.canonico import ESPACOS_JS
 from criarce.seguranca.chaves import Chaves
-from criarce.seguranca.conta import Conta, conferir_chave_mestra
+from criarce.seguranca.conta import Conta, ContaMudou, conferir_chave_mestra
 
 _MUDOU = Recusa("origem_mudou", 409)
 
@@ -47,6 +55,17 @@ async def vincular_plano(
     if not dono:
         return "usuario_inexistente"
     tentou = copiou = False
+
+    async def levar(lido: PlanoLido, destino: Conta) -> Situacao | None:
+        nonlocal tentou
+        tentou = True
+        try:
+            return await copiar(pool, destino, chaves, lido.plano, "vincular", lido.versao)
+        except ContaMudou:
+            # Nada foi gravado nesta tentativa.
+            tentou = copiou
+            raise
+
     try:
         # Um vínculo por vez: dois ao mesmo tempo, para pessoas diferentes, dariam o plano às duas.
         # A trava é da sessão e ocupa uma conexão do pool; ao recebê-la de volta, o asyncpg a solta, também em erro.
@@ -60,9 +79,7 @@ async def vincular_plano(
                     lido = await ler_plano(con, origem, chaves, plano_id)
                 if not lido:
                     return "plano_inexistente"
-                destino = await conta_do_sistema(pool, chaves, dono, "vinculo")
-                tentou = True
-                if not await copiar(pool, destino, chaves, lido.plano, "vincular", lido.versao):
+                if not await na_conta_do_sistema(pool, chaves, dono, "vinculo", partial(levar, lido)):
                     raise ErroOperacional("A cópia para a conta da pessoa foi recusada. Nada foi removido.")
                 copiou = True
                 if await _remover(pool, origem, chaves, lido):

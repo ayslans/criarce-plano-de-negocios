@@ -1,7 +1,7 @@
 """Conversão dos planos das tabelas antigas, que só são lidas, para a conta do dono de cada um."""
 
 from criarce.banco import Conexao, Pool, conexao
-from criarce.operacao.copiar import Resultado, Situacao, conta_do_sistema, copiar, copiar_cada
+from criarce.operacao.copiar import Resultado, Situacao, copiar, copiar_cada, na_conta_do_sistema
 from criarce.planos.schema import Plano, iso, ler_json
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import conferir_chave_mestra
@@ -36,7 +36,8 @@ async def migrar_legados(pool: Pool, chaves: Chaves) -> Resultado:
             return await ler_plano_legado(con, plano_id)
 
     async def gravar(plano: Plano) -> Situacao | None:
-        conta = await conta_do_sistema(pool, chaves, donos[plano.id], "migracao")
-        return await copiar(pool, conta, chaves, plano, "migracao")
+        return await na_conta_do_sistema(
+            pool, chaves, donos[plano.id], "migracao", lambda conta: copiar(pool, conta, chaves, plano, "migracao")
+        )
 
     return await copiar_cada(sorted(donos), obter, gravar)

@@ -9,14 +9,22 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from criarce.banco import Conexao, Pool
-from criarce.erros import ContaInativaError, ErroOperacional, JsonInvalido, sem_mensagem
+from criarce.erros import (
+    Conflito,
+    ContaInativaError,
+    ErroOperacional,
+    IdempotenciaError,
+    JsonInvalido,
+    ParticipacaoMudou,
+    sem_mensagem,
+)
 from criarce.idempotencia import Efeito, Gravado, Pedido, Recusa, executar
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import foi_removido, gravar_plano, ler_plano
 from criarce.planos.schema import Plano, campos_recusados, id_valido, iso, serializar
 from criarce.seguranca.canonico import hash_requisicao
 from criarce.seguranca.chaves import Chaves
-from criarce.seguranca.conta import Conta, abrir_conta
+from criarce.seguranca.conta import Conta, abrir_conta, na_conta_atual
 
 type Situacao = Literal["inseridos", "atualizados", "ignorados"]
 type Obter = Callable[[str], Awaitable[Plano | None]]
@@ -26,8 +34,8 @@ _OPERACOES = {"importar": "plano.importar", "migracao": "plano.migrar", "vincula
 _JA_ATUAL = Recusa("destino_atual", 409)
 # Recriar um plano removido devolveria a `sem-login` o que já foi vinculado a uma pessoa.
 _REMOVIDO = Recusa("destino_removido", 409)
-# Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON e conta suspensa.
-_DO_PLANO = (ValidationError, JsonInvalido, ContaInativaError)
+# Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON, conta suspensa e equipe que mudou.
+_DO_PLANO = (ValidationError, JsonInvalido, ContaInativaError, ParticipacaoMudou)
 
 
 def descrever(erro: BaseException) -> str:
@@ -60,6 +68,17 @@ class Resultado:
 async def conta_do_sistema(pool: Pool, chaves: Chaves, usuario_id: UUID | None, ator_id: str) -> Conta:
     conta = await abrir_conta(pool, chaves, Acesso(usuario_id, "") if usuario_id else None)
     return replace(conta, ator_tipo="system", ator_id=ator_id)
+
+
+async def na_conta_do_sistema[T](
+    pool: Pool, chaves: Chaves, usuario_id: UUID | None, ator_id: str, gravar: Callable[[Conta], Awaitable[T]]
+) -> T:
+    """Abre a conta e grava. Se a pessoa entrar em uma equipe no meio, refaz nela."""
+    try:
+        return await na_conta_atual(lambda: conta_do_sistema(pool, chaves, usuario_id, ator_id), gravar)
+    # As mensagens de `na_conta_atual` são para quem usa o app.
+    except (Conflito, IdempotenciaError):
+        raise ParticipacaoMudou from None
 
 
 # O pedido identifica a versão da origem, não o conteúdo: uma seção nova no schema não pode parecer divergência.

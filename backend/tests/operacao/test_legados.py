@@ -6,7 +6,7 @@ from typing import Any
 
 import asyncpg
 import pytest
-from conftest import Con, tabela
+from conftest import Con, formar_equipe, mudar_durante, sair_da_equipe, tabela
 
 from criarce.banco import Pool, conexao
 from criarce.erros import ChaveMestraError
@@ -126,6 +126,29 @@ async def test_conta_criada_com_outra_chave_mestra_interrompe(
     )
     with pytest.raises(ChaveMestraError):
         await migrar_legados(pool, chaves)
+
+
+async def test_quem_entra_em_uma_equipe_durante_a_conversao_recebe_o_plano_nela(
+    legados: None, pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
+) -> None:
+    resultado = await mudar_durante(
+        con, ANA, migrar_legados(pool, chaves), lambda: formar_equipe(con, pool, chaves, ANA)
+    )
+    assert resultado == Resultado(inseridos=3)
+    assert await de_ana.obter(DA_ANA.id) == DA_ANA
+    await sair_da_equipe(con, ANA)
+    assert await de_ana.listar() == []
+
+
+async def test_quem_sai_da_equipe_durante_a_conversao_vira_falha_so_do_plano_dela_e_repetir_conclui(
+    legados: None, pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
+) -> None:
+    await formar_equipe(con, pool, chaves, ANA)
+    resultado = await mudar_durante(con, ANA, migrar_legados(pool, chaves), lambda: sair_da_equipe(con, ANA))
+    motivo = "A pessoa entrou ou saiu de uma equipe durante a cópia, que não foi gravada. Repita o comando."
+    assert resultado == Resultado(inseridos=2, falhas=[(DA_ANA.id, motivo)])
+    assert await migrar_legados(pool, chaves) == Resultado(inseridos=1, ignorados=2)
+    assert await de_ana.obter(DA_ANA.id) == DA_ANA
 
 
 async def test_as_tabelas_antigas_nao_mudam(legados: None, pool: Pool, chaves: Chaves, con: Con) -> None:

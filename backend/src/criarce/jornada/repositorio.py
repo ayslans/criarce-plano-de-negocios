@@ -79,26 +79,33 @@ class RepositorioJornada:
         pessoal = await self._pessoal() if conta.equipe_id else conta
         # Uma só fotografia: a startup e a cidade vêm de tabelas diferentes, e um colega pode estar gravando as duas.
         async with conexao(self._pool) as con, con.transaction(isolation="repeatable_read"):
-            nome = await con.fetchval("select nome_envelope from equipes where id = $1", conta.equipe_id)
+            equipe = None
+            if conta.equipe_id:
+                nome = await con.fetchval("select nome_envelope from equipes where id = $1", conta.equipe_id)
+                await assumir_conta(con, "app_agent_rw", conta.account_hash)
+                equipe = await self._ler_equipe(con, conta, conta.equipe_id, nome)
             await assumir_conta(con, "app_agent_rw", pessoal.account_hash)
             linha = await _ler_linha(con, pessoal)
-            jornada = None if linha is None else Jornada.model_validate(linha)
-            if not conta.equipe_id:
-                return Leitura(jornada, None)
-            await assumir_conta(con, "app_agent_rw", conta.account_hash)
-            da_equipe = await _ler_linha(con, conta)
+        jornada = None if linha is None else Jornada.model_validate(linha)
+        return Leitura(_com_dados(jornada, equipe) if jornada and equipe else jornada, equipe)
+
+    # Com o papel e a conta da equipe já assumidos na transação.
+    async def _ler_equipe(self, con: Conexao, conta: Conta, equipe_id: UUID, nome: bytes) -> DadosDaEquipe:
+        linha = await _ler_linha(con, conta)
         # Toda equipe nasce com nome, cidade e trilha.
-        assert isinstance(da_equipe, dict)
-        startup = abrir_nome(self._chaves, conta.equipe_id, nome)
-        equipe = DadosDaEquipe.model_validate({**da_equipe, "startup": startup})
-        return Leitura(jornada and _com_dados(jornada, equipe), equipe)
+        assert isinstance(linha, dict)
+        return DadosDaEquipe.model_validate({**linha, "startup": abrir_nome(self._chaves, equipe_id, nome)})
 
     async def gravar(self, jornada: Jornada) -> Jornada:
         """Devolve a jornada como ficou: sem trilha no pedido, a da equipe permanece."""
+        entrou_agora = False
 
         async def na_conta(conta: Conta) -> Jornada:
+            nonlocal entrou_agora
             if conta.equipe_id:
-                return await self._gravar_na_equipe(conta, conta.equipe_id, jornada)
+                return await self._gravar_na_equipe(conta, conta.equipe_id, jornada, entrou_agora)
+            # Uma segunda tentativa só acontece porque a pessoa entrou em uma equipe durante esta.
+            entrou_agora = True
             async with com_conta(self._pool, conta.account_hash) as con:
                 await travar_participacao(con, conta)
                 await _gravar_linha(con, conta, jornada.model_dump())
@@ -106,19 +113,15 @@ class RepositorioJornada:
 
         return await na_conta_atual(self._entrar, na_conta)
 
-    async def _gravar_na_equipe(self, conta: Conta, equipe_id: UUID, enviada: Jornada) -> Jornada:
+    async def _gravar_na_equipe(self, conta: Conta, equipe_id: UUID, enviada: Jornada, entrou_agora: bool) -> Jornada:
         pessoal = await self._pessoal()
         async with conexao(self._pool) as con, con.transaction(isolation="read_committed"):
             # A linha da equipe vem antes da pessoa, como em toda transação que usa as duas.
-            await con.execute("select from equipes where id = $1 for update", equipe_id)
+            nome = await con.fetchval("select nome_envelope from equipes where id = $1 for update", equipe_id)
             await travar_participacao(con, conta)
-            await con.execute(
-                "update equipes set nome_envelope = $2 where id = $1",
-                equipe_id,
-                selar_nome(self._chaves, equipe_id, enviada.perfil.startup),
-            )
-            await con.execute(
-                "update equipe_pessoas set perfil_envelope = $2 where usuario_id = $1 and saida_em is null",
+            papel = await con.fetchval(
+                "update equipe_pessoas set perfil_envelope = $2 where usuario_id = $1 and saida_em is null"
+                " returning papel",
                 conta.usuario_id,
                 selar_json(
                     enviada.perfil.model_dump(include={"nome", "papel"}),
@@ -126,15 +129,25 @@ class RepositorioJornada:
                     f"{conta.account_hash}|pessoa|{conta.usuario_id}",
                 ),
             )
+            # Quem chegou a uma equipe pronta preencheu a jornada sem ver a dela: só o perfil vale.
+            # A representante acabou de criar a equipe, e o que enviou vale inteiro.
+            so_perfil = entrou_agora and papel == "integrante"
+            if not so_perfil:
+                await con.execute(
+                    "update equipes set nome_envelope = $2 where id = $1",
+                    equipe_id,
+                    selar_nome(self._chaves, equipe_id, enviada.perfil.startup),
+                )
             await assumir_conta(con, "app_agent_rw", conta.account_hash)
-            atual = await _ler_linha(con, conta)
-            assert isinstance(atual, dict)
-            gravada = enviada.model_copy(update={"trilha": enviada.trilha or atual["trilha"]})
+            equipe = await self._ler_equipe(con, conta, equipe_id, nome)
+            completa = enviada.model_copy(update={"trilha": enviada.trilha or equipe.trilha})
+            gravada = _com_dados(enviada, equipe) if so_perfil else completa
             await _gravar_linha(con, conta, _dados(gravada).model_dump(include={"cidade", "trilha"}))
 
             await assumir_conta(con, "app_agent_rw", pessoal.account_hash)
             linha = await _ler_linha(con, pessoal)
-            propria = gravada if linha is None else _com_dados(gravada, _dados(Jornada.model_validate(linha)))
+            nova = enviada if so_perfil else completa
+            propria = nova if linha is None else _com_dados(nova, _dados(Jornada.model_validate(linha)))
             await _gravar_linha(con, pessoal, propria.model_dump())
         return gravada
 

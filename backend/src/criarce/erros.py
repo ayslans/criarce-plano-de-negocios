@@ -63,6 +63,13 @@ def em_andamento(esperar_s: int) -> IdempotenciaError:
     return IdempotenciaError(409, "Esta gravação ainda está em andamento. Tente novamente em instantes.", esperar_s)
 
 
+class ParticipacaoMudou(ErroOperacional):
+    def __init__(self) -> None:
+        super().__init__(
+            "A pessoa entrou ou saiu de uma equipe durante a cópia, que não foi gravada. Repita o comando."
+        )
+
+
 class ContaInativaError(Exception):
     def __init__(self) -> None:
         super().__init__("A conta não está ativa")
