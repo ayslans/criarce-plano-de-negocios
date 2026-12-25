@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TelaConvite } from "@/features/convite/components/TelaConvite"
 import { MolduraEntrada } from "@/features/entrada/components/MolduraEntrada"
 import { resposta } from "@/features/jornada/__tests__/api-falsa"
+import { planoPadrao } from "@/features/plano/schema"
 import { comToken, expirarSessao, responderConta, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
+import { usePlanStore } from "@/stores/usePlanStore"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
@@ -31,6 +33,7 @@ let enderecos: string[] = []
 
 beforeEach(async () => {
   sessionStorage.clear()
+  usePlanStore.setState(usePlanStore.getInitialState())
   window.history.replaceState(null, "", "/convite")
   pedidos.mockReset().mockResolvedValue(resposta(200, VALIDO))
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
@@ -296,10 +299,22 @@ describe("convite de equipe", () => {
     ],
   }
   const TITULO = "Convite para a equipe da Maré Clara"
+  const EMPRESA = "Boia conectada"
+  /** O que cada rota responde; cada teste troca o que precisar. */
+  let rotas: Record<string, () => unknown>
   const abrirConvite = async (mudanca = {}) => {
-    pedidos.mockResolvedValue(resposta(200, { ...DE_EQUIPE, ...mudanca }))
+    rotas = {
+      [CONSULTAR]: () => resposta(200, { ...DE_EQUIPE, ...mudanca }),
+      [ACEITAR]: () => resposta(200, { tipo: "equipe" }),
+    }
+    pedidos.mockImplementation(async (url) => rotas[url in rotas ? url : "plano"]() as ReturnType<typeof resposta>)
     abrir()
     expect(await titulo(TITULO)).toHaveFocus()
+  }
+  function deixarTexto() {
+    const plano = { ...planoPadrao("Plano"), id: "p1" }
+    usePlanStore.getState().hidratar(plano)
+    usePlanStore.getState().atualizarSecao("capa", { ...plano.capa, empresa: EMPRESA })
   }
 
   it("mostra a startup, os documentos e o efeito antes do aceite, que leva à jornada", async () => {
@@ -310,7 +325,6 @@ describe("convite de equipe", () => {
     expect(screen.getByText("Se você sair da equipe, volta a eles como estavam no dia da entrada.")).toBeInTheDocument()
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
 
-    pedidos.mockResolvedValue(resposta(200, { tipo: "equipe" }))
     await userEvent.click(botao("Aceitar convite"))
     await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/jornada"))
     expect(corpos(ACEITAR)).toEqual([{ token: TOKEN }])
@@ -328,19 +342,56 @@ describe("convite de equipe", () => {
 
   it("com a resposta perdida, repetir termina no mesmo sucesso", async () => {
     await abrirConvite()
-    pedidos.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    rotas[ACEITAR] = () => {
+      throw new TypeError("Failed to fetch")
+    }
     await userEvent.click(botao("Aceitar convite"))
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível aceitar o convite. Confira a conexão e tente novamente.")
     expect(botao("Aceitar convite")).toHaveFocus()
     expect(guardado()).toBe(TOKEN)
-    pedidos.mockResolvedValue(resposta(200, { tipo: "equipe" }))
+    // Já aceito, o convite vem sem documentos.
+    rotas[CONSULTAR] = () => resposta(200, { ...DE_EQUIPE, documentos: [] })
+    rotas[ACEITAR] = () => resposta(200, { tipo: "equipe" })
     await userEvent.click(botao("Aceitar convite"))
     await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/jornada"))
   })
 
+  it("um documento criado em outra aba aparece na lista antes do aceite", async () => {
+    await abrirConvite()
+    rotas[CONSULTAR] = () => resposta(200, { ...DE_EQUIPE, documentos: [...DE_EQUIPE.documentos, { id: "d3", nome: "Rede de sensores" }] })
+    await userEvent.click(botao("Aceitar convite"))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Os seus documentos mudaram. Confira a lista antes de aceitar.")
+    expect(screen.getByText("Plano de Negócios: Rede de sensores")).toBeInTheDocument()
+    expect(corpos(ACEITAR)).toEqual([])
+    await userEvent.click(botao("Aceitar convite"))
+    await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/jornada"))
+  })
+
+  it("o texto por salvar é gravado antes do aceite", async () => {
+    await abrirConvite()
+    deixarTexto()
+    rotas.plano = () => resposta(200, { ...usePlanStore.getState().plano, atualizadoEm: "2026-12-25T00:00:00Z" })
+    await userEvent.click(botao("Aceitar convite"))
+    await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/jornada"))
+    const metodos = pedidos.mock.calls.map(([url, init]) => `${init?.method} ${url}`)
+    expect(metodos.findIndex((m) => m.startsWith("PATCH"))).toBeGreaterThan(-1)
+    expect(metodos.findIndex((m) => m.startsWith("PATCH"))).toBeLessThan(metodos.indexOf(`POST ${ACEITAR}`))
+  })
+
+  it("se o texto não puder ser salvo, o convite não é aceito, e a tela leva ao plano", async () => {
+    await abrirConvite()
+    deixarTexto()
+    rotas.plano = () => resposta(503)
+    await userEvent.click(botao("Aceitar convite"))
+    expect(await screen.findByRole("alert")).toHaveTextContent(`Não foi possível salvar suas alterações em ${EMPRESA}, e por isso nada foi mudado.`)
+    expect(screen.getByRole("link", { name: "Abrir o plano" })).toHaveAttribute("href", "/planos/p1/capa")
+    expect(corpos(ACEITAR)).toEqual([])
+    expect(usePlanStore.getState().plano?.capa.empresa).toBe(EMPRESA)
+  })
+
   it("quem entrou em outra equipe nesse meio-tempo vê a recusa", async () => {
     await abrirConvite()
-    pedidos.mockResolvedValue(recusar("recusado", OUTRA_EQUIPE))
+    rotas[ACEITAR] = () => recusar("recusado", OUTRA_EQUIPE)
     await userEvent.click(botao("Aceitar convite"))
     expect(await screen.findByText(OUTRA_EQUIPE)).toBeInTheDocument()
     expect(assign).not.toHaveBeenCalled()

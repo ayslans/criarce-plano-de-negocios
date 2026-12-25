@@ -137,6 +137,13 @@ function ConfirmarEquipe({ token, startup, documentos, aoImpedir }: PropsEquipe)
   const queryClient = useQueryClient()
   const envio = useAceite(async () => {
     await salvarAntesDeTrocar(queryClient)
+    // Um documento criado em outra aba depois da consulta. Reler a cada volta para a aba gastaria o limite por IP, que é também o do login.
+    const atual = await consultar(token)
+    if (atual.situacao !== "valido") return atual
+    if (atual.tipo === "equipe" && atual.documentos.some(({ id }) => !documentos.some((visto) => visto.id === id))) {
+      await aoImpedir(atual)
+      throw new RecusaError("Os seus documentos mudaram. Confira a lista antes de aceitar.")
+    }
     return aceitar(token)
   }, aoImpedir)
 

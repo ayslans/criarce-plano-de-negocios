@@ -137,7 +137,7 @@ export async function salvarAntesDeTrocar(queryClient: QueryClient): Promise<voi
     if (erro instanceof SessaoExpiradaError || planos.length === 0) throw erro
     const nomes = new Intl.ListFormat("pt-BR").format(planos.map(({ nome }) => nome))
     throw new TextoNaoSalvoError(
-      `Não foi possível salvar suas alterações em ${nomes}, e por isso nada foi mudado. Salve o texto no plano e tente novamente.`,
+      `Não foi possível salvar suas alterações em ${nomes}, e por isso nada foi mudado. Abra o plano, resolva o que falta e tente novamente.`,
       planos[0].id,
     )
   }
@@ -147,7 +147,7 @@ export async function salvarAntesDeTrocar(queryClient: QueryClient): Promise<voi
  * O formulário só grava na store quando o campo perde o foco, e recarregar a página não tira o foco dele.
  * O evento percorre o mesmo caminho da saída normal do campo, inclusive a conversão dos numéricos, sem mover o cursor.
  */
-const gravarCampoEmFoco = () => {
+export const gravarCampoEmFoco = () => {
   const campo = document.activeElement
   if (campo?.matches("input, textarea, select")) campo.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
 }

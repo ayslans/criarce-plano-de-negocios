@@ -184,22 +184,40 @@ describe("boas-vindas da conta", () => {
     expect(fala()).toHaveTextContent("Prazer, Marina!")
   })
 
-  it("quem chega a uma equipe encontra a startup e a cidade dela, e o primeiro perfil mantém a trilha", async () => {
+  it("quem chega a uma equipe com trilha encontra os dados dela, sabe que valem para todos e vai direto ao mapa", async () => {
     servidor.equipe = { startup: "Maré Clara", cidade: "Fortaleza", trilha: "tracao" }
     const client = novoCliente()
     abrir(<TelaBoasVindas />, client)
     expect(await campo("Nome da startup")).toHaveValue("Maré Clara")
     expect(screen.getByRole("textbox", { name: "Cidade" })).toHaveValue("Fortaleza")
+    for (const nome of ["Nome da startup", "Cidade"]) expect(screen.getByRole("textbox", { name: nome })).toHaveAccessibleDescription("Vale para toda a equipe.")
+    expect(screen.getByRole("textbox", { name: "Telefone" })).toHaveAccessibleDescription("Opcional, com DDD.")
+    expect(screen.queryByText(/^Passo/)).not.toBeInTheDocument()
     await userEvent.type(await campo("Nome"), "Bia Rocha")
     await userEvent.type(await campo("Seu papel na startup"), "Vendas")
     await userEvent.type(await campo("Nome da startup"), " Azul")
     await userEvent.click(screen.getByRole("checkbox"))
     await continuar()
-    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/jornada/trilha"))
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/jornada"))
     const perfil = { nome: "Bia Rocha", startup: "Maré Clara Azul", papel: "Vendas", cidade: "Fortaleza", telefone: "", maiorDeIdade: true }
     expect(enviados()).toEqual([{ perfil, trilha: "tracao" }])
     // A tela seguinte não pode encontrar o nome antigo da startup.
     expect(client.getQueryData(["jornada"])).toMatchObject({ equipe: { startup: "Maré Clara Azul", cidade: "Fortaleza", trilha: "tracao" } })
+  })
+
+  it("em uma equipe ainda sem trilha, o passo aparece, e a escolha vem em seguida", async () => {
+    Object.assign(servidor, { jornada, equipe: { startup: "Horta Viva", cidade: "Sobral", trilha: null } })
+    abrir(<TelaBoasVindas />)
+    expect(await campo("Cidade")).toHaveAccessibleDescription("Vale para toda a equipe.")
+    expect(screen.getByText("Passo 1 de 2")).toBeInTheDocument()
+    await continuar()
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/jornada/trilha"))
+  })
+
+  it("sem equipe, nada diz que o dado vale para outras pessoas", async () => {
+    abrir(<TelaBoasVindas />)
+    expect(await campo("Cidade")).not.toHaveAccessibleDescription()
+    expect(screen.getByText("Passo 1 de 2")).toBeInTheDocument()
   })
 
   it("com falha de rede, avisa, mantém os campos, e a segunda tentativa grava", async () => {
@@ -328,6 +346,16 @@ describe("trilha da conta", () => {
     await seguir()
     expect(screen.getByRole("button", { name: "Seguir em Ideação" })).toHaveAttribute("aria-disabled", "true")
     expect(enviados()).toHaveLength(1)
+  })
+
+  it.each([
+    ["com equipe", { startup: "Horta Viva", cidade: "Sobral", trilha: null }, 1],
+    ["sem equipe", null, 0],
+  ])("%s, a tela diz ou não que a trilha vale para todos", async (_caso, equipe, vezes) => {
+    Object.assign(servidor, { jornada, equipe })
+    abrir(<TelaTrilha />)
+    await screen.findByRole("heading", { level: 1 })
+    expect(screen.queryAllByText("A trilha vale para toda a equipe.")).toHaveLength(vezes)
   })
 
   it("a trilha gravada recebe Trilha atual", async () => {

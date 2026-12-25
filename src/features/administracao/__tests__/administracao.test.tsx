@@ -220,6 +220,7 @@ describe("convidar", () => {
     servidor.emailConfigurado = false
     await abrir(convite("a", "pendente"))
     expect(campo()).toHaveAccessibleDescription(SEM_ENVIO)
+    expect(campo()).toHaveAttribute("readonly")
     expect(botao("Convidar mentor")).toHaveAttribute("aria-disabled", "true")
     expect(botao("Reenviar: a@exemplo.com")).toHaveAttribute("aria-disabled", "true")
     await userEvent.type(campo(), "b@exemplo.com{Enter}")

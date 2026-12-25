@@ -94,6 +94,7 @@ beforeEach(async () => {
   aoGravar = () => resposta(503)
 })
 afterEach(() => {
+  document.querySelectorAll("body > input").forEach((e) => e.remove())
   vi.unstubAllGlobals()
   onlineManager.setOnline(true)
 })
@@ -119,8 +120,8 @@ const clicar = (name: string) => userEvent.click(botao(name))
 const secao = (name: string) => screen.getByRole("heading", { level: 2, name }).closest("section")!
 const aviso = () => screen.findByRole("alert")
 
-function deixarTexto(empresa = "Horta Viva") {
-  const plano = { ...planoPadrao("Plano"), id: "p1" }
+function deixarTexto(empresa = "Horta Viva", id = "p1") {
+  const plano = { ...planoPadrao("Plano"), id }
   usePlanStore.getState().hidratar(plano)
   usePlanStore.getState().atualizarSecao("capa", { ...plano.capa, empresa })
 }
@@ -184,7 +185,8 @@ describe("antes de criar", () => {
     await clicar("Criar equipe")
     expect(await aviso()).toHaveTextContent(SEM_RESPOSTA)
     expect(assign).not.toHaveBeenCalled()
-    expect(lidas()).toBe(2)
+    // A conferência antes do pedido e a releitura depois da falha.
+    expect(lidas()).toBe(3)
 
     aoPostar = () => {
       servidor.equipe = equipe()
@@ -222,6 +224,58 @@ describe("texto por salvar", () => {
     expect(postados()).toEqual([])
     expect(assign).not.toHaveBeenCalled()
     expect(usePlanStore.getState().plano?.capa.empresa).toBe("Horta Viva")
+  })
+
+  it("com mais de um plano por salvar, a explicação nomeia todos", async () => {
+    await abrir(null)
+    deixarTexto()
+    deixarTexto("Boia Azul", "p2")
+    await clicar("Criar equipe")
+    expect(await aviso()).toHaveTextContent(
+      "Não foi possível salvar suas alterações em Boia Azul e Horta Viva, e por isso nada foi mudado. Abra o plano, resolva o que falta e tente novamente. Abrir o plano",
+    )
+    expect(postados()).toEqual([])
+  })
+
+  it("sem a resposta e sem a releitura, os documentos lidos saem da memória", async () => {
+    const queryClient = await abrir(paraIntegrante())
+    queryClient.setQueryData(["plans"], [{ id: "p1" }])
+    aoPostar = () => {
+      fetchMock.mockImplementation(cair)
+      return cair()
+    }
+    await clicar("Sair da equipe")
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Sair da equipe" }))
+    expect(await aviso()).toHaveTextContent(SEM_RESPOSTA)
+    expect(queryClient.getQueryData(["plans"])).toBeUndefined()
+  })
+
+  it.each([
+    ["já guardado", () => deixarTexto()],
+    [
+      "ainda no campo em foco",
+      () => {
+        const campoDoPlano = document.body.appendChild(document.createElement("input"))
+        campoDoPlano.addEventListener("focusout", () => deixarTexto(), { once: true })
+        campoDoPlano.focus()
+      },
+    ],
+    ["fora do formato", () => usePlanStore.setState({ rascunhoInvalido: true })],
+  ])("quem escreve em um plano antes da resposta, com o texto %s, continua nele", async (_caso, escrever) => {
+    const queryClient = await abrir(null)
+    queryClient.setQueryData(["plans"], [{ id: "p1" }])
+    let responder = () => {}
+    aoPostar = () => new Promise((r) => (responder = () => r(resposta(201, equipe()))))
+    await clicar("Criar equipe")
+    await waitFor(() => expect(postados()).toHaveLength(1))
+    escrever()
+    const { revisao } = usePlanStore.getState()
+    await act(async () => responder())
+    await waitFor(() => expect(queryClient.getQueryData(["plans"])).toBeUndefined())
+    expect(assign).not.toHaveBeenCalled()
+    const { plano, dirty, rascunhoInvalido } = usePlanStore.getState()
+    expect(rascunhoInvalido || (plano?.capa.empresa === "Horta Viva" && dirty.has("capa"))).toBe(true)
+    if (rascunhoInvalido) expect(usePlanStore.getState().revisao).toBe(revisao)
   })
 })
 
@@ -338,16 +392,19 @@ describe("confirmações", () => {
   it("a recusa fica na confirmação, que só libera Voltar depois da releitura", async () => {
     await abrir(equipe())
     const texto = "Para desfazer a equipe, encerre antes a participação dos colegas."
-    aoPostar = recusar(409, texto, "equipe_com_colegas")
-    servidor.equipe = formada()
     let reler = () => {}
     const espera = new Promise<void>((r) => (reler = r))
+    // A colega entra entre a conferência e o pedido.
+    aoPostar = () => {
+      servidor.equipe = formada()
+      return resposta(409, { erro: texto, motivo: "equipe_com_colegas" })
+    }
     fetchMock.mockImplementation(async (url, init) => {
-      if (url === "/api/equipe" && !init?.method) await espera
+      if (url === "/api/equipe" && !init?.method && postados().length > 0) await espera
       return atender(url, init)
     })
     await confirmar("Desfazer equipe", "Desfazer equipe")
-    await waitFor(() => expect(lidas()).toBe(2))
+    await waitFor(() => expect(lidas()).toBe(3))
     await clicar("Voltar")
     const dialogo = screen.getByRole("dialog")
     await act(async () => reler())
@@ -410,6 +467,30 @@ describe("a equipe mudou depois que a tela foi aberta", () => {
     await clicar("Convidar colega")
     expect(await screen.findByRole("heading", { level: 1, name: "Equipe da Horta Viva" })).toBeInTheDocument()
     expect(screen.getByText(SAIU)).toBeInTheDocument()
+    expect(postados()).toEqual([])
+  })
+
+  it.each([
+    ["sair", paraIntegrante, "Sair da equipe", null, "Horta Viva"],
+    ["desfazer", equipe, "Desfazer equipe", equipe({ id: "e-2", startup: "Boia Azul" }), "Boia Azul"],
+  ])("%s em uma tela antiga não envia nada, e a tela diz por quê", async (_rota, lida, acao, atual, startup) => {
+    await abrir(lida())
+    servidor.equipe = atual
+    await clicar(acao)
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: acao }))
+    expect(await screen.findByText(SAIU)).toHaveRole("status")
+    expect(screen.getByRole("heading", { level: 1, name: `Equipe da ${startup}` })).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(postados()).toEqual([])
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("se a conferência falhar, nada é enviado", async () => {
+    await abrir(paraIntegrante())
+    fetchMock.mockImplementation(cair)
+    await clicar("Sair da equipe")
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Sair da equipe" }))
+    expect(await aviso()).toHaveTextContent(SEM_RESPOSTA)
     expect(postados()).toEqual([])
   })
 

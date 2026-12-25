@@ -27,9 +27,13 @@ const CAMPOS: readonly CampoDef[] = [
   { nome: "telefone", rotulo: "Telefone", ajuda: "Opcional, com DDD.", tipo: "telefone" },
 ]
 
+// O que é da equipe, e não de cada pessoa.
+const DA_EQUIPE = ["startup", "cidade"]
+
 export function TelaBoasVindas() {
   const { jornada, nomeSugerido, equipe, salvar } = useJornada()
   const router = useRouter()
+  const equipeComTrilha = Boolean(equipe?.trilha)
   const inicial = { ...VAZIO, nome: nomeSugerido ?? "", startup: equipe?.startup ?? "", cidade: equipe?.cidade ?? "" }
   const formulario = useForm<Perfil>({ resolver: zodResolver(perfilSchema), defaultValues: jornada?.perfil ?? inicial })
   // Muda ao sair do campo: a cada letra, o leitor de tela repetiria a fala inteira.
@@ -37,11 +41,11 @@ export function TelaBoasVindas() {
 
   // Sem conexão, o padrão do Query deixaria a gravação em espera, sem avisar.
   const gravacao = useMutation({ mutationFn: salvar, networkMode: "always" })
-  const continuar = (perfil: Perfil) => gravacao.mutate({ perfil }, { onSuccess: () => router.push("/jornada/trilha") })
+  const continuar = (perfil: Perfil) => gravacao.mutate({ perfil }, { onSuccess: () => router.push(equipeComTrilha ? "/jornada" : "/jornada/trilha") })
 
   return (
     <>
-      <BarraJornada variante="passo" passo={1} />
+      <BarraJornada variante="passo" passo={equipeComTrilha ? undefined : 1} />
       <main className={`${CORPO_TELA} md:grid-cols-[300px_minmax(0,1fr)] md:items-start md:gap-10`}>
         <Personagem pose="acenando" tamanho="inteiro" coluna>
           {nome
@@ -61,7 +65,7 @@ export function TelaBoasVindas() {
             </div>
             <div className="grid items-end gap-4 sm:grid-cols-2">
               {CAMPOS.map((campo) => (
-                <CampoFormulario key={campo.nome} {...campo} />
+                <CampoFormulario key={campo.nome} {...campo} ajuda={equipe && DA_EQUIPE.includes(campo.nome) ? "Vale para toda a equipe." : campo.ajuda} />
               ))}
             </div>
             <CampoFormulario nome="maiorDeIdade" rotulo="Tenho 18 anos ou mais" tipo="confirmacao" />
