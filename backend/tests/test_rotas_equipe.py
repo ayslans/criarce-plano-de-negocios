@@ -198,6 +198,7 @@ COM_COLEGAS = (
         "motivo": "equipe_com_colegas",
     },
 )
+ENVIOS = {"erro": "A equipe enviou muitos convites na última hora. Aguarde para enviar outro."}
 SAIU = (409, {"erro": "Esta pessoa não participa mais da equipe.", "motivo": "pessoa_saiu"})
 ACEITO = (200, {"tipo": "equipe"})
 ID = UUID(int=1)
@@ -241,6 +242,20 @@ async def id_de(quem: Pessoa, con: Con) -> str:
             "select id from equipe_pessoas where usuario_id = $1 order by entrada_em desc limit 1", quem[1].usuario_id
         )
     )
+
+
+# A última em que a pessoa entrou, mesmo que já tenha saído.
+async def ultima_equipe(quem: Pessoa, con: Con) -> str:
+    return str(
+        await con.fetchval(
+            "select equipe_id from equipe_pessoas where usuario_id = $1 order by entrada_em desc limit 1",
+            quem[1].usuario_id,
+        )
+    )
+
+
+async def deixar(quem: Pessoa, acao: str, equipe: str) -> tuple[int, Any]:
+    return await post(quem[0], f"/api/equipe/{acao}", {"equipe": equipe})
 
 
 async def agir(quem: Pessoa, acao: str, participacao: str) -> tuple[int, Any]:
@@ -357,7 +372,7 @@ async def test_aceite_repetido_da_o_mesmo_resultado_e_depois_da_saida_o_link_nao
     assert [a["action_name"] for a in await atos(con)] == ["equipe.criar", "equipe.entrar"]
     assert await nomes(bia) == ["Da Bia"]
 
-    assert await post(bia[0], "/api/equipe/sair") == (204, None)
+    assert await deixar(bia, "sair", await ultima_equipe(bia, con)) == (204, None)
     assert await consultar(bia, token) == (200, {"situacao": "indisponivel"})
     assert await aceitar(bia, token) == (409, {"erro": INDISPONIVEL, "motivo": "indisponivel"})
     assert await equipe_de(bia) is None
@@ -379,7 +394,7 @@ ROTAS = [
 
 @pytest.mark.parametrize("url", ROTAS)
 async def test_toda_rota_exige_sessao_de_startup_e_origem(url: str, ana: Pessoa, subir: Subir, con: Con) -> None:
-    corpo = {"email": "bia@exemplo.com"}
+    corpo = {"email": "bia@exemplo.com", "equipe": str(ID)}
     assert (await criar(ana[0]))[0] == 201
     assert (await post(Cliente(ana[0].http), url, corpo))[0] == 401
     assert (await post(Cliente(ana[0].http, origem="https://sub.exemplo.com"), url, corpo))[0] == 403
@@ -406,7 +421,7 @@ async def test_acao_de_representante_pedida_por_outra_pessoa_ou_com_id_de_fora_r
         *[await post(bia[0], f"{CONVITES}/{da_equipe['id']}/{a}") for a in ("reenviar", "cancelar")],
         *[await agir(bia, a, await id_de(bia, con)) for a in ("encerrar", "representar")],
         await agir(bia, "encerrar", await id_de(ana, con)),
-        await post(bia[0], "/api/equipe/desfazer"),
+        await deixar(bia, "desfazer", await ultima_equipe(bia, con)),
         # Representante, com o que é de outra equipe, não existe ou não é um id.
         *[
             await post(ana[0], f"{CONVITES}/{id_}/{a}")
@@ -423,7 +438,7 @@ async def test_acao_de_representante_pedida_por_outra_pessoa_ou_com_id_de_fora_r
     assert await con.fetch("select * from convites order by id") == antes and len(externo.pedidos) == enviados
     assert await con.fetchval("select count(*) from equipe_pessoas where saida_em is null") == 3
 
-    await post(bia[0], "/api/equipe/sair")
+    await deixar(bia, "sair", await ultima_equipe(bia, con))
     assert await convidar(bia, "eva@exemplo.com") == SO_REPRESENTANTE
 
 
@@ -500,6 +515,68 @@ async def test_dois_convites_simultaneos_nao_passam_de_dez(ana: Pessoa, con: Con
     assert await con.fetchval("select count(*) from convites") == 10
 
 
+async def test_vinte_envios_por_hora_e_por_equipe_contam_todos_os_convites(
+    dupla: tuple[Pessoa, Pessoa], caio: Pessoa, entrar: Entrar, externo: Externo, con: Con
+) -> None:
+    ana, _ = dupla
+    await passar(con, "2 minutes")
+    # Com o aceito da Bia, 17: convites novos, cancelados logo depois, e os mesmos convites, reenviados.
+    for _ in range(4):
+        for email in ("um@exemplo.com", "dois@exemplo.com"):
+            _, convite = await convidar(ana, email)
+            assert (await post(ana[0], f"{CONVITES}/{convite['id']}/cancelar"))[0] == 200
+        for email in ("tres@exemplo.com", "quatro@exemplo.com"):
+            assert (await convidar(ana, email))[0] in (200, 201)
+        await passar(con, "2 minutes")
+    assert [(await convidar(ana, f"{n}@exemplo.com"))[0] for n in ("cinco", "seis")] == [201] * 2
+    externo.respostas = [httpx.Response(403, json={})]
+    assert (await convidar(ana, "sete@exemplo.com"))[1]["situacao"] == "nao-enviado"
+
+    antes, enviados = await con.fetch("select * from convites order by id"), len(externo.pedidos)
+    pendente = await con.fetchval("select id from convites where email = 'tres@exemplo.com'")
+    for url, corpo in (
+        (CONVITES, {"email": "novo@exemplo.com"}),
+        (CONVITES, {"email": "quatro@exemplo.com"}),
+        (f"{CONVITES}/{pendente}/reenviar", None),
+    ):
+        r = await ana[0].gravar("POST", url, corpo, None)
+        assert (r.status_code, r.json()) == (429, ENVIOS)
+        # O primeiro dos vinte saiu há dez minutos.
+        assert 49 * 60 <= int(r.headers["retry-after"]) <= 50 * 60
+    # Repetir um convite no mesmo minuto não envia nada.
+    assert (await convidar(ana, "cinco@exemplo.com"))[0] == 200
+    assert await con.fetch("select * from convites order by id") == antes and len(externo.pedidos) == enviados
+
+    await criar(caio[0])
+    assert (await convidar(caio, "novo@exemplo.com"))[0] == 201
+    rafael, acesso, _ = await entrar("rafael@exemplo.com")
+    await con.execute("update users set tipo = 'criarce' where id = $1", acesso.usuario_id)
+    da_administracao = [
+        (await post(rafael, "/api/administracao/convites", {"email": f"m{n}@exemplo.com"}))[0] for n in range(21)
+    ]
+    assert da_administracao == [201] * 21
+
+    await passar(con, "50 minutes")
+    assert (await convidar(ana, "outro@exemplo.com"))[0] == 201
+
+
+async def test_dois_convites_simultaneos_nao_passam_de_vinte_envios(ana: Pessoa, con: Con, pool: Pool) -> None:
+    await criar(ana[0])
+    await convidar(ana)
+    await con.execute("update convites set envios = 19")
+    pedidos = [convidar(ana, f"{n}@exemplo.com") for n in ("um", "dois")]
+    respostas = await em_fila(con, pool, lambda: con.execute("select from equipes for update"), *pedidos)
+    assert (respostas[0][0], respostas[1]) == (201, (429, ENVIOS))
+
+
+# A janela do endereço recomeça uma hora depois do primeiro envio, e o último ainda é recente.
+async def test_envio_recente_conta_mesmo_com_a_janela_do_endereco_vencida(ana: Pessoa, con: Con) -> None:
+    await criar(ana[0])
+    await convidar(ana)
+    await con.execute("update convites set envios = 20, janela_em = janela_em - interval '61 minutes'")
+    assert await convidar(ana, "novo@exemplo.com") == (429, ENVIOS)
+
+
 async def test_repetir_reenviar_e_cancelar_seguem_as_regras_da_administracao(
     ana: Pessoa, bia: Pessoa, externo: Externo, con: Con
 ) -> None:
@@ -565,7 +642,9 @@ async def test_quem_e_encerrado_perde_o_acesso_no_pedido_seguinte_e_volta_ao_que
 async def test_a_representante_passa_a_funcao_e_so_entao_sai(dupla: tuple[Pessoa, Pessoa], con: Con) -> None:
     ana, bia = dupla
     da_ana, da_bia = await id_de(ana, con), await id_de(bia, con)
-    assert [await post(ana[0], "/api/equipe/sair"), await agir(ana, "encerrar", da_ana)] == [PASSE] * 2
+    assert [await deixar(ana, "sair", await ultima_equipe(ana, con)), await agir(ana, "encerrar", da_ana)] == [
+        PASSE
+    ] * 2
     # A própria função não muda nada.
     assert (await agir(ana, "representar", da_ana))[1]["representante"] is True
 
@@ -578,25 +657,60 @@ async def test_a_representante_passa_a_funcao_e_so_entao_sai(dupla: tuple[Pessoa
     assert await convidar(ana, "eva@exemplo.com") == SO_REPRESENTANTE
     assert (await convidar(bia, "eva@exemplo.com"))[0] == 201
 
-    assert [await post(ana[0], "/api/equipe/sair") for _ in range(2)] == [(204, None)] * 2
+    assert [await deixar(ana, "sair", await ultima_equipe(ana, con)) for _ in range(2)] == [(204, None)] * 2
     assert (await nomes(ana), await nomes(bia)) == (["Da Ana"], ["Da Ana", "Da Bia"])
-    assert [await post(bia[0], "/api/equipe/sair"), await agir(bia, "encerrar", da_bia)] == [DESFACA] * 2
+    assert [await deixar(bia, "sair", await ultima_equipe(bia, con)), await agir(bia, "encerrar", da_bia)] == [
+        DESFACA
+    ] * 2
     assert await agir(bia, "representar", da_ana) == SAIU
     nomes_dos_atos = [a["action_name"] for a in await atos(con)]
     assert nomes_dos_atos == ["equipe.criar", "equipe.entrar", "equipe.representar", "equipe.sair"]
+
+
+@pytest.mark.parametrize("acao", ["sair", "desfazer"])
+async def test_aba_antiga_nao_tira_a_pessoa_da_equipe_atual(
+    acao: str, dupla: tuple[Pessoa, Pessoa], caio: Pessoa, externo: Externo, con: Con
+) -> None:
+    ana, bia = dupla
+    antiga = await ultima_equipe(ana, con)
+    if acao == "sair":
+        quem = bia
+        assert await deixar(bia, "sair", antiga) == (204, None)
+        await criar(caio[0])
+        await passar(con, "1 minute")
+        assert await aceitar(bia, await receber(caio, externo)) == ACEITO
+    else:
+        quem = ana
+        await agir(ana, "encerrar", await id_de(bia, con))
+        assert await deixar(ana, "desfazer", antiga) == (204, None)
+        assert (await criar(ana[0]))[0] == 201
+    antes = await ler(quem[0]), await atos(con), await con.fetch("select * from equipe_pessoas order by id")
+
+    assert [await deixar(quem, acao, id_) for id_ in (antiga, str(ID))] == [(204, None)] * 2
+    assert (await ler(quem[0]), await atos(con), await con.fetch("select * from equipe_pessoas order by id")) == antes
+    assert await deixar(quem, acao, await ultima_equipe(quem, con)) == (204, None)
+    assert await equipe_de(quem) is None
+
+
+@pytest.mark.parametrize("acao", ["sair", "desfazer"])
+async def test_sem_o_id_da_equipe_o_pedido_e_invalido(acao: str, ana: Pessoa) -> None:
+    await criar(ana[0])
+    for corpo in (None, {}, {"equipe": None}, {"equipe": "x"}, [str(ID)]):
+        assert await post(ana[0], f"/api/equipe/{acao}", corpo) == (400, {"erro": "Pedido inválido."})
+    assert await equipe_de(ana)
 
 
 async def test_desfazer_so_sem_colegas_devolve_o_mais_recente_e_cancela_os_convites(
     dupla: tuple[Pessoa, Pessoa], externo: Externo, con: Con
 ) -> None:
     ana, bia = dupla
-    assert await post(ana[0], "/api/equipe/desfazer") == COM_COLEGAS
+    assert await deixar(ana, "desfazer", await ultima_equipe(ana, con)) == COM_COLEGAS
     planos = {d["nome"]: d["id"] for d in (await ler(ana[0]))[1]["documentos"]}
     editado = await ana[0].salvar(planos["Da Ana"], "capa", {"empresa": "Mais recente"})
     await agir(ana, "encerrar", await id_de(bia, con))
     token = await receber(ana, externo, "caio@exemplo.com")
 
-    assert [await post(ana[0], "/api/equipe/desfazer") for _ in range(2)] == [(204, None)] * 2
+    assert [await deixar(ana, "desfazer", await ultima_equipe(ana, con)) for _ in range(2)] == [(204, None)] * 2
     assert await equipe_de(ana) is None
     # O nome do documento acompanha a empresa da capa.
     assert (await nomes(ana), await nomes(bia)) == (["Da Bia", "Mais recente"], ["Da Bia"])
@@ -621,7 +735,7 @@ async def test_auditoria_fica_na_conta_da_equipe_so_com_ids_e_o_log_nao_leva_dad
     token = token_enviado(externo)
     await agir(ana, "representar", da_bia)
     await agir(bia, "encerrar", da_ana)
-    await post(bia[0], "/api/equipe/desfazer")
+    await deixar(bia, "desfazer", await ultima_equipe(bia, con))
 
     aceito = str(await con.fetchval("select id from convites where aceito_em is not null"))
     linhas = await atos(con)
@@ -651,9 +765,9 @@ async def test_cada_acao_usa_uma_conexao_por_vez(
         assert await aceitar(bia, token) == ACEITO
         assert (await agir(ana, "representar", await id_de(bia, con)))[0] == 200
         assert (await agir(bia, "representar", await id_de(ana, con)))[0] == 200
-        assert (await post(bia[0], "/api/equipe/sair"))[0] == 204
+        assert (await deixar(bia, "sair", await ultima_equipe(bia, con)))[0] == 204
         assert (await agir(ana, "encerrar", await id_de(bia, con)))[0] == 200
-        assert (await post(ana[0], "/api/equipe/desfazer"))[0] == 204
+        assert (await deixar(ana, "desfazer", await ultima_equipe(ana, con)))[0] == 204
         app.state.pool = do_app
 
 
@@ -673,7 +787,7 @@ async def test_aceite_e_desfazer_terminam_em_um_dos_dois_estados_completos(
     primeiro: str, convidada: tuple[Pessoa, Pessoa, str], con: Con, pool: Pool
 ) -> None:
     ana, bia, token = convidada
-    pedidos = [aceitar(bia, token), post(ana[0], "/api/equipe/desfazer")]
+    pedidos = [aceitar(bia, token), deixar(ana, "desfazer", await ultima_equipe(ana, con))]
     if primeiro == "desfazer":
         pedidos.reverse()
     respostas = await em_fila(con, pool, lambda: con.execute("select from equipes for update"), *pedidos)
@@ -735,7 +849,7 @@ async def test_encerrar_e_sair_ao_mesmo_tempo_deixam_uma_saida(
     primeiro: str, dupla: tuple[Pessoa, Pessoa], con: Con, pool: Pool
 ) -> None:
     ana, bia = dupla
-    pedidos = [agir(ana, "encerrar", await id_de(bia, con)), post(bia[0], "/api/equipe/sair")]
+    pedidos = [agir(ana, "encerrar", await id_de(bia, con)), deixar(bia, "sair", await ultima_equipe(bia, con))]
     if primeiro == "sair":
         pedidos.reverse()
     respostas = await em_fila(con, pool, lambda: con.execute("select from equipes for update"), *pedidos)
@@ -767,7 +881,7 @@ async def test_secao_gravada_durante_a_saida_nunca_cai_na_conta_pessoal(
     id_ = next(d["id"] for d in (await ler(bia[0]))[1]["documentos"] if d["nome"] == "Da Bia")
     aberto = await bia[0].abrir(id_)
     pedidos = [
-        post(bia[0], "/api/equipe/sair"),
+        deixar(bia, "sair", await ultima_equipe(bia, con)),
         bia[0].salvar(id_, "capa", {"empresa": "Da equipe"}, base=aberto.headers["plano-versao"]),
     ]
     if primeiro == "gravacao":
@@ -789,7 +903,7 @@ async def test_a_participacao_antiga_nao_alcanca_a_equipe_que_a_pessoa_deixou(
 ) -> None:
     equipe_id = await formar_equipe(con, pool, chaves, bia[1].usuario_id, ana[1].usuario_id)
     antiga = await id_de(ana, con)
-    await post(ana[0], "/api/equipe/sair")
+    await deixar(ana, "sair", await ultima_equipe(ana, con))
     assert (await criar(ana[0]))[0] == 201
     assert [await agir(ana, a, antiga) for a in ("encerrar", "representar")] == [SO_REPRESENTANTE] * 2
     assert await con.fetchval(

@@ -234,17 +234,17 @@ def _nao_pode_sair(participacoes: dict[UUID, asyncpg.Record]) -> Conflito:
     return Conflito("desfaca_a_equipe", 'Você é a única pessoa da equipe. Para encerrá-la, use "Desfazer equipe".')
 
 
-async def sair(pool: Pool, chaves: Chaves, acesso: Acesso) -> None:
-    """Devolve à pessoa o que ela trouxe. Quem já saiu, ou nunca teve equipe, não muda nada."""
+async def sair(pool: Pool, chaves: Chaves, acesso: Acesso, equipe_id: UUID) -> None:
+    """Devolve à pessoa o que ela trouxe. Se `equipe_id` não é a equipe atual dela, nada muda."""
     await conferir_chave_mestra(pool, chaves)
     equipe = await abrir_conta(pool, chaves, acesso)
-    if not equipe.equipe_id:
+    if equipe.equipe_id != equipe_id:
         return
     pessoal = await abrir_conta_pessoal(pool, chaves, acesso)
     async with conexao(pool) as con, con.transaction(isolation="read_committed"):
-        await _travar_equipe(con, equipe.equipe_id)
+        await _travar_equipe(con, equipe_id)
         await travar_pessoas(con, [acesso.usuario_id])
-        participacoes = await _participacoes(con, equipe.equipe_id)
+        participacoes = await _participacoes(con, equipe_id)
         propria = participacoes.get(acesso.usuario_id)
         if not propria:
             return

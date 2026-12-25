@@ -95,8 +95,7 @@ async def _so_representante(_: Request, __: Exception) -> JSONResponse:
 
 async def _limite_de_envios(_: Request, erro: Exception) -> JSONResponse:
     assert isinstance(erro, LimiteDeEnvios)
-    mensagem = "Este endereço recebeu um convite há pouco. Aguarde para enviar outro."
-    return _erro(429, mensagem, {"Retry-After": str(erro.esperar_s)})
+    return _erro(429, str(erro), {"Retry-After": str(erro.esperar_s)})
 
 
 # As rotas tratam o corpo inválido: aqui é o plano ou a jornada já gravados que não conferem, e o erro cita o conteúdo.

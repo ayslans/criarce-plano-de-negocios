@@ -51,8 +51,10 @@ class SoRepresentante(Exception):
 
 
 class LimiteDeEnvios(Exception):
-    def __init__(self, esperar_s: int) -> None:
-        super().__init__("Limite de envios por endereço")
+    """A mensagem vai para a tela."""
+
+    def __init__(self, mensagem: str, esperar_s: int) -> None:
+        super().__init__(mensagem)
         self.esperar_s = esperar_s
 
 

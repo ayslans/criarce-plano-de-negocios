@@ -1,4 +1,7 @@
-"""Convites por e-mail: uso único, 7 dias e limite de envios por endereço. O banco guarda só o hash do token."""
+"""Convites por e-mail: uso único, 7 dias e limite de envios por endereço e por equipe.
+
+O banco guarda só o hash do token.
+"""
 
 import math
 import secrets
@@ -18,6 +21,7 @@ type SituacaoConvite = Literal["pendente", "nao-enviado", "aceito", "vencido", "
 
 _MAX_ENVIOS_POR_HORA = 5
 _MAX_PENDENTES_POR_EQUIPE = 10
+_MAX_ENVIOS_POR_HORA_E_EQUIPE = 20
 _MINUTO = timedelta(minutes=1)
 _HORA = timedelta(hours=1)
 _VALIDADE = timedelta(days=7)
@@ -103,9 +107,35 @@ async def _conferir_pendentes(con: Conexao, equipe_id: UUID | None) -> None:
         )
 
 
+# Com a linha da equipe travada. Todo envio grava `expira_em`, e por isso ele diz a hora do último, mesmo de um convite
+# encerrado ou de um envio que falhou. A soma é aproximada, porque a linha não guarda a hora de cada envio: os
+# anteriores contam enquanto o último for recente, e deixam de contar se o convite é reenviado em outra janela do
+# endereço.
+async def _conferir_envios_da_equipe(con: Conexao, equipe_id: UUID, agora: datetime) -> None:
+    # O envio que precisa sair da última hora para haver lugar.
+    limite: datetime | None = await con.fetchval(
+        """
+        select max(expira_em) from (
+          select expira_em, sum(envios) over (order by expira_em desc) as total
+          from convites where equipe_id = $1 and expira_em > $2
+        ) recentes where total >= $3
+        """,
+        equipe_id,
+        agora + _VALIDADE - _HORA,
+        _MAX_ENVIOS_POR_HORA_E_EQUIPE,
+    )
+    if limite:
+        raise LimiteDeEnvios(
+            "A equipe enviou muitos convites na última hora. Aguarde para enviar outro.",
+            math.ceil((limite - _VALIDADE + _HORA - agora).total_seconds()),
+        )
+
+
 # Com o e-mail travado. Devolve a hora do envio e o início da janela, que é a mesma em todas as linhas do endereço.
-async def _reservar_envio(con: Conexao, email: str) -> tuple[datetime, datetime]:
+async def _reservar_envio(con: Conexao, email: str, equipe_id: UUID | None) -> tuple[datetime, datetime]:
     agora: datetime = await con.fetchval("select clock_timestamp()")
+    if equipe_id:
+        await _conferir_envios_da_equipe(con, equipe_id, agora)
     linhas = await con.fetch("select enviado_em, envios, janela_em from convites where email = $1", email)
     na_janela = [linha for linha in linhas if linha["janela_em"] > agora - _HORA]
     janela: datetime = max((linha["janela_em"] for linha in na_janela), default=agora)
@@ -113,12 +143,15 @@ async def _reservar_envio(con: Conexao, email: str) -> tuple[datetime, datetime]
     if sum(linha["envios"] for linha in na_janela) >= _MAX_ENVIOS_POR_HORA:
         livre_em = max(livre_em, janela + _HORA)
     if livre_em > agora:
-        raise LimiteDeEnvios(math.ceil((livre_em - agora).total_seconds()))
+        raise LimiteDeEnvios(
+            "Este endereço recebeu um convite há pouco. Aguarde para enviar outro.",
+            math.ceil((livre_em - agora).total_seconds()),
+        )
     return agora, janela
 
 
-async def _emitir(con: Conexao, convite_id: UUID, email: str) -> tuple[Convite, str]:
-    agora, janela = await _reservar_envio(con, email)
+async def _emitir(con: Conexao, convite_id: UUID, email: str, equipe_id: UUID | None) -> tuple[Convite, str]:
+    agora, janela = await _reservar_envio(con, email, equipe_id)
     token = secrets.token_urlsafe(32)
     linha = await con.fetchrow(
         f"""
@@ -166,9 +199,9 @@ async def convidar(
     if not aberto or aberto["situacao"] == "vencido":
         await _conferir_pendentes(con, equipe_id)
     if aberto:
-        return await _emitir(con, aberto["id"], email)
+        return await _emitir(con, aberto["id"], email, equipe_id)
 
-    agora, janela = await _reservar_envio(con, email)
+    agora, janela = await _reservar_envio(con, email, equipe_id)
     token = secrets.token_urlsafe(32)
     linha = await con.fetchrow(
         "insert into convites"
@@ -198,7 +231,7 @@ async def renovar(con: Conexao, convite_id: UUID, equipe_id: UUID | None = None)
         raise Conflito("convite_cancelado", "Este convite foi cancelado. Crie um novo.")
     if linha["vencido"]:
         await _conferir_pendentes(con, equipe_id)
-    return await _emitir(con, convite_id, email)
+    return await _emitir(con, convite_id, email, equipe_id)
 
 
 async def cancelar(con: Conexao, convite_id: UUID, equipe_id: UUID | None = None) -> tuple[Convite, bool]:

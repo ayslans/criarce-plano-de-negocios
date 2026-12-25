@@ -243,13 +243,13 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `PUT /api/jornada` | Gravar o perfil e a trilha, substituindo os anteriores | Bearer |
 | `GET /api/equipe` | Ler a equipe, as pessoas e os documentos dela. Para quem não tem equipe, os documentos que iriam para uma | Bearer |
 | `POST /api/equipe` | Criar a equipe e levar os documentos da pessoa para ela. Quem já tem equipe recebe a mesma | Bearer |
-| `POST /api/equipe/convites` | Convidar um colega, com `{ "email": "..." }`, até dez convites pendentes por equipe | Bearer da representante |
-| `POST /api/equipe/convites/{convite_id}/reenviar` | Enviar um link novo, que invalida o anterior | Bearer da representante |
+| `POST /api/equipe/convites` | Convidar um colega, com `{ "email": "..." }`, até dez convites pendentes e vinte envios por hora em cada equipe | Bearer da representante |
+| `POST /api/equipe/convites/{convite_id}/reenviar` | Enviar um link novo, que invalida o anterior e conta nos vinte envios por hora | Bearer da representante |
 | `POST /api/equipe/convites/{convite_id}/cancelar` | Cancelar o convite | Bearer da representante |
 | `POST /api/equipe/pessoas/{participacao_id}/encerrar` | Encerrar a participação de um colega, que volta aos documentos que trouxe | Bearer da representante |
 | `POST /api/equipe/pessoas/{participacao_id}/representar` | Passar a representação a um colega | Bearer da representante |
-| `POST /api/equipe/sair` | Sair da equipe e voltar aos próprios documentos | Bearer de integrante |
-| `POST /api/equipe/desfazer` | Encerrar a equipe e receber os documentos no estado mais recente | Bearer da representante sem colegas |
+| `POST /api/equipe/sair` | Sair da equipe, com `{ "equipe": "..." }`, e voltar aos próprios documentos. Se não for a equipe atual, nada muda | Bearer de integrante |
+| `POST /api/equipe/desfazer` | Encerrar a equipe, com `{ "equipe": "..." }`, e receber os documentos no estado mais recente. Se não for a equipe atual, nada muda | Bearer da representante sem colegas |
 | `GET /api/assistente` | Saber se o assistente de IA está disponível e autorizado pela pessoa | Bearer |
 | `POST /api/assistente` | Autorizar o uso da IA, com `{ "versao": 1 }` | Bearer |
 | `DELETE /api/assistente` | Retirar a autorização | Bearer |

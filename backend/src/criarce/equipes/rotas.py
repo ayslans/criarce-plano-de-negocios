@@ -27,13 +27,17 @@ from criarce.login.rotas import Email, ler_corpo
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.rotas import chaves_do_app, resposta_json
-from criarce.seguranca.conta import abrir_conta, conferir_chave_mestra
 
 rotas = APIRouter()
 
 
 class PedidoDeConvite(BaseModel):
     email: Email
+
+
+# A equipe da tela: uma aba antiga não tira a pessoa da equipe em que ela está agora.
+class PedidoDeSaida(BaseModel):
+    equipe: UUID
 
 
 # Sem login, não há equipe.
@@ -146,12 +150,12 @@ async def representar(participacao_id: str, request: Request, acesso: AcessoStar
 @rotas.post("/api/equipe/sair", status_code=204)
 async def sair_da_equipe(request: Request, acesso: AcessoStartup) -> None:
     pessoa = _exigir(acesso)
-    await sair(request.app.state.pool, chaves_do_app(request.app), pessoa)
+    equipe_id = (await ler_corpo(request, PedidoDeSaida, "Pedido inválido.")).equipe
+    await sair(request.app.state.pool, chaves_do_app(request.app), pessoa, equipe_id)
 
 
 @rotas.post("/api/equipe/desfazer", status_code=204)
 async def desfazer(request: Request, acesso: AcessoStartup) -> None:
-    pessoa, pool, chaves = _exigir(acesso), request.app.state.pool, chaves_do_app(request.app)
-    await conferir_chave_mestra(pool, chaves)
-    if equipe_id := (await abrir_conta(pool, chaves, pessoa)).equipe_id:
-        await desfazer_equipe(pool, chaves, equipe_id, pessoa)
+    pessoa = _exigir(acesso)
+    equipe_id = (await ler_corpo(request, PedidoDeSaida, "Pedido inválido.")).equipe
+    await desfazer_equipe(request.app.state.pool, chaves_do_app(request.app), equipe_id, pessoa)
