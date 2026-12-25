@@ -400,7 +400,7 @@ async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID) -> int  #
 - Resposta: `{"erro": "Esta seção mudou depois que você a abriu. O seu texto não foi gravado.", "motivo": "secao_alterada"}`, sem `Retry-After`. Cabeçalho malformado: 400.
 
 - [ ] Testes: seções diferentes gravam a partir da mesma base; mesma seção, a segunda recebe 409 sem conteúdo no corpo; reenvio com a mesma chave repete o resultado, também com base mais nova; versão inexistente é conflito; sem base, grava; mesmo texto dos dois lados, grava
-- [ ] Testes de borda: `gravacao_sem_resposta_seguida_de_outra_nao_e_conflito`, com a primeira em `Plano-Pendentes`; `aba_aberta_antes_da_passagem_continua_a_gravar`; `mesma_versao_de_outra_conta_nao_e_aceita`; `aba_de_quem_saiu_recebe_fora_da_equipe`, com o plano presente e ausente na conta pessoal
+- [ ] Testes de borda: `gravacao_sem_resposta_seguida_de_outra_nao_e_conflito`, com a primeira em `Plano-Pendentes`; `aba_aberta_antes_da_passagem_continua_a_gravar`; `mesma_versao_de_outra_conta_nao_e_aceita`; `aba_de_quem_saiu_recebe_fora_da_equipe`, com o plano presente e ausente na conta pessoal; a mesma chave usada na equipe e repetida depois da saída não muda o plano pessoal; quem sai, edita e volta não grava, pela aba antiga, na cópia anterior da equipe
 - [ ] Ver a falha, implementar, ver passar
 - [ ] Verificação completa e commit `feat: gravação de seção confere a versão de base`
 
