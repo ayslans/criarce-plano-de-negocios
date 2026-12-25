@@ -24,6 +24,7 @@ _VALIDADE = timedelta(days=7)
 # `clock_timestamp`, aqui e abaixo: `now()` é o início da transação, anterior à espera pelas travas.
 _CONVITE = """
     id, email, criado_em as "criadoEm", expira_em as "validoAte",
+    coalesce(aceito_em, cancelado_em) as "encerradoEm",
     case when aceito_em is not null then 'aceito' when cancelado_em is not null then 'cancelado'
       when expira_em <= clock_timestamp() then 'vencido' when enviado_em is null then 'nao-enviado'
       else 'pendente' end as situacao
@@ -37,6 +38,8 @@ class Convite(BaseModel):
     situacao: SituacaoConvite
     criadoEm: datetime
     validoAte: datetime
+    # Do aceite ou do cancelamento.
+    encerradoEm: datetime | None
     # Para a rota escolher entre 201 e 200; fica fora da resposta.
     novo: bool = Field(default=False, exclude=True)
 

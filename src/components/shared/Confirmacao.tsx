@@ -3,15 +3,15 @@
 import { Dialog } from "@base-ui/react/dialog"
 import { useMutation } from "@tanstack/react-query"
 import { useRef, useState, type RefObject } from "react"
+import { AvisoFalha } from "@/components/shared/AvisoFalha"
 import { Button } from "@/components/ui/button"
-import { AvisoFalha } from "@/features/jornada/components/AvisoFalha"
 
 type Props = {
   titulo: string
   efeito: string
   acao: string
   confirmar: () => Promise<void>
-  /** Botão que abriu a confirmação: recebe o foco quando a pessoa volta. */
+  /** Botão que abriu a confirmação: recebe o foco quando a pessoa volta, se ainda estiver na tela. */
   origem: HTMLElement
   /** Recebe o foco depois da ação, que costuma tirar a origem da tela. Sem controles dentro: eles receberiam o foco no lugar. */
   destino: RefObject<HTMLElement | null>
@@ -29,7 +29,7 @@ export function Confirmacao({ titulo, efeito, acao, confirmar, origem, destino, 
     <Dialog.Root
       open={!foco}
       // Com o pedido em andamento a confirmação fica, para que uma falha não passe sem aviso.
-      onOpenChange={(abrir) => !abrir && !pedido.isPending && setFoco(origem)}
+      onOpenChange={(abrir) => !abrir && !pedido.isPending && setFoco(origem.isConnected ? origem : destino.current)}
       onOpenChangeComplete={(abrir) => !abrir && aoFechar()}
       // O segundo clique de um clique duplo no botão de origem fecharia a confirmação.
       disablePointerDismissal

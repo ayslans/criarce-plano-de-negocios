@@ -299,6 +299,7 @@ async def test_email_leva_o_link_e_nao_cita_quem_convidou(rafael: Cliente, exter
             "situacao": "pendente",
             "criadoEm": convite["criadoEm"],
             "validoAte": convite["validoAte"],
+            "encerradoEm": None,
         },
     )
     criado, valido = (datetime.fromisoformat(convite[c]) for c in ("criadoEm", "validoAte"))

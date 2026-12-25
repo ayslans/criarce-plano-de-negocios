@@ -1,7 +1,7 @@
 export type SituacaoConvite = "pendente" | "nao-enviado" | "aceito" | "vencido" | "cancelado"
 
-/** `email` nulo: apagado 90 dias depois do vencimento ou do cancelamento. */
-export type Convite = { id: string; email: string | null; situacao: SituacaoConvite; criadoEm: string; validoAte: string }
+/** `email` nulo: apagado 90 dias depois do vencimento ou do cancelamento. `encerradoEm`: do aceite ou do cancelamento. */
+export type Convite = { id: string; email: string | null; situacao: SituacaoConvite; criadoEm: string; validoAte: string; encerradoEm: string | null }
 
 export type DadosAdministracao = { convites: Convite[]; emailConfigurado: boolean }
 

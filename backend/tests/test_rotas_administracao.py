@@ -1,6 +1,7 @@
 """Rotas `/api/administracao`: só a equipe do CriarCE."""
 
 import uuid
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -63,7 +64,7 @@ async def test_lista_os_convites_de_mentor_do_mais_novo_ao_mais_antigo_com_a_sit
         "nao-enviado": "enviado_em = null",
         "vencido": "enviado_em = null, expira_em = now()",
         "cancelado": "expira_em = now(), cancelado_em = now()",
-        "aceito": "expira_em = now(), cancelado_em = now(), aceito_em = now()",
+        "aceito": "expira_em = now(), cancelado_em = now(), aceito_em = now() - interval '1 hour'",
     }
     criados = {}
     for situacao, mudanca in situacoes.items():
@@ -75,6 +76,13 @@ async def test_lista_os_convites_de_mentor_do_mais_novo_ao_mais_antigo_com_a_sit
     lidos = (await listar(rafael))["convites"]
     assert [(c["id"], c["situacao"]) for c in lidos] == [(c["id"], s) for s, c in reversed(criados.items())]
     assert lidos[-1] == criados["pendente"]
+    # O aceito também tem data de cancelamento: vale a do aceite.
+    datas = await con.fetchrow(
+        "select max(cancelado_em) filter (where aceito_em is null) as cancelado, max(aceito_em) as aceito from convites"
+    )
+    assert datas
+    encerrados = {c["situacao"]: c["encerradoEm"] and datetime.fromisoformat(c["encerradoEm"]) for c in lidos}
+    assert encerrados == {**dict.fromkeys(situacoes), **datas}
 
 
 @pytest.mark.parametrize("corpo", [{"email": "helena"}, {"email": f"{HELENA}\nx"}, {"email": None}, {}, None, b"{"])
@@ -96,7 +104,8 @@ async def test_sem_a_chave_do_resend_convidar_e_reenviar_explicam_e_cancelar_fun
     nao_enviado = {**convite, "situacao": "nao-enviado"}
     assert await listar(rafael) == {"convites": [nao_enviado], "emailConfigurado": False}
     status, cancelado = await pedir(rafael, "POST", f"{CONVITES}/{convite['id']}/cancelar")
-    assert (status, cancelado) == (200, {**convite, "situacao": "cancelado"})
+    assert (status, cancelado) == (200, {**convite, "situacao": "cancelado", "encerradoEm": cancelado["encerradoEm"]})
+    assert datetime.fromisoformat(cancelado["encerradoEm"]) == await con.fetchval("select cancelado_em from convites")
 
 
 async def test_cancelar_duas_vezes_devolve_o_mesmo_estado_e_o_cancelado_nao_e_reenviado(

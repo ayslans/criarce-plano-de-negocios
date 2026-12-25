@@ -2,36 +2,50 @@
 
 import { Check } from "@phosphor-icons/react"
 import { useMutation } from "@tanstack/react-query"
-import { useRef, useState, type ComponentProps, type FormEvent } from "react"
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from "react"
 import { z } from "zod"
 import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
 import { TituloTela } from "@/components/layout/TituloTela"
+import { AvisoFalha } from "@/components/shared/AvisoFalha"
 import { estiloControle } from "@/components/shared/CampoFormulario"
 import { Confirmacao } from "@/components/shared/Confirmacao"
 import { Button } from "@/components/ui/button"
 import { Etiqueta } from "@/components/ui/etiqueta"
 import { NAO_SAIU, type AcoesAdministracao, type Convite, type DadosAdministracao, type SituacaoConvite } from "@/features/administracao/tipos"
-import { AvisoFalha } from "@/features/jornada/components/AvisoFalha"
 import { RecusaError } from "@/lib/api"
 import { formatarDataExtenso } from "@/lib/formatters"
 
 type Props = { dados: DadosAdministracao; acoes: AcoesAdministracao }
 
 const ENVIADO = "Convite enviado."
+const FORMATO = "Informe um e-mail válido."
 
 // A mesma validação de `Email`, na API.
 const emailValido = z.string().trim().pipe(z.email().max(255))
 
-type Situacao = { texto: string; tom: ComponentProps<typeof Etiqueta>["tom"]; reenvia?: boolean; cancela?: boolean }
+/** Instante da última ação concluída em cada endereço. */
+type Concluidas = Record<string, number>
+
+// Uma ação concluída resolve os erros anteriores do mesmo endereço, no formulário e na linha.
+const erroVigente = (envio: { error: Error | null; submittedAt: number }, email: string, concluidas: Concluidas) =>
+  envio.submittedAt < (concluidas[email] ?? 0) ? null : envio.error
+
+// Como a API grava o endereço.
+const normalizar = (email: string) => email.trim().toLowerCase()
+
+type Situacao = { texto: string; tom: ComponentProps<typeof Etiqueta>["tom"]; data?: string; reenvia?: boolean; cancela?: boolean }
 const SITUACOES: Record<SituacaoConvite, Situacao> = {
-  pendente: { texto: "Pendente", tom: "info", reenvia: true, cancela: true },
+  pendente: { texto: "Pendente", tom: "info", data: "Válido até", reenvia: true, cancela: true },
   "nao-enviado": { texto: "Não enviado", tom: "alerta", reenvia: true, cancela: true },
-  vencido: { texto: "Vencido", tom: "neutro", reenvia: true },
-  cancelado: { texto: "Cancelado", tom: "neutro" },
-  aceito: { texto: "Aceito", tom: "aceito" },
+  vencido: { texto: "Vencido", tom: "neutro", data: "Valeu até", reenvia: true },
+  cancelado: { texto: "Cancelado", tom: "neutro", data: "Cancelado em" },
+  aceito: { texto: "Aceito", tom: "aceito", data: "Aceito em" },
 }
 
 export function TelaAdministracao({ dados: { convites, emailConfigurado }, acoes }: Props) {
+  const [concluidas, setConcluidas] = useState<Concluidas>({})
+  const aoConcluir = (email: string) => setConcluidas((atuais) => ({ ...atuais, [email]: Date.now() }))
+
   return (
     <>
       <BarraJornada variante="criarce" atual="administracao" />
@@ -42,13 +56,20 @@ export function TelaAdministracao({ dados: { convites, emailConfigurado }, acoes
         </div>
         <section className="grid gap-4 rounded-card border border-borda bg-superficie p-5">
           <h2 className="text-lg font-semibold">Mentores</h2>
-          <FormularioConvite emailConfigurado={emailConfigurado} convidar={acoes.convidar} />
+          <FormularioConvite emailConfigurado={emailConfigurado} convidar={acoes.convidar} concluidas={concluidas} aoConcluir={aoConcluir} />
           {convites.length > 0 && (
             <>
               <h3 className="font-semibold">Convites</h3>
               <ul>
                 {convites.map((convite) => (
-                  <LinhaConvite key={convite.id} convite={convite} emailConfigurado={emailConfigurado} acoes={acoes} />
+                  <LinhaConvite
+                    key={convite.id}
+                    convite={convite}
+                    emailConfigurado={emailConfigurado}
+                    acoes={acoes}
+                    concluidas={concluidas}
+                    aoConcluir={aoConcluir}
+                  />
                 ))}
               </ul>
             </>
@@ -59,20 +80,26 @@ export function TelaAdministracao({ dados: { convites, emailConfigurado }, acoes
   )
 }
 
-function FormularioConvite({ emailConfigurado, convidar }: Pick<DadosAdministracao, "emailConfigurado"> & Pick<AcoesAdministracao, "convidar">) {
+type PropsComuns = { emailConfigurado: boolean; concluidas: Concluidas; aoConcluir: (email: string) => void }
+
+function FormularioConvite({ emailConfigurado, convidar, concluidas, aoConcluir }: PropsComuns & Pick<AcoesAdministracao, "convidar">) {
   const [email, setEmail] = useState("")
   const campo = useRef<HTMLInputElement>(null)
   const envio = useMutation({
     mutationFn: async (digitado: string) => {
       const lido = emailValido.safeParse(digitado)
-      if (!lido.success) throw new RecusaError("Informe um e-mail válido.")
+      if (!lido.success) throw new RecusaError(FORMATO)
       await convidar(lido.data)
     },
     networkMode: "always",
-    // O que foi digitado durante o envio fica.
-    onSuccess: (_, enviado) => setEmail((atual) => (atual === enviado ? "" : atual)),
+    onSuccess: (_, enviado) => {
+      aoConcluir(normalizar(enviado))
+      // O que foi digitado durante o envio fica.
+      setEmail((atual) => (atual === enviado ? "" : atual))
+    },
     onError: () => campo.current?.focus(),
   })
+  const erro = erroVigente(envio, normalizar(envio.variables ?? ""), concluidas)
   const inativo = envio.isPending || !emailConfigurado
 
   // O botão inativo continua a receber foco, e por isso o Enter no campo ainda envia o formulário.
@@ -94,51 +121,58 @@ function FormularioConvite({ emailConfigurado, convidar }: Pick<DadosAdministrac
           autoComplete="off"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          aria-invalid={envio.isError}
+          aria-invalid={erro?.message === FORMATO}
           aria-describedby="mentor-aviso"
           className={`${estiloControle} sm:max-w-[360px]`}
         />
         {/* Junto do campo no celular; nas telas largas, na linha de baixo. */}
         <div id="mentor-aviso" className="w-full text-sm empty:hidden sm:order-last">
           {!emailConfigurado && <p>O envio de e-mails ainda não está configurado. Os convites ficam disponíveis depois disso.</p>}
-          <AvisoFalha erro={envio.error} acao="enviar o convite" />
+          <AvisoFalha erro={erro} acao="enviar o convite" />
         </div>
         <Button type="submit" className="min-h-11 aria-disabled:opacity-50" disabled={inativo} focusableWhenDisabled>
           Convidar mentor
         </Button>
       </div>
-      <p role="status" className="text-sm empty:hidden">
+      {/* Vazia, continua na árvore de acessibilidade; a margem desfaz só o espaço entre os blocos. */}
+      <p role="status" className="text-sm empty:-mt-2">
         {envio.isSuccess && ENVIADO}
       </p>
     </form>
   )
 }
 
-function detalhe({ situacao, validoAte }: Convite): string | undefined {
-  if (situacao === "nao-enviado") return NAO_SAIU
-  if (situacao === "pendente") return `Válido até ${formatarDataExtenso(new Date(validoAte))}`
-  if (situacao === "vencido") return `Valeu até ${formatarDataExtenso(new Date(validoAte))}`
+function detalhe({ situacao, validoAte, encerradoEm }: Convite) {
+  const { data } = SITUACOES[situacao]
+  return data ? `${data} ${formatarDataExtenso(new Date(encerradoEm ?? validoAte))}` : NAO_SAIU
 }
 
-type PropsLinha = { convite: Convite; emailConfigurado: boolean; acoes: AcoesAdministracao }
-
-function LinhaConvite({ convite, emailConfigurado, acoes }: PropsLinha) {
+function LinhaConvite({ convite, emailConfigurado, acoes, concluidas, aoConcluir }: PropsComuns & { convite: Convite; acoes: AcoesAdministracao }) {
   const { id, email, situacao } = convite
   const { texto, tom, reenvia, cancela } = SITUACOES[situacao]
   const resumo = useRef<HTMLDivElement>(null)
   // Com valor, é o botão que abriu a confirmação.
   const [cancelando, setCancelando] = useState<HTMLElement>()
-  const reenvio = useMutation({ mutationFn: () => acoes.reenviar(id), networkMode: "always" })
+  const reenvio = useMutation({ mutationFn: () => acoes.reenviar(id), networkMode: "always", onSuccess: concluir })
+  const erro = erroVigente(reenvio, email ?? "", concluidas)
+
+  // A releitura depois de uma recusa pode retirar o botão que tinha o foco.
+  useEffect(() => {
+    if (reenvio.isError && !reenvia && document.activeElement === document.body) resumo.current?.focus()
+  }, [reenvio.isError, reenvia])
+
+  function concluir() {
+    if (email) aoConcluir(email)
+  }
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-borda py-3">
       <div ref={resumo} tabIndex={-1} className="min-w-0 flex-[1_1_220px] text-sm wrap-anywhere">
         <strong className="text-base">{email ?? "E-mail apagado"}</strong>
-        {/* Uma mensagem por vez: a falha ocupa o lugar do detalhe. */}
-        {reenvio.error && reenvia ? <AvisoFalha erro={reenvio.error} acao="enviar o convite" /> : <p className="text-texto-suave empty:hidden">{detalhe(convite)}</p>}
-        <p role="status" className="empty:hidden">
-          {reenvio.isSuccess && situacao === "pendente" && ENVIADO}
-        </p>
+        <AvisoFalha erro={erro} acao="concluir" />
+        {/* Enquanto há o que tentar de novo, a falha ocupa o lugar do detalhe. */}
+        {(!erro || !reenvia) && <p className="text-texto-suave">{detalhe(convite)}</p>}
+        <p role="status">{reenvio.isSuccess && situacao === "pendente" && ENVIADO}</p>
       </div>
       <Etiqueta tom={tom}>
         {situacao === "aceito" && <Check size={12} weight="bold" aria-hidden />}
@@ -168,7 +202,7 @@ function LinhaConvite({ convite, emailConfigurado, acoes }: PropsLinha) {
           titulo={`Cancelar o convite de ${email}?`}
           efeito="O link enviado deixa de valer."
           acao="Cancelar convite"
-          confirmar={() => acoes.cancelar(id)}
+          confirmar={() => acoes.cancelar(id).then(concluir)}
           origem={cancelando}
           destino={resumo}
           aoFechar={() => setCancelando(undefined)}

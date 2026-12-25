@@ -23,6 +23,7 @@ const convite = (id: string, situacao: SituacaoConvite, mudanca: Partial<Convite
   situacao,
   criadoEm: "2026-12-24T15:00:00Z",
   validoAte: "2026-12-31T15:00:00Z",
+  encerradoEm: null,
   ...mudanca,
 })
 
@@ -34,19 +35,23 @@ async function atender(url: string, init?: RequestInit) {
   if (url === BASE && !init?.method) return resposta(200, structuredClone(servidor))
   if (url === BASE) {
     const { email } = JSON.parse(init!.body as string) as { email: string }
-    const novo = convite("novo", aoEnviar, { email: email.trim().toLowerCase() })
+    const endereco = email.trim().toLowerCase()
+    const aberto = servidor.convites.find((c) => c.email === endereco)
+    if (aberto) return resposta(200, { ...Object.assign(aberto, { situacao: aoEnviar }) })
+    const novo = convite("novo", aoEnviar, { email: endereco })
     servidor.convites.unshift(novo)
-    return resposta(201, novo)
+    return resposta(201, { ...novo })
   }
   const [, id, acao] = /^\/api\/administracao\/convites\/([^/]+)\/(reenviar|cancelar)$/.exec(url) ?? []
   const alvo = servidor.convites.find((c) => c.id === id)
   if (!alvo) throw new Error(`Pedido inesperado: ${url}`)
-  Object.assign(alvo, acao === "cancelar" ? { situacao: "cancelado" } : { situacao: aoEnviar, validoAte: "2027-01-05T15:00:00Z" })
+  Object.assign(alvo, acao === "cancelar" ? { situacao: "cancelado", encerradoEm: "2026-12-20T15:00:00Z" } : { situacao: aoEnviar, validoAte: "2027-01-05T15:00:00Z" })
   return resposta(200, { ...alvo })
 }
 
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<ReturnType<typeof resposta>>>()
 const postados = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").map(([url]) => url)
+const lidos = () => fetchMock.mock.calls.filter(([, init]) => !init?.method).length
 const assign = vi.fn()
 
 beforeEach(async () => {
@@ -128,13 +133,14 @@ describe("situações", () => {
     ["pendente", "Pendente", "Válido até 31 de dezembro de 2026", ["Reenviar", "Cancelar"]],
     ["nao-enviado", "Não enviado", NAO_SAIU, ["Reenviar", "Cancelar"]],
     ["vencido", "Vencido", "Valeu até 31 de dezembro de 2026", ["Reenviar"]],
-    ["cancelado", "Cancelado", "", []],
-    ["aceito", "Aceito", "", []],
+    ["cancelado", "Cancelado", "Cancelado em 20 de dezembro de 2026", []],
+    ["aceito", "Aceito", "Aceito em 20 de dezembro de 2026", []],
   ] as const)("%s aparece em texto, com as próprias ações", async (situacao, etiqueta, detalhe, acoes) => {
-    await abrir(convite("a", situacao))
+    const encerrado = situacao === "aceito" || situacao === "cancelado"
+    await abrir(convite("a", situacao, { encerradoEm: encerrado ? "2026-12-20T15:00:00Z" : null }))
     const item = within(linha("a@exemplo.com"))
     expect(item.getByText(etiqueta)).toBeInTheDocument()
-    if (detalhe) expect(item.getByText(detalhe)).toBeInTheDocument()
+    expect(item.getByText(detalhe)).toBeInTheDocument()
     expect(item.queryAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(acoes.map((acao) => `${acao}: a@exemplo.com`))
   })
 
@@ -172,6 +178,7 @@ describe("convidar", () => {
     await convidar("a@exemplo.com")
     expect(await screen.findByRole("alert")).toHaveTextContent(`Não foi possível enviar o convite. ${REDE}`)
     expect(campo()).toHaveAccessibleDescription(`Não foi possível enviar o convite. ${REDE}`)
+    expect(campo()).toBeValid()
     expect(campo()).toHaveValue("a@exemplo.com")
     fetchMock.mockImplementation(atender)
     await userEvent.click(botao("Convidar mentor"))
@@ -185,6 +192,7 @@ describe("convidar", () => {
     await convidar("a@exemplo.com")
     expect(await screen.findByRole("alert")).toHaveTextContent(LIMITE)
     expect(campo()).toHaveValue("a@exemplo.com")
+    expect(campo()).toBeValid()
   })
 
   it("se o e-mail não sair, o convite aparece como Não enviado e o endereço permanece", async () => {
@@ -204,6 +212,7 @@ describe("convidar", () => {
     await convidar("a@exemplo.com")
     expect(within(await screen.findByRole("alert")).getByRole("link", { name: "Entrar em outra aba" })).toBeInTheDocument()
     expect(campo()).toHaveValue("a@exemplo.com")
+    expect(campo()).toBeValid()
     expect(assign).not.toHaveBeenCalled()
   })
 
@@ -237,8 +246,120 @@ describe("reenviar", () => {
     expect(within(linha("b@exemplo.com")).getByRole("alert")).toHaveTextContent(LIMITE)
     expect(within(linha("a@exemplo.com")).queryByRole("alert")).not.toBeInTheDocument()
   })
+
+  it("se o e-mail não sair, a linha diz isso uma vez só", async () => {
+    aoEnviar = "nao-enviado"
+    await abrir(convite("a", "vencido"))
+    fetchMock.mockClear()
+    await userEvent.click(botao("Reenviar: a@exemplo.com"))
+    expect(await screen.findByRole("alert")).toHaveTextContent(NAO_SAIU)
+    expect(lidos()).toBe(0)
+    const item = within(linha("a@exemplo.com"))
+    expect(item.getByText("Não enviado")).toBeInTheDocument()
+    expect(item.getAllByText(NAO_SAIU)).toHaveLength(1)
+    expect(item.queryByText("Convite enviado.")).not.toBeInTheDocument()
+  })
+
+  it("com falha de rede, explica na linha, sem reler a lista; a nova tentativa envia", async () => {
+    await abrir(convite("a", "pendente"))
+    fetchMock.mockClear().mockRejectedValue(new TypeError("Failed to fetch"))
+    await userEvent.click(botao("Reenviar: a@exemplo.com"))
+    expect(await within(linha("a@exemplo.com")).findByRole("alert")).toHaveTextContent(`Não foi possível concluir. ${REDE}`)
+    expect(lidos()).toBe(0)
+    fetchMock.mockImplementation(atender)
+    await userEvent.click(botao("Reenviar: a@exemplo.com"))
+    expect(await screen.findByText("Convite enviado.")).toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
 })
 
+describe("recusa da API numa linha", () => {
+  const ACEITO = "Este convite já foi aceito."
+  // Aceito pela pessoa convidada depois da leitura da tela.
+  const aceitar = () => {
+    Object.assign(servidor.convites[0], { situacao: "aceito", encerradoEm: "2026-12-22T15:00:00Z" })
+    fetchMock.mockImplementation(async (url, init) => (init?.method === "POST" ? resposta(409, { erro: ACEITO, motivo: "convite_aceito" }) : atender(url, init)))
+  }
+
+  it("ao reenviar, relê a lista, mantém o texto e leva o foco à linha, que perdeu os botões", async () => {
+    await abrir(convite("a", "pendente"))
+    aceitar()
+    await userEvent.click(botao("Reenviar: a@exemplo.com"))
+    const item = within(linha("a@exemplo.com"))
+    expect(await item.findByText("Aceito em 22 de dezembro de 2026")).toBeInTheDocument()
+    expect(item.getByRole("alert")).toHaveTextContent(ACEITO)
+    expect(item.queryByRole("button")).not.toBeInTheDocument()
+    await waitFor(() => expect(linha("a@exemplo.com")).toContainElement(document.activeElement as HTMLElement))
+  })
+
+  it("ao cancelar, relê a lista com a confirmação aberta, e Voltar leva o foco à linha", async () => {
+    await abrir(convite("a", "pendente"))
+    aceitar()
+    await userEvent.click(botao("Cancelar: a@exemplo.com"))
+    await userEvent.click(await screen.findByRole("button", { name: "Cancelar convite" }))
+    expect(await screen.findByText("Aceito em 22 de dezembro de 2026")).toBeInTheDocument()
+    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent(ACEITO)
+    await userEvent.click(botao("Voltar"))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(linha("a@exemplo.com")).toContainElement(document.activeElement as HTMLElement))
+  })
+})
+
+describe("um envio que dá certo retira o erro anterior do mesmo endereço", () => {
+  const recusar = () => fetchMock.mockImplementation(async (url, init) => (init?.method === "POST" ? resposta(429, { erro: LIMITE }) : atender(url, init)))
+
+  it("convidar de novo limpa o erro da linha, e só o dela", async () => {
+    await abrir(convite("a", "pendente"), convite("b", "pendente"))
+    recusar()
+    await userEvent.click(botao("Reenviar: a@exemplo.com"))
+    await userEvent.click(botao("Reenviar: b@exemplo.com"))
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2))
+    fetchMock.mockImplementation(atender)
+    await convidar(" A@Exemplo.com")
+    await waitFor(() => expect(within(linha("a@exemplo.com")).queryByRole("alert")).not.toBeInTheDocument())
+    expect(within(linha("b@exemplo.com")).getByRole("alert")).toHaveTextContent(LIMITE)
+    // Uma recusa posterior volta a aparecer.
+    recusar()
+    await userEvent.click(botao("Reenviar: a@exemplo.com"))
+    expect(await within(linha("a@exemplo.com")).findByRole("alert")).toHaveTextContent(LIMITE)
+  })
+
+  it("reenviar a linha limpa o aviso de que o e-mail não saiu, no formulário", async () => {
+    aoEnviar = "nao-enviado"
+    await abrir(convite("b", "pendente"))
+    await convidar("A@exemplo.com")
+    expect(await screen.findByRole("alert")).toHaveTextContent(NAO_SAIU)
+    aoEnviar = "pendente"
+    await userEvent.click(botao("Reenviar: b@exemplo.com"))
+    await screen.findByText("Convite enviado.")
+    expect(campo()).toHaveAccessibleDescription(NAO_SAIU)
+    await userEvent.click(botao("Reenviar: a@exemplo.com"))
+    await waitFor(() => expect(campo()).not.toHaveAccessibleDescription())
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it("cancelar limpa o erro da linha", async () => {
+    await abrir(convite("a", "pendente"))
+    recusar()
+    await userEvent.click(botao("Reenviar: a@exemplo.com"))
+    await screen.findByRole("alert")
+    fetchMock.mockImplementation(atender)
+    await userEvent.click(botao("Cancelar: a@exemplo.com"))
+    await userEvent.click(await screen.findByRole("button", { name: "Cancelar convite" }))
+    expect(await screen.findByText("Cancelado em 20 de dezembro de 2026")).toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+})
+
+it("as regiões de aviso existem vazias, para o leitor de tela anunciar o que entrar nelas", async () => {
+  await abrir(convite("a", "pendente"))
+  const regioes = screen.getAllByRole("status")
+  expect(regioes).toHaveLength(2)
+  for (const regiao of regioes) {
+    expect(regiao).toBeEmptyDOMElement()
+    expect(regiao).not.toHaveClass("empty:hidden")
+  }
+})
 describe("cancelar", () => {
   const pedir = async () => {
     await userEvent.click(botao("Cancelar: a@exemplo.com"))

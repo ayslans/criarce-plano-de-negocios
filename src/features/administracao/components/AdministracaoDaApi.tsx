@@ -30,12 +30,22 @@ export function AdministracaoDaApi() {
     if (convite.situacao === "nao-enviado") throw new RecusaError(NAO_SAIU)
   }
 
+  // Numa recusa, o convite mudou depois da leitura, como quando a pessoa já aceitou: a lista é relida.
+  async function relerSeRecusar(pedido: Promise<Convite>) {
+    try {
+      return await pedido
+    } catch (erro) {
+      if (erro instanceof RecusaError) void queryClient.invalidateQueries({ queryKey })
+      throw erro
+    }
+  }
+
   if (!leitura.data) return <EsperaDaLeitura leitura={leitura} variante="criarce" falha="Não foi possível carregar a administração." />
 
   const acoes = {
     convidar: (email: string) => enviar(convidar(email)),
-    reenviar: (id: string) => enviar(reenviar(id)),
-    cancelar: async (id: string) => guardar(await cancelar(id)),
+    reenviar: (id: string) => enviar(relerSeRecusar(reenviar(id))),
+    cancelar: (id: string) => relerSeRecusar(cancelar(id)).then(guardar),
   }
   return <TelaAdministracao dados={leitura.data} acoes={acoes} />
 }
