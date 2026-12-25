@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import re
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -204,6 +205,15 @@ class Cliente:
         return await self.http.get("/api/plans", headers=self.headers)
 
 
+# O app que atende este cliente, para olhar ou trocar o pool dele.
+def app_de(cliente: Cliente) -> FastAPI:
+    transporte = cliente.http._transport
+    assert isinstance(transporte, httpx.ASGITransport)
+    app: Any = transporte.app
+    assert isinstance(app, FastAPI)
+    return app
+
+
 type Subir = Callable[..., Awaitable[httpx.AsyncClient]]
 type Entrar = Callable[[str], Awaitable[tuple[Cliente, Acesso, str]]]
 
@@ -228,6 +238,12 @@ class Externo:
     @property
     def email(self) -> Any:
         return json.loads(self.pedidos[-1].content)
+
+
+def token_enviado(externo: Externo) -> str:
+    achado = re.search(rf"^{ORIGEM}/convite#([\w-]{{43}})$", externo.email["text"], re.MULTILINE)
+    assert achado
+    return achado[1]
 
 
 @pytest.fixture
@@ -366,6 +382,28 @@ async def esperar_travas(con: Con, quantas: int = 1) -> None:
             " and database = (select oid from pg_database where datname = current_database())"
         ):
             await asyncio.sleep(0.02)
+
+
+# Até que `quantas` conexões do app esperem uma trava, de linha ou consultiva. Pelo pool, e não por uma transação do
+# teste: dentro dela, `pg_stat_activity` fica parada na primeira leitura.
+async def esperar_fila(pool: Pool, quantas: int = 1) -> None:
+    async with asyncio.timeout(10):
+        while quantas > await pool.fetchval(
+            "select count(*) from pg_stat_activity"
+            " where datname = current_database() and usename = 'criarce_app' and wait_event_type = 'Lock'"
+        ):
+            await asyncio.sleep(0.02)
+
+
+# Os pedidos chegam nesta ordem à trava que `travar` segura, e só seguem quando todos já esperam.
+async def em_fila(con: Con, pool: Pool, travar: Callable[[], Awaitable[Any]], *pedidos: Awaitable[Any]) -> list[Any]:
+    tarefas = []
+    async with con.transaction():
+        await travar()
+        for n, pedido in enumerate(pedidos, 1):
+            tarefas.append(asyncio.ensure_future(pedido))
+            await esperar_fila(pool, n)
+    return await asyncio.wait_for(asyncio.gather(*tarefas), 20)
 
 
 # Muda a participação no meio do pedido: ele já abriu a conta e espera a trava, que outra conexão segura.

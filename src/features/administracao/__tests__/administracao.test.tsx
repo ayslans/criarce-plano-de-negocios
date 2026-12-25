@@ -243,7 +243,7 @@ describe("reenviar", () => {
     await abrir(convite("a", "pendente"), convite("b", "pendente"))
     fetchMock.mockImplementation(async () => resposta(429, { erro: LIMITE }))
     await userEvent.click(botao("Reenviar: b@exemplo.com"))
-    expect(within(linha("b@exemplo.com")).getByRole("alert")).toHaveTextContent(LIMITE)
+    expect(await within(linha("b@exemplo.com")).findByRole("alert")).toHaveTextContent(LIMITE)
     expect(within(linha("a@exemplo.com")).queryByRole("alert")).not.toBeInTheDocument()
   })
 
@@ -299,6 +299,29 @@ describe("recusa da API numa linha", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Cancelar convite" }))
     expect(await screen.findByText("Aceito em 22 de dezembro de 2026")).toBeInTheDocument()
     expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent(ACEITO)
+    await userEvent.click(botao("Voltar"))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(linha("a@exemplo.com")).toContainElement(document.activeElement as HTMLElement))
+  })
+
+  it("ao cancelar, a confirmação só libera Voltar depois da releitura, e o foco não se perde", async () => {
+    await abrir(convite("a", "pendente"))
+    aceitar()
+    const responder = fetchMock.getMockImplementation()!
+    let reler = () => {}
+    const espera = new Promise<void>((resolve) => (reler = resolve))
+    fetchMock.mockImplementation(async (url, init) => {
+      if (!init?.method) await espera
+      return responder(url, init)
+    })
+    await userEvent.click(botao("Cancelar: a@exemplo.com"))
+    const lidosAntes = lidos()
+    await userEvent.click(await screen.findByRole("button", { name: "Cancelar convite" }))
+    await waitFor(() => expect(lidos()).toBe(lidosAntes + 1))
+    await userEvent.click(botao("Voltar"))
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+    reler()
+    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent(ACEITO)
     await userEvent.click(botao("Voltar"))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     await waitFor(() => expect(linha("a@exemplo.com")).toContainElement(document.activeElement as HTMLElement))

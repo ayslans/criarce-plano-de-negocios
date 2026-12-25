@@ -66,7 +66,7 @@ async def test_lista_os_convites_de_mentor_do_mais_novo_ao_mais_antigo_com_a_sit
         "pendente": "email = email",
         "nao-enviado": "enviado_em = null",
         "vencido": "enviado_em = null, expira_em = now()",
-        "cancelado": "expira_em = now(), cancelado_em = now()",
+        "cancelado": "expira_em = now(), cancelado_em = now() - interval '1 minute'",
         "aceito": "expira_em = now(), cancelado_em = now(), aceito_em = now() - interval '1 hour'",
     }
     criados = {}

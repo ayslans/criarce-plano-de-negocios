@@ -31,11 +31,12 @@ export function AdministracaoDaApi() {
   }
 
   // Numa recusa, o convite mudou depois da leitura, como quando a pessoa já aceitou: a lista é relida.
+  // A recusa espera a releitura: antes dela, o foco voltaria a um botão que está para sair da tela.
   async function relerSeRecusar(pedido: Promise<Convite>) {
     try {
       return await pedido
     } catch (erro) {
-      if (erro instanceof RecusaError) void queryClient.invalidateQueries({ queryKey })
+      if (erro instanceof RecusaError) await queryClient.invalidateQueries({ queryKey })
       throw erro
     }
   }

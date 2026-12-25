@@ -38,6 +38,18 @@ class ConviteNaoEncontrado(Exception):
         super().__init__("Convite não encontrado")
 
 
+class NomeInvalido(Exception):
+    def __init__(self) -> None:
+        super().__init__("Nome ausente ou longo demais")
+
+
+class SoRepresentante(Exception):
+    """Também para o id de outra equipe, desconhecido ou fora do formato: a resposta não diz qual é o caso."""
+
+    def __init__(self) -> None:
+        super().__init__("Ação só da representante da equipe")
+
+
 class LimiteDeEnvios(Exception):
     def __init__(self, esperar_s: int) -> None:
         super().__init__("Limite de envios por endereço")

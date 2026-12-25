@@ -27,6 +27,8 @@ from criarce.erros import (
     ConviteNaoEncontrado,
     IdempotenciaError,
     LimiteDeEnvios,
+    NomeInvalido,
+    SoRepresentante,
     sem_mensagem,
 )
 from criarce.ia.rotas import rotas as rotas_da_ia
@@ -81,6 +83,14 @@ async def _conflito(_: Request, erro: Exception) -> JSONResponse:
 
 async def _convite_nao_encontrado(_: Request, __: Exception) -> JSONResponse:
     return _erro(404, "Convite não encontrado.")
+
+
+async def _nome_invalido(_: Request, __: Exception) -> JSONResponse:
+    return _erro(400, "Informe seu nome, com até 120 caracteres.")
+
+
+async def _so_representante(_: Request, __: Exception) -> JSONResponse:
+    return _erro(403, "Só a pessoa representante pode fazer isso.")
 
 
 async def _limite_de_envios(_: Request, erro: Exception) -> JSONResponse:
@@ -155,6 +165,8 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.add_exception_handler(IdempotenciaError, _idempotencia)
     app.add_exception_handler(Conflito, _conflito)
     app.add_exception_handler(ConviteNaoEncontrado, _convite_nao_encontrado)
+    app.add_exception_handler(NomeInvalido, _nome_invalido)
+    app.add_exception_handler(SoRepresentante, _so_representante)
     app.add_exception_handler(LimiteDeEnvios, _limite_de_envios)
     app.add_exception_handler(ValidationError, _conteudo_fora_do_formato)
     app.add_exception_handler(RequestValidationError, _pedido_invalido)

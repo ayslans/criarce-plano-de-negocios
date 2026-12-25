@@ -1,4 +1,4 @@
-"""A equipe de uma startup: leitura, criação e encerramento.
+"""A equipe de uma startup: leitura, criação, entrada e saída de pessoas, representação e encerramento.
 
 Toda conta é aberta antes da transação, que usa uma só conexão. Com as travas, o que foi lido antes é conferido de novo,
 e a operação recomeça se mudou.
@@ -12,10 +12,10 @@ from pydantic import BaseModel
 
 from criarce.auditoria import registrar_ato
 from criarce.banco import Conexao, Pool, assumir_conta, conexao, voltar_ao_app
-from criarce.convites.repositorio import Convite
+from criarce.convites.repositorio import Convite, listar
 from criarce.equipes.nome import abrir_nome, abrir_perfil, selar_nome, selar_perfil
-from criarce.equipes.passagem import levar_documentos, repartir_documentos
-from criarce.erros import Conflito, em_andamento
+from criarce.equipes.passagem import devolver_originais, levar_documentos, repartir_documentos
+from criarce.erros import Conflito, SoRepresentante, em_andamento
 from criarce.jornada.repositorio import (
     com_dados,
     dados_da_equipe,
@@ -27,6 +27,7 @@ from criarce.jornada.repositorio import (
 from criarce.jornada.schema import Jornada
 from criarce.login.papeis import exigir_startup
 from criarce.login.sessoes import Acesso
+from criarce.seguranca.canonico import ESPACOS_JS
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import (
     Conta,
@@ -93,7 +94,7 @@ async def _ler(con: Conexao, chaves: Chaves, equipe: Conta) -> Equipe | None:
         situacao="formada" if len(pessoas) > 1 else "em-formacao",
         representante=representante,
         pessoas=pessoas,
-        convites=[] if representante else None,
+        convites=await listar(con, linhas[0]["equipe_id"]) if representante else None,
     )
 
 
@@ -142,9 +143,7 @@ async def _criar(con: Conexao, chaves: Chaves, pessoal: Conta, equipe: Conta) ->
     await assumir_conta(con, "app_agent_rw", equipe.account_hash)
     await gravar_da_equipe(con, equipe, dados_da_equipe(jornada))
     await levar_documentos(con, chaves, pessoal, equipe, participacao_id)
-    await registrar_ato(
-        con, equipe.account_hash, "equipe.criar", equipe=str(equipe.equipe_id), participacao=str(participacao_id)
-    )
+    await _auditar(con, equipe, "equipe.criar", participacao=str(participacao_id))
     return await _ler(con, chaves, equipe)
 
 
@@ -175,6 +174,144 @@ async def _participacoes(con: Conexao, equipe_id: UUID) -> dict[UUID, asyncpg.Re
     return {linha["usuario_id"]: linha for linha in linhas}
 
 
+# Quem muda a participação ou a função de alguém trava antes a linha da equipe: com ela, os papéis não mudam.
+async def _travar_equipe(con: Conexao, equipe_id: UUID) -> None:
+    await con.execute("select from equipes where id = $1 for update", equipe_id)
+
+
+async def travar_como_representante(con: Conexao, usuario_id: UUID) -> UUID:
+    """Na transação, a primeira trava: a equipe em que esta pessoa é a representante."""
+    ativa = "select equipe_id from equipe_pessoas where usuario_id = $1 and saida_em is null"
+    equipe_id: UUID | None = await con.fetchval(ativa, usuario_id)
+    if not equipe_id:
+        raise SoRepresentante
+    await _travar_equipe(con, equipe_id)
+    if await con.fetchval(f"{ativa} and papel = 'representante'", usuario_id) != equipe_id:
+        raise SoRepresentante
+    return equipe_id
+
+
+async def conferir_convidado(con: Conexao, equipe_id: UUID, email: str) -> None:
+    """Recusa só quem está nesta equipe. De outra conta ou equipe, nada é dito a quem convida."""
+    pessoas = await con.fetch(
+        "select u.email from equipe_pessoas p join users u on u.id = p.usuario_id"
+        " where p.equipe_id = $1 and p.saida_em is null",
+        equipe_id,
+    )
+    if email in [pessoa["email"].strip(ESPACOS_JS).lower() for pessoa in pessoas]:
+        raise Conflito("ja_participa", "Esta pessoa já participa da equipe.")
+
+
+async def entrar(con: Conexao, chaves: Chaves, pessoal: Conta, equipe: Conta, convite_id: UUID) -> None:
+    """Na transação do aceite, que já travou e conferiu a equipe, o convite e a pessoa."""
+    jornada = await _ler_jornada(con, pessoal)
+    participacao_id: UUID = await con.fetchval(
+        "insert into equipe_pessoas (equipe_id, usuario_id, papel, perfil_envelope)"
+        " values ($1, $2, 'integrante', $3) returning id",
+        equipe.equipe_id,
+        pessoal.usuario_id,
+        selar_perfil(equipe, jornada.perfil) if jornada else None,
+    )
+    await levar_documentos(con, chaves, pessoal, equipe, participacao_id)
+    await _auditar(con, equipe, "equipe.entrar", participacao=str(participacao_id), convite=str(convite_id))
+
+
+async def _auditar(con: Conexao, equipe: Conta, acao: str, **ids: str) -> None:
+    await registrar_ato(con, equipe.account_hash, acao, equipe=str(equipe.equipe_id), **ids)
+
+
+# Com a equipe e a pessoa travadas. `pessoal` é a conta de quem sai.
+async def _encerrar(con: Conexao, equipe: Conta, pessoal: Conta, participacao_id: UUID, acao: str) -> None:
+    await con.execute("update equipe_pessoas set saida_em = clock_timestamp() where id = $1", participacao_id)
+    await devolver_originais(con, pessoal, participacao_id)
+    await _auditar(con, equipe, acao, participacao=str(participacao_id))
+
+
+# A equipe nunca fica sem representante.
+def _nao_pode_sair(participacoes: dict[UUID, asyncpg.Record]) -> Conflito:
+    if len(participacoes) > 1:
+        return Conflito("passe_a_representacao", "Para sair, passe antes a representação a um colega.")
+    return Conflito("desfaca_a_equipe", 'Você é a única pessoa da equipe. Para encerrá-la, use "Desfazer equipe".')
+
+
+async def sair(pool: Pool, chaves: Chaves, acesso: Acesso) -> None:
+    """Devolve à pessoa o que ela trouxe. Quem já saiu, ou nunca teve equipe, não muda nada."""
+    await conferir_chave_mestra(pool, chaves)
+    equipe = await abrir_conta(pool, chaves, acesso)
+    if not equipe.equipe_id:
+        return
+    pessoal = await abrir_conta_pessoal(pool, chaves, acesso)
+    async with conexao(pool) as con, con.transaction(isolation="read_committed"):
+        await _travar_equipe(con, equipe.equipe_id)
+        await travar_pessoas(con, [acesso.usuario_id])
+        participacoes = await _participacoes(con, equipe.equipe_id)
+        propria = participacoes.get(acesso.usuario_id)
+        if not propria:
+            return
+        if propria["papel"] == "representante":
+            raise _nao_pode_sair(participacoes)
+        await _encerrar(con, equipe, pessoal, propria["id"], "equipe.sair")
+
+
+# A conta da equipe de quem pede e a pessoa daquela participação, que não mudam.
+async def _abrir_alvo(pool: Pool, chaves: Chaves, acesso: Acesso, participacao_id: UUID) -> tuple[Conta, UUID]:
+    await conferir_chave_mestra(pool, chaves)
+    equipe = await abrir_conta(pool, chaves, acesso)
+    async with conexao(pool) as con:
+        alvo: UUID | None = await con.fetchval(
+            "select usuario_id from equipe_pessoas where id = $1 and equipe_id = $2", participacao_id, equipe.equipe_id
+        )
+    if not alvo:
+        raise SoRepresentante
+    return equipe, alvo
+
+
+async def encerrar_participacao(pool: Pool, chaves: Chaves, acesso: Acesso, participacao_id: UUID) -> Equipe:
+    equipe, alvo = await _abrir_alvo(pool, chaves, acesso, participacao_id)
+    assert equipe.equipe_id
+    pessoal = await abrir_conta_pessoal(pool, chaves, Acesso(alvo, acesso.sessao_hash))
+    async with conexao(pool) as con, con.transaction(isolation="read_committed"):
+        await _travar_equipe(con, equipe.equipe_id)
+        await travar_pessoas(con, [alvo])
+        participacoes = await _participacoes(con, equipe.equipe_id)
+        propria = participacoes.get(acesso.usuario_id)
+        if not propria or propria["papel"] != "representante":
+            raise SoRepresentante
+        if alvo == acesso.usuario_id:
+            raise _nao_pode_sair(participacoes)
+        # Por participação, e não por pessoa: quem saiu pode ter voltado, com outra.
+        if participacao_id in [p["id"] for p in participacoes.values()]:
+            await _encerrar(con, equipe, pessoal, participacao_id, "equipe.encerrar")
+        lida = await _ler(con, chaves, equipe)
+    assert lida
+    return lida
+
+
+async def passar_representacao(pool: Pool, chaves: Chaves, acesso: Acesso, participacao_id: UUID) -> Equipe:
+    equipe, alvo = await _abrir_alvo(pool, chaves, acesso, participacao_id)
+    assert equipe.equipe_id
+    async with conexao(pool) as con, con.transaction(isolation="read_committed"):
+        await _travar_equipe(con, equipe.equipe_id)
+        await travar_pessoas(con, [acesso.usuario_id, alvo])
+        ativas = {p["id"]: p for p in (await _participacoes(con, equipe.equipe_id)).values()}
+        propria = next((p for p in ativas.values() if p["usuario_id"] == acesso.usuario_id), None)
+        nova = ativas.get(participacao_id)
+        # A repetição chega de quem já não representa. Para qualquer colega, nada muda nem é revelado.
+        repetida = nova is not None and nova["papel"] == "representante"
+        if not propria or (propria["papel"] != "representante" and not repetida):
+            raise SoRepresentante
+        if not nova:
+            raise Conflito("pessoa_saiu", "Esta pessoa não participa mais da equipe.")
+        if not repetida:
+            # Nesta ordem: o índice aceita uma representante por vez.
+            for id_, papel in ((propria["id"], "integrante"), (nova["id"], "representante")):
+                await con.execute("update equipe_pessoas set papel = $2 where id = $1", id_, papel)
+            await _auditar(con, equipe, "equipe.representar", participacao=str(participacao_id))
+        lida = await _ler(con, chaves, equipe)
+    assert lida
+    return lida
+
+
 # Startup, cidade e trilha atuais, na jornada da representante. Sem perfil próprio, não há jornada para recebê-las, e
 # elas continuam na conta da equipe.
 async def _devolver_jornada(con: Conexao, chaves: Chaves, equipe: Conta, representante: Conta, nome: bytes) -> None:
@@ -190,7 +327,9 @@ async def _devolver_jornada(con: Conexao, chaves: Chaves, equipe: Conta, represe
 
 
 # Na transação. `None` se os participantes não são mais os das contas abertas; até aí, nada foi gravado.
-async def _desfazer(con: Conexao, chaves: Chaves, equipe: Conta, contas: dict[UUID, Conta]) -> int | None:
+async def _desfazer(
+    con: Conexao, chaves: Chaves, equipe: Conta, contas: dict[UUID, Conta], quem: Acesso | None
+) -> int | None:
     assert equipe.equipe_id
     nome: bytes = await con.fetchval("select nome_envelope from equipes where id = $1 for update", equipe.equipe_id)
     pendentes = await con.fetch(
@@ -200,6 +339,11 @@ async def _desfazer(con: Conexao, chaves: Chaves, equipe: Conta, contas: dict[UU
     )
     await travar_pessoas(con, contas)
     participacoes = await _participacoes(con, equipe.equipe_id)
+    if quem and (propria := participacoes.get(quem.usuario_id)):
+        if propria["papel"] != "representante":
+            raise SoRepresentante
+        if len(participacoes) > 1:
+            raise Conflito("equipe_com_colegas", "Para desfazer a equipe, encerre antes a participação dos colegas.")
     if participacoes.keys() != contas.keys():
         return None
 
@@ -216,26 +360,28 @@ async def _desfazer(con: Conexao, chaves: Chaves, equipe: Conta, contas: dict[UU
         "update convites set cancelado_em = clock_timestamp() where id = any($1)", [c["id"] for c in pendentes]
     )
     await con.execute("update equipes set encerrada_em = clock_timestamp() where id = $1", equipe.equipe_id)
-    await registrar_ato(con, equipe.account_hash, "equipe.desfazer", equipe=str(equipe.equipe_id))
+    await _auditar(con, equipe, "equipe.desfazer")
     return sem_dono
 
 
-async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID) -> int:
+async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID, quem: Acesso | None = None) -> int:
     """Devolve os documentos, com o conteúdo atual, e encerra a equipe. Repetir não muda nada.
 
+    Com `quem`, só a representante sem colegas pode. Sem, é o comando de operação, que desfaz em qualquer caso.
     Devolve quantos documentos sem dono presente ficaram com a representante.
     """
+    # O ator das versões gravadas: no comando, não há sessão.
+    ator = quem.sessao_hash if quem else "desfazer-equipe"
     await conferir_chave_mestra(pool, chaves)
     for _ in range(_TENTATIVAS):
         async with conexao(pool) as con:
             pessoas = await _participacoes(con, equipe_id)
-        if not pessoas:
+        if not pessoas or (quem and quem.usuario_id not in pessoas):
             return 0
         equipe = await abrir_conta_da_equipe(pool, chaves, equipe_id, None)
-        # O segundo valor é o ator das versões gravadas: não há sessão de cada pessoa.
-        contas = {id_: await abrir_conta_pessoal(pool, chaves, Acesso(id_, "desfazer-equipe")) for id_ in pessoas}
+        contas = {id_: await abrir_conta_pessoal(pool, chaves, Acesso(id_, ator)) for id_ in pessoas}
         async with conexao(pool) as con, con.transaction(isolation="read_committed"):
-            sem_dono = await _desfazer(con, chaves, equipe, contas)
+            sem_dono = await _desfazer(con, chaves, equipe, contas, quem)
         if sem_dono is not None:
             return sem_dono
     raise em_andamento(1)
