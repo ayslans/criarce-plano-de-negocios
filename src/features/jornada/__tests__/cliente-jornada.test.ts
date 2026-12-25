@@ -36,7 +36,7 @@ it("editar o perfil mantém a trilha, e o primeiro perfil sai sem trilha", async
 
 it("na equipe, o primeiro perfil parte da trilha dela", async () => {
   Object.assign(servidor, { jornada: null, equipe: { startup: "Maré Clara", cidade: "Fortaleza", trilha: "tracao" } })
-  await gravarJornada({ perfil: jornada.perfil, alterados: {} })
+  await gravarJornada({ perfil: jornada.perfil, alterados: jornada.perfil })
   expect(enviados()).toEqual([{ ...jornada, trilha: "tracao" }])
 })
 

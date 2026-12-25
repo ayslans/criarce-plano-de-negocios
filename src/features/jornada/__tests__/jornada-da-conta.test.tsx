@@ -382,6 +382,36 @@ describe("perfil aberto enquanto a jornada muda em outro lugar", () => {
     expect(await enviado()).toEqual({ perfil: { ...naEquipe.perfil, telefone }, trilha: null })
   })
 
+  describe("primeiro perfil de quem já está na equipe", () => {
+    const pessoal = { nome: "Bia Rocha", papel: "Vendas", telefone: "", maiorDeIdade: true }
+    const preencherPessoal = async () => {
+      servidor.equipe = equipe
+      abrir(<TelaBoasVindas />)
+      await userEvent.type(await campo("Nome"), pessoal.nome)
+      await userEvent.type(await campo("Seu papel na startup"), pessoal.papel)
+      await userEvent.click(screen.getByRole("checkbox"))
+    }
+
+    it("a startup e a cidade que uma colega trocou permanecem", async () => {
+      await preencherPessoal()
+      servidor.equipe = { startup: "Maré Alta", cidade: "Crato", trilha: "ideacao" }
+      expect(await enviado()).toEqual({ perfil: { ...pessoal, startup: "Maré Alta", cidade: "Crato" }, trilha: "ideacao" })
+    })
+
+    it("a startup alterada neste formulário vale, e a cidade trocada pela colega permanece", async () => {
+      await preencherPessoal()
+      await userEvent.type(await campo("Nome da startup"), " Azul")
+      servidor.equipe = { ...equipe, startup: "Maré Alta", cidade: "Crato" }
+      expect(await enviado()).toEqual({ perfil: { ...pessoal, startup: "Maré Clara Azul", cidade: "Crato" }, trilha: "tracao" })
+    })
+
+    it("fora da equipe ao gravar, vai o perfil inteiro como está na tela, sem a trilha dela", async () => {
+      await preencherPessoal()
+      servidor.equipe = null
+      expect(await enviado()).toEqual({ perfil: { ...pessoal, startup: "Maré Clara", cidade: "Fortaleza" }, trilha: null })
+    })
+  })
+
   it.each(["Sobral", "Sobral "])("campo devolvido ao valor inicial (%j) não conta como alterado, e enviar sem mudança segue adiante", async (valor) => {
     servidor.jornada = jornada
     abrir(<TelaBoasVindas />)
