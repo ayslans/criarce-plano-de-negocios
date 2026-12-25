@@ -68,7 +68,8 @@ async def _acesso_atual(
     return acesso
 
 
-# None só existe com o login desativado. Qualquer tipo, inclusive encerrado: só /api/conta e /api/convites.
+# None só existe com o login desativado. Qualquer tipo, inclusive encerrado: só /api/conta, /api/convites
+# e a retirada do consentimento de IA (DELETE /api/assistente).
 AcessoAtual = Annotated[Acesso | None, Depends(_acesso_atual)]
 
 

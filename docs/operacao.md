@@ -3,6 +3,7 @@
 Guia de configuração, banco, containers, backup e restauração. A visão geral do projeto está no [README](../README.md).
 
 - [Login com Google](#login-com-google)
+- [Administrador do CriarCE](#administrador-do-criarce)
 - [Login com e-mail](#login-com-e-mail)
 - [Banco de dados](#banco-de-dados)
 - [Containers](#containers)
@@ -57,6 +58,21 @@ where u.email = lower('pessoa@exemplo.com') and t.status = 'committed' order by 
 
 `entity_id` identifica o plano no banco. O id que aparece no endereço fica só no conteúdo cifrado, então não serve de filtro em SQL. Importação, conversão, vínculo e gravações com o login desativado são registrados sem sessão e não entram nesta consulta. O conteúdo de cada versão fica cifrado em `entities.entity_versions`; ainda não há tela para voltar a uma versão anterior.
 
+## Administrador do CriarCE
+
+Só este comando define quem administra o CriarCE; não há tela para isso. Para o primeiro administrador:
+
+1. A pessoa entra no app uma vez, por Google ou e-mail, com um endereço sem planos.
+2. Com a `DATABASE_URL` de superusuário e a mesma pasta de chaves da API, rode:
+
+```powershell
+npm run db:administrador -- pessoa@exemplo.com
+```
+
+Na stack Docker: `docker compose run --rm migrar python -m criarce.operacao administrador pessoa@exemplo.com`.
+
+Uma conta com planos ou de mentor não vira administradora: use outro e-mail. Para retirar o acesso, acrescente `--retirar`: a conta volta a ser de startup, e as sessões abertas são encerradas.
+
 ## Login com e-mail
 
 Opção ao lado do Google: a pessoa entra com e-mail e senha ou com um código de 6 números enviado pelo [Resend](https://resend.com). No primeiro acesso por código a conta é criada. Para criar, trocar ou recuperar a senha, ela escolhe **Criar ou trocar senha**, confirma o e-mail com o código e define a senha. Quem usa o mesmo e-mail no Google, na senha e no código entra na mesma conta e vê os mesmos planos.
@@ -81,7 +97,7 @@ A API grava os planos em PostgreSQL e não inicia sem `DATABASE_URL`, mesmo com 
 | Comando | Login na URL | Onde a variável fica |
 | --- | --- | --- |
 | `npm run dev:api` | `criarce_app`, sem senha: `postgres://criarce_app@localhost:5432/criarce` | `.env.local` |
-| `npm run db:migrar`, `db:importar` e `db:vincular` | Superusuário: `postgres://criarce:criarce@localhost:5432/criarce` | Terminal, porque eles não leem o `.env.local` |
+| `npm run db:migrar`, `db:importar`, `db:vincular` e `db:administrador` | Superusuário: `postgres://criarce:criarce@localhost:5432/criarce` | Terminal, porque eles não leem o `.env.local` |
 | Containers `api` e `migrar` | `criarce_app` na `api` e superusuário no `migrar` | Definidas pelo `docker-compose.yml` |
 | `npm run dev` | Não usa | |
 
@@ -94,6 +110,7 @@ Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes d
 | `npm run db:migrar` | `docker compose run --rm migrar python -m criarce.operacao migrar` |
 | `npm run db:importar -- [e-mail]` | `docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m criarce.operacao importar [e-mail]` |
 | `npm run db:vincular -- <e-mail> <id>` | `docker compose run --rm migrar python -m criarce.operacao vincular <e-mail> <id>` |
+| `npm run db:administrador -- <e-mail> [--retirar]` | `docker compose run --rm migrar python -m criarce.operacao administrador <e-mail> [--retirar]` |
 
 Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara.
 

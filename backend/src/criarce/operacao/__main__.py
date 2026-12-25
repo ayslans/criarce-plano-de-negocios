@@ -1,4 +1,4 @@
-"""`python -m criarce.operacao migrar | importar [e-mail] | vincular <e-mail> <id do plano>`."""
+"""`python -m criarce.operacao migrar | importar [e-mail] | vincular <e-mail> <id do plano> | administrador <e-mail> [--retirar]`."""
 
 import asyncio
 import os
@@ -8,6 +8,7 @@ from contextlib import AbstractAsyncContextManager
 from criarce.banco import Pool, conexao, criar_pool
 from criarce.config import Config
 from criarce.erros import ErroOperacional
+from criarce.operacao.administrador import definir_administrador
 from criarce.operacao.copiar import Resultado, descrever
 from criarce.operacao.importar import ids_do_diretorio, importar_planos, ler_arquivo
 from criarce.operacao.legados import migrar_legados
@@ -19,11 +20,28 @@ from criarce.seguranca.chaves import dir_chaves, ler_chaves
 
 _COMANDO = "python -m criarce.operacao"
 _VINCULAR = "<e-mail> <id do plano>"
+_ADMINISTRADOR = "<e-mail> [--retirar]"
 
 # Sem repetir os argumentos: trocados de ordem, o id seria o e-mail.
 _RECUSAS = {
     "usuario_inexistente": "Nenhum usuário com esse e-mail. A pessoa precisa entrar no app uma vez antes do vínculo.",
     "plano_inexistente": "Nenhum plano sem dono com esse id. Ele pode já ter sido vinculado.",
+}
+
+
+# O resultado e se era uma retirada.
+_ADMINISTRADO = {
+    ("definido", False): "Administrador definido. O acesso vale a partir do próximo pedido da pessoa.",
+    ("retirado", True): "Administração retirada e sessões encerradas. A pessoa entra de novo para usar o app.",
+    ("sem_mudanca", False): "Nada a fazer: essa pessoa já administra o CriarCE.",
+    ("sem_mudanca", True): "Nada a fazer: essa pessoa não administra o CriarCE. Confira o e-mail.",
+}
+_NAO_ADMINISTRADO = {
+    "usuario_inexistente": "Nenhum usuário com esse e-mail. A pessoa precisa entrar no app uma vez antes.",
+    "tem_documentos": (
+        "Essa conta já tem documentos. Peça à pessoa que entre no app com outro e-mail e repita o comando com ele."
+    ),
+    "outro_tipo": "Essa conta é de mentor e não muda por este comando. Confira o e-mail ou use outro.",
 }
 
 
@@ -105,11 +123,25 @@ async def _vincular(email: str = "", plano_id: str = "") -> int:
     return 0
 
 
+async def _administrador(email: str = "", opcao: str = "") -> int:
+    # Um e-mail começado por `--` é a opção fora de lugar.
+    if not email or email.startswith("--") or opcao not in ("", "--retirar"):
+        raise ErroOperacional(f"Uso: {_como_rodar('administrador', _ADMINISTRADOR)}")
+    retirar = bool(opcao)
+    async with _pool(_url("administrador", _ADMINISTRADOR)) as pool:
+        resultado = await definir_administrador(pool, ler_chaves(dir_chaves()), email, retirar=retirar)
+    if resultado in _NAO_ADMINISTRADO:
+        raise ErroOperacional(_NAO_ADMINISTRADO[resultado])
+    print(_ADMINISTRADO[resultado, retirar])
+    return 0
+
+
 # O comando, o começo da mensagem de erro e o máximo de argumentos.
 _COMANDOS = {
     "migrar": (_migrar, "Preparo interrompido", 0),
     "importar": (_importar, "Importação interrompida", 1),
     "vincular": (_vincular, "Vínculo não concluído", 2),
+    "administrador": (_administrador, "Administrador não alterado", 2),
 }
 
 
@@ -119,7 +151,8 @@ def main(argumentos: list[str]) -> int:
     if not comando or len(resto) > maximo:
         print(
             f"Uso: npm run db:migrar | db:importar -- [e-mail] | db:vincular -- {_VINCULAR} "
-            f"(nos containers, {_COMANDO} migrar | importar [e-mail] | vincular {_VINCULAR})",
+            f"| db:administrador -- {_ADMINISTRADOR} (nos containers, {_COMANDO} migrar | importar [e-mail] "
+            f"| vincular {_VINCULAR} | administrador {_ADMINISTRADOR})",
             file=sys.stderr,
         )
         return 2
