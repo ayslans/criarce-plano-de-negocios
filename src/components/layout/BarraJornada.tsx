@@ -9,19 +9,21 @@ import { Passos } from "@/components/ui/passos"
 import { caminhoPublico } from "@/lib/caminho-publico"
 
 type Props =
-  | { variante: "startup" | "mentor" | "criarce"; atual?: "jornada" | "documentos" | "avaliacoes" | "administracao" }
+  | { variante: "startup" | "mentor" | "criarce"; atual?: "jornada" | "documentos" | "avaliacoes" | "startups" | "administracao" }
   // Sem `passo`: a trilha já é a da equipe, e não há segundo passo.
   | { variante: "passo"; passo?: 1 | 2 }
   // Conta com acesso encerrado: sem opções, só tema e Sair.
   | { variante: "inativa" }
 
-// "Startups" (mentor) entra quando a tela existir.
 const OPCOES = {
   startup: [
     { id: "jornada", rotulo: "Jornada", href: "/jornada" },
     { id: "documentos", rotulo: "Meus documentos", href: "/planos" },
   ],
-  mentor: [{ id: "avaliacoes", rotulo: "Avaliações", href: "/mentor" }],
+  mentor: [
+    { id: "avaliacoes", rotulo: "Avaliações", href: "/mentor" },
+    { id: "startups", rotulo: "Startups", href: "/mentor/startups" },
+  ],
   criarce: [{ id: "administracao", rotulo: "Administração", href: "/administracao" }],
 }
 

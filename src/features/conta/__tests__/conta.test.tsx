@@ -141,7 +141,7 @@ describe("área do mentor no app com servidor", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Avaliações" })).toBeInTheDocument()
     expect(screen.getByText("Nenhum documento aguarda o seu parecer agora.")).toBeInTheDocument()
     expect(screen.getByText("Mentor")).toBeInTheDocument()
-    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Avaliações"])
+    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Avaliações", "Startups"])
   })
 
   it.each([

@@ -37,21 +37,33 @@ class Startup(BaseModel):
     vinculoId: UUID | None
 
 
-# Toda rota do mentor consulta esta função a cada pedido. Os encerramentos já terminam o vínculo; o acesso e a equipe são
+# O que o mentor alcança, na lista e em cada startup. Os encerramentos já terminam o vínculo; o acesso e a equipe são
 # conferidos de novo para que um vínculo que sobrasse não abrisse nada.
+_ACOMPANHADAS = """
+    from vinculos v join users u on u.id = v.mentor_id join equipes e on e.id = v.equipe_id
+    where v.mentor_id = $1 and v.encerrado_em is null
+      and u.tipo = 'mentor' and u.acesso_encerrado_em is null and e.encerrada_em is null
+"""
+
+
+# Toda rota do mentor sobre uma startup consulta esta função a cada pedido.
 async def ha_vinculo(con: Conexao, mentor_id: UUID, equipe_id: UUID) -> bool:
-    ha: bool = await con.fetchval(
-        """
-        select exists (
-          select from vinculos v join users u on u.id = v.mentor_id join equipes e on e.id = v.equipe_id
-          where v.mentor_id = $1 and v.equipe_id = $2 and v.encerrado_em is null
-            and u.tipo = 'mentor' and u.acesso_encerrado_em is null and e.encerrada_em is null
-        )
-        """,
-        mentor_id,
-        equipe_id,
-    )
+    ha: bool = await con.fetchval(f"select exists (select {_ACOMPANHADAS} and v.equipe_id = $2)", mentor_id, equipe_id)
     return ha
+
+
+async def listar_acompanhadas(con: Conexao, chaves: Chaves, mentor_id: UUID) -> list[tuple[UUID, str]]:
+    """O id e o nome de cada startup, por nome."""
+    linhas = await con.fetch(f"select e.id, e.nome_envelope {_ACOMPANHADAS} order by e.criada_em, e.id", mentor_id)
+    startups = [(linha["id"], abrir_nome(chaves, linha["id"], linha["nome_envelope"])) for linha in linhas]
+    return sorted(startups, key=lambda startup: startup[1].casefold())
+
+
+async def ler_nome(con: Conexao, chaves: Chaves, equipe_id: UUID) -> str:
+    """Não confere o vínculo: quem chama já o conferiu, na mesma transação."""
+    return abrir_nome(
+        chaves, equipe_id, await con.fetchval("select nome_envelope from equipes where id = $1", equipe_id)
+    )
 
 
 async def listar_mentores(con: Conexao) -> list[Mentor]:

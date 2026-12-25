@@ -37,6 +37,7 @@ from criarce.ia.sugestoes import abrir_servico
 from criarce.jornada.rotas import rotas as rotas_da_jornada
 from criarce.login.conta import rotas as rotas_da_conta
 from criarce.login.rotas import rotas as rotas_de_login
+from criarce.mentor.rotas import rotas as rotas_do_mentor
 from criarce.planos.rotas import rotas as rotas_de_planos
 from criarce.portfolio import rotas as rotas_da_entrada
 
@@ -182,6 +183,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.include_router(rotas_dos_convites)
     app.include_router(rotas_da_equipe)
     app.include_router(rotas_da_administracao)
+    app.include_router(rotas_do_mentor)
     app.include_router(rotas_de_planos)
     app.include_router(rotas_da_jornada)
     app.include_router(rotas_da_ia)

@@ -7,7 +7,7 @@ from typing import Any
 
 import asyncpg
 
-from criarce.banco import Conexao, Pool, assumir_conta, com_conta
+from criarce.banco import Conexao, Pool, assumir_conta, com_conta, voltar_ao_app
 from criarce.erros import (
     Conflito,
     CopiaDivergente,
@@ -185,6 +185,19 @@ async def _linhas_ativas(con: Conexao, conta: Conta, *, travar: bool = False) ->
         conta.account_hash,
         _TIPO,
     )
+
+
+async def tem_plano_ativo(con: Conexao, conta: str) -> bool:
+    """Só a existência, para quem não pode ler o documento. Na transação de quem chama, que volta ao papel do app."""
+    await assumir_conta(con, "app_agent_rw", conta)
+    tem: bool = await con.fetchval(
+        "select exists (select from entities.entity_registry"
+        " where account_hash = $1 and entity_type = $2 and status = 'active')",
+        conta,
+        _TIPO,
+    )
+    await voltar_ao_app(con)
+    return tem
 
 
 type _Gravacao = tuple[str, str, bytes]
