@@ -3,7 +3,7 @@ import { NextRequest } from "next/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { config, proxy } from "@/proxy"
 
-const pedido = (cookie?: string) => new NextRequest("http://localhost/planos/x", { headers: cookie ? { cookie } : {} })
+const pedido = (cookie?: string, caminho = "/planos/x") => new NextRequest(`http://localhost${caminho}`, { headers: cookie ? { cookie } : {} })
 
 beforeEach(() => {
   vi.stubEnv("AUTH_DESATIVADA", "")
@@ -14,14 +14,18 @@ afterEach(() => {
 })
 
 describe("proxy", () => {
-  it("só cobre as telas de planos e da jornada", () => {
-    expect(config.matcher).toEqual(["/planos/:path*", "/jornada/:path*"])
+  it("só cobre as telas de planos, da jornada e da administração", () => {
+    expect(config.matcher).toEqual(["/planos/:path*", "/jornada/:path*", "/administracao/:path*"])
   })
 
   it("sem cookie de sessão redireciona para /entrar na origem de APP_FRONTEND_URL", () => {
     const resposta = proxy(pedido())
     expect(resposta.status).toBe(307)
     expect(resposta.headers.get("location")).toBe("http://localhost:3000/entrar")
+  })
+
+  it("sem sessão, /administracao também leva a /entrar", () => {
+    expect(proxy(pedido(undefined, "/administracao")).headers.get("location")).toBe("http://localhost:3000/entrar")
   })
 
   it("com o cookie segue adiante", () => {

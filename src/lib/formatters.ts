@@ -16,9 +16,10 @@ export const formatarData = (d: Date | string) => {
 
 const dataExtenso = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" })
 
-/** "2027-01-15" vira "15 de janeiro de 2027", sem passar pelo fuso. */
-export const formatarDataExtenso = (iso: string) => {
-  const [ano, mes, dia] = iso.split("-").map(Number)
+/** "2027-01-15" vira "15 de janeiro de 2027", sem passar pelo fuso. Um instante (`Date`) vira o dia de quem lê. */
+export const formatarDataExtenso = (data: Date | string) => {
+  if (data instanceof Date) return dataExtenso.format(data)
+  const [ano, mes, dia] = data.split("-").map(Number)
   return dataExtenso.format(new Date(ano, mes - 1, dia))
 }
 

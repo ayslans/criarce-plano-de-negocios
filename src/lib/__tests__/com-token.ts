@@ -26,5 +26,19 @@ export function adiarToken(): () => void {
 
 type Fetch = (url: string, init?: RequestInit) => unknown
 
-/** Separa `/auth/token` do mock do teste, que segue contando só os outros pedidos. */
-export const comToken = (outros: Fetch): Fetch => (url, init) => (url === "/auth/token" ? pedidoDeToken(init) : outros(url, init))
+type Conta = { tipo: string; nome: string | null; ativo: boolean }
+const respostaDeConta = (status: number, conta: Partial<Conta> = {}) => ({
+  ok: status < 400,
+  status,
+  json: async () => ({ tipo: "startup", nome: null, ativo: true, ...conta }),
+})
+
+/** Resposta de `/api/conta`, que a guarda das áreas pede em toda tela. Sem ajuste, é uma startup ativa. */
+export const pedidoDeConta = vi.fn(async () => respostaDeConta(200))
+export const responderConta = (status: number, conta?: Partial<Conta>) => pedidoDeConta.mockImplementation(async () => respostaDeConta(status, conta))
+
+/** Separa `/auth/token` e `/api/conta` do mock do teste, que segue contando só os outros pedidos. */
+export const comToken = (outros: Fetch): Fetch => (url, init) => {
+  if (url === "/auth/token") return pedidoDeToken(init)
+  return url === "/api/conta" ? pedidoDeConta() : outros(url, init)
+}

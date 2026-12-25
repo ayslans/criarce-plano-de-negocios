@@ -1,0 +1,62 @@
+"use client"
+
+import { useQuery, type QueryKey, type UseQueryResult } from "@tanstack/react-query"
+import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
+import { Button } from "@/components/ui/button"
+import type { TipoConta } from "@/features/conta/cliente-conta"
+import { repetirConsulta } from "@/features/plano/cliente-planos"
+import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
+import { useSessaoExpirada } from "@/features/plano/useSessaoExpirada"
+import { SessaoExpiradaError } from "@/lib/api"
+
+export const useLeitura = <T,>(queryKey: QueryKey, queryFn: () => Promise<T>) =>
+  useQuery({
+    queryKey,
+    queryFn,
+    retry: repetirConsulta,
+    // Sem conexão, o padrão do Query deixaria a leitura em espera, sem avisar. O modo "always" desliga a releitura quando a rede volta.
+    networkMode: "always",
+    refetchOnReconnect: true,
+  })
+
+type Props = {
+  leitura: Pick<UseQueryResult, "error" | "isFetching" | "isFetchedAfterMount" | "refetch">
+  variante: TipoConta
+  carregando?: string
+  falha: string
+}
+
+/** No lugar da tela enquanto a leitura não chega: carregamento, falha com nova tentativa ou ida à entrada. */
+export function EsperaDaLeitura({ leitura, variante, carregando = "Carregando", falha }: Props) {
+  const { error, isFetching, isFetchedAfterMount, refetch } = leitura
+  const sessaoExpirada = error instanceof SessaoExpiradaError
+  const planoPendente = useSessaoExpirada(sessaoExpirada)
+
+  // A nova tentativa zera o erro: isFetchedAfterMount mantém o aviso e o botão na tela enquanto ela dura.
+  if (!isFetchedAfterMount || (sessaoExpirada && !planoPendente))
+    return (
+      <main className={CORPO_TELA}>
+        <p role="status" className="text-texto-suave">
+          {carregando}
+        </p>
+      </main>
+    )
+
+  return (
+    <>
+      <BarraJornada variante={variante} />
+      <main className={CORPO_TELA}>
+        {sessaoExpirada && planoPendente ? (
+          <AvisoPendencias planoId={planoPendente} />
+        ) : (
+          <div role="alert" className="flex flex-col items-start gap-3">
+            <p className="text-negativo">{falha}</p>
+            <Button variant="outline" className="min-h-11 aria-disabled:opacity-50" disabled={isFetching} focusableWhenDisabled onClick={() => void refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+      </main>
+    </>
+  )
+}

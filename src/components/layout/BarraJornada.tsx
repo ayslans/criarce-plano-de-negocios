@@ -8,7 +8,11 @@ import { Etiqueta } from "@/components/ui/etiqueta"
 import { Passos } from "@/components/ui/passos"
 import { caminhoPublico } from "@/lib/caminho-publico"
 
-type Props = { variante: "startup" | "mentor"; atual?: "jornada" | "documentos" | "avaliacoes" } | { variante: "passo"; passo: 1 | 2 }
+type Props =
+  | { variante: "startup" | "mentor" | "criarce"; atual?: "jornada" | "documentos" | "avaliacoes" | "administracao" }
+  | { variante: "passo"; passo: 1 | 2 }
+  // Conta com acesso encerrado: sem opções, só tema e Sair.
+  | { variante: "inativa" }
 
 // "Startups" (mentor) entra quando a tela existir.
 const OPCOES = {
@@ -17,7 +21,10 @@ const OPCOES = {
     { id: "documentos", rotulo: "Meus documentos", href: "/planos" },
   ],
   mentor: [{ id: "avaliacoes", rotulo: "Avaliações", href: "/mentor" }],
+  criarce: [{ id: "administracao", rotulo: "Administração", href: "/administracao" }],
 }
+
+const ETIQUETAS = { startup: undefined, mentor: "Mentor", criarce: "CriarCE" }
 
 /** Corpo e links das telas que ficam abaixo desta barra. */
 export const CORPO_TELA = "entrar-tela mx-auto grid w-full max-w-[1120px] gap-6 px-4 py-5 sm:p-8"
@@ -32,13 +39,14 @@ export function BarraJornada(props: Props) {
       <div className={SOBRE_GRAFITE}>
         <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={64} height={64} className="-my-1 -mr-1 -ml-2 size-16 object-contain" priority />
         <strong className="text-base font-extrabold whitespace-nowrap">Jornada Hard</strong>
-        {props.variante === "passo" ? (
+        {props.variante === "passo" && (
           <div className="order-last w-full sm:order-none sm:w-auto">
             <Passos atual={props.passo} total={2} />
           </div>
-        ) : (
+        )}
+        {props.variante !== "passo" && props.variante !== "inativa" && (
           <>
-            {props.variante === "mentor" && <Etiqueta tom="marca">Mentor</Etiqueta>}
+            {ETIQUETAS[props.variante] && <Etiqueta tom="marca">{ETIQUETAS[props.variante]}</Etiqueta>}
             <nav aria-label="Principal" className="order-last -ml-3 flex w-full gap-1 sm:order-none sm:ml-0 sm:w-auto">
               {/* Sem prefetch: sem sessão, o Next guardaria o redirecionamento do proxy e o reusaria depois do login. */}
               {OPCOES[props.variante].map(({ id, rotulo, href }) => (

@@ -1,17 +1,23 @@
+import type { ReactNode } from "react"
 import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
-import { SessaoExpiradaError } from "@/lib/api"
+import { RecusaError, SessaoExpiradaError } from "@/lib/api"
 
-export function AvisoFalha({ erro }: { erro: Error | null }) {
+function mensagem(erro: Error, acao: string): ReactNode {
+  if (erro instanceof RecusaError) return erro.message
+  if (!(erro instanceof SessaoExpiradaError)) return `Não foi possível ${acao}. Confira a conexão e tente novamente.`
+  return (
+    <>
+      Sua sessão expirou. Entre de novo em outra aba e tente novamente aqui. <LinkEntrarEmOutraAba />
+    </>
+  )
+}
+
+/** `acao` completa "Não foi possível", nas falhas sem texto da API, como a de rede. */
+export function AvisoFalha({ erro, acao = "salvar" }: { erro: Error | null; acao?: string }) {
   if (!erro) return null
   return (
     <p role="alert" className="text-sm text-negativo">
-      {erro instanceof SessaoExpiradaError ? (
-        <>
-          Sua sessão expirou. Entre de novo em outra aba e tente novamente aqui. <LinkEntrarEmOutraAba />
-        </>
-      ) : (
-        "Não foi possível salvar. Confira a conexão e tente novamente."
-      )}
+      {mensagem(erro, acao)}
     </p>
   )
 }

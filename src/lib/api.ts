@@ -1,5 +1,8 @@
 export class SessaoExpiradaError extends Error {}
 
+/** Recusa com texto pronto para a tela, como o campo `erro` das respostas da API. */
+export class RecusaError extends Error {}
+
 const MARGEM_MS = 60_000
 const LIMITE_TOKEN_MS = 10_000
 const SEM_LOGIN = { access_token: null, expires_in: 600 }

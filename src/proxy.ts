@@ -9,4 +9,4 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(new URL("/entrar", appUrl))
 }
 
-export const config = { matcher: ["/planos/:path*", "/jornada/:path*"] }
+export const config = { matcher: ["/planos/:path*", "/jornada/:path*", "/administracao/:path*"] }

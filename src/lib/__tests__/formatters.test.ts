@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatarData, formatarMoeda, formatarPercentual, parseNumeroBR } from "../formatters"
+import { formatarData, formatarDataExtenso, formatarMoeda, formatarPercentual, parseNumeroBR } from "../formatters"
 
 const normalizar = (s: string) => s.replace(/[\u00a0\u202f]/g, " ")
 
@@ -18,6 +18,11 @@ describe("formatarPercentual", () => {
 describe("formatarData", () => {
   it("formata Date", () => expect(formatarData(new Date(2026, 11, 17))).toBe("17/12/2026"))
   it("formata ISO sem deslocar fuso", () => expect(formatarData("2026-12-17")).toBe("17/12/2026"))
+})
+
+describe("formatarDataExtenso", () => {
+  it("formata ISO sem deslocar fuso", () => expect(formatarDataExtenso("2027-01-15")).toBe("15 de janeiro de 2027"))
+  it("um instante vira o dia de quem lê", () => expect(formatarDataExtenso(new Date(2026, 11, 31, 23, 59))).toBe("31 de dezembro de 2026"))
 })
 
 describe("parseNumeroBR", () => {
