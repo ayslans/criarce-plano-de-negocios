@@ -16,10 +16,11 @@ describe("orientação da seção", () => {
       expect(within(painel).getByText(texto)).toBeInTheDocument()
   })
 
-  it("abre com Enter, fecha com Esc e devolve o foco", async () => {
+  it.each(["{Enter}", " "])("abre com a tecla %j, fecha com Esc e devolve o foco", async (tecla) => {
     render(<CartaoSecao titulo="Preço" orientacao={orientacao}>x</CartaoSecao>)
-    abrir().focus()
-    await userEvent.keyboard("{Enter}")
+    await userEvent.tab()
+    expect(abrir()).toHaveFocus()
+    await userEvent.keyboard(tecla)
     await screen.findByRole("dialog")
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())

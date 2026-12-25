@@ -167,8 +167,11 @@ describe("texto não salvo fora da tela do plano", () => {
     expect(screen.queryByText(/ainda não foi salvo/)).not.toBeInTheDocument()
     act(() => marcarSalvando())
     expect(screen.queryByText(/ainda não foi salvo/)).not.toBeInTheDocument()
+    // A região já existe quando o texto chega: só assim o leitor de tela o anuncia.
+    const regiao = screen.getByRole("status")
+    expect(regiao).toBeEmptyDOMElement()
     act(() => marcarErro("p1"))
-    expect(screen.getByText("Plano da Marina tem texto que ainda não foi salvo.")).toBeInTheDocument()
+    expect(regiao).toHaveTextContent("Plano da Marina tem texto que ainda não foi salvo.")
   })
 
   it.each([
@@ -180,6 +183,32 @@ describe("texto não salvo fora da tela do plano", () => {
     const { unmount } = render(<Providers>qualquer tela</Providers>)
     expect(fechar()).toBe(pergunta)
     unmount()
+    expect(fechar()).toBe(false)
+  })
+
+  it("descartar o texto e sair no mesmo passo, como em Sair sem salvar, não pergunta de novo", () => {
+    deixar("Aberto", "p1")
+    render(<Providers>qualquer tela</Providers>)
+    expect(fechar()).toBe(true)
+    // Sem act: a navegação começa antes de o React atualizar a página.
+    usePlanStore.setState({ dirty: new Set(), guardados: {} })
+    expect(fechar()).toBe(false)
+  })
+
+  it("sem nada por salvar, a página não escuta o fechamento, e o navegador pode guardá-la para o Voltar", () => {
+    const ouvir = vi.spyOn(window, "addEventListener")
+    const escutas = () => ouvir.mock.calls.filter(([tipo]) => tipo === "beforeunload").length
+    const base = { ...planoPadrao("Aberto"), id: "p1" }
+    hidratar(base)
+    render(<Providers>qualquer tela</Providers>)
+    expect(escutas()).toBe(0)
+    act(() => atualizarSecao("capa", { ...base.capa, empresa: "Maré" }))
+    expect(escutas()).toBe(1)
+    expect(fechar()).toBe(true)
+    const { plano: aberto, marcarSalvo } = usePlanStore.getState()
+    const parar = vi.spyOn(window, "removeEventListener")
+    act(() => marcarSalvo("p1", "capa", { dados: aberto!.capa }))
+    expect(parar.mock.calls.filter(([tipo]) => tipo === "beforeunload")).toHaveLength(1)
     expect(fechar()).toBe(false)
   })
 })

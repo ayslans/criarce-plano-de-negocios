@@ -2,7 +2,6 @@
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import type { ComponentProps } from "react"
-import { modoDemo } from "@/features/plano/cliente-planos"
 import { cn } from "@/lib/utils"
 
 function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
@@ -19,17 +18,15 @@ function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
   )
 }
 
-// No protótipo, a aba não é <button>: o <fieldset disabled> do documento travado a desligaria, e ela é leitura.
-const leitura = modoDemo ? { nativeButton: false, render: <div /> } : {}
-
 function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
-      {...leitura}
+      // Não é <button>: o <fieldset disabled> do texto só para leitura a desligaria, e trocar de aba é leitura.
+      nativeButton={false}
+      render={<div />}
       className={cn(
-        modoDemo && "cursor-pointer",
-        "rounded-full px-4 py-1.5 text-sm font-semibold uppercase tracking-wide text-texto-suave outline-none",
+        "cursor-pointer select-none rounded-full px-4 py-1.5 text-sm font-semibold uppercase tracking-wide text-texto-suave outline-none",
         "transition-colors duration-150 ease-padrao motion-reduce:transition-none",
         "hover:text-texto focus-visible:ring-2 focus-visible:ring-foco focus-visible:ring-offset-2 focus-visible:ring-offset-fundo",
         "data-[active]:bg-acao data-[active]:text-acao-texto",

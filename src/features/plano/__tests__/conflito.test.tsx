@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -7,6 +7,7 @@ import DashboardLayout from "@/app/(dashboard)/layout"
 import { FormularioCapa } from "@/features/estrategico/components/FormularioCapa"
 import { FormularioFofa } from "@/features/estrategico/components/FormularioFofa"
 import { FormularioInvestimentos } from "@/features/financeiro/components/FormularioInvestimentos"
+import { FormularioSazonalidade } from "@/features/financeiro/components/FormularioSazonalidade"
 import { PlanoCarregado } from "@/features/plano/components/PlanoCarregado"
 import { planoPadrao } from "@/features/plano/schema"
 import { comToken, responderToken } from "@/lib/__tests__/com-token"
@@ -121,6 +122,35 @@ describe("aviso de seção alterada", () => {
     expect(empresa()).toBeEnabled()
     expect(document.activeElement).toContainElement(empresa())
     expect(screen.getByRole("status")).toHaveTextContent("Salvo")
+    expect(envios()).toHaveLength(1)
+  })
+
+  it("com o texto salvo na tela, as abas e a ajuda abrem, para ler tudo antes de escolher", async () => {
+    const user = await abrir(<FormularioSazonalidade />, "/planos/p1/financeiro/sazonalidade")
+    await user.type(screen.getByRole("textbox", { name: "Variação do custo fixo, Ano 1" }), "3")
+    await user.tab()
+    await aviso()
+    const doColega = plano()
+    doColega.financeiro.sazonalidade.anos[1].variacaoCustoFixo = 0.07
+    servidor.ler = () => lido(doColega, 5)
+    await user.click(botao("Ver o texto do colega"))
+    await screen.findByText(SALVO)
+
+    // O user-event trata como desligado tudo o que está no fieldset; o navegador só desliga controles nativos.
+    const ano2 = screen.getByRole("tab", { name: "Ano 2" })
+    act(() => ano2.focus())
+    expect(ano2).toHaveFocus()
+    fireEvent.click(ano2)
+    expect(ano2).toHaveAttribute("aria-selected", "true")
+    const campo = screen.getByRole("textbox", { name: "Variação do custo fixo, Ano 2" })
+    expect(campo).toHaveDisplayValue(/^7/)
+    expect(campo).toBeDisabled()
+
+    const ajuda = botao("Como preencher: Projeção por ano")
+    act(() => ajuda.focus())
+    expect(ajuda).toHaveFocus()
+    fireEvent.click(ajuda)
+    expect(await screen.findByRole("dialog", { name: "Projeção por ano" })).toBeInTheDocument()
     expect(envios()).toHaveLength(1)
   })
 
