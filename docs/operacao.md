@@ -96,6 +96,12 @@ Opção ao lado do Google: a pessoa entra com e-mail e senha ou com um código d
 
 O remetente padrão serve só para teste: o Resend entrega apenas ao e-mail da própria conta. Para enviar a outras pessoas, verifique um domínio em **Domains** e defina `RESEND_FROM` com um endereço dele. As variáveis do [login com Google](#login-com-google) continuam obrigatórias.
 
+Com as duas variáveis definidas, cada pessoa da equipe recebe um e-mail quando chega um parecer do mentor. Ele traz o nome do documento e o link para Meus documentos, sem o conteúdo. A própria API lê a fila `ledger.outbox_events` a cada 30 segundos e faz até cinco tentativas, a última em cerca de 7 horas. Um aviso que não pôde ser enviado fica na fila com o código do Resend, para consulta no pgAdmin:
+
+```sql
+select created_at, attempts, last_error from ledger.outbox_events where status = 'dead_letter' order by created_at;
+```
+
 O código vale por 10 minutos, funciona uma vez e aceita até 5 tentativas. Cada e-mail recebe no máximo um código por minuto e 5 por hora. O banco guarda só o HMAC do código. Na stack Docker, o Nginx também limita por endereço IP os pedidos de login e os de consultar e aceitar convites, somados: 30 por minuto, com rajada de 20. Atrás de outro proxy, todos chegariam com o mesmo endereço; nesse caso, aplique o limite no proxy externo.
 
 A senha tem de 8 a 128 caracteres, e o banco guarda só o hash (scrypt, com sal por pessoa). Depois de 10 tentativas sem acerto, a entrada com senha daquela conta para por 15 minutos; o código e o Google continuam funcionando. Trocar a senha encerra as sessões abertas da pessoa.

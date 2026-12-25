@@ -125,14 +125,15 @@ async def _localizar(
     )
 
 
-def _lido(conta: Conta, linha: asyncpg.Record | None) -> PlanoLido | None:
+def abrir_lido(conta: Conta, linha: asyncpg.Record | None) -> PlanoLido | None:
+    """Pede `entity_id`, `natural_key_hash`, `versao` e `pii_envelope`, do registro ou do histórico."""
     return PlanoLido(linha["entity_id"], linha["versao"], Plano.model_validate(_abrir(conta, linha))) if linha else None
 
 
 async def ler_plano(
     con: Conexao, conta: Conta, chaves: Chaves, plano_id: str, *, travar: bool = False
 ) -> PlanoLido | None:
-    return _lido(conta, await _localizar(con, conta.account_hash, chaves, plano_id, travar=travar))
+    return abrir_lido(conta, await _localizar(con, conta.account_hash, chaves, plano_id, travar=travar))
 
 
 # Removido, ou guardado porque foi levado para uma equipe.
@@ -153,7 +154,7 @@ async def _ler_copia(con: Conexao, conta: Conta, original_id: uuid.UUID) -> Plan
         conta.usuario_id,
         conta.account_hash,
     )
-    return _lido(conta, linha)
+    return abrir_lido(conta, linha)
 
 
 # O inverso: de qual documento pessoal veio esta cópia, se a própria pessoa a trouxe na participação atual.

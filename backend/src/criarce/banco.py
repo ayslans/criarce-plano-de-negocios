@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 from urllib.parse import SplitResult, parse_qsl, urlencode, urlsplit
+from uuid import UUID
 
 import asyncpg
 from asyncpg.pool import PoolConnectionProxy
@@ -132,9 +133,24 @@ async def assumir_conta(con: Conexao, papel: Literal["app_agent_rw", "app_provis
     await con.execute("select set_config('app.account_hash', $1, true)", account_hash)
 
 
+async def assumir_mentor(con: Conexao, mentor_id: UUID, account_hash: str) -> None:
+    """Só leitura: da conta da equipe, o que as políticas do banco abrem a quem tem o vínculo ativo."""
+    await con.execute("set local role app_mentor_ro")
+    await con.execute(
+        "select set_config('app.account_hash', $1, true), set_config('app.mentor_id', $2, true)",
+        account_hash,
+        str(mentor_id),
+    )
+
+
+async def assumir_fila(con: Conexao) -> None:
+    """Só os eventos a enviar, de todas as contas: o papel não alcança nenhuma outra tabela."""
+    await con.execute("set local role app_outbox_worker")
+
+
 async def voltar_ao_app(con: Conexao) -> None:
     await con.execute("set local role none")
-    await con.execute("select set_config('app.account_hash', '', true)")
+    await con.execute("select set_config('app.account_hash', '', true), set_config('app.mentor_id', '', true)")
 
 
 # Papel e conta são locais à transação: a conexão volta limpa ao pool.

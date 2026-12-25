@@ -1,9 +1,10 @@
 """Criação da FastAPI, ciclo de vida, saúde e tratadores de erro."""
 
+import asyncio
 import logging
 import socket
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from http import HTTPStatus
 
 import httpx
@@ -17,10 +18,12 @@ from criarce.administracao.rotas import rotas as rotas_da_administracao
 from criarce.banco import criar_pool
 from criarce.config import Config, ler_config
 from criarce.convites.rotas import rotas as rotas_dos_convites
+from criarce.documentos.avisos import vigiar
 from criarce.documentos.rotas import rotas as rotas_dos_documentos
 from criarce.equipes.rotas import rotas as rotas_da_equipe
 from criarce.erros import (
     BancoIndisponivel,
+    CampoInvalido,
     ChaveMestraError,
     Conflito,
     ContaDeOutroTipo,
@@ -30,6 +33,7 @@ from criarce.erros import (
     LimiteDeEnvios,
     NaoEncontrado,
     NomeInvalido,
+    SemVinculo,
     SoRepresentante,
     sem_mensagem,
 )
@@ -100,6 +104,15 @@ async def _so_representante(_: Request, __: Exception) -> JSONResponse:
     return _erro(403, "Só a pessoa representante pode fazer isso.")
 
 
+async def _sem_vinculo(_: Request, __: Exception) -> JSONResponse:
+    return _erro(403, "Sua conta não tem acesso a esta startup.")
+
+
+async def _campo_invalido(_: Request, erro: Exception) -> JSONResponse:
+    assert isinstance(erro, CampoInvalido)
+    return JSONResponse({"erro": str(erro), "campo": erro.campo}, 400)
+
+
 async def _limite_de_envios(_: Request, erro: Exception) -> JSONResponse:
     assert isinstance(erro, LimiteDeEnvios)
     return _erro(429, str(erro), {"Retry-After": str(erro.esperar_s)})
@@ -151,7 +164,15 @@ def criar_app(config: Config | None = None) -> FastAPI:
             app.state.pool = pool
             app.state.http = http
             app.state.sugestoes = sugestoes
-            yield
+            login = ajustes.login
+            avisos = asyncio.create_task(vigiar(pool, http, login), name="avisos") if login and login.avisos else None
+            try:
+                yield
+            finally:
+                if avisos:
+                    avisos.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await avisos
 
     fora_de_producao = not ajustes.producao
     app = FastAPI(
@@ -174,6 +195,8 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.add_exception_handler(NaoEncontrado, _nao_encontrado)
     app.add_exception_handler(NomeInvalido, _nome_invalido)
     app.add_exception_handler(SoRepresentante, _so_representante)
+    app.add_exception_handler(SemVinculo, _sem_vinculo)
+    app.add_exception_handler(CampoInvalido, _campo_invalido)
     app.add_exception_handler(LimiteDeEnvios, _limite_de_envios)
     app.add_exception_handler(ValidationError, _conteudo_fora_do_formato)
     app.add_exception_handler(RequestValidationError, _pedido_invalido)

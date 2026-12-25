@@ -3,21 +3,22 @@
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
 from conftest import Cliente, Con, Entrar, Subir, em_fila, formar_equipe, participar, sair_da_equipe
-from test_rotas_mentor import Pessoa, mentorar, vincular
+from test_rotas_mentor import SEM_VINCULO, Pessoa, ler, listar, mentorar, vincular
 
-from criarce.banco import Pool
+from criarce.banco import Pool, assumir_mentor, conexao
 from criarce.documentos.ciclo import Ciclo, Envio, ParecerDado, Resultado, ler_ciclo
+from criarce.documentos.pareceres import hoje
 from criarce.equipes.repositorio import desfazer_equipe
 from criarce.erros import Conflito, NaoEncontrado
-from criarce.seguranca.chaves import Chaves
-from criarce.seguranca.conta import travar_pessoas
+from criarce.seguranca.chaves import Chaves, account_hash
+from criarce.seguranca.conta import sujeito_da_equipe, travar_pessoas
 
 AGORA = datetime(2026, 12, 25, 12, tzinfo=UTC)
 PLANO, OUTRO_PLANO = UUID(int=1), UUID(int=2)
@@ -78,6 +79,8 @@ OUTRO_ENVIO, OUTRO_PARECER = UUID(int=11), UUID(int=29)
     [
         (None, "aceito", ENVIO.id, None, None),
         (None, "ajustes", ENVIO.id, None, None),
+        # O do envio anterior, que continua no histórico.
+        (None, "aceito", ENVIO.id, OUTRO_PARECER, None),
         (AJUSTES, "ajustes", ENVIO.id, AJUSTES.id, None),
         (ACEITO, "aceito", ENVIO.id, ACEITO.id, None),
         (ACEITO, "ajustes", ENVIO.id, ACEITO.id, None),
@@ -522,3 +525,318 @@ async def test_envio_e_encerrar_acesso_ao_mesmo_tempo(
     documento = await ler_documento(ana)
     assert (documento["mentor"], documento["impedimento"]) == (None, "sem_mentor")
     assert documento["situacao"] == ("em-avaliacao" if envio_antes else "em-preenchimento")
+
+
+# O parecer
+
+
+def daqui_a(dias: int) -> str:
+    return (hoje() + timedelta(days=dias)).isoformat()
+
+
+def do_mentor(equipe: Equipe, tipo: str = "plano") -> str:
+    return f"/api/mentor/startups/{equipe.id}/documentos/{tipo}"
+
+
+async def ler_do_mentor(equipe: Equipe, mentor: Pessoa | None = None) -> Any:
+    r = await ler((mentor or equipe.helena)[0], do_mentor(equipe))
+    assert r.status_code == 200
+    return r.json()
+
+
+async def dar_parecer(
+    equipe: Equipe, resultado: str = "ajustes", mentor: Pessoa | None = None, chave: str | None = "", **campos: Any
+) -> httpx.Response:
+    """Com o envio e o último parecer que a tela acabou de ler."""
+    if "envioId" not in campos:
+        lido = await ler_do_mentor(equipe, mentor)
+        visto = lido["pareceres"][0]["id"] if lido["pareceres"] else None
+        campos = {"envioId": lido["envioId"], "parecerVisto": visto} | campos
+    corpo = {"resultado": resultado, "orientacao": "Reveja o preço.", "prazo": daqui_a(10)} | campos
+    return await (mentor or equipe.helena)[0].gravar("POST", f"{do_mentor(equipe)}/pareceres", corpo, chave)
+
+
+async def ler_pareceres(cliente: Cliente) -> Any:
+    r = await ler(cliente, f"{URL}/plano/pareceres")
+    assert r.status_code == 200
+    return r.json()["pareceres"]
+
+
+async def total_de_pareceres(con: Con) -> int:
+    total: int = await con.fetchval("select count(*) from entities.pareceres")
+    return total
+
+
+async def enviado(equipe: Equipe) -> tuple[str, str]:
+    plano = await completo(equipe.ana[0])
+    assert (await pedir_envio(equipe.ana[0], *plano)).status_code == 201
+    return plano
+
+
+async def test_percurso_do_parecer_com_a_mesma_situacao_nos_dois_lados(equipe: Equipe, con: Con) -> None:
+    ana, bia = equipe.ana[0], equipe.bia[0]
+
+    async def conferir(situacao: str, prazo: str | None = None) -> Any:
+        lido, documento = await ler_do_mentor(equipe), await ler_documento(ana)
+        ((cartao,),) = [startup["documentos"] for startup in await listar(equipe.helena[0])]
+        assert cartao == {campo: documento[campo] for campo in ("tipo", "situacao", "enviadoEm", "prazo")}
+        assert (lido["startup"], lido["situacao"], lido["enviadoEm"]) == ("Maré Clara", situacao, cartao["enviadoEm"])
+        assert (documento["situacao"], documento["prazo"]) == (situacao, prazo)
+        assert (lido["conteudo"] is not None) == (situacao in ("em-avaliacao", "aceito"))
+        assert await ler_pareceres(ana) == await ler_pareceres(bia) == lido["pareceres"]
+        return lido
+
+    assert (await conferir("nao-iniciado"))["envioId"] is None
+    plano_id, versao = await completo(ana)
+    assert (await conferir("em-preenchimento"))["envioId"] is None
+
+    assert (await pedir_envio(ana, plano_id, versao)).status_code == 201
+    assert (await conferir("em-avaliacao"))["conteudo"] == (await ana.abrir(plano_id)).json()
+
+    orientacao = "Explique o <b>preço</b>.\n\nCompare com dois concorrentes."
+    r = await dar_parecer(equipe, orientacao=f"  {orientacao}\n", prazo=daqui_a(5))
+    assert r.status_code == 201
+    lido = await conferir("ajustes", daqui_a(5))
+    assert r.json() == lido
+    (parecer,) = lido["pareceres"]
+    assert abs(datetime.fromisoformat(parecer.pop("data")) - datetime.now(UTC)).total_seconds() < 60
+    assert UUID(parecer.pop("id"))
+    assert parecer == {
+        "resultado": "ajustes",
+        "orientacao": orientacao,
+        "prazo": daqui_a(5),
+        "autoria": "Helena Prado",
+    }
+
+    # A correção também pode encurtar o prazo, até hoje.
+    assert (await dar_parecer(equipe, prazo=daqui_a(0))).status_code == 201
+    await conferir("ajustes", daqui_a(0))
+
+    gravado = await capa(bia, plano_id, versao, "Estrela")
+    assert (await pedir_envio(ana, plano_id, gravado.headers["plano-versao"])).status_code == 201
+    assert (await conferir("em-avaliacao"))["conteudo"]["capa"]["empresa"] == "Estrela"
+
+    assert (await dar_parecer(equipe, "aceito", orientacao="Bom trabalho.")).status_code == 201
+    assert (await conferir("aceito"))["pareceres"][0]["prazo"] is None
+
+    # Reabrir é pedir ajustes depois do aceite.
+    assert (await dar_parecer(equipe, prazo=daqui_a(20))).status_code == 201
+    lido = await conferir("ajustes", daqui_a(20))
+    assert [p["resultado"] for p in lido["pareceres"]] == ["ajustes", "aceito", "ajustes", "ajustes"]
+    assert (await capa(ana, plano_id, gravado.headers["plano-versao"])).status_code == 200
+
+
+CAMPOS = [
+    ({"resultado": None}, "resultado", "Escolha o resultado."),
+    ({"resultado": "talvez"}, "resultado", "Escolha o resultado."),
+    ({"orientacao": " \n "}, "orientacao", "Escreva a orientação para a startup."),
+    ({"orientacao": None}, "orientacao", "Escreva a orientação para a startup."),
+    ({"orientacao": "a" * 5001}, "orientacao", "Use até 5.000 caracteres na orientação."),
+    ({"prazo": None}, "prazo", "Informe o prazo dos ajustes."),
+    ({"prazo": "amanhã"}, "prazo", "Informe o prazo dos ajustes."),
+    ({"prazo": daqui_a(-1)}, "prazo", "Escolha uma data a partir de hoje."),
+]
+
+
+async def test_cada_campo_invalido_do_parecer_tem_a_sua_mensagem(equipe: Equipe, con: Con) -> None:
+    await enviado(equipe)
+    for campos, campo, mensagem in CAMPOS:
+        r = await dar_parecer(equipe, **campos)
+        assert (r.status_code, r.json()) == (400, {"erro": mensagem, "campo": campo}), campos
+    for estranho in ({"envioId": "x"}, {"envioId": None}):
+        r = await dar_parecer(equipe, **estranho)
+        assert (r.status_code, r.json()) == (400, {"erro": "Pedido inválido."})
+    for corpo in (b"{", b"[]", b"null"):
+        r = await equipe.helena[0].gravar("POST", f"{do_mentor(equipe)}/pareceres", corpo)
+        assert (r.status_code, r.json()["erro"]) == (400, "Pedido inválido.")
+    assert (await dar_parecer(equipe, chave=None)).status_code == 400
+    assert await total_de_pareceres(con) == 0
+    assert (await dar_parecer(equipe, orientacao="a" * 5000)).status_code == 201
+
+
+async def test_o_prazo_de_um_aceite_e_ignorado(equipe: Equipe) -> None:
+    await enviado(equipe)
+    r = await dar_parecer(equipe, "aceito", prazo="")
+    assert (r.status_code, r.json()["pareceres"][0]["prazo"]) == (201, None)
+
+
+async def test_o_parecer_exige_o_envio_e_o_historico_atuais(equipe: Equipe, con: Con) -> None:
+    helena = equipe.helena[0]
+    r = await dar_parecer(equipe, envioId=str(uuid4()))
+    assert (r.status_code, r.json()) == (404, {"erro": "Este documento ainda não foi enviado."})
+    plano = await enviado(equipe)
+    primeiro = (await ler_do_mentor(equipe))["envioId"]
+    assert (await dar_parecer(equipe)).status_code == 201
+    assert await recusa(dar_parecer(equipe, "aceito")) == (409, "aguarda_novo_envio")
+    assert await recusa(dar_parecer(equipe, parecerVisto=None)) == (409, "parecer_alterado")
+    assert (await pedir_envio(equipe.ana[0], *plano)).status_code == 201
+    assert await recusa(dar_parecer(equipe, "aceito", envioId=primeiro)) == (409, "documento_alterado")
+    assert await total_de_pareceres(con) == 1
+    for tipo in ("requisitos", "x"):
+        assert (await ler(helena, do_mentor(equipe, tipo))).status_code == 404
+        r = await helena.gravar("POST", f"{do_mentor(equipe, tipo)}/pareceres", {})
+        assert r.status_code == 404
+        assert (await ler(equipe.ana[0], f"{URL}/{tipo}/pareceres")).status_code == 404
+
+
+async def test_repetir_o_parecer_com_a_mesma_chave_mantem_um(equipe: Equipe, con: Con) -> None:
+    await enviado(equipe)
+    envio = (await ler_do_mentor(equipe))["envioId"]
+    primeiro, segundo = [await dar_parecer(equipe, chave=CHAVE, envioId=envio) for _ in range(2)]
+    assert (primeiro.status_code, segundo.status_code) == (201, 201)
+    assert primeiro.json() == segundo.json()
+    assert await total_de_pareceres(con) == 1
+
+
+async def test_sem_vinculo_o_mentor_nao_le_nem_avalia(equipe: Equipe, entrar: Entrar, con: Con) -> None:
+    await enviado(equipe)
+    envio = (await ler_do_mentor(equipe))["envioId"]
+    igor = await mentorar(entrar, con, "igor@exemplo.com")
+    contas = await con.fetchval("select count(*) from security.accounts")
+
+    async def conferir(mentor: Pessoa, de: Equipe) -> None:
+        for r in (await ler(mentor[0], do_mentor(de)), await dar_parecer(de, mentor=mentor, envioId=envio)):
+            assert (r.status_code, r.json()) == (403, SEM_VINCULO)
+
+    await conferir(igor, equipe)
+    await conferir(equipe.helena, replace(equipe, id=uuid4()))
+    # Nenhuma conta nasce para uma startup que não existe.
+    assert await con.fetchval("select count(*) from security.accounts") == contas
+    await con.execute("update vinculos set encerrado_em = now()")
+    await conferir(equipe.helena, equipe)
+    for cliente in (equipe.ana[0], equipe.bia[0]):
+        assert (await ler(cliente, do_mentor(equipe))).status_code == 403
+    assert (await ler(equipe.helena[0], f"{URL}/plano/pareceres")).status_code == 403
+    assert await total_de_pareceres(con) == 0
+
+
+async def test_novo_mentor_recebe_o_historico(equipe: Equipe, entrar: Entrar, con: Con) -> None:
+    await enviado(equipe)
+    assert (await dar_parecer(equipe, "aceito")).status_code == 201
+    await con.execute("update vinculos set encerrado_em = now()")
+    # O nome é o daquele dia.
+    await con.execute("update users set name = 'Outro nome' where id = $1", equipe.helena[1].usuario_id)
+    igor = await mentorar(entrar, con, "igor@exemplo.com")
+    await vincular(con, igor, equipe.id)
+    lido = await ler_do_mentor(equipe, igor)
+    assert (lido["situacao"], lido["pareceres"][0]["autoria"]) == ("aceito", "Helena Prado")
+    r = await dar_parecer(equipe, mentor=igor)
+    # Sem nome na conta, o endereço não aparece no lugar.
+    assert (r.status_code, [p["autoria"] for p in r.json()["pareceres"]]) == (201, ["Mentoria", "Helena Prado"])
+
+
+async def test_a_orientacao_fica_cifrada_e_fora_dos_registros(
+    equipe: Equipe, con: Con, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("DEBUG")
+    await enviado(equipe)
+    assert (await dar_parecer(equipe, orientacao="Segredo da enseada")).status_code == 201
+    await recusa(dar_parecer(equipe, "aceito", orientacao="Segredo da enseada"))
+    gravado = ""
+    for tabela in ("ledger.transactions", "audit.agent_action_log", "idempotency.keys", "entities.pareceres"):
+        gravado += str([dict(linha) for linha in await con.fetch(f"select * from {tabela}")])
+    assert "parecer.registrar" in gravado
+    assert not [s for s in ("enseada", "Helena", "exemplo.com") if s in gravado + caplog.text]
+
+
+async def test_nome_ilegivel_nao_bloqueia_a_lista(
+    equipe: Equipe, entrar: Entrar, con: Con, pool: Pool, chaves: Chaves
+) -> None:
+    outra = await formar_equipe(con, pool, chaves, uuid4(), startup="Barra Nova")
+    await vincular(con, equipe.helena, outra)
+    rafael, acesso, _ = await entrar("rafael@exemplo.com")
+    await con.execute("update users set tipo = 'criarce' where id = $1", acesso.usuario_id)
+    for envelope in (b"\x00", b"\x00" * 40):
+        await con.execute("update equipes set nome_envelope = $1 where id = $2", envelope, equipe.id)
+        da_administracao = (await ler(rafael, "/api/administracao/startups")).json()["startups"]
+        for lista in (await listar(equipe.helena[0]), da_administracao):
+            assert [startup["nome"] for startup in lista] == ["Barra Nova", "Nome indisponível"]
+        assert (await ler_do_mentor(equipe))["startup"] == "Nome indisponível"
+
+
+async def test_papel_do_mentor_so_le_a_versao_enviada(
+    equipe: Equipe, entrar: Entrar, con: Con, pool: Pool, chaves: Chaves
+) -> None:
+    ana, helena = equipe.ana[0], equipe.helena[1].usuario_id
+    outra = await formar_equipe(con, pool, chaves, uuid4())
+
+    async def versoes(mentor: UUID = helena, equipe_id: UUID = equipe.id) -> list[str]:
+        conta = account_hash(chaves, sujeito_da_equipe(equipe_id))
+        async with conexao(pool) as app, app.transaction():
+            await assumir_mentor(app, mentor, conta)
+            linhas = await app.fetch("select entity_id, version from entities.entity_versions")
+        return [f"{linha['entity_id']}.{linha['version']}" for linha in linhas]
+
+    plano_id, primeira = await completo(ana)
+    assert int(primeira.partition(".")[2]) > 1
+    assert await versoes() == []
+    assert (await pedir_envio(ana, plano_id, primeira)).status_code == 201
+    assert await versoes() == [primeira]
+    igor = await mentorar(entrar, con, "igor@exemplo.com")
+    await vincular(con, igor, outra)
+    # O vínculo com outra equipe não abre esta, nem a conta de uma vale para a outra.
+    for mentor, equipe_id in ((igor[1].usuario_id, equipe.id), (helena, outra), (igor[1].usuario_id, outra)):
+        assert await versoes(mentor, equipe_id) == []
+
+    assert (await dar_parecer(equipe)).status_code == 201
+    segunda = (await capa(ana, plano_id, primeira)).headers["plano-versao"]
+    assert await versoes() == []
+    assert (await pedir_envio(ana, plano_id, segunda)).status_code == 201
+    assert await versoes() == [segunda]
+    assert (await dar_parecer(equipe, "aceito")).status_code == 201
+    assert await versoes() == [segunda]
+    await con.execute("update vinculos set encerrado_em = now() where mentor_id = $1", helena)
+    assert await versoes() == []
+
+
+@pytest.mark.parametrize("parecer_antes", [True, False])
+async def test_parecer_e_fim_do_vinculo_ao_mesmo_tempo(
+    parecer_antes: bool, equipe: Equipe, entrar: Entrar, con: Con, pool: Pool
+) -> None:
+    await enviado(equipe)
+    envio = (await ler_do_mentor(equipe))["envioId"]
+    criarce, acesso, _ = await entrar("equipe@exemplo.com")
+    await con.execute("update users set tipo = 'criarce' where id = $1", acesso.usuario_id)
+    url = f"/api/administracao/mentores/{equipe.helena[1].usuario_id}/encerrar"
+    pedidos = [dar_parecer(equipe, envioId=envio), criarce.gravar("POST", url, b"", None)]
+    respostas = await em_fila(con, pool, travar_o_vinculo(con), *(pedidos if parecer_antes else reversed(pedidos)))
+    # Com o vínculo encerrado antes, nada é gravado. Com o parecer antes, a resposta é a leitura, que pode já não valer.
+    codigos = [r.status_code for r in respostas]
+    assert (codigos[0] in (201, 403) and codigos[1] == 204) if parecer_antes else codigos == [204, 403]
+    assert await total_de_pareceres(con) == int(parecer_antes)
+
+
+@pytest.mark.parametrize("parecer_antes", [True, False])
+async def test_parecer_e_desfazer_ao_mesmo_tempo(
+    parecer_antes: bool, equipe: Equipe, con: Con, pool: Pool, chaves: Chaves
+) -> None:
+    plano_id, _ = await enviado(equipe)
+    envio = (await ler_do_mentor(equipe))["envioId"]
+    pedidos = [dar_parecer(equipe, envioId=envio), desfazer_equipe(pool, chaves, equipe.id)]
+    respostas = await em_fila(
+        con,
+        pool,
+        lambda: con.execute("select from equipes for update"),
+        *(pedidos if parecer_antes else reversed(pedidos)),
+    )
+    codigo = respostas[0 if parecer_antes else 1].status_code
+    assert codigo in (201, 403) if parecer_antes else codigo == 403
+    assert await total_de_pareceres(con) == int(parecer_antes)
+    assert await ler_documento(equipe.ana[0]) == {**VAZIO, "situacao": "em-preenchimento"}
+    assert await ler_pareceres(equipe.ana[0]) == []
+    atual = (await equipe.ana[0].abrir(plano_id)).headers["plano-versao"]
+    assert (await capa(equipe.ana[0], plano_id, atual)).status_code == 200
+
+
+async def test_dois_pareceres_ao_mesmo_tempo(equipe: Equipe, con: Con, pool: Pool) -> None:
+    await enviado(equipe)
+    envio = (await ler_do_mentor(equipe))["envioId"]
+    respostas = await em_fila(
+        con,
+        pool,
+        lambda: con.execute("select from entities.entity_registry for update"),
+        *(dar_parecer(equipe, resultado, envioId=envio) for resultado in ("ajustes", "aceito")),
+    )
+    assert [r.status_code for r in respostas] == [201, 409]
+    assert respostas[1].json()["motivo"] == "parecer_alterado"
+    assert await total_de_pareceres(con) == 1

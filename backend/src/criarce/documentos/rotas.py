@@ -1,8 +1,9 @@
-"""Rotas `/api/documentos`: a situação de cada documento da startup e o envio ao mentor."""
+"""Rotas `/api/documentos`: a situação de cada documento da startup, o envio ao mentor e os pareceres."""
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
+from criarce.documentos.pareceres import ler_da_equipe
 from criarce.documentos.repositorio import enviar, ler_documento
 from criarce.login.dependencias import AcessoStartup
 from criarce.login.rotas import ler_corpo
@@ -46,3 +47,10 @@ async def enviar_ao_mentor(tipo: str, request: Request, acesso: AcessoStartup) -
     chaves = chaves_do_app(request.app)
     await enviar(request.app.state.pool, chaves, acesso, tipo, pedido.planoId, pedido.versao, chave)
     return resposta_json(await _ler(request, acesso, tipo), 201)
+
+
+@rotas.get("/api/documentos/{tipo}/pareceres")
+async def listar_pareceres(tipo: str, request: Request, acesso: AcessoStartup) -> Response:
+    exigir_tipo(tipo)
+    pareceres = await ler_da_equipe(request.app.state.pool, chaves_do_app(request.app), acesso, tipo)
+    return resposta_json({"pareceres": [parecer.model_dump(mode="json") for parecer in pareceres]})
