@@ -6,11 +6,11 @@ from uuid import UUID
 
 import pytest
 from conftest import Con
+from conftest import SemVersao as RepositorioPlanos
 
 from criarce.banco import Pool, criar_pool
 from criarce.config import Config
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.schema import SECOES, Plano, plano_padrao, serializar
 from criarce.seguranca.chaves import Chaves
 

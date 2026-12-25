@@ -5,11 +5,13 @@ from typing import Any
 
 import httpx
 import pytest
-from conftest import Cliente, Con, Entrar, Subir
+from conftest import Cliente, Con, Entrar, Subir, formar_equipe
 from openai import OpenAIError
 
+from criarce.banco import Pool
 from criarce.ia import rotas
 from criarce.ia.sugestoes import CampoSugerido, Fonte, PedidoSugestao, RespostaInvalida, RespostaSugestao
+from criarce.seguranca.chaves import Chaves
 
 RESUMO = "RESUMO-SIGILOSO de sensores"
 RASCUNHO = {"promocao.brindes": ["Suporte"]}
@@ -120,6 +122,19 @@ async def test_consentir_libera_e_retirar_volta_a_recusar(ana: Cliente, servico:
     assert lido(await sugerir(ana, plano_id)) == SEM_CONSENTIMENTO
     await consentir(ana)
     assert (await sugerir(ana, plano_id)).status_code == 200
+
+
+async def test_na_equipe_a_sugestao_le_o_plano_da_equipe(
+    entrar: Entrar, servico: _FakeServico, pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    ana, acesso, _ = await entrar("ana@exemplo.com")
+    bia, acesso_bia, _ = await entrar("bia@exemplo.com")
+    usar(ana, servico)
+    await consentir(ana)
+    await formar_equipe(con, pool, chaves, acesso.usuario_id, acesso_bia.usuario_id)
+    plano_id = await com_resumo(bia, "Resumo da equipe")
+    assert (await sugerir(ana, plano_id)).status_code == 200
+    assert servico.pedidos[0].resumo == "Resumo da equipe"
 
 
 async def test_consentimento_e_de_cada_pessoa_e_de_versao_anterior_nao_vale(

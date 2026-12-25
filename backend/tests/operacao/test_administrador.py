@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from conftest import Con, esperar_travas, formar_equipe, sair_da_equipe
+from conftest import SemVersao as RepositorioPlanos
 
 from criarce.banco import Pool, com_conta, conexao, criar_pool
 from criarce.config import Config
@@ -12,7 +13,7 @@ from criarce.login.papeis import tem_documentos
 from criarce.login.sessoes import Acesso, criar_sessao
 from criarce.operacao.__main__ import main
 from criarce.operacao.administrador import definir_administrador
-from criarce.planos.repositorio import RepositorioPlanos, gravar_plano
+from criarce.planos.repositorio import gravar_plano
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import abrir_conta, travar_participacao
 

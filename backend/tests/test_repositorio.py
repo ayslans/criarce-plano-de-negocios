@@ -12,6 +12,7 @@ from uuid import UUID
 import asyncpg
 import pytest
 from conftest import Con, formar_equipe, mudar_durante, sair_da_equipe, tabela
+from conftest import SemVersao as RepositorioPlanos
 from cryptography.exceptions import InvalidTag
 from pydantic import ValidationError
 
@@ -19,7 +20,7 @@ from criarce.banco import Pool, com_conta
 from criarce.erros import ChaveMestraError, Conflito, IdempotenciaError, PlanoNaoEncontrado
 from criarce.login.sessoes import Acesso
 from criarce.planos import schema
-from criarce.planos.repositorio import RepositorioPlanos, gravar_plano
+from criarce.planos.repositorio import gravar_plano
 from criarce.planos.schema import Plano, plano_padrao, serializar
 from criarce.seguranca.canonico import canonicalizar
 from criarce.seguranca.chaves import Chaves, account_hash, derivar_chaves, impressao_da_chave, natural_key_hash

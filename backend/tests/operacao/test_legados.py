@@ -7,6 +7,7 @@ from typing import Any
 import asyncpg
 import pytest
 from conftest import Con, formar_equipe, mudar_durante, sair_da_equipe, tabela
+from conftest import SemVersao as RepositorioPlanos
 
 from criarce.banco import Pool, conexao
 from criarce.erros import ChaveMestraError
@@ -15,7 +16,6 @@ from criarce.operacao.__main__ import main
 from criarce.operacao.copiar import Resultado
 from criarce.operacao.legados import ler_plano_legado, migrar_legados
 from criarce.operacao.vincular import vincular_plano
-from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.schema import plano_padrao
 from criarce.seguranca.chaves import Chaves, derivar_chaves
 

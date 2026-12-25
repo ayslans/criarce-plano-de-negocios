@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from criarce.banco import Conexao, Pool, com_conta
-from criarce.erros import sem_mensagem
+from criarce.erros import Conflito, sem_mensagem
 from criarce.seguranca.canonico import hash_requisicao
 from criarce.seguranca.conta import Conta, ContaMudou, travar_participacao
 
@@ -252,6 +252,8 @@ async def executar(pool: Pool, conta: Conta, pedido: Pedido, efeito: Executar) -
     """O efeito usa só a conexão recebida: pedir outra pode travar o pool.
 
     Lança `ContaMudou`, sem gravar nada, se a participação da pessoa mudou depois de a conta ser aberta.
+    Um `Conflito` do efeito também desfaz tudo e deixa a chave livre: ao contrário da `Recusa`, repetir o pedido o
+    avalia de novo. Só a auditoria o registra.
     """
     ctx = _do_pedido(conta, pedido)
     try:
@@ -266,7 +268,10 @@ async def executar(pool: Pool, conta: Conta, pedido: Pedido, efeito: Executar) -
         # Se o registro também falhar, o erro original é o que importa a quem chamou.
         with suppress(Exception):
             async with com_conta(pool, conta.account_hash) as con:
-                await _auditar(con, ctx, "error", codigo=dados.get("code", dados["name"]))
+                if isinstance(erro, Conflito):
+                    await _auditar(con, ctx, "denied", motivo=erro.motivo)
+                else:
+                    await _auditar(con, ctx, "error", codigo=dados.get("code", dados["name"]))
         raise
 
 

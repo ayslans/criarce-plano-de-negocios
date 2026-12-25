@@ -15,7 +15,7 @@ from uuid import UUID
 import asyncpg
 
 from criarce.banco import Conexao, Pool, com_conta, com_provisionamento, conexao
-from criarce.erros import ChaveMestraError, Conflito, ContaInativaError, em_andamento
+from criarce.erros import ChaveMestraError, ContaInativaError, em_andamento, fora_da_equipe
 from criarce.login.sessoes import Acesso
 from criarce.seguranca.chaves import Chaves, account_hash, impressao_da_chave
 from criarce.seguranca.envelope import abrir, selar
@@ -109,9 +109,13 @@ async def abrir_conta_pessoal(pool: Pool, chaves: Chaves, acesso: Acesso | None)
     return await _abrir(pool, chaves, str(acesso.usuario_id) if acesso else SEM_LOGIN, acesso)
 
 
+def sujeito_da_equipe(equipe_id: UUID) -> str:
+    return f"equipe:{equipe_id}"
+
+
 async def abrir_conta_da_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID, acesso: Acesso | None) -> Conta:
     """Não confere a participação: quem chama já a conhece."""
-    return await _abrir(pool, chaves, f"equipe:{equipe_id}", acesso, equipe_id)
+    return await _abrir(pool, chaves, sujeito_da_equipe(equipe_id), acesso, equipe_id)
 
 
 # Com o papel do app ou o das gravações: os dois leem estas colunas.
@@ -135,9 +139,7 @@ async def na_conta_atual[T](abrir: Callable[[], Awaitable[Conta]], gravar: Calla
             return await gravar(await abrir())
         except ContaMudou as mudou:
             if not mudou.entrou:
-                raise Conflito(
-                    "fora_da_equipe", "Você não participa mais desta equipe. O texto não foi gravado."
-                ) from None
+                raise fora_da_equipe() from None
     raise em_andamento(1)
 
 

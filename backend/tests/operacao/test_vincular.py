@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from conftest import Con, formar_equipe, mudar_durante, sair_da_equipe, tabela
+from conftest import SemVersao as RepositorioPlanos
 
 from criarce.banco import Pool, com_conta, criar_pool
 from criarce.config import Config
@@ -18,7 +19,7 @@ from criarce.operacao.copiar import Resultado, descrever
 from criarce.operacao.importar import importar_planos
 from criarce.operacao.legados import migrar_legados
 from criarce.operacao.vincular import vincular_plano
-from criarce.planos.repositorio import RepositorioPlanos, gravar_plano
+from criarce.planos.repositorio import gravar_plano
 from criarce.planos.schema import Plano
 from criarce.seguranca.chaves import Chaves, account_hash
 from criarce.seguranca.conta import SEM_LOGIN, abrir_conta

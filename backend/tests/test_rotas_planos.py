@@ -4,19 +4,35 @@ import asyncio
 import logging
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import asyncpg
 import httpx
 import pytest
-from conftest import Cliente, Con, Entrar, Subir, tabela
+from conftest import (
+    Cliente,
+    Con,
+    Entrar,
+    Subir,
+    deixar_a_equipe,
+    entrar_na_equipe,
+    mudar_durante,
+    participar,
+    tabela,
+)
 
 from criarce.app import criar_app
-from criarce.banco import Pool
-from criarce.config import ler_config
+from criarce.banco import Pool, com_conta, criar_pool
+from criarce.config import Config, ler_config
+from criarce.equipes.passagem import levar_documentos
+from criarce.equipes.repositorio import desfazer_equipe
 from criarce.erros import ChaveMestraError
 from criarce.ia.consentimento import registrar_consentimento
-from criarce.login.sessoes import encerrar_sessao
+from criarce.login.sessoes import Acesso, encerrar_sessao
+from criarce.operacao.legados import migrar_legados
+from criarce.planos.repositorio import gravar_plano
 from criarce.planos.rotas import chaves_do_app
+from criarce.planos.schema import plano_padrao
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import abrir_conta
 from criarce.seguranca.envelope import selar_json
@@ -552,3 +568,406 @@ async def test_retirar_o_consentimento_vale_para_toda_conta(mudanca: str, entrar
     r = await cliente.http.delete("/api/assistente", headers=cliente.headers)
     assert (r.status_code, r.json()["consentido"]) == (200, False)
     assert await con.fetchval("select revogado_em is not null from consentimentos_ia")
+
+
+# Edição simultânea: a versão em que o texto de cada seção se baseou
+
+CHAVE2 = "chave-de-teste-0002"
+ALTERADA = (
+    409,
+    {
+        "erro": "Esta seção mudou depois que você a abriu. O seu texto não foi gravado.",
+        "motivo": "secao_alterada",
+    },
+)
+FORA = (
+    409,
+    {"erro": "Você não participa mais desta equipe. O texto não foi gravado.", "motivo": "fora_da_equipe"},
+)
+PERFIL = {
+    "nome": "Caio Torres",
+    "startup": "Maré Clara",
+    "papel": "Coordenação",
+    "cidade": "Fortaleza",
+    "telefone": "",
+    "maiorDeIdade": True,
+}
+
+
+def versao(r: httpx.Response) -> str:
+    assert r.is_success, r.text
+    return r.headers["plano-versao"]
+
+
+async def capa(c: Cliente, plano_id: str, empresa: str, chave: str = "", **cabecalhos: str) -> httpx.Response:
+    return await c.salvar(plano_id, "capa", {"empresa": empresa}, chave, **cabecalhos)
+
+
+async def empresa(c: Cliente, plano_id: str) -> str:
+    return (await c.abrir(plano_id)).json()["capa"]["empresa"]  # type: ignore[no-any-return]
+
+
+async def gravados(con: Con) -> list[Any]:
+    nomes = ("entities.entity_registry", "entities.entity_versions", "ledger.transactions", "idempotency.keys")
+    return [await tabela(con, nome) for nome in nomes]
+
+
+class Equipe:
+    """Ana é a representante. Bia começa fora, e entra e sai com os documentos quando o teste pede."""
+
+    def __init__(self, pool: Pool, chaves: Chaves, ana: tuple[Cliente, Acesso], bia: tuple[Cliente, Acesso]) -> None:
+        self.pool, self.chaves = pool, chaves
+        (self.ana, self.acesso_ana), (self.bia, self.acesso_bia) = ana, bia
+
+    async def criar(self) -> None:
+        r = await self.ana.gravar("PUT", "/api/jornada", {"perfil": PERFIL, "trilha": "tracao"}, None)
+        assert r.status_code == 200
+        r = await self.ana.gravar("POST", "/api/equipe", b"", None)
+        assert r.status_code == 201
+        self.id = UUID(r.json()["id"])
+
+    async def bia_entra(self) -> None:
+        await entrar_na_equipe(self.pool, self.chaves, self.id, self.acesso_bia)
+
+    async def bia_sai(self) -> None:
+        await deixar_a_equipe(self.pool, self.chaves, self.acesso_bia)
+
+
+@pytest.fixture
+async def equipe(entrar: Entrar, pool: Pool, chaves: Chaves) -> Equipe:
+    ana, bia = (await entrar("ana@exemplo.com"))[:2], (await entrar("bia@exemplo.com"))[:2]
+    equipe = Equipe(pool, chaves, ana, bia)
+    await equipe.criar()
+    return equipe
+
+
+async def test_abrir_criar_e_gravar_devolvem_a_versao_tambem_no_reenvio(ana: Cliente, con: Con) -> None:
+    criado = await ana.criar({"nome": "A"}, CHAVE)
+    plano_id = criado.json()["id"]
+    entity_id = await con.fetchval("select entity_id from entities.entity_registry")
+    assert versao(criado) == versao(await ana.abrir(plano_id)) == f"{entity_id}.1"
+    assert versao(await capa(ana, plano_id, "Sol", CHAVE2)) == versao(await ana.abrir(plano_id)) == f"{entity_id}.2"
+    await capa(ana, plano_id, "Lua")
+    # A versão é a do texto que vem no corpo, e não a atual.
+    assert versao(await ana.criar({"nome": "A"}, CHAVE)) == f"{entity_id}.1"
+    assert versao(await capa(ana, plano_id, "Sol", CHAVE2)) == f"{entity_id}.2"
+    assert "plano-versao" not in (await ana.listar()).headers
+
+
+# Com e sem login: a única conta local também pode estar aberta em duas janelas.
+@pytest.mark.parametrize("quem", ["com login", "sem login"])
+async def test_secoes_diferentes_gravam_da_mesma_base_e_a_mesma_secao_nao(
+    quem: str, entrar: Entrar, subir: Subir, con: Con, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    com_login = quem == "com login"
+    cliente = (await entrar("ana@exemplo.com"))[0] if com_login else Cliente(await subir(AUTH_DESATIVADA="1"))
+    criado = await cliente.criar({"nome": "A"})
+    plano_id, base = criado.json()["id"], versao(criado)
+    nova = versao(await capa(cliente, plano_id, "Da colega", base=base))
+    assert (await cliente.salvar(plano_id, "sumario", {"setor": "Pesca"}, base=base)).status_code == 200
+
+    antes = await gravados(con)
+    r = await capa(cliente, plano_id, "Texto sigiloso", CHAVE, base=base)
+    assert resposta(r) == ALTERADA
+    assert "retry-after" not in r.headers and "plano-versao" not in r.headers
+    assert await gravados(con) == antes
+    recusa = (await tabela(con, "audit.agent_action_log"))[-1]
+    assert (recusa["action_name"], recusa["outcome"], recusa["metadata"]) == (
+        "plano.salvar_secao",
+        "denied",
+        {"motivo": "secao_alterada"},
+    )
+    assert "sigiloso" not in caplog.text and "Da colega" not in caplog.text
+
+    # A mesma chave é avaliada de novo com a base nova. Depois de gravar, ela repete o resultado com qualquer base.
+    salvo = await capa(cliente, plano_id, "Texto sigiloso", CHAVE, base=nova)
+    assert (salvo.status_code, salvo.json()["sumario"]["setor"]) == (200, "Pesca")
+    for outra in (base, versao(salvo), None):
+        repetido = await capa(cliente, plano_id, "Texto sigiloso", CHAVE, **({"base": outra} if outra else {}))
+        assert (repetido.json(), versao(repetido)) == (salvo.json(), versao(salvo))
+
+
+async def test_a_versao_de_um_reenvio_nunca_esconde_o_texto_de_um_colega(equipe: Equipe) -> None:
+    await equipe.bia_entra()
+    criado = await equipe.ana.criar({"nome": "A"})
+    plano_id = criado.json()["id"]
+    await capa(equipe.ana, plano_id, "De Ana", CHAVE, base=versao(criado))
+    aberta = versao(await equipe.bia.abrir(plano_id))
+    assert (await capa(equipe.bia, plano_id, "De Bia", base=aberta)).status_code == 200
+    # O reenvio de Ana dá certo, e a gravação seguinte dela, a partir dele, vê que Bia mudou a seção.
+    repetido = await capa(equipe.ana, plano_id, "De Ana", CHAVE, base=versao(criado))
+    assert repetido.json()["capa"]["empresa"] == "De Ana"
+    assert resposta(await capa(equipe.ana, plano_id, "De Ana, mais", base=versao(repetido))) == ALTERADA
+    assert await empresa(equipe.ana, plano_id) == "De Bia"
+
+
+async def test_versao_inexistente_conflita_e_o_mesmo_texto_ou_a_falta_da_base_gravam(ana: Cliente) -> None:
+    criado = await ana.criar({"nome": "A"})
+    plano_id, base = criado.json()["id"], versao(criado)
+    entity_id = base.partition(".")[0]
+    await capa(ana, plano_id, "Sol")
+    for inexistente in (f"{entity_id}.3", f"{entity_id}.999999999", f"{'0' * 8}-0000-4000-8000-{'0' * 12}.1"):
+        assert resposta(await capa(ana, plano_id, "Lua", base=inexistente)) == ALTERADA
+    # O mesmo texto dos dois lados: não há o que perder.
+    assert (await capa(ana, plano_id, "Sol", base=f"{entity_id}.9")).status_code == 200
+    assert (await capa(ana, plano_id, "Sem base")).status_code == 200
+
+
+async def test_a_comparacao_usa_a_forma_gravada_e_nao_a_do_pedido(ana: Cliente) -> None:
+    criado = await ana.criar({"nome": "A"})
+    plano_id, base = criado.json()["id"], versao(criado)
+    # Outra janela regravou os padrões, sem mudar o texto.
+    assert (await ana.salvar(plano_id, "capa", {}, base=base)).status_code == 200
+    assert (await capa(ana, plano_id, "Sol", base=base)).status_code == 200
+    # Ordem das chaves e campos com o valor padrão não fazem diferença.
+    await ana.salvar(plano_id, "avaliacoes", {"capa": "Bom", "mercado": "Regular"})
+    corpos: list[tuple[str, Any]] = [
+        ("capa", {"cliente": "", "empresa": "Sol", "desconhecido": 1}),
+        ("avaliacoes", {"mercado": "Regular", "capa": "Bom"}),
+    ]
+    for secao, corpo in corpos:
+        assert (await ana.salvar(plano_id, secao, corpo, base=base)).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "cabecalhos",
+    [
+        {"base": ""},
+        {"base": "1"},
+        {"base": "0b8f6a52-6a0e-4c43-9a2c-0d9f1f0b7a11"},
+        {"base": "0b8f6a52-6a0e-4c43-9a2c-0d9f1f0b7a11.0"},
+        {"base": "0b8f6a52-6a0e-4c43-9a2c-0d9f1f0b7a11.-1"},
+        {"base": "0b8f6a52-6a0e-4c43-9a2c-0d9f1f0b7a11.9999999999"},
+        {"base": "0b8f6a52-6a0e-4c43-9a2c-0d9f1f0b7a11.1, 0b8f6a52-6a0e-4c43-9a2c-0d9f1f0b7a11.2"},
+        {"pendentes": ""},
+        {"pendentes": "curta"},
+        {"pendentes": f"{CHAVE},"},
+        {"pendentes": ",".join(f"{CHAVE}-{n}" for n in range(21))},
+    ],
+)
+async def test_cabecalho_malformado_devolve_400_e_nao_grava(cabecalhos: dict[str, str], api: Cliente, con: Con) -> None:
+    plano = await novo(api)
+    antes = await gravados(con)
+    status, corpo = resposta(await capa(api, plano["id"], "Sol", **cabecalhos))
+    nome = "Plano-Base" if "base" in cabecalhos else "Plano-Pendentes"
+    assert status == 400 and nome in corpo["erro"]
+    assert await gravados(con) == antes
+
+
+async def test_gravacao_sem_resposta_seguida_de_outra_nao_e_conflito(ana: Cliente) -> None:
+    criado = await ana.criar({"nome": "A"})
+    plano_id, base = criado.json()["id"], versao(criado)
+    await capa(ana, plano_id, "Primeira", CHAVE, base=base)
+    await ana.salvar(plano_id, "sumario", {"setor": "Pesca"}, CHAVE2, base=base)
+    # A chave de outra seção, ou uma que o servidor não conhece, não prova nada.
+    desconhecida = "chave-nunca-usada-01"
+    for pendentes in (CHAVE2, desconhecida):
+        assert resposta(await capa(ana, plano_id, "Segunda", base=base, pendentes=pendentes)) == ALTERADA
+    pendentes = f"{desconhecida}, {CHAVE},{CHAVE2}"
+    assert (await capa(ana, plano_id, "Segunda", base=base, pendentes=pendentes)).status_code == 200
+    # Depois de outra gravação da mesma seção, a pendente já não basta.
+    assert resposta(await capa(ana, plano_id, "Terceira", base=base, pendentes=pendentes)) == ALTERADA
+
+
+async def test_chave_pendente_nao_encobre_o_texto_de_um_colega_nem_vale_para_outro_plano(equipe: Equipe) -> None:
+    await equipe.bia_entra()
+    criado, outro = await equipe.ana.criar({"nome": "A"}), await equipe.ana.criar({"nome": "B"})
+    plano_id, base = criado.json()["id"], versao(criado)
+    await capa(equipe.ana, plano_id, "De Ana", CHAVE, base=base)
+    # Bia grava por cima do texto que Ana já gravou, sem saber.
+    await capa(equipe.bia, plano_id, "De Bia", base=versao(await equipe.bia.abrir(plano_id)))
+    assert resposta(await capa(equipe.ana, plano_id, "De Ana 2", base=base, pendentes=CHAVE)) == ALTERADA
+
+    outro_id = outro.json()["id"]
+    await capa(equipe.bia, outro_id, "De Bia")
+    assert resposta(await capa(equipe.ana, outro_id, "De Ana", base=versao(outro), pendentes=CHAVE)) == ALTERADA
+
+
+async def test_aba_aberta_antes_da_passagem_continua_a_gravar(equipe: Equipe) -> None:
+    bia = equipe.bia
+    criado = await bia.criar({"nome": "Da Bia"})
+    plano_id, base = criado.json()["id"], versao(criado)
+    # A base da capa é anterior à versão copiada: só a conta pessoal a guarda.
+    await bia.salvar(plano_id, "sumario", {"setor": "Pesca"}, base=base)
+    await bia.salvar(plano_id, "fofa", {"forcas": ["Equipe"]}, CHAVE, base=base)
+    await equipe.bia_entra()
+    assert versao(await bia.abrir(plano_id)).partition(".")[0] != base.partition(".")[0]
+    assert (await capa(bia, plano_id, "Sol", base=base)).status_code == 200
+    # A gravação sem resposta, feita na conta pessoal, também conta.
+    fofa = {"forcas": ["Equipe", "Marca"]}
+    assert resposta(await bia.salvar(plano_id, "fofa", fofa, base=base)) == ALTERADA
+    r = await bia.salvar(plano_id, "fofa", fofa, base=base, pendentes=CHAVE)
+    assert r.status_code == 200
+    # O que um colega mudou depois continua protegido, e a base pessoal só vale para quem trouxe o plano.
+    await equipe.ana.salvar(plano_id, "sumario", {"setor": "Turismo"})
+    assert resposta(await bia.salvar(plano_id, "sumario", {"setor": "Moda"}, base=base)) == ALTERADA
+    assert resposta(await equipe.ana.salvar(plano_id, "parecer", {"texto": "Bom"}, base=base)) == ALTERADA
+
+
+async def test_reenvio_depois_da_passagem_devolve_uma_versao_que_serve_de_base(equipe: Equipe) -> None:
+    bia = equipe.bia
+    criado = await bia.criar({"nome": "Da Bia"})
+    plano_id = criado.json()["id"]
+    pessoal = versao(await capa(bia, plano_id, "Sol", CHAVE, base=versao(criado)))
+    await equipe.bia_entra()
+    repetido = await capa(bia, plano_id, "Sol", CHAVE, base=versao(criado))
+    assert versao(repetido) == pessoal
+    assert (await capa(bia, plano_id, "Lua", base=versao(repetido))).status_code == 200
+
+
+async def test_entrada_durante_a_gravacao_confere_a_base_na_copia(equipe: Equipe, con: Con) -> None:
+    criado = await equipe.bia.criar({"nome": "Da Bia"})
+    plano_id = criado.json()["id"]
+    await capa(equipe.bia, plano_id, "Sol")
+    pessoal = await abrir_conta(equipe.pool, equipe.chaves, equipe.acesso_bia)
+    da_equipe = await abrir_conta(equipe.pool, equipe.chaves, equipe.acesso_ana)
+
+    async def entra() -> None:
+        await participar(con, equipe.id, equipe.acesso_bia.usuario_id)
+        participacao = await con.fetchval("select id from equipe_pessoas order by entrada_em desc limit 1")
+        await levar_documentos(con, equipe.chaves, pessoal, da_equipe, participacao)
+
+    gravacao = capa(equipe.bia, plano_id, "Lua", CHAVE, base=versao(criado))
+    assert resposta(await mudar_durante(con, equipe.acesso_bia.usuario_id, gravacao, entra)) == ALTERADA
+    assert (await equipe.bia.salvar(plano_id, "fofa", {"forcas": ["Marca"]}, base=versao(criado))).status_code == 200
+    assert await empresa(equipe.ana, plano_id) == "Sol"
+
+
+async def test_mesma_versao_de_outra_conta_nao_e_aceita(entrar: Entrar) -> None:
+    ana, bia = (await entrar("ana@exemplo.com"))[0], (await entrar("bia@exemplo.com"))[0]
+    da_ana, da_bia = await ana.criar({"nome": "A"}), await bia.criar({"nome": "B"})
+    assert versao(da_ana).endswith(".1") and versao(da_bia).endswith(".1")
+    plano_id = da_bia.json()["id"]
+    assert resposta(await capa(bia, plano_id, "Sol", base=versao(da_ana))) == ALTERADA
+    # Nem a de outro plano da mesma conta.
+    outro = await bia.criar({"nome": "C"})
+    assert resposta(await capa(bia, plano_id, "Sol", base=versao(outro))) == ALTERADA
+    # Uma gravação própria deste plano não valida a base de outro.
+    await capa(bia, plano_id, "Mar", CHAVE)
+    assert resposta(await capa(bia, plano_id, "Sol", base=versao(outro), pendentes=CHAVE)) == ALTERADA
+
+
+@pytest.mark.parametrize("presente", [True, False], ids=["plano na conta pessoal", "plano só na equipe"])
+async def test_aba_de_quem_saiu_recebe_fora_da_equipe(presente: bool, equipe: Equipe, con: Con) -> None:
+    bia = equipe.bia
+    plano_id = (await (bia if presente else equipe.ana).criar({"nome": "A"})).json()["id"]
+    await equipe.bia_entra()
+    na_equipe = await capa(bia, plano_id, "Da equipe", CHAVE)
+    await equipe.bia_sai()
+
+    antes = await gravados(con)
+    base = versao(na_equipe)
+    recusadas = [
+        await capa(bia, plano_id, "Texto da equipe", base=base),
+        await capa(bia, plano_id, "Texto da equipe", base=base, pendentes=CHAVE),
+        await capa(bia, plano_id, "Texto da equipe"),
+        # O mesmo texto que já está na conta pessoal também é recusado: a aba seguiria com uma versão de lá.
+        await capa(bia, plano_id, "", base=base),
+        # A chave usada na equipe.
+        await capa(bia, plano_id, "Da equipe", CHAVE, base=base),
+        await capa(bia, plano_id, "Da equipe", CHAVE),
+    ]
+    assert [resposta(r) for r in recusadas] == [FORA] * 6
+    assert await gravados(con) == antes
+    assert await empresa(equipe.ana, plano_id) == "Da equipe"
+    if not presente:
+        assert resposta(await bia.abrir(plano_id)) == NAO_ENCONTRADO
+        return
+
+    # Relido na conta pessoal, o plano volta a gravar. A chave da equipe continua recusada, e como pendente é ignorada.
+    propria = versao(await bia.abrir(plano_id))
+    assert resposta(await capa(bia, plano_id, "Da equipe", CHAVE, base=propria)) == FORA
+    assert await empresa(bia, plano_id) == ""
+    assert (await capa(bia, plano_id, "Só minha", base=propria, pendentes=CHAVE)).status_code == 200
+    assert await empresa(equipe.ana, plano_id) == "Da equipe"
+
+
+async def test_quem_sai_edita_e_volta_nao_grava_pela_aba_antiga_na_copia_anterior(equipe: Equipe) -> None:
+    bia = equipe.bia
+    plano_id = (await bia.criar({"nome": "Da Bia"})).json()["id"]
+    await equipe.bia_entra()
+    await equipe.bia_sai()
+    fora = await capa(bia, plano_id, "Fora", base=versao(await bia.abrir(plano_id)))
+    await equipe.bia_entra()
+    # O endereço da aba é o da primeira cópia, e a base é a do original, que agora tem outra.
+    assert resposta(await capa(bia, plano_id, "Fora, mais", base=versao(fora))) == ALTERADA
+    # Nem em uma seção que está igual nas duas: o documento é outro.
+    assert resposta(await bia.salvar(plano_id, "parecer", {"texto": "Bom"}, base=versao(fora))) == ALTERADA
+    assert await empresa(equipe.ana, plano_id) == ""
+
+
+async def test_quem_trocou_de_equipe_nao_leva_o_texto_da_anterior(equipe: Equipe, entrar: Entrar, con: Con) -> None:
+    bia = equipe.bia
+    plano_id = (await bia.criar({"nome": "Da Bia"})).json()["id"]
+    so_na_primeira = (await equipe.ana.criar({"nome": "De Ana"})).json()["id"]
+    await equipe.bia_entra()
+    antiga = versao(await capa(bia, plano_id, "Da primeira", CHAVE))
+    de_ana = versao(await bia.abrir(so_na_primeira))
+    await equipe.bia_sai()
+    caio = (await entrar("caio@exemplo.com"))[:2]
+    segunda = Equipe(equipe.pool, equipe.chaves, caio, (bia, equipe.acesso_bia))
+    await segunda.criar()
+    await segunda.bia_entra()
+
+    antes = await gravados(con)
+    nova = versao(await bia.abrir(plano_id))
+    recusadas = [
+        await capa(bia, plano_id, "Da primeira, mais", base=antiga),
+        await capa(bia, plano_id, "", base=antiga),
+        await capa(bia, plano_id, "Da primeira", CHAVE, base=nova),
+        await capa(bia, so_na_primeira, "De Ana, mais", base=de_ana),
+    ]
+    assert [resposta(r) for r in recusadas] == [FORA] * 4
+    assert await gravados(con) == antes
+    # Na equipe atual, tudo segue como para qualquer pessoa.
+    assert (await capa(bia, plano_id, "Da segunda", base=nova)).status_code == 200
+    assert resposta(await capa(bia, plano_id, "Outra", base=nova)) == ALTERADA
+
+
+async def test_equipe_desfeita_a_aba_no_plano_de_um_colega_nao_grava_no_antigo_da_representante(
+    equipe: Equipe, con: Con, banco: str, pasta_de_chaves: Path
+) -> None:
+    conta = await abrir_conta(equipe.pool, equipe.chaves, equipe.acesso_bia)
+    async with com_conta(equipe.pool, conta.account_hash) as tx:
+        await gravar_plano(tx, conta, equipe.chaves, plano_padrao("De Bia", "p1"), 201)
+    await equipe.bia_entra()
+    aba = versao(await capa(equipe.ana, "p1", "De Bia, editado"))
+    await desfazer_equipe(equipe.pool, equipe.chaves, equipe.id)
+    # O plano antigo de Ana, com o mesmo id, só agora é convertido.
+    await con.execute(
+        "insert into planos (id, nome, empresa, criado_em, atualizado_em, usuario_id)"
+        " values ('p1', 'De Ana', '', now(), now(), $1)",
+        equipe.acesso_ana.usuario_id,
+    )
+    async with criar_pool(Config(banco, None, False, str(pasta_de_chaves))) as superusuario:
+        assert (await migrar_legados(superusuario, equipe.chaves)).inseridos == 1
+    antigo = (await equipe.ana.abrir("p1")).json()
+    assert antigo["nome"] == "De Ana"
+
+    for cabecalhos in ({"base": aba}, {}):
+        assert resposta(await capa(equipe.ana, "p1", "De Bia, mais", **cabecalhos)) == FORA
+    assert (await equipe.ana.abrir("p1")).json() == antigo
+
+
+async def test_duas_gravacoes_simultaneas_da_mesma_secao_terminam_com_uma_so(equipe: Equipe, con: Con) -> None:
+    await equipe.bia_entra()
+    criado = await equipe.ana.criar({"nome": "A"})
+    plano_id, base = criado.json()["id"], versao(criado)
+    async with con.transaction():
+        await con.execute("select from entities.entity_registry for update")
+        gravacoes = [
+            asyncio.create_task(capa(cliente, plano_id, texto, base=base))
+            for cliente, texto in ((equipe.ana, "De Ana"), (equipe.bia, "De Bia"))
+        ]
+        # As duas transações abertas, à espera da linha do plano.
+        async with asyncio.timeout(10):
+            while 2 > await con.fetchval(
+                "select count(*) from pg_locks where locktype in ('transactionid', 'tuple') and not granted"
+            ):
+                await asyncio.sleep(0.02)
+    respostas = await asyncio.wait_for(asyncio.gather(*gravacoes), 10)
+    (salva,) = [r for r in respostas if r.status_code == 200]
+    (recusada,) = [r for r in respostas if r.status_code != 200]
+    assert resposta(recusada) == ALTERADA
+    assert (await equipe.ana.abrir(plano_id)).json() == salva.json()

@@ -94,7 +94,8 @@ async def repartir_documentos(
         else:
             # Também o que a pessoa trouxe em uma participação anterior: o original já recebe a cópia da atual.
             # Com o id de um colega, o documento seria tomado por um plano antigo da representante.
-            await receber_copia(con, destino, chaves, documento, id_novo=documento.entity_id in de_colegas)
+            de_colega = dono is None and documento.entity_id in de_colegas
+            await receber_copia(con, destino, chaves, documento, id_novo=de_colega)
         sem_dono += dono is None
     await voltar_ao_app(con)
     return sem_dono

@@ -236,9 +236,9 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/administracao/convites/{convite_id}/reenviar` | Enviar um link novo, que invalida o anterior | Bearer da equipe do CriarCE |
 | `POST /api/administracao/convites/{convite_id}/cancelar` | Cancelar o convite | Bearer da equipe do CriarCE |
 | `GET /api/plans` | Listar os planos da conta | Bearer |
-| `POST /api/plans` | Criar um plano, com `{ "nome": "..." }` | Bearer e `Idempotency-Key` |
-| `GET /api/plans/{plano_id}` | Abrir um plano | Bearer |
-| `PATCH /api/plans/{plano_id}/sections/{secao}` | Gravar uma seção do plano | Bearer e `Idempotency-Key` |
+| `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
+| `GET /api/plans/{plano_id}` | Abrir um plano. Devolve `Plano-Versao` | Bearer |
+| `PATCH /api/plans/{plano_id}/sections/{secao}` | Gravar uma seção do plano, a partir da versão em `Plano-Base`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
 | `GET /api/jornada` | Ler o perfil e a trilha da conta, com o nome sugerido pela conta Google e, para quem está em uma equipe, a startup, a cidade e a trilha dela | Bearer |
 | `PUT /api/jornada` | Gravar o perfil e a trilha, substituindo os anteriores | Bearer |
 | `GET /api/equipe` | Ler a equipe, as pessoas e os documentos dela. Para quem não tem equipe, os documentos que iriam para uma | Bearer |
@@ -256,6 +256,19 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /auth/logout` | Encerrar a sessão | Cookie de sessão e `Origin` do app |
 
 As três rotas de login por e-mail respondem 404 sem `RESEND_API_KEY`. A `Idempotency-Key` tem de 16 a 128 caracteres, e reenviar a mesma chave com o mesmo conteúdo não duplica a gravação.
+
+**Edição simultânea.** Colegas de equipe editam o mesmo plano, e cada gravação de seção informa em que versão o texto se baseou:
+
+| Cabeçalho | Onde | Valor |
+| --- | --- | --- |
+| `Plano-Versao` | Resposta ao criar, abrir e gravar | Identificador do documento e número da versão do texto devolvido, separados por ponto |
+| `Plano-Base` | Pedido de gravação de seção | A `Plano-Versao` em que o texto daquela seção se baseou. Sem ele, a gravação é aceita, exceto a de quem saiu de uma equipe e não está em outra |
+| `Plano-Pendentes` | Pedido de gravação de seção, opcional | Até 20 `Idempotency-Key`, separadas por vírgula, das gravações dessa seção ainda sem resposta |
+
+Um cabeçalho malformado recebe 400. Duas recusas respondem 409 com `motivo`, sem gravar nada e sem ocupar a `Idempotency-Key`:
+
+- `secao_alterada`: a seção mudou depois daquela versão. Mudanças em outras seções não impedem a gravação.
+- `fora_da_equipe`: a pessoa não participa mais da equipe em que o texto foi aberto.
 
 **Documentação interativa.** Com `npm run dev:api`, o Swagger abre em `http://127.0.0.1:8000/docs`, e o esquema OpenAPI, em `/openapi.json`. Os dois ficam desligados nos containers. O "Try it out" grava no banco definido em `DATABASE_URL`.
 

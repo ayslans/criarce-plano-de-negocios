@@ -181,7 +181,7 @@ Ao criar uma equipe, os planos da pessoa são copiados para a conta da equipe, e
 **Planos com falha.** O plano continua na origem e é tentado de novo a cada execução. Não esvazie as [tabelas antigas](#banco-de-dados) enquanto houver falha. Duas causas pedem uma decisão:
 
 - **A conta do dono é de mentor ou do CriarCE.** Só contas de startup guardam planos. Se a pessoa deveria ser startup e virou administradora por engano, use `db:administrador` com `--retirar` e repita o `db:migrar`. Se ela usa outro e-mail para a startup, deixe o plano sem dono com `update planos set usuario_id = null where id = 'ID_DO_PLANO'`, rode o `db:migrar` e passe o plano ao outro e-mail com `db:vincular`.
-- **A equipe já tem um plano com o mesmo id, que não veio dessa pessoa.** O plano do colega não é alterado. Para converter o dela, desfaça a equipe com o comando abaixo e rode o `db:migrar`: o plano vai para a conta da pessoa. Se a equipe for criada de novo, os dois entram nela, e o segundo recebe outro id.
+- **A equipe já tem um plano com o mesmo id, que não veio dessa pessoa.** O plano do colega não é alterado. Para converter o dela, desfaça a equipe com o comando abaixo e rode o `db:migrar`, ou repita o comando que falhou (`db:importar` ou `db:vincular`): o plano vai para a conta da pessoa. Se a equipe for criada de novo, os dois entram nela, e o segundo recebe outro id.
 
 **Volta.** O comando aceita o e-mail de qualquer participante e desfaz a equipe inteira:
 

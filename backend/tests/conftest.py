@@ -25,6 +25,8 @@ from criarce.login.cripto import hash_token
 from criarce.login.sessoes import Acesso, criar_sessao
 from criarce.operacao.migrar import migrar
 from criarce.operacao.preparar import preparar_chaves, preparar_login_do_app
+from criarce.planos.repositorio import Base, RepositorioPlanos
+from criarce.planos.schema import Plano
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import abrir_conta_da_equipe, abrir_conta_pessoal, travar_pessoas
 from criarce.seguranca.envelope import selar_json
@@ -169,17 +171,31 @@ class Cliente:
         self.http = http
         self.headers = {"origin": origem, **({"authorization": f"Bearer {token}"} if token else {})}
 
-    async def gravar(self, metodo: str, url: str, corpo: Any, chave: str | None = "") -> httpx.Response:
+    async def gravar(
+        self, metodo: str, url: str, corpo: Any, chave: str | None = "", extras: dict[str, str] | None = None
+    ) -> httpx.Response:
         # Com escapes, como o navegador manda um surrogate solto.
         conteudo = corpo if isinstance(corpo, bytes) else json.dumps(corpo).encode()
         chaves = {} if chave is None else {"idempotency-key": chave or uuid.uuid4().hex}
-        return await self.http.request(metodo, url, content=conteudo, headers={**self.headers, **chaves})
+        return await self.http.request(
+            metodo, url, content=conteudo, headers={**self.headers, **chaves, **(extras or {})}
+        )
 
     async def criar(self, corpo: Any, chave: str | None = "") -> httpx.Response:
         return await self.gravar("POST", "/api/plans", corpo, chave)
 
-    async def salvar(self, plano_id: str, secao: str, corpo: Any, chave: str | None = "") -> httpx.Response:
-        return await self.gravar("PATCH", f"/api/plans/{plano_id}/sections/{secao}", corpo, chave)
+    async def salvar(
+        self,
+        plano_id: str,
+        secao: str,
+        corpo: Any,
+        chave: str | None = "",
+        *,
+        base: str | None = None,
+        pendentes: str | None = None,
+    ) -> httpx.Response:
+        extras = {n: v for n, v in (("plano-base", base), ("plano-pendentes", pendentes)) if v is not None}
+        return await self.gravar("PATCH", f"/api/plans/{plano_id}/sections/{secao}", corpo, chave, extras)
 
     async def abrir(self, plano_id: str) -> httpx.Response:
         return await self.http.get(f"/api/plans/{plano_id}", headers=self.headers)
@@ -321,6 +337,25 @@ async def deixar_a_equipe(pool: Pool, chaves: Chaves, acesso: Acesso) -> int:
             acesso.usuario_id,
         )
         return await devolver_originais(con, pessoal, participacao_id)
+
+
+class SemVersao(RepositorioPlanos):
+    """As respostas só com o plano, para os testes que comparam conteúdo."""
+
+    async def obter(self, plano_id: str) -> Plano | None:  # type: ignore[override]
+        lido = await super().obter(plano_id)
+        return lido.plano if lido else None
+
+    async def criar(self, nome: str, chave: str | None = None) -> Plano:  # type: ignore[override]
+        return (await super().criar(nome, chave)).plano
+
+    async def salvar_secao(self, *argumentos: Any, **opcoes: Any) -> Plano:  # type: ignore[override]
+        return (await super().salvar_secao(*argumentos, **opcoes)).plano
+
+    async def base(self, plano_id: str) -> Base:
+        lido = await super().obter(plano_id)
+        assert lido
+        return Base(lido.entity_id, lido.versao)
 
 
 # Até que `quantas` conexões deste banco estejam à espera de uma trava consultiva.

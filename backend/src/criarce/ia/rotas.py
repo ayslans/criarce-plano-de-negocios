@@ -104,10 +104,10 @@ async def sugerir(plano_id: str, request: Request, acesso: AcessoStartup) -> Res
     pool = request.app.state.pool
     if not await consentiu(pool, pessoa.usuario_id):
         raise HTTPException(403, "Autorize o uso da IA para continuar.")
-    plano = await RepositorioPlanos(pool, chaves_do_app(request.app), pessoa).obter(plano_id)
-    if not plano:
+    lido = await RepositorioPlanos(pool, chaves_do_app(request.app), pessoa).obter(plano_id)
+    if not lido:
         raise HTTPException(404, "Plano não encontrado")
-    pedido = montar_pedido(da_tela.bloco, da_tela.rascunho, plano.sumario)
+    pedido = montar_pedido(da_tela.bloco, da_tela.rascunho, lido.plano.sumario)
     if not pedido:
         raise HTTPException(422, "Escreva primeiro o Resumo do negócio, na etapa Sumário.")
     esperar_s = await reservar_pedido(pool, pessoa.usuario_id, da_tela.bloco)

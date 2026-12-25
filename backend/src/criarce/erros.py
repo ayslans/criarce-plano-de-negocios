@@ -63,6 +63,10 @@ def em_andamento(esperar_s: int) -> IdempotenciaError:
     return IdempotenciaError(409, "Esta gravação ainda está em andamento. Tente novamente em instantes.", esperar_s)
 
 
+def fora_da_equipe() -> Conflito:
+    return Conflito("fora_da_equipe", "Você não participa mais desta equipe. O texto não foi gravado.")
+
+
 class ParticipacaoMudou(ErroOperacional):
     def __init__(self) -> None:
         super().__init__(

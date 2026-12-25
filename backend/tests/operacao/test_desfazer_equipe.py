@@ -7,6 +7,7 @@ from uuid import UUID
 
 import pytest
 from conftest import Con, deixar_a_equipe, entrar_na_equipe, esperar_travas, participar, tabela
+from conftest import SemVersao as RepositorioPlanos
 
 from criarce.banco import Pool, com_conta
 from criarce.equipes import passagem
@@ -20,7 +21,7 @@ from criarce.operacao.copiar import Resultado
 from criarce.operacao.importar import importar_planos
 from criarce.operacao.legados import migrar_legados
 from criarce.operacao.vincular import vincular_plano
-from criarce.planos.repositorio import RepositorioPlanos, gravar_plano
+from criarce.planos.repositorio import gravar_plano
 from criarce.planos.schema import Plano
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import abrir_conta, abrir_conta_pessoal, travar_pessoas
@@ -124,7 +125,8 @@ async def test_quem_saiu_e_voltou_recebe_os_dois_documentos_que_trouxe(
     await entrar_na_equipe(pool, chaves, equipe_id, DE_BIA)
     da_primeira = await editar(repo(DE_ANA), trazido.id, "Primeira vez")
     await deixar_a_equipe(pool, chaves, DE_BIA)
-    fora = await editar(repo(DE_BIA), trazido.id, "Fora")
+    base = await repo(DE_BIA).base(trazido.id)
+    fora = await repo(DE_BIA).salvar_secao(trazido.id, "capa", {"empresa": "Fora"}, base=base)
     await entrar_na_equipe(pool, chaves, equipe_id, DE_BIA)
 
     # Nenhum fica sem dono presente. O original recebe a cópia da participação atual, e a outra ganha id novo.
@@ -134,6 +136,24 @@ async def test_quem_saiu_e_voltou_recebe_os_dois_documentos_que_trouxe(
     assert dela.pop(trazido.id) == fora
     ((novo_id, outro),) = dela.items()
     assert outro == da_primeira.model_copy(update={"id": novo_id})
+
+
+async def test_quem_continua_na_equipe_recebe_a_copia_anterior_com_o_id_dela_quando_esta_livre(
+    repo: Repo, equipe_id: UUID, pool: Pool, chaves: Chaves
+) -> None:
+    # O `p1` da equipe é de Ana: o de Bia entra com outro id, que ninguém usa na conta dela.
+    for acesso in (DE_ANA, DE_BIA):
+        conta = await abrir_conta(pool, chaves, acesso)
+        async with com_conta(pool, conta.account_hash) as tx:
+            await gravar_plano(tx, conta, chaves, plano("p1", str(acesso.usuario_id)), 201)
+    await entrar_na_equipe(pool, chaves, equipe_id, DE_BIA)
+    ((copia_id, copia),) = [(i, p) for i, p in (await planos(repo(DE_BIA))).items() if i != "p1"]
+    await deixar_a_equipe(pool, chaves, DE_BIA)
+    await entrar_na_equipe(pool, chaves, equipe_id, DE_BIA)
+
+    # O `p1` de Ana, gravado já na equipe, é o único sem dono presente.
+    assert await desfazer_equipe(pool, chaves, equipe_id) == 1
+    assert await planos(repo(DE_BIA)) == {"p1": plano("p1", str(BIA)), copia_id: copia}
 
 
 async def test_o_que_veio_de_outra_pessoa_chega_a_representante_sempre_com_id_novo(

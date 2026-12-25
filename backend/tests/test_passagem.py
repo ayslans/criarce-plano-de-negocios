@@ -19,6 +19,7 @@ from conftest import (
     sair_da_equipe,
     tabela,
 )
+from conftest import SemVersao as RepositorioPlanos
 
 from criarce.banco import Pool, com_conta, url_do_app
 from criarce.equipes import passagem, repositorio
@@ -27,7 +28,7 @@ from criarce.erros import Conflito, ContaDeOutroTipo, CopiaDivergente, Idempoten
 from criarce.jornada.repositorio import RepositorioJornada
 from criarce.jornada.schema import Jornada
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import RepositorioPlanos, gravar_plano
+from criarce.planos.repositorio import gravar_plano
 from criarce.planos.schema import Plano, plano_padrao
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import Conta, abrir_conta, abrir_conta_pessoal, travar_participacao
@@ -313,7 +314,8 @@ async def test_quem_sai_edita_e_volta_traz_um_documento_novo_e_mantem_o_da_equip
     await entrar_na_equipe(pool, chaves, equipe.id, BIA)
     na_equipe = await editar(de_ana, trazido.id, "Na equipe")
     await deixar_a_equipe(pool, chaves, BIA)
-    fora = await editar(de_bia, trazido.id, "Fora", CHAVE2)
+    base = await de_bia.base(trazido.id)
+    fora = await de_bia.salvar_secao(trazido.id, "capa", {"empresa": "Fora"}, CHAVE2, base)
 
     assert await entrar_na_equipe(pool, chaves, equipe.id, BIA) == 1
     todos = await planos(de_ana)

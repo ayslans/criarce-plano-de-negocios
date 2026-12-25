@@ -8,13 +8,14 @@ from typing import Any
 
 import pytest
 from conftest import Con, tabela
+from conftest import SemVersao as RepositorioPlanos
 
 from criarce.banco import Pool, com_conta
 from criarce.erros import ErroOperacional
 from criarce.operacao.__main__ import main
 from criarce.operacao.copiar import Resultado
 from criarce.operacao.importar import ids_do_diretorio, importar_planos, ler_arquivo
-from criarce.planos.repositorio import RepositorioPlanos, gravar_plano
+from criarce.planos.repositorio import gravar_plano
 from criarce.planos.schema import Plano, plano_padrao, proxima_atualizacao, serializar
 from criarce.portfolio import PORTFOLIO_PADRAO
 from criarce.seguranca.chaves import Chaves, natural_key_hash

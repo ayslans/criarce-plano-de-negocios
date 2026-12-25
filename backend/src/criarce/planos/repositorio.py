@@ -8,7 +8,14 @@ from typing import Any
 import asyncpg
 
 from criarce.banco import Conexao, Pool, assumir_conta, com_conta
-from criarce.erros import CopiaDivergente, IdempotenciaError, PlanoNaoEncontrado, em_andamento
+from criarce.erros import (
+    Conflito,
+    CopiaDivergente,
+    IdempotenciaError,
+    PlanoNaoEncontrado,
+    em_andamento,
+    fora_da_equipe,
+)
 from criarce.idempotencia import (
     Divergente,
     Efeito,
@@ -33,10 +40,18 @@ from criarce.planos.schema import (
 )
 from criarce.seguranca.canonico import hash_entidade
 from criarce.seguranca.chaves import Chaves, account_hash, natural_key_hash
-from criarce.seguranca.conta import Conta, abrir_conta, abrir_conta_pessoal, conferir_chave_mestra, na_conta_atual
+from criarce.seguranca.conta import (
+    Conta,
+    abrir_conta,
+    abrir_conta_pessoal,
+    conferir_chave_mestra,
+    na_conta_atual,
+    sujeito_da_equipe,
+)
 from criarce.seguranca.envelope import abrir_json, selar_json
 
 _TIPO = "plano"
+_SALVAR_SECAO = "plano.salvar_secao"
 _PAYLOAD = '{"versaoSchema": 1}'
 _NAO_ENCONTRADO = Recusa("plano_nao_encontrado", 404)
 _ID_EM_USO = Recusa("id_em_uso", 409)
@@ -49,6 +64,15 @@ class PlanoLido:
     entity_id: uuid.UUID
     versao: int
     plano: Plano
+
+
+@dataclass(frozen=True)
+class Base:
+    """A versão em que o texto de uma seção se baseou, e as chaves das gravações dela ainda sem resposta."""
+
+    entity_id: uuid.UUID
+    versao: int
+    pendentes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -128,6 +152,17 @@ async def _ler_copia(con: Conexao, conta: Conta, original_id: uuid.UUID) -> Plan
         conta.account_hash,
     )
     return _lido(conta, linha)
+
+
+# O inverso: de qual documento pessoal veio esta cópia, se a própria pessoa a trouxe na participação atual.
+async def _original(con: Conexao, conta: Conta, copia_id: uuid.UUID) -> uuid.UUID | None:
+    original: uuid.UUID | None = await con.fetchval(
+        "select p.origem_entity_id from equipe_passagens p join equipe_pessoas e on e.id = p.participacao_id"
+        " where p.destino_entity_id = $1 and e.usuario_id = $2 and e.saida_em is null",
+        copia_id,
+        conta.usuario_id,
+    )
+    return original
 
 
 async def ler_trazido(con: Conexao, conta: Conta, chaves: Chaves, plano_id: str) -> PlanoLido | None:
@@ -287,7 +322,7 @@ async def atualizar_original(
 
 
 # A resposta sai da versão que o pedido gravou: no replay, o plano pode já ter mudado.
-async def _ler_versao(con: Conexao, conta: Conta, entity_id: uuid.UUID, versao: int) -> Plano:
+async def _ler_versao(con: Conexao, conta: Conta, entity_id: uuid.UUID, versao: int) -> Plano | None:
     linha = await con.fetchrow(
         "select e.natural_key_hash, v.version as versao, v.pii_envelope from entities.entity_versions v"
         " join entities.entity_registry e on e.account_hash = v.account_hash and e.entity_id = v.entity_id"
@@ -296,8 +331,84 @@ async def _ler_versao(con: Conexao, conta: Conta, entity_id: uuid.UUID, versao: 
         entity_id,
         versao,
     )
-    assert linha
-    return Plano.model_validate(_abrir(conta, linha))
+    return Plano.model_validate(_abrir(conta, linha)) if linha else None
+
+
+# As conferências de uma gravação de seção rodam na transação dela, com a participação e a linha do plano travadas.
+
+
+async def _conferir_saida(
+    con: Conexao, conta: Conta, chaves: Chaves, atual: PlanoLido | None, base: Base | None, chave: str
+) -> None:
+    """Lança `fora_da_equipe` se o texto pode ser o de uma equipe que a pessoa deixou."""
+    deixadas = await con.fetch(
+        "select distinct equipe_id from equipe_pessoas where usuario_id = $1 and saida_em is not null"
+        " and equipe_id is distinct from $2",
+        conta.usuario_id,
+        conta.equipe_id,
+    )
+    if not deixadas:
+        return
+    if not conta.equipe_id and not (atual and base and base.entity_id == atual.entity_id):
+        raise fora_da_equipe()
+    # Só identificadores, na conta de cada equipe deixada: o documento da base, ou esta chave, é de lá?
+    for linha in deixadas:
+        da_equipe = account_hash(chaves, sujeito_da_equipe(linha["equipe_id"]))
+        await assumir_conta(con, "app_agent_rw", da_equipe)
+        if await con.fetchval(
+            "select exists (select from entities.entity_registry where account_hash = $1 and entity_id = $2)"
+            " or exists (select from idempotency.keys where account_hash = $1 and operation = $3"
+            " and idempotency_key = $4)",
+            da_equipe,
+            base and base.entity_id,
+            _SALVAR_SECAO,
+            chave,
+        ):
+            raise fora_da_equipe()
+    await assumir_conta(con, "app_agent_rw", conta.account_hash)
+
+
+# A maior versão que as chaves gravaram nesta seção deste documento. As demais chaves não contam.
+async def _versao_pendente(con: Conexao, conta: Conta, entity_id: uuid.UUID, secao: str, base: Base) -> int:
+    versao: int | None = await con.fetchval(
+        "select max((k.response_body->>'versao')::int) from idempotency.keys k"
+        " join ledger.transactions t on t.account_hash = k.account_hash and t.tx_id = k.tx_id"
+        " where k.account_hash = $1 and k.operation = $2 and k.idempotency_key = any($3) and k.state = 'succeeded'"
+        " and t.entity_id = $4 and t.payload_delta->>'secao' = $5",
+        conta.account_hash,
+        _SALVAR_SECAO,
+        base.pendentes,
+        entity_id,
+        secao,
+    )
+    return versao or 0
+
+
+def _dados(plano: Plano, secao: str) -> dict[str, Any]:
+    return serializar(getattr(plano, secao))
+
+
+async def _segue_da_base(
+    con: Conexao, conta: Conta, pessoal: Conta | None, atual: PlanoLido, secao: str, base: Base
+) -> bool:
+    """Se a seção ainda está como na versão de referência: a maior entre a base e as pendentes que gravaram."""
+    documentos = [(conta, atual.entity_id)]
+    # Até a versão copiada, o histórico do que a pessoa trouxe nesta participação está na conta pessoal dela, com a
+    # mesma contagem.
+    if pessoal and (original := await _original(con, conta, atual.entity_id)):
+        documentos.append((pessoal, original))
+    if base.entity_id not in [entity_id for _, entity_id in documentos]:
+        return False
+
+    maior, referencia = 0, None
+    for dona, entity_id in documentos:
+        await assumir_conta(con, "app_agent_rw", dona.account_hash)
+        da_base = base.versao if entity_id == base.entity_id else 0
+        versao = max(da_base, await _versao_pendente(con, dona, entity_id, secao, base))
+        if versao > maior:
+            maior, referencia = versao, await _ler_versao(con, dona, entity_id, versao)
+    await assumir_conta(con, "app_agent_rw", conta.account_hash)
+    return referencia is not None and _dados(referencia, secao) == _dados(atual.plano, secao)
 
 
 def _erro(r: Recusa | Pendente | EmAndamento | Divergente) -> Exception:
@@ -322,15 +433,17 @@ class RepositorioPlanos:
         await conferir_chave_mestra(self._pool, self._chaves)
         return await abrir_conta(self._pool, self._chaves, self._acesso)
 
-    # O efeito recebe também se a pessoa entrou na equipe durante o pedido, que começou na conta pessoal.
+    # O efeito recebe também a conta pessoal de quem está em uma equipe, e se a pessoa entrou nela durante o pedido,
+    # que começou na conta pessoal.
     async def _gravar(
-        self, pedido: Pedido, efeito: Callable[[Conexao, Conta, bool], Awaitable[Efeito | Recusa]]
-    ) -> Plano:
+        self, pedido: Pedido, efeito: Callable[[Conexao, Conta, Conta | None, bool], Awaitable[Efeito | Recusa]]
+    ) -> PlanoLido:
         tentativas = 0
 
-        async def na_conta(conta: Conta) -> Plano:
+        async def na_conta(conta: Conta) -> PlanoLido:
             nonlocal tentativas
             tentativas += 1
+            pessoal = None
             # Reenvio de quem entrou na equipe com a resposta perdida: a passagem já levou o que a chave gravou
             # na conta pessoal, e executar de novo daria outro plano ou desfaria a edição de um colega.
             if conta.equipe_id:
@@ -338,23 +451,26 @@ class RepositorioPlanos:
                 if feito := await ja_gravado(self._pool, pessoal, pedido):
                     return await self._resposta_na_equipe(conta, pessoal, feito)
             # Uma segunda tentativa só acontece porque a pessoa entrou em uma equipe durante a primeira.
-            r = await executar(self._pool, conta, pedido, lambda con: efeito(con, conta, tentativas > 1))
+            r = await executar(self._pool, conta, pedido, lambda con: efeito(con, conta, pessoal, tentativas > 1))
             if not isinstance(r, Gravado):
                 raise _erro(r)
             return await self._resposta(conta, r)
 
         return await na_conta_atual(self._entrar, na_conta)
 
-    async def _resposta(self, conta: Conta, r: Gravado) -> Plano:
+    # A versão é a do texto devolvido, e não a atual: como base da próxima gravação, ela revela o que mudou depois.
+    async def _resposta(self, conta: Conta, r: Gravado) -> PlanoLido:
         async with com_conta(self._pool, conta.account_hash) as con:
-            return await _ler_versao(con, conta, r.entity_id, r.versao)
+            plano = await _ler_versao(con, conta, r.entity_id, r.versao)
+        assert plano
+        return PlanoLido(r.entity_id, r.versao, plano)
 
-    # O que a chave gravou, com o id que o plano tem na equipe.
-    async def _resposta_na_equipe(self, equipe: Conta, pessoal: Conta, r: Gravado) -> Plano:
-        plano = await self._resposta(pessoal, r)
+    # O que a chave gravou, com o id que o plano tem na equipe. A versão é a do original, que vale como base da cópia.
+    async def _resposta_na_equipe(self, equipe: Conta, pessoal: Conta, r: Gravado) -> PlanoLido:
+        lido = await self._resposta(pessoal, r)
         async with com_conta(self._pool, equipe.account_hash) as con:
             copia = await _ler_copia(con, equipe, r.entity_id)
-        return plano.model_copy(update={"id": copia.plano.id}) if copia else plano
+        return replace(lido, plano=lido.plano.model_copy(update={"id": copia.plano.id})) if copia else lido
 
     async def listar(self) -> list[dict[str, str]]:
         conta = await self._entrar()
@@ -364,21 +480,20 @@ class RepositorioPlanos:
         resumos = [resumo_do_plano(_abrir(conta, linha)) for linha in linhas]
         return sorted(resumos, key=lambda resumo: resumo["atualizadoEm"], reverse=True)
 
-    async def obter(self, plano_id: str) -> Plano | None:
+    async def obter(self, plano_id: str) -> PlanoLido | None:
         if not id_valido(plano_id):
             return None
         conta = await self._entrar()
         async with com_conta(self._pool, conta.account_hash) as con:
-            lido = await ler_plano(con, conta, self._chaves, plano_id)
-        return lido.plano if lido else None
+            return await ler_plano(con, conta, self._chaves, plano_id)
 
-    async def criar(self, nome: str, chave: str | None = None) -> Plano:
+    async def criar(self, nome: str, chave: str | None = None) -> PlanoLido:
         pedido = Pedido("plano.criar", chave or str(uuid.uuid4()), {"nome": nome})
         # Com o id derivado da pessoa e da chave, o reenvio reconhece o plano também em outra conta dela.
         pessoa = self._acesso and self._acesso.usuario_id
         plano = plano_padrao(nome, str(uuid.uuid5(_IDS, f"{pessoa}|{pedido.chave}")) if pessoa else None)
 
-        async def efeito(con: Conexao, conta: Conta, _: bool) -> Efeito | Recusa:
+        async def efeito(con: Conexao, conta: Conta, _: Conta | None, __: bool) -> Efeito | Recusa:
             existente = await ler_plano(con, conta, self._chaves, plano.id, travar=True)
             if not existente:
                 return await gravar_plano(con, conta, self._chaves, plano, 201)
@@ -389,23 +504,35 @@ class RepositorioPlanos:
 
         return await self._gravar(pedido, efeito)
 
-    async def salvar_secao(self, plano_id: str, secao: str, dados: object, chave: str | None = None) -> Plano:
+    async def salvar_secao(
+        self, plano_id: str, secao: str, dados: object, chave: str | None = None, base: Base | None = None
+    ) -> PlanoLido:
         valor = SECOES[secao].validate_python(dados)
         if not id_valido(plano_id):
             raise PlanoNaoEncontrado
-        conteudo = {"id": plano_id, "secao": secao, "dados": serializar(valor)}
+        recebido = serializar(valor)
+        # A base fica fora do conteúdo: a mesma chave com uma base mais nova continua o mesmo pedido.
+        conteudo = {"id": plano_id, "secao": secao, "dados": recebido}
+        pedido = Pedido(_SALVAR_SECAO, chave or str(uuid.uuid4()), conteudo)
 
-        async def efeito(con: Conexao, conta: Conta, entrou_agora: bool) -> Efeito | Recusa:
+        async def efeito(con: Conexao, conta: Conta, pessoal: Conta | None, entrou_agora: bool) -> Efeito | Recusa:
             trazido = await ler_trazido(con, conta, self._chaves, plano_id) if entrou_agora else None
             # A trava vem antes da leitura: gravações do mesmo plano se enfileiram e nenhuma seção se perde.
             atual = trazido or await ler_plano(con, conta, self._chaves, plano_id, travar=True)
+            await _conferir_saida(con, conta, self._chaves, atual, base, pedido.chave)
             if not atual:
                 return _NAO_ENCONTRADO
+            # shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3
+            igual = _dados(atual.plano, secao) == recebido
+            if base and not igual and not await _segue_da_base(con, conta, pessoal, atual, secao, base):
+                raise Conflito(
+                    "secao_alterada", "Esta seção mudou depois que você a abriu. O seu texto não foi gravado."
+                )
             novo = {secao: valor, "atualizadoEm": proxima_atualizacao(atual.plano.atualizadoEm)}
             gravado = await gravar_plano(con, conta, self._chaves, atual.plano.model_copy(update=novo), 200)
             return replace(gravado, delta={"secao": secao})
 
-        return await self._gravar(Pedido("plano.salvar_secao", chave or str(uuid.uuid4()), conteudo), efeito)
+        return await self._gravar(pedido, efeito)
 
     async def recusar(self, acao: str, motivo: str, chave: str) -> None:
         """Registra na auditoria um pedido recusado antes de chegar à gravação."""
