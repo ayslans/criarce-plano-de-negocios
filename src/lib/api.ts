@@ -10,6 +10,9 @@ export class RecusaError extends Error {
   }
 }
 
+/** A ação não aconteceu, mas nada deu errado: a tela mostra o texto como informação. */
+export class AvisoError extends RecusaError {}
+
 const MARGEM_MS = 60_000
 const LIMITE_TOKEN_MS = 10_000
 const SEM_LOGIN = { access_token: null, expires_in: 600 }

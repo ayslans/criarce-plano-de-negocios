@@ -57,7 +57,7 @@ const jornadaSchema = z.object({
 })
 const equipeSchema = z.object({ colega: z.enum(["representante", "integrante"]).nullable(), mentoria: z.boolean() }).nullable()
 const estadoSchema: z.ZodType<Estado> = z.object({
-  sessao: z.enum(["marina", "caio", "helena", "rafael"]).nullable(),
+  sessao: z.enum(["marina", "caio", "helena", "rafael"]).nullable().catch(null),
   startups: z.object({ marina: jornadaSchema, caio: jornadaSchema }),
   // Faltam nos registros anteriores à equipe. Cada um tem o próprio `catch`: um defeito aqui não descarta os documentos.
   equipes: z

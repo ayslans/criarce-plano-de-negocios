@@ -212,6 +212,15 @@ describe("registro no navegador", () => {
     expect((await carregar()).usePrototipo.getState()).toEqual({ sessao: "marina", startups, ...esperado })
   })
 
+  it("usuário que esta versão não conhece sai da sessão, e os documentos ficam depois de uma ação", async () => {
+    const startups = abrirPublicado()
+    sessionStorage.setItem("criarce:prototipo:sessao", "intruso")
+    const { entrarComo, usePrototipo } = await carregar()
+    expect(usePrototipo.getState()).toMatchObject({ sessao: null, startups })
+    entrarComo("marina")
+    expect(JSON.parse(localStorage.getItem(CHAVE)!).state.startups).toEqual(startups)
+  })
+
   it.each([
     ["sem parecer", { pareceres: [] }],
     ["com data inválida", { enviadoEm: "ontem" }],

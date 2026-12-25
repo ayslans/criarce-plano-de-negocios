@@ -1,12 +1,12 @@
 import type { AcoesConvite, Convite, SituacaoConvite } from "@/features/convite/enviados"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
-import { RecusaError } from "@/lib/api"
+import { AvisoError } from "@/lib/api"
 
 export const NENHUM_EMAIL = "No protótipo, nenhum e-mail é enviado."
 
-// Como recusa, o aviso aparece junto do campo ou do botão, e a tela não diz que o convite foi enviado.
+// Como falha da ação, o aviso aparece junto do campo ou do botão, e a tela não diz que o convite foi enviado.
 const semEnvio = async () => {
-  throw new RecusaError(NENHUM_EMAIL)
+  throw new AvisoError(NENHUM_EMAIL)
 }
 
 export const acoesConvite: AcoesConvite = { convidar: semEnvio, reenviar: semEnvio, cancelar: semEnvio }

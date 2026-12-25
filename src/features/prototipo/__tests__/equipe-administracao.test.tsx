@@ -156,9 +156,19 @@ describe("administração do Rafael", () => {
     abrir("rafael", ADMINISTRACAO)
     const antes = usePrototipo.getState()
     const campo = screen.getByRole("textbox", { name: "E-mail do mentor" })
-    await userEvent.type(campo, "nova@exemplo.com")
+    await userEvent.type(campo, "nova")
     await clicar("Convidar mentor")
-    expect(await screen.findByText(SEM_EMAIL)).toBeInTheDocument()
+    expect(await screen.findByRole("alert")).toHaveClass("text-negativo")
+    expect(campo).toBeInvalid()
+
+    // O aviso informa: não tem o tom de erro, e o campo continua válido.
+    await userEvent.type(campo, "@exemplo.com")
+    await clicar("Convidar mentor")
+    const aviso = await screen.findByText(SEM_EMAIL)
+    expect(aviso).toHaveAttribute("role", "alert")
+    expect(aviso).not.toHaveClass("text-negativo")
+    expect(campo).toBeValid()
+    expect(campo).toHaveFocus()
     expect(campo).toHaveValue("nova@exemplo.com")
 
     await clicar("Reenviar: negocios@exemplo.com")

@@ -2,7 +2,8 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { TextoNaoSalvoError } from "@/features/plano/cliente-planos"
 import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
-import { RecusaError, SessaoExpiradaError } from "@/lib/api"
+import { AvisoError, RecusaError, SessaoExpiradaError } from "@/lib/api"
+import { cn } from "@/lib/utils"
 
 function mensagem(erro: Error, acao: string): ReactNode {
   if (erro instanceof TextoNaoSalvoError)
@@ -27,7 +28,7 @@ function mensagem(erro: Error, acao: string): ReactNode {
 export function AvisoFalha({ erro, acao = "salvar" }: { erro: Error | null; acao?: string }) {
   if (!erro) return null
   return (
-    <p role="alert" className="text-sm text-negativo">
+    <p role="alert" className={cn("text-sm", !(erro instanceof AvisoError) && "text-negativo")}>
       {mensagem(erro, acao)}
     </p>
   )
