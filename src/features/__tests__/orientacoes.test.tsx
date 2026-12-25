@@ -9,7 +9,6 @@ import { FormularioCapa } from "@/features/estrategico/components/FormularioCapa
 import { FormularioFofa } from "@/features/estrategico/components/FormularioFofa"
 import { FormularioMarketing } from "@/features/estrategico/components/FormularioMarketing"
 import { FormularioOperacional } from "@/features/estrategico/components/FormularioOperacional"
-import { FormularioParecer } from "@/features/estrategico/components/FormularioParecer"
 import { FormularioSumario } from "@/features/estrategico/components/FormularioSumario"
 import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
 import { FormularioCustos } from "@/features/financeiro/components/FormularioCustos"
@@ -50,7 +49,6 @@ const telas: [string, () => ReactNode, string][] = [
   ["FOFA", FormularioFofa, "fofa"],
   ["Marketing", FormularioMarketing, "marketing"],
   ["Operacional", FormularioOperacional, "operacional"],
-  ["Parecer", FormularioParecer, "parecer"],
   ["Mercado", FormularioMercado, "mercado"],
 ]
 
@@ -79,6 +77,7 @@ describe("orientações das telas", () => {
     emTela(<Tela />, `/planos/p1/${rota}`)
     for (const botao of screen.queryAllByRole("button", { name: /^Adicionar/ })) await userEvent.click(botao)
     await verificarOrientacoes()
+    expect(screen.queryByText(/consultor/i)).not.toBeInTheDocument()
   }, 60000)
 
   it.each(financeiras)("%s: cada campo tem orientação e cada orientação existe na tela", async (_nome, Tela, rota, condicionais) => {
@@ -92,6 +91,7 @@ describe("orientações das telas", () => {
     for (const botao of screen.queryAllByRole("button", { name: /^Adicionar/ })) await userEvent.click(botao)
     if (rota === "financiamento") expect(screen.getByRole("region", { name: "Tabela de amortização" })).toBeInTheDocument()
     await verificarOrientacoes(condicionais)
+    expect(screen.queryByText(/consultor/i)).not.toBeInTheDocument()
   }, 120000)
 
   it.each(["MEI", "SIMPLES", "PRESUMIDO", "REAL"])("Tributos no regime %s: campos condicionais têm orientação", async (regime) => {
@@ -114,7 +114,7 @@ describe("orientações das telas", () => {
   })
 
   it("os textos seguem o padrão", () => {
-    expect(Object.keys(ORIENTACOES_ESTRATEGICO)).toHaveLength(15)
+    expect(Object.keys(ORIENTACOES_ESTRATEGICO)).toHaveLength(14)
     expect(Object.keys(ORIENTACOES_MERCADO)).toHaveLength(6)
     expect(Object.keys(ORIENTACOES_FINANCEIRO)).toHaveLength(38)
     const todas: Orientacao[] = [

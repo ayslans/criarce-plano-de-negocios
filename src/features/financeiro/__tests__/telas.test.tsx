@@ -165,17 +165,6 @@ describe("Rascunho inválido e autosave", () => {
   })
 })
 
-describe("Avaliação do consultor", () => {
-  it("a tela financeira mostra o bloco e salva a avaliação pelo slug", async () => {
-    const user = userEvent.setup()
-    emTela(<FormularioInvestimentos />, "investimentos")
-
-    await user.click(screen.getByRole("radio", { name: /Bom/ }))
-
-    expect(usePlanStore.getState().plano!.avaliacoes["financeiro/investimentos"]).toBe("Bom")
-  })
-})
-
 describe("Tributos", () => {
   it("com faturamento acima do limite do MEI a coluna mostra o motivo do veto", () => {
     definirFinanceiro((f) => ({

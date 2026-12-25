@@ -19,7 +19,9 @@ const DO_DOCUMENTO = {
 }
 
 const nomeDaSecao = (secao: ChaveSalvavel) => {
-  if (secao === "avaliacoes") return { nome: "Avaliação do consultor", slug: "sumario" }
+  // Sem tela própria: o que o consultor deixou aparece no relatório.
+  if (secao === "avaliacoes") return { nome: "Avaliação do consultor", slug: "relatorio" }
+  if (secao === "parecer") return { nome: "Parecer do consultor", slug: "relatorio" }
   const etapa = ETAPAS.find(({ telas }) => telas.some((tela) => tela.secao === secao))!
   const telas = etapa.telas.filter((tela) => tela.secao === secao)
   // Uma seção de várias telas leva o nome da etapa.
@@ -38,7 +40,7 @@ const LinkDaSecao = ({ id, secao, className }: { id: string; secao: ChaveSalvave
 /** Uma escolha por seção que mudou. O que impede gravar o documento inteiro aparece uma vez só. */
 export function AvisosConflito({ id, aoResolver }: { id: string; aoResolver: () => void }) {
   const conflitos = usePlanStore((s) => s.conflitos)
-  const secaoDaTela = telaPorSlug(analisarCaminho(usePathname()).slug)?.tela.secao
+  const tela = telaPorSlug(analisarCaminho(usePathname()).slug)?.tela
   const secoes = Object.entries(conflitos) as [ChaveSalvavel, Conflito][]
   const doDocumento = (["fora_da_equipe", "outro_documento"] as const).find((motivo) => secoes.some(([, c]) => c.motivo === motivo))
   // Fora da equipe não há texto a ler. Quem já via o outro ainda precisa voltar ao próprio, para copiá-lo.
@@ -56,8 +58,8 @@ export function AvisosConflito({ id, aoResolver }: { id: string; aoResolver: () 
           id={id}
           secao={secao}
           vendoSalvo={meu !== undefined}
-          nomear={escolhas.length > 1 || secao !== secaoDaTela}
-          naTela={secao === secaoDaTela || secao === "avaliacoes"}
+          nomear={escolhas.length > 1 || secao !== tela?.secao}
+          naTela={secao === tela?.secao || nomeDaSecao(secao).slug === tela?.slug}
           aoResolver={aoResolver}
         />
       ))}

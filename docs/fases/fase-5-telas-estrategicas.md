@@ -7,6 +7,7 @@ Oferecer os formulários do bloco estratégico, com orientação sobre como resp
 ## Escopo
 
 - Capa, sumário, mercado, matriz FOFA, marketing, operação e parecer.
+- O parecer do consultor saiu das telas na fase 12, quando o parecer passou ao mentor.
 - Validação com Zod, listas dinâmicas e gravação ao sair do campo.
 - Orientação (i) ao lado do título de cada seção, com a finalidade e o modo de responder.
 

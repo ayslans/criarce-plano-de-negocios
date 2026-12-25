@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react"
 import { FormProvider, type FieldValues } from "react-hook-form"
-import { AvaliacaoConsultor } from "@/components/shared/AvaliacaoConsultor"
 import { DicaOrientacao } from "@/components/shared/BotaoOrientacao"
 import { ProvedorLeitura, ProvedorRascunho } from "@/components/shared/contexto-rascunho"
 import type { TelaFormulario as Tela } from "@/features/plano/useFormularioSecao"
@@ -11,13 +10,11 @@ type Props<V extends FieldValues> = {
   tela: Tela<V>
   titulo: string
   introducao: string
-  /** Bloco avaliado pelo consultor; omitido nas telas sem avaliação. */
-  blocoAvaliacao?: string
   children: ReactNode
 }
 
-/** Layout padrão (design 5.6): conteúdo, avaliação do consultor; as ações ficam no shell. */
-export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao, blocoAvaliacao, children }: Props<V>) {
+/** Layout padrão (design 5.6): título e conteúdo; as ações ficam no shell. */
+export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao, children }: Props<V>) {
   const { form, salvarRascunho, somenteLeitura } = tela
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
@@ -35,7 +32,6 @@ export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao
           </ProvedorLeitura>
         </ProvedorRascunho>
       </FormProvider>
-      {blocoAvaliacao && <AvaliacaoConsultor blocoId={blocoAvaliacao} />}
     </div>
   )
 }

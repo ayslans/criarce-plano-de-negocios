@@ -1,7 +1,6 @@
 "use client"
 
 import { FormProvider } from "react-hook-form"
-import { AvaliacaoConsultor } from "@/components/shared/AvaliacaoConsultor"
 import { DicaOrientacao } from "@/components/shared/BotaoOrientacao"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
 import { ProvedorLeitura, ProvedorRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
@@ -47,7 +46,6 @@ export function TelaDreIndicadores() {
       <GraficoReceitaLucro resultado={resultado} />
       <GraficoComposicaoCustos resultado={resultado} />
       <Cenarios cenarios={resultado.indicadores.cenarios} />
-      <AvaliacaoConsultor blocoId="financeiro/dre-indicadores" />
     </div>
   )
 }

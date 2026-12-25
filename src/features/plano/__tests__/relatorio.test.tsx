@@ -31,13 +31,33 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe("Relatório", () => {
-  it("mostra os títulos das 6 etapas e o texto do parecer", () => {
+  it("mostra os títulos das etapas do plano e, de um plano já avaliado, o parecer do consultor", () => {
     render(<DashboardLayout><Relatorio /></DashboardLayout>, { wrapper: ComQuery })
-    for (const { numero, nome } of ETAPAS) {
+    for (const { numero, nome } of ETAPAS.slice(0, 5)) {
       expect(screen.getByRole("heading", { level: 2, name: `Etapa ${numero} · ${nome}` })).toBeInTheDocument()
     }
+    expect(screen.getByRole("heading", { level: 2, name: "Etapa 6 · Parecer do consultor" })).toBeInTheDocument()
     expect(screen.getByText("Plano consistente, ajustar o preço.")).toBeInTheDocument()
     expect(screen.getByText("Plano de Negócios")).toBeInTheDocument()
+  })
+
+  it("sem parecer do consultor, não fala dele", () => {
+    const plano = usePlanStore.getState().plano!
+    usePlanStore.getState().hidratar({ ...plano, parecer: { texto: " \n" } })
+    render(<Relatorio />)
+    expect(screen.getAllByRole("heading", { level: 2 }).filter((h) => h.textContent?.startsWith("Etapa"))).toHaveLength(5)
+    expect(screen.queryByText(/consultor|parecer/i)).not.toBeInTheDocument()
+  })
+
+  it("dentro da avaliação do mentor, a capa não repete o título da tela", () => {
+    render(<Relatorio leitura={usePlanStore.getState().plano!} />)
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument()
+    expect(screen.getByText("Plano Teste")).toBeInTheDocument()
+  })
+
+  it("o endereço antigo do parecer leva ao relatório", async () => {
+    const { default: config } = await import("../../../../next.config")
+    expect(await config.redirects!()).toContainEqual({ source: "/planos/:id/parecer", destination: "/planos/:id/relatorio", permanent: false })
   })
 
   it("o botão Imprimir ou salvar PDF chama window.print", async () => {
@@ -51,7 +71,9 @@ describe("Relatório", () => {
     render(<DashboardLayout><Relatorio /></DashboardLayout>, { wrapper: ComQuery })
     expect(screen.getByRole("table", { name: "Indicadores de viabilidade" })).toBeInTheDocument()
     expect(screen.getByRole("table", { name: "Realização do previsto" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: /1\. Receita Total/ })).toHaveAttribute("aria-expanded", "true")
+    // Sempre aberta: não há o que acionar.
+    expect(screen.getByRole("rowheader", { name: /1\. Receita Total/ })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Receita Total/ })).not.toBeInTheDocument()
   })
 
   it("a capa usa o nome do plano quando a empresa está em branco", () => {

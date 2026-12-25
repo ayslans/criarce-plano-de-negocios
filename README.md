@@ -81,7 +81,7 @@
 
 <sub>Quem reduz as animações no sistema vê uma imagem parada e pode <a href="docs/imagens/prototipo/carrossel.webp">abrir o carrossel</a>.</sub>
 
-O aplicativo transforma a planilha SEBRAE de plano de negócios (48 abas) em uma experiência web guiada, em seis etapas: **Identificação, Mercado, Marketing, Operacional, Financeiro e Parecer**. Cada tela salva sozinha, os cálculos são refeitos a cada edição e o plano termina em um relatório pronto para imprimir ou salvar em PDF.
+O aplicativo transforma a planilha SEBRAE de plano de negócios (48 abas) em uma experiência web guiada, em seis etapas: **Identificação, Mercado, Marketing, Operacional, Financeiro e Relatório**. Cada tela salva sozinha, os cálculos são refeitos a cada edição e o relatório fica pronto para imprimir ou salvar em PDF.
 
 O motor financeiro reproduz a planilha **ao centavo**, validado contra valores recalculados pelo próprio Excel. As diferenças intencionais, como a tabela do Simples por ano, estão documentadas em [`docs/calculos.md`](docs/calculos.md).
 
@@ -140,7 +140,7 @@ As funcionalidades abaixo são as do app com servidor.
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
 | Assistente de IA | Sugestões de texto por seção, com autorização, revisão e aceite de quem escreve o plano (opcional) |
-| Avaliação | Nota do consultor por tela (Regular, Bom ou Ótimo) e parecer final |
+| Envio e parecer | Envio do plano ao mentor, com a edição pausada durante a avaliação, parecer com orientação e prazo, e reabertura de um plano aceito |
 | Relatório | Versão para impressão, com a lista do que falta preencher |
 | Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
 | Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe |
@@ -383,7 +383,7 @@ Com o login ativo, defina antes `CRIARCE_SESSAO` com o valor do cookie `criarce_
 
 ## Preenchimento assistido por IA
 
-O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FOFA, marketing e operação. Ele propõe um texto para cada campo, a partir do que a pessoa já escreveu e dos materiais do CriarCE. Capa, preço, fornecedores, concorrentes, financeiro e parecer continuam manuais.
+O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FOFA, marketing e operação. Ele propõe um texto para cada campo, a partir do que a pessoa já escreveu e dos materiais do CriarCE. Capa, preço, fornecedores, concorrentes e financeiro continuam manuais.
 
 1. **Autorização.** No primeiro uso, a pessoa lê o que será enviado e decide. Sem o aceite, nada é enviado à OpenAI, e ele pode ser retirado a qualquer momento.
 2. **Revisão.** Cada proposta pode ser editada. Campo já preenchido vem desmarcado, com o texto atual à vista.

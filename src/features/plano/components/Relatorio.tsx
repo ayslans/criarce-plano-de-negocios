@@ -30,12 +30,12 @@ export function Relatorio({ leitura }: { leitura?: BusinessPlan }) {
   return (
     <article className="relatorio mx-auto flex max-w-5xl flex-col gap-8">
       <div className="flex justify-end print:hidden">
-        <Button onClick={imprimir}>
+        <Button className="min-h-11" onClick={imprimir}>
           <Printer size={16} aria-hidden />
           Imprimir ou salvar PDF
         </Button>
       </div>
-      <CapaRelatorio plano={plano} />
+      <CapaRelatorio plano={plano} Titulo={leitura ? "p" : "h1"} />
       <EtapaRelatorio numero={1} nome="Identificação" primeira>
         <BlocoTexto valor={plano.sumario} />
         <AvaliacoesEtapa numero={1} avaliacoes={avaliacoes} />
@@ -66,13 +66,11 @@ export function Relatorio({ leitura }: { leitura?: BusinessPlan }) {
         )}
         <AvaliacoesEtapa numero={5} avaliacoes={avaliacoes} />
       </EtapaRelatorio>
-      <EtapaRelatorio numero={6} nome="Parecer">
-        {plano.parecer.texto.trim() === "" ? (
-          <p className="text-texto-suave">Sem parecer registrado.</p>
-        ) : (
+      {plano.parecer.texto.trim() !== "" && (
+        <EtapaRelatorio numero={6} nome="Parecer do consultor">
           <p className="whitespace-pre-line text-texto">{plano.parecer.texto}</p>
-        )}
-      </EtapaRelatorio>
+        </EtapaRelatorio>
+      )}
     </article>
   )
 }

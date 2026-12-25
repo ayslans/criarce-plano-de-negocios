@@ -57,11 +57,9 @@ export const ETAPAS: readonly Etapa[] = [
   },
   {
     numero: 6,
-    nome: "Parecer",
-    telas: [
-      { codigo: "T6.01", nome: "Parecer", slug: "parecer", secao: "parecer" },
-      { codigo: "T6.02", nome: "Relatório", slug: "relatorio", secao: "parecer" },
-    ],
+    nome: "Relatório",
+    // `parecer` guarda o que o consultor escreveu antes do parecer do mentor. O relatório é a única tela que o mostra.
+    telas: [{ codigo: "T6.02", nome: "Relatório", slug: "relatorio", secao: "parecer" }],
   },
 ]
 

@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
+import { temProgresso } from "@/features/plano/progresso"
 import { ETAPAS, telaPorSlug } from "@/lib/etapas"
 import { cn } from "@/lib/utils"
 
@@ -25,7 +26,7 @@ export function MenuEtapas({ planId, slug, progresso, aoNavegar }: Props & { aoN
     <nav aria-label="Etapas do plano">
       <ol className="flex flex-col gap-1">
         {ETAPAS.map((etapa) => {
-          const percentual = Math.min(100, Math.max(0, progresso[etapa.numero] ?? 0))
+          const percentual = progresso[etapa.numero] ?? 0
           return (
             <li key={etapa.numero}>
               <Link
@@ -39,19 +40,21 @@ export function MenuEtapas({ planId, slug, progresso, aoNavegar }: Props & { aoN
               >
                 {etapa.numero === atual && <span aria-hidden className="absolute inset-y-2.5 left-0 w-1 rounded-full bg-vermelho-logo print:hidden" />}
                 <span className="text-sm">{etapa.numero}. {etapa.nome}</span>
-                <span
-                  role="progressbar"
-                  aria-label={`Progresso da etapa ${etapa.nome}`}
-                  aria-valuenow={percentual}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-borda/30"
-                >
+                {temProgresso(etapa) && (
                   <span
-                    className="block h-full rounded-full bg-destaque transition-[width] duration-700 ease-padrao"
-                    style={{ width: `${pronto ? percentual : 0}%` }}
-                  />
-                </span>
+                    role="progressbar"
+                    aria-label={`Progresso da etapa ${etapa.nome}`}
+                    aria-valuenow={percentual}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-borda/30"
+                  >
+                    <span
+                      className="block h-full rounded-full bg-destaque transition-[width] duration-700 ease-padrao"
+                      style={{ width: `${pronto ? percentual : 0}%` }}
+                    />
+                  </span>
+                )}
               </Link>
             </li>
           )
