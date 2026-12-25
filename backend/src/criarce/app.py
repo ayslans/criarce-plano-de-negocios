@@ -19,6 +19,7 @@ from criarce.erros import BancoIndisponivel, ChaveMestraError, ContaInativaError
 from criarce.ia.rotas import rotas as rotas_da_ia
 from criarce.ia.sugestoes import abrir_servico
 from criarce.jornada.rotas import rotas as rotas_da_jornada
+from criarce.login.conta import rotas as rotas_da_conta
 from criarce.login.rotas import rotas as rotas_de_login
 from criarce.planos.rotas import rotas as rotas_de_planos
 from criarce.portfolio import rotas as rotas_da_entrada
@@ -123,6 +124,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.add_exception_handler(HTTPException, _http)
 
     app.include_router(rotas_de_login)
+    app.include_router(rotas_da_conta)
     app.include_router(rotas_de_planos)
     app.include_router(rotas_da_jornada)
     app.include_router(rotas_da_ia)

@@ -522,3 +522,23 @@ def test_le_a_chave_mestra_uma_vez_por_processo_e_a_ausencia_nao_fica_memorizada
     lidas = chaves_do_app(app_sem_banco)
     (pasta_de_chaves / "mestra").unlink()
     assert chaves_do_app(app_sem_banco) is lidas
+
+
+@pytest.mark.parametrize("tipo", ["mentor", "criarce"])
+async def test_mentor_e_criarce_recebem_403_em_planos_jornada_e_ia(tipo: str, ana: Cliente, con: Con) -> None:
+    await con.execute("update users set tipo = $1", tipo)
+    rotas = [
+        ("GET", "/api/plans"),
+        ("POST", "/api/plans"),
+        ("GET", "/api/plans/abc"),
+        ("PATCH", "/api/plans/abc/sections/capa"),
+        ("GET", "/api/jornada"),
+        ("PUT", "/api/jornada"),
+        ("GET", "/api/assistente"),
+        ("POST", "/api/assistente"),
+        ("DELETE", "/api/assistente"),
+        ("POST", "/api/plans/abc/sugestoes"),
+    ]
+    for metodo, rota in rotas:
+        r = await ana.gravar(metodo, rota, {})
+        assert resposta(r) == (403, {"erro": "Sua conta não tem acesso a esta área."}), (metodo, rota)

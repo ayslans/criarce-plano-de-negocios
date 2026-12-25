@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from criarce.erros import JsonInvalido
 from criarce.jornada.repositorio import RepositorioJornada
 from criarce.jornada.schema import Jornada
-from criarce.login.dependencias import AcessoAtual
+from criarce.login.dependencias import AcessoStartup
 from criarce.login.sessoes import Acesso
 from criarce.planos.rotas import chaves_do_app
 from criarce.planos.schema import ler_json
@@ -24,14 +24,14 @@ def _repositorio(request: Request, acesso: Acesso | None) -> RepositorioJornada:
 
 
 @rotas.get("/api/jornada")
-async def ler(request: Request, acesso: AcessoAtual) -> Response:
+async def ler(request: Request, acesso: AcessoStartup) -> Response:
     repo = _repositorio(request, acesso)
     jornada = await repo.ler()
     return _json({"jornada": jornada and jornada.model_dump(), "nomeSugerido": await repo.nome_sugerido()})
 
 
 @rotas.put("/api/jornada")
-async def gravar(request: Request, acesso: AcessoAtual) -> Response:
+async def gravar(request: Request, acesso: AcessoStartup) -> Response:
     try:
         jornada = Jornada.model_validate(ler_json(await request.body()))
     except (JsonInvalido, ValidationError):

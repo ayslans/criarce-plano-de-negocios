@@ -4,18 +4,20 @@ import asyncio
 import json
 import re
 import time
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
 
 from criarce.banco import Pool
 from criarce.login import google
+from criarce.login.bearer import emitir_token
 from criarce.login.cookies import DadosOAuth, abrir, assinar
 from criarce.login.cripto import hash_token
-from criarce.login.sessoes import acesso_da_sessao
+from criarce.login.sessoes import Acesso, acesso_da_sessao
 
 from .conftest import (
     CODE,
@@ -396,3 +398,42 @@ async def test_sair_com_falha_de_consulta_responde_500_mantem_o_cookie_e_registr
     assert (r.status_code, r.json()) == (500, {"erro": "Não foi possível sair. Tente novamente em instantes."})
     assert r.headers["cache-control"] == "no-store" and "set-cookie" not in r.headers
     assert registros(caplog) == ["Erro inesperado no logout {'name': 'UndefinedTableError', 'code': '42P01'}"]
+
+
+# Conta
+
+
+async def test_conta_devolve_tipo_nome_e_situacao(
+    cliente: httpx.AsyncClient, con: Con, bearer_ana: dict[str, str]
+) -> None:
+    r = await cliente.get("/api/conta", headers=bearer_ana)
+    assert (r.status_code, r.json()) == (200, {"tipo": "startup", "nome": None, "ativo": True})
+    await con.execute("update users set tipo = 'mentor', name = 'Ana'")
+    r = await cliente.get("/api/conta", headers=bearer_ana)
+    assert r.json() == {"tipo": "mentor", "nome": "Ana", "ativo": True}
+
+
+async def test_conta_encerrada_recebe_403_e_le_a_propria_conta(
+    cliente: httpx.AsyncClient, con: Con, bearer_ana: dict[str, str]
+) -> None:
+    await con.execute("update users set acesso_encerrado_em = now()")
+    r = await cliente.get("/api/plans", headers=bearer_ana)
+    assert (r.status_code, r.json()) == (403, {"erro": "Esta conta não está ativa."})
+    r = await cliente.get("/api/conta", headers=bearer_ana)
+    assert (r.status_code, r.json()) == (200, {"tipo": "startup", "nome": None, "ativo": False})
+
+
+async def test_sem_sessao_401(cliente: httpx.AsyncClient) -> None:
+    r = await cliente.get("/api/conta")
+    assert (r.status_code, r.json()) == (401, {"erro": "Entre para continuar."})
+
+
+async def test_banco_fora_do_ar_503(subir: Subir) -> None:
+    token = emitir_token(Acesso(uuid4(), "ab" * 32), SEGREDO, datetime.now(UTC))
+    fora = await subir(DATABASE_URL=FORA_DO_AR)
+    assert (await fora.get("/api/conta", headers={"authorization": f"Bearer {token}"})).status_code == 503
+
+
+async def test_login_desativado_404(subir: Subir) -> None:
+    r = await (await subir(AUTH_DESATIVADA="1")).get("/api/conta")
+    assert (r.status_code, r.json()) == (404, {"erro": "Não encontrado."})

@@ -228,6 +228,7 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | --- | --- | --- |
 | `GET /api/health` | Saúde da API e nome da réplica que respondeu | Público |
 | `GET /api/entrada` | Startups da vitrine e se o login por e-mail está ativo | Público |
+| `GET /api/conta` | Saber o tipo da conta, o nome e se o acesso está ativo | Bearer |
 | `GET /api/plans` | Listar os planos da conta | Bearer |
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }` | Bearer e `Idempotency-Key` |
 | `GET /api/plans/{plano_id}` | Abrir um plano | Bearer |

@@ -14,7 +14,7 @@ from conftest import ENV, ORIGEM, SEGREDO, Con
 from criarce.app import criar_app
 from criarce.banco import Pool
 from criarce.config import ler_config
-from criarce.login.dependencias import AcessoAtual
+from criarce.login.dependencias import AcessoAtual, AcessoCriarce, AcessoMentor
 from criarce.login.sessoes import criar_sessao
 
 EMAIL = "ana@exemplo.com"
@@ -63,6 +63,14 @@ async def subir(url_app: str, pasta_de_chaves: Path, externo: Externo) -> AsyncI
             @app.api_route("/api/eu-teste", methods=["GET", "POST", "PATCH", "DELETE"])
             async def eu(acesso: AcessoAtual) -> dict[str, Any]:
                 return {"acesso": acesso}
+
+            @app.get("/api/mentor-teste")
+            async def mentor(acesso: AcessoMentor) -> None:
+                return None
+
+            @app.get("/api/criarce-teste")
+            async def criarce(acesso: AcessoCriarce) -> None:
+                return None
 
             @app.get("/api/falha-teste")
             async def falha(acesso: AcessoAtual) -> None:
