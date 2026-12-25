@@ -2,7 +2,8 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 
 **Mentores**
 - O convite pede só o e-mail. Se o envio falhar, o que foi digitado permanece, e o erro fica junto do campo.
-- Sem o envio de e-mails configurado, a tela informa isso junto do campo.
+- Sem o envio de e-mails configurado, o texto junto do campo é "O envio de e-mails ainda não está configurado. Os convites ficam disponíveis depois disso."
+- Se o endereço chegar ao limite, de um envio por minuto e cinco por hora, o erro é "Este endereço recebeu um convite há pouco. Aguarde para enviar outro."
 - "Encerrar acesso" fica junto de cada mentor. Quem já teve o acesso encerrado continua na lista, com a etiqueta "Acesso encerrado" e sem ações.
 
 | Convite | Etiqueta | Ações |
@@ -14,7 +15,7 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 | Aceito | aceito | Nenhuma |
 
 - Reenviar cria um link novo, e o anterior deixa de valer.
-- Depois de 90 dias, o e-mail de um convite vencido ou cancelado é apagado, e a linha mostra "E-mail apagado".
+- Depois de 90 dias, o e-mail de um convite vencido ou cancelado é apagado. A linha mostra "E-mail apagado" e não tem ações, nem "Reenviar".
 
 **Startups**
 - Cada startup traz o nome, o número de pessoas e o mentor atual. Documentos não aparecem.
@@ -29,6 +30,7 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 | Encerrar vínculo | "Helena Prado deixa de ver a situação dos documentos da Maré Clara. Os registros permanecem." |
 | Cancelar convite | "O link enviado deixa de valer." |
 
+- Ao abrir, o foco entra na confirmação. Esc equivale a "Voltar". Ao fechar, o foco retorna ao botão que a abriu.
 - Se a leitura falhar, a tela explica e traz "Tentar novamente". Uma falha nunca aparece como lista vazia.
 - A faixa da prévia separa a confirmação e não faz parte da tela.
 - O Ivo não aparece na administração.

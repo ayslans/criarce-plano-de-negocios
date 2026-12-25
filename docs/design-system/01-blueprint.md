@@ -50,7 +50,7 @@ Chega na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com 
 | **Quem age** | Empreendedor que representa a startup | CriarCE | CriarCE | CriarCE, representante ou a própria pessoa |
 | **O que faz** | Cria a equipe e convida colegas | Envia o convite por e-mail | Escolhe o mentor da startup, um por vez | Termina uma participação, um vínculo ou um acesso |
 | **Tela** | TelaEquipe e, no aceite, AcessoMentor | TelaAdministracao e, no aceite, AcessoMentor | TelaAdministracao e, para o mentor, TelaStartupsMentor | TelaEquipe ou TelaAdministracao |
-| **Ivo Criativo** | De frente: apresenta a equipe e sugere convidar colegas | Não aparece | Não aparece | De frente, só na TelaEquipe |
+| **Ivo Criativo** | De frente, só antes de criar a equipe: apresenta a tela e sugere convidar colegas | Não aparece | Não aparece | Não aparece |
 | **O que a tela mostra** | Pessoas, convites e "Equipe em formação" até a segunda pessoa | Convites e a situação de cada um | Startups, cada uma com o mentor atual | Confirmação com o efeito da ação |
 | **Bastidores** | Copia os documentos para a conta da equipe e guarda os originais | Guarda só o hash do convite, que vale 7 dias e uma vez | Libera ao mentor a situação dos documentos | Vale no pedido seguinte, e nenhum registro é apagado |
 | **Momento de cuidado** | Receio de perder os próprios documentos | Convite aberto com outro e-mail | Startup que ainda não criou a equipe | Encerrar por engano |
@@ -68,7 +68,7 @@ Chega na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com 
 4. **A sugestão é da IA.** O Ivo mostra o botão "Sugerir com IA", e o texto sugerido continua identificado como da IA.
 5. **Sem promessa de avanço.** Até a entrega 3, a fala do mapa não menciona fase atual nem concluída.
 6. **Celebração reservada.** A pose "aprovando" aparece só no documento aceito.
-7. **Onde não aparece.** Convite, área do mentor, administração, relatórios em PDF e mensagens de erro.
+7. **Onde não aparece.** Equipe já criada, convite, área do mentor, administração, relatórios em PDF e mensagens de erro.
 
 ### O que ele diz primeiro em "Meus documentos"
 
@@ -112,7 +112,7 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 |---|---|---|
 | Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
 | Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento: parecer com prazo, documento em avaliação e novo envio |
-| Helena Prado | Mentora | Avaliações: leitura do documento e parecer |
+| Helena Prado | Mentora | Avaliações: leitura dos documentos de Marina e Caio e parecer. Startups: só as vinculadas (entrega 2) |
 | Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups (entrega 2) |
 
 **O que o protótipo mostra:** etapas 1 a 8, com o Plano de Negócios, o Documento de Requisitos e o Levantamento Técnico. A Lista de Compras aparece como "Aguardando o mentor".
@@ -125,13 +125,13 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 |---|---|
 | P | Protótipo navegável: etapas 1 a 8 com usuários de teste e dados fictícios |
 | 1 | Etapas 1 a 4, com o Ivo em boas-vindas, trilha e mapa, e Meus documentos com o Plano de Negócios |
-| 2 | Equipes, com o Ivo na tela da equipe, acesso do mentor e vínculo com as startups |
+| 2 | Equipes, com o Ivo antes de criar a equipe, acesso do mentor e vínculo com as startups |
 | 3 | Etapas 6 a 8, com o Ivo em documentos, envio e parecer, situação das fases, missões e selos |
 | 4 | Documento de Requisitos, Levantamento Técnico, Lista de Compras e a dica do Ivo no preenchimento, inclusive nas telas do Plano de Negócios |
 | 5 | Perguntas próprias de cada trilha |
 | 6 | Etapa 5 no Plano de Negócios: as telas atuais passam para o desenho da Jornada Hard, com as mesmas respostas e os mesmos cálculos |
 
-**Situação:** a entrega 1 está implementada desde 24/12/2026 e aguarda a validação do CriarCE, que inclui o texto de finalidade dos dados. A especificação da entrega 2 foi aprovada na mesma data.
+**Situação:** a entrega 1 está implementada, e o CriarCE a validou em 24/12/2026. A aprovação do texto de finalidade dos dados continua em aberto, à parte. A especificação da entrega 2 foi aprovada na mesma data.
 
 **Ordem:** o código de uma entrega começa depois da validação da entrega anterior. Especificações, decisões e desenhos podem adiantar.
 

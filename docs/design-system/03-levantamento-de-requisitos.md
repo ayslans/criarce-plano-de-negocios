@@ -197,7 +197,7 @@ A coluna **Origem** cita o critério de aceitação que o requisito atende. "App
 | RF42 | O sistema deve apresentar, nas telas com o Ivo, uma pose e uma fala fixa de até três frases, com o próximo passo. | E13.1 | 1 |
 | RF43 | O sistema deve reduzir o Ivo no celular e posicioná-lo ao lado da fala, antes do conteúdo principal. | E13.3 | 1 |
 | RF44 | O sistema deve atualizar a fala sem interromper quem digita com leitor de tela. | E13.4 | 1 |
-| RF45 | O sistema deve manter o Ivo fora da área do mentor, dos relatórios em PDF e das mensagens de erro. | E13.5, M3.4 | 1 |
+| RF45 | O sistema deve manter o Ivo fora do convite, da área do mentor, da administração, dos relatórios em PDF e das mensagens de erro. | E13.5, M3.4 | 1 |
 | RF46 | O sistema deve oferecer uma dica curta na seção em que a pessoa está, no máximo uma por tela. | E5.1 | 4 |
 
 ### F09. Equipe da startup

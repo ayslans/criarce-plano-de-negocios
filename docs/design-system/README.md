@@ -8,7 +8,7 @@ A Jornada Hard acompanha startups de hardware do CriarCE, da ideia ao DemoDay. E
 |---|---|
 | BarraSuperior, Botao, Campo | No app com servidor e no protótipo navegável, com a paleta da marca. A barra do CriarCE chega na entrega 2. |
 | Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | No protótipo navegável e no app com servidor, desde a primeira entrega. |
-| Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. No app com servidor, boas-vindas, trilha e mapa chegaram na entrega 1, e as demais chegam nas entregas 3 e 4. A TelaEquipe chega aos dois na entrega 2. |
+| Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. No app com servidor, boas-vindas, trilha e mapa chegaram na entrega 1, e as demais chegam nas entregas 3 e 4. A TelaEquipe chega aos dois na entrega 2, com o Ivo só antes de criar a equipe. |
 | CartaoDocumento | No protótipo navegável. No app com servidor, "Meus documentos" traz o Plano de Negócios em uma lista própria, e o cartão chega junto com os outros três documentos e o perfil do mentor. |
 | Parecer, FormularioParecer | No protótipo navegável. |
 | UsuariosTeste, TelaAvaliacoes | No protótipo navegável. O usuário de teste do CriarCE chega na entrega 2. No app com servidor, a TelaAvaliacoes chega na entrega 2, ainda sem documentos, e recebe os envios na entrega 3. |
@@ -81,7 +81,7 @@ O Ivo Criativo é o guia da Jornada Hard. Ele acompanha a startup das boas-vinda
 | Primeiro acesso | TelaBoasVindas | acenando |
 | Escolha da trilha | TelaTrilha | apontando |
 | Mapa das fases | TelaMapa | frente |
-| Equipe da startup | TelaEquipe | frente |
+| Startup ainda sem equipe | TelaEquipe | frente |
 | Lista de documentos | TelaDocumentos | apontando |
 | Dúvida em uma seção | TelaPreenchimento | pensando |
 | Envio ao mentor | TelaEnvio | frente |
@@ -91,7 +91,7 @@ O Ivo Criativo é o guia da Jornada Hard. Ele acompanha a startup das boas-vinda
 - **Presença:** um Ivo por tela. Ele fica sobre um hexágono `azul-logo`, que destaca a roupa escura nos dois temas.
 - **Aparência:** use as cinco poses como estão, sem recolorir, espelhar ou trocar a roupa. Novas poses seguem a mesma ilustração.
 - **Papel:** ele orienta e celebra. Quem avalia é o mentor, e as sugestões de texto são sempre identificadas como da IA. O Ivo não é um chat.
-- **Onde não aparece:** convite, área do mentor, administração, relatórios em PDF e mensagens de erro.
+- **Onde não aparece:** equipe já criada, convite, área do mentor, administração, relatórios em PDF e mensagens de erro.
 - **Nome:** "Ivo Criativo" na apresentação e acima da fala. No texto corrido, "Ivo".
 
 ## Protótipo navegável

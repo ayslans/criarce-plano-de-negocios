@@ -113,7 +113,7 @@
 .jh-fase a{display:inline-flex;align-items:center;min-height:44px;margin-top:auto;color:var(--texto);font-size:14px;font-weight:600;text-decoration-color:var(--azul-logo);text-underline-offset:4px}
 
 .jh-faixa{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;min-height:44px;padding:0 24px;border-bottom:1px solid var(--borda);background:var(--superficie);font-size:14px;font-weight:600}
-.jh-faixa .jh-link{padding:0;border:0;background:none;font-family:inherit;text-decoration:underline;text-decoration-color:var(--azul-logo);cursor:pointer}
+.jh-faixa .jh-link,.jh-acesso .jh-link{padding:0;border:0;background:none;font-family:inherit;text-decoration:underline;text-decoration-color:var(--azul-logo);cursor:pointer}
 .jh-usuarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
 .jh-usuario{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px;border:1px solid var(--borda);border-radius:var(--raio-card);background:var(--superficie)}
 .jh-usuario h3{font-size:18px;font-weight:600;line-height:1.55}

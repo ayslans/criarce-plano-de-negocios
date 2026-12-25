@@ -5,14 +5,16 @@ Entrada própria do mentor, em `/entrar/mentor`, e aceite dos convites de mentor
 - O tipo de conta é definido no servidor. A tela escolhida nunca concede acesso de mentor.
 - Conta com acesso encerrado vê só "Esta conta não está ativa.", com a ação "Sair". Um novo convite reativa o acesso.
 - Fica sobre o fundo `preto` da entrada atual, com o logo e as imagens do portfólio.
+- As duas entradas trazem as opções do login atual: Google, e-mail com senha, "Criar ou trocar senha" e "Entrar com código".
 - O Ivo não aparece na entrada do mentor nem no convite.
+- Na prévia, a legenda acima de cada cartão nomeia a situação e não faz parte da tela.
 
 **Situações do convite**
 
 | Situação | O que a tela mostra |
 |---|---|
 | Sem o link | "Abra o convite pelo link do e-mail." |
-| Pedir entrada | As mesmas opções de entrada, com Google ou e-mail |
+| Pedir entrada | As mesmas opções da entrada do mentor, sem o link para a outra entrada |
 | Confirmar, mentor | O nome, já preenchido quando a conta o tem, porque o parecer vai citá-lo |
 | Confirmar, equipe | O nome da startup e a lista dos documentos que os colegas passam a ver. Sem documentos: "Você ainda não tem documentos para levar à equipe." |
 | Outro e-mail | A explicação e "Sair e entrar com outro e-mail". O endereço convidado nunca aparece |
