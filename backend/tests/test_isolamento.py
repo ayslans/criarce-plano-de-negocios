@@ -157,7 +157,14 @@ A, B, C = "a" * 64, "b" * 64, "c" * 64
 HASH = "0" * 64
 CINCO_SCHEMAS = "('security', 'entities', 'idempotency', 'ledger', 'audit')"
 
-APPEND_ONLY = ["ledger.transactions", "entities.entity_versions", "entities.entity_aliases", "audit.agent_action_log"]
+APPEND_ONLY = [
+    "ledger.transactions",
+    "entities.entity_versions",
+    "entities.entity_aliases",
+    "audit.agent_action_log",
+    "entities.documento_envios",
+    "entities.pareceres",
+]
 
 
 @dataclass(frozen=True)
@@ -257,6 +264,21 @@ def inserir_jornada(conta: str) -> str:
     return f"insert into entities.jornadas (account_hash, pii_envelope) values ('{conta}', '\\x00')"
 
 
+def inserir_envio(conta: str, entidade: str) -> str:
+    return (
+        "insert into entities.documento_envios (id, account_hash, equipe_id, tipo, entity_id, versao, natural_key_hash,"
+        f" enviado_por) values ('{id_de(conta, 1)}', '{conta}', gen_random_uuid(), 'plano', '{entidade}', 1,"
+        f" '{HASH}', '{USUARIO}')"
+    )
+
+
+def inserir_parecer(conta: str, envio: str, resultado: str = "aceito", prazo: str | None = None) -> str:
+    return (
+        "insert into entities.pareceres (account_hash, envio_id, resultado, prazo, mentor_id, envelope)"
+        f" values ('{conta}', '{envio}', '{resultado}', {texto(prazo)}, '{USUARIO}', '\\x00')"
+    )
+
+
 # Uma linha em cada tabela com account_hash, na ordem das chaves estrangeiras.
 def inserir_tudo(conta: str) -> list[str]:
     return [
@@ -271,11 +293,14 @@ def inserir_tudo(conta: str) -> list[str]:
         inserir_transacao(conta, 1, id_de(conta, 1)),
         inserir_evento(conta, id_de(conta, 1)),
         inserir_auditoria(conta, id_de(conta, 1)),
+        inserir_envio(conta, id_de(conta, 1)),
+        inserir_parecer(conta, id_de(conta, 1)),
     ]
 
 
 @pytest.fixture
 async def dados(con: Conexao) -> Conexao:
+    await inserir_usuario(con)
     for comando in [*inserir_tudo(A), *inserir_tudo(B)]:
         await con.execute(comando)
     return con
@@ -381,6 +406,8 @@ async def test_com_o_hash_de_a_nada_referencia_entidade_ou_tx_de_b(dados: Conexa
         "alias": inserir_alias(A, id_de(B, 1), "9" * 64),
         "candidato_primario": inserir_candidato(A, id_de(B, 1), id_de(A, 1)),
         "candidato_secundario": inserir_candidato(A, id_de(A, 1), id_de(B, 1)),
+        "envio": inserir_envio(A, id_de(B, 1)).replace(id_de(A, 1), id_de(A, 2)),
+        "parecer": inserir_parecer(A, id_de(B, 1)),
         "substituta": f"update entities.entity_registry set superseded_by_entity_id = '{id_de(B, 1)}'"
         f" where entity_id = '{id_de(A, 1)}'",
     }
@@ -453,13 +480,13 @@ async def test_app_agent_rw_grava_na_propria_conta_e_os_gatilhos_cuidam_de_updat
 
 async def test_update_e_delete_falham_com_42501_nas_tabelas_append_only(dados: Conexao) -> None:
     for tabela in APPEND_ONLY:
-        for comando in (f"update {tabela} set created_at = 'epoch'", f"delete from {tabela}"):
+        for comando in (f"update {tabela} set account_hash = account_hash", f"delete from {tabela}"):
             assert await tentar(dados, "app_agent_rw", A, comando) == "42501", tabela
 
 
 async def test_ate_o_superusuario_recebe_42501_ao_alterar_uma_tabela_append_only(dados: Conexao) -> None:
     for tabela in APPEND_ONLY:
-        for comando in (f"update {tabela} set created_at = 'epoch'", f"delete from {tabela}"):
+        for comando in (f"update {tabela} set account_hash = account_hash", f"delete from {tabela}"):
             assert await sqlstate(dados.execute(comando)) == "42501", tabela
 
 
@@ -470,6 +497,17 @@ async def test_app_agent_rw_nao_tem_delete_nem_truncate_nos_cinco_schemas(dados:
     )
     assert len(tabelas) == len(COM_CONTA) + 1
     assert [t["nome"] for t in tabelas if t["apaga"]] == []
+
+
+async def test_parecer_de_ajustes_exige_prazo_e_o_aceite_nao_o_guarda(dados: Conexao) -> None:
+    for resultado, prazo, esperado in (
+        ("ajustes", None, "23514"),
+        ("ajustes", "2027-01-15", "ok"),
+        ("aceito", "2027-01-15", "23514"),
+        ("outro", None, "23514"),
+    ):
+        comando = inserir_parecer(A, id_de(A, 1), resultado, prazo)
+        assert await tentar(dados, "app_agent_rw", A, comando) == esperado, (resultado, prazo)
 
 
 async def test_todas_as_tabelas_com_account_hash_tem_rls_ativa_e_forcada(dados: Conexao) -> None:

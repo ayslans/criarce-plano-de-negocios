@@ -6,7 +6,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
-from conftest import Con, SemVersao, deixar_a_equipe, entrar_na_equipe, esperar_travas, participar, tabela
+from conftest import ATUAL, Con, SemVersao, deixar_a_equipe, entrar_na_equipe, esperar_travas, participar, tabela
 
 from criarce.banco import Pool, com_conta
 from criarce.equipes import passagem
@@ -58,7 +58,7 @@ async def equipe_id(pool: Pool, chaves: Chaves, con: Con) -> UUID:
     return (await criar_equipe(pool, chaves, DE_ANA))[0].id
 
 
-async def editar(repo: SemVersao, plano_id: str, empresa: str, base: Base | None = None) -> Plano:
+async def editar(repo: SemVersao, plano_id: str, empresa: str, base: Base | None = ATUAL) -> Plano:
     return await repo.salvar_secao(plano_id, "capa", {"empresa": empresa}, base=base)
 
 

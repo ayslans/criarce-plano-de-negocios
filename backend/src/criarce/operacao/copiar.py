@@ -18,6 +18,7 @@ from criarce.erros import (
     JsonInvalido,
     ParticipacaoMudou,
     PlanoDeColega,
+    fora_da_equipe,
     sem_mensagem,
 )
 from criarce.idempotencia import Efeito, Gravado, Pedido, Recusa, executar
@@ -39,12 +40,20 @@ _JA_ATUAL = Recusa("destino_atual", 409)
 # pessoal o que já está na equipe.
 _REMOVIDO = Recusa("destino_removido", 409)
 # Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON, conta suspensa ou de outro tipo,
-# equipe que mudou e id já usado por um colega.
-_DO_PLANO = (ValidationError, JsonInvalido, ContaInativaError, ContaDeOutroTipo, ParticipacaoMudou, PlanoDeColega)
+# equipe que mudou, id já usado por um colega e plano em avaliação ou aceito.
+_DO_PLANO = (
+    ValidationError,
+    JsonInvalido,
+    ContaInativaError,
+    ContaDeOutroTipo,
+    ParticipacaoMudou,
+    PlanoDeColega,
+    Conflito,
+)
 
 
 def descrever(erro: BaseException) -> str:
-    if isinstance(erro, ErroOperacional | ContaInativaError):
+    if isinstance(erro, ErroOperacional | ContaInativaError | Conflito):
         return str(erro)
     if isinstance(erro, ValidationError):
         # As chaves de `avaliacoes` são texto livre.
@@ -81,8 +90,10 @@ async def na_conta_do_sistema[T](
     """Abre a conta e grava. Se a pessoa entrar em uma equipe no meio, refaz nela."""
     try:
         return await na_conta_atual(lambda: conta_do_sistema(pool, chaves, usuario_id, ator_id), gravar)
-    # As mensagens de `na_conta_atual` são para quem usa o app.
-    except (Conflito, IdempotenciaError):
+    # As mensagens de `na_conta_atual` são para quem usa o app. O outro `Conflito` é o da pausa do documento.
+    except (Conflito, IdempotenciaError) as erro:
+        if isinstance(erro, Conflito) and erro.motivo != fora_da_equipe().motivo:
+            raise
         raise ParticipacaoMudou from None
 
 

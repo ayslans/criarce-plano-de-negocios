@@ -8,6 +8,7 @@ from typing import Any
 import asyncpg
 
 from criarce.banco import Conexao, Pool, assumir_conta, com_conta, voltar_ao_app
+from criarce.documentos.ciclo import exigir_editavel
 from criarce.erros import (
     Conflito,
     CopiaDivergente,
@@ -245,9 +246,12 @@ async def gravar_plano(
     """Cria ou versiona. `plano.id` deve ser o id canônico, como `ler_plano` o devolve.
 
     Com `motivo_remocao`, a nova versão é o tombstone: o conteúdo fica guardado, e o plano deixa de ser lido.
+    Lança `Conflito` se o plano está em avaliação ou aceito.
     """
     situacao = "tombstoned" if motivo_remocao else "active"
     atual = await _localizar(con, conta.account_hash, chaves, plano.id, travar=True)
+    if atual:
+        await exigir_editavel(con, conta.account_hash, atual["entity_id"])
     entity_id: uuid.UUID = atual["entity_id"] if atual else uuid.uuid4()
     versao: int = atual["versao"] + 1 if atual else 1
     natural: str = atual["natural_key_hash"] if atual else natural_key_hash(chaves, _TIPO, plano.id)
@@ -542,9 +546,9 @@ class RepositorioPlanos:
             await _conferir_saida(con, conta, self._chaves, atual, base, pedido.chave)
             if not atual:
                 return _NAO_ENCONTRADO
-            # shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3
-            # Só de quem nunca saiu de uma equipe: `_conferir_saida` já recusou as demais sem base.
-            if base and not await _segue_da_base(con, conta, pessoal, atual, secao, recebido, base):
+            # Antes de comparar a base: durante a pausa, a seção igual ou diferente recebe a mesma resposta.
+            await exigir_editavel(con, conta.account_hash, atual.entity_id)
+            if not base or not await _segue_da_base(con, conta, pessoal, atual, secao, recebido, base):
                 raise Conflito(
                     "secao_alterada", "Esta seção mudou depois que você a abriu. O seu texto não foi gravado."
                 )

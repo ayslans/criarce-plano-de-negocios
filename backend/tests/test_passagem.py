@@ -10,6 +10,7 @@ from uuid import UUID
 import asyncpg
 import pytest
 from conftest import (
+    ATUAL,
     Con,
     SemVersao,
     deixar_a_equipe,
@@ -71,7 +72,7 @@ def de_bia(pool: Pool, chaves: Chaves) -> SemVersao:
 
 
 async def editar(
-    repo: SemVersao, plano_id: str, empresa: str, chave: str | None = None, base: Base | None = None
+    repo: SemVersao, plano_id: str, empresa: str, chave: str | None = None, base: Base | None = ATUAL
 ) -> Plano:
     return await repo.salvar_secao(plano_id, "capa", {"empresa": empresa}, chave, base)
 

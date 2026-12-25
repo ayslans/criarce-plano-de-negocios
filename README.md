@@ -280,12 +280,13 @@ As três rotas de login por e-mail respondem 404 sem `RESEND_API_KEY`, e as de e
 | Cabeçalho | Onde | Valor |
 | --- | --- | --- |
 | `Plano-Versao` | Resposta ao criar, abrir e gravar | Identificador do documento e número da versão do texto devolvido, separados por ponto |
-| `Plano-Base` | Pedido de gravação de seção | A `Plano-Versao` em que o texto daquela seção se baseou. Sem ele, a gravação é aceita, exceto a de quem já saiu de uma equipe |
+| `Plano-Base` | Pedido de gravação de seção | A `Plano-Versao` em que o texto daquela seção se baseou. Sem ele, a gravação recebe `secao_alterada`, ou `fora_da_equipe`, se a pessoa já saiu de uma equipe |
 | `Plano-Pendentes` | Pedido de gravação de seção, opcional | Até 20 `Idempotency-Key`, separadas por vírgula, das gravações dessa seção ainda sem resposta |
 
-Um cabeçalho malformado recebe 400. Três recusas respondem 409 com `motivo`, sem gravar nada e sem ocupar a `Idempotency-Key`:
+Um cabeçalho malformado recebe 400. Cinco recusas respondem 409 com `motivo`, sem gravar nada e sem ocupar a `Idempotency-Key`:
 
 - `secao_alterada`: a seção mudou depois daquela versão. Mudanças em outras seções não impedem a gravação.
+- `documento_em_avaliacao` e `documento_aceito`: o plano está com o mentor ou já foi aceito, e a edição fica pausada para toda a equipe.
 - `outro_documento`: a versão não é deste plano, nem do original que a pessoa trouxe para a equipe. A recusa vale mesmo com o texto igual.
 - `fora_da_equipe`: a pessoa não participa mais da equipe em que o texto foi aberto, ou já saiu de uma equipe e não enviou `Plano-Base`. Uma chave usada naquela equipe tem a mesma resposta, também em `Plano-Pendentes`.
 

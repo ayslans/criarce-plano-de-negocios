@@ -178,10 +178,12 @@ const cabecalhos = () => ({ "Content-Type": "application/json", "Idempotency-Key
 const criado = await fetch(`${base}/api/plans`, { method: "POST", headers: cabecalhos(), body: JSON.stringify({ nome: "Sensora Agro (exemplo)" }) })
 if (!criado.ok) throw new Error(`POST /api/plans: ${criado.status} ${await criado.text()}`)
 const { id } = await criado.json()
+let versao = criado.headers.get("Plano-Versao")
 
 for (const [secao, dados] of Object.entries(secoes)) {
-  const r = await fetch(`${base}/api/plans/${id}/sections/${secao}`, { method: "PATCH", headers: cabecalhos(), body: JSON.stringify(dados) })
+  const r = await fetch(`${base}/api/plans/${id}/sections/${secao}`, { method: "PATCH", headers: { ...cabecalhos(), "Plano-Base": versao }, body: JSON.stringify(dados) })
   if (!r.ok) throw new Error(`PATCH ${secao}: ${r.status} ${await r.text()}`)
+  versao = r.headers.get("Plano-Versao")
 }
 
 console.log(`Plano criado: ${base}/planos/${id}/capa`)
