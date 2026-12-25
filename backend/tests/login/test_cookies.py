@@ -25,11 +25,16 @@ def test_cookie_assinado_abre_e_adulterado_com_outro_segredo_ou_apos_600_s_devol
     assert abrir(None, SEGREDO, 0) is None
 
 
-# Um login iniciado antes da troca do backend termina no novo.
-def test_abre_o_cookie_assinado_pelo_typescript() -> None:
+# Um login iniciado antes da atualização, sem o campo `destino`, termina no servidor novo.
+def test_abre_o_cookie_anterior_sem_o_destino() -> None:
     v = "eyJzdGF0ZSI6InMiLCJ2ZXJpZmllciI6InYiLCJleHBpcmEiOjYwMDAwMH0.w4LgVlXb813FUp3j4Y2-_9tpoCXtrM9NywND3bwK3rg"
-    assert assinar(DADOS, SEGREDO, 0) == v
     assert abrir(v, SEGREDO, 0) == DADOS
+    assert DADOS.destino == ""
+
+
+def test_o_destino_vai_no_cookie_assinado() -> None:
+    dados = DadosOAuth("s", "v", "convite")
+    assert abrir(assinar(dados, SEGREDO, 0), SEGREDO, 0) == dados
 
 
 def test_valor_malformado_devolve_none_sem_lancar() -> None:

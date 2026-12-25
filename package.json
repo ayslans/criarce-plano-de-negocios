@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrar": "uv run --project backend python -m criarce.operacao migrar",
     "db:importar": "uv run --project backend python -m criarce.operacao importar",
-    "db:vincular": "uv run --project backend python -m criarce.operacao vincular"
+    "db:vincular": "uv run --project backend python -m criarce.operacao vincular",
+    "db:administrador": "uv run --project backend python -m criarce.operacao administrador"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

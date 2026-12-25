@@ -4,9 +4,10 @@ import { EnvelopeSimple, SignIn } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
+import { irParaDestino } from "@/features/conta/cliente-conta"
 import { CampoSenha } from "@/features/entrada/components/CampoSenha"
+import type { Destino } from "@/features/entrada/components/EntrarComGoogle"
 import { estiloBotao, estiloCampo, estiloErro, estiloRotulo } from "@/features/entrada/components/estilos"
-import { irParaJornada } from "@/features/plano/cliente-planos"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const FALHA = "Não foi possível falar com o servidor. Tente novamente."
@@ -24,7 +25,7 @@ async function postar(url: string, dados: Record<string, string>): Promise<strin
 // Entrar com a senha; informar o e-mail para receber o código; digitar o código.
 type Tela = "senha" | "pedir" | "codigo"
 
-export function EntrarComEmail() {
+export function EntrarComEmail({ destino }: { destino?: Destino }) {
   const router = useRouter()
   const [email, setEmail] = useState("")
   const [tela, setTela] = useState<Tela>("senha")
@@ -65,7 +66,12 @@ export function EntrarComEmail() {
     // Com texto não salvo na store, a navegação completa o apagaria.
     const { dirty, plano } = usePlanStore.getState()
     if (dirty.size > 0 && plano) return router.push(`/planos/${plano.id}/capa`)
-    irParaJornada()
+    // Inativo até a página sair: outro clique repetiria um código que já foi usado.
+    setEnviando(true)
+    // O convite é consultado de novo na página recarregada, já com a sessão.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    if (destino === "convite") return window.location.assign("/convite")
+    await irParaDestino()
   }
 
   function enviar(evento: FormEvent<HTMLFormElement>) {

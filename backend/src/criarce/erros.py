@@ -33,6 +33,25 @@ class PlanoNaoEncontrado(Exception):
         super().__init__("Plano não encontrado")
 
 
+class ConviteNaoEncontrado(Exception):
+    def __init__(self) -> None:
+        super().__init__("Convite não encontrado")
+
+
+class LimiteDeEnvios(Exception):
+    def __init__(self, esperar_s: int) -> None:
+        super().__init__("Limite de envios por endereço")
+        self.esperar_s = esperar_s
+
+
+class Conflito(Exception):
+    """A mensagem vai para a tela; o motivo é o que a interface compara."""
+
+    def __init__(self, motivo: str, mensagem: str) -> None:
+        super().__init__(mensagem)
+        self.motivo = motivo
+
+
 class IdempotenciaError(Exception):
     def __init__(self, status: Literal[202, 409], mensagem: str, esperar_s: int | None = None) -> None:
         super().__init__(mensagem)

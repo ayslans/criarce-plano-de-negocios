@@ -1,4 +1,4 @@
-"""Envio do código de entrada pelo Resend."""
+"""Envio de e-mails pelo Resend, entre eles o do código de entrada."""
 
 import asyncio
 import logging
@@ -22,19 +22,10 @@ def _nome_do_erro(resposta: httpx.Response) -> str | None:
 
 
 # Devolve se o Resend aceitou o envio. A mensagem de erro dele pode citar e-mails: só nome e status vão para o log.
-async def enviar_codigo(http: httpx.AsyncClient, chave: str, remetente: str, email: str, codigo: str) -> bool:
-    aviso = (
-        f"Ele vale por {VALIDADE_CODIGO_MIN} minutos. Não o compartilhe. "
-        "Se você não pediu este código, ignore este e-mail."
-    )
-    mensagem = {
-        "from": remetente,
-        "to": email,
-        "subject": "Seu código de acesso ao CriarCE",
-        "text": f"Seu código de acesso ao CriarCE é {codigo}.\n\n{aviso}",
-        "html": "<p>Seu código de acesso ao CriarCE é:</p>"
-        f'<p style="font-size:28px;letter-spacing:6px"><strong>{codigo}</strong></p><p>{aviso}</p>',
-    }
+async def enviar_email(
+    http: httpx.AsyncClient, chave: str, remetente: str, para: str, assunto: str, texto: str, html: str
+) -> bool:
+    mensagem = {"from": remetente, "to": para, "subject": assunto, "text": texto, "html": html}
     try:
         async with asyncio.timeout(_TEMPO_LIMITE_S):
             resposta = await http.post(
@@ -45,5 +36,22 @@ async def enviar_codigo(http: httpx.AsyncClient, chave: str, remetente: str, ema
         return False
     if not resposta.is_success:
         detalhe = {"name": _nome_do_erro(resposta), "status": resposta.status_code}
-        log.error("O Resend recusou o envio do código %s", detalhe)
+        log.error("O Resend recusou o envio do e-mail %s", detalhe)
     return resposta.is_success
+
+
+async def enviar_codigo(http: httpx.AsyncClient, chave: str, remetente: str, email: str, codigo: str) -> bool:
+    aviso = (
+        f"Ele vale por {VALIDADE_CODIGO_MIN} minutos. Não o compartilhe. "
+        "Se você não pediu este código, ignore este e-mail."
+    )
+    return await enviar_email(
+        http,
+        chave,
+        remetente,
+        email,
+        "Seu código de acesso ao CriarCE",
+        f"Seu código de acesso ao CriarCE é {codigo}.\n\n{aviso}",
+        "<p>Seu código de acesso ao CriarCE é:</p>"
+        f'<p style="font-size:28px;letter-spacing:6px"><strong>{codigo}</strong></p><p>{aviso}</p>',
+    )

@@ -44,6 +44,18 @@ async def test_troca_cookie_por_bearer(cliente: httpx.AsyncClient, sessao_ana: d
     assert r.headers["cache-control"] == "no-store"
 
 
+@pytest.mark.parametrize(
+    "mudanca",
+    ["tipo = 'mentor'", "tipo = 'criarce'", "acesso_encerrado_em = now()"],
+    ids=["mentor", "criarce", "encerrada"],
+)
+async def test_token_vale_para_toda_conta(
+    mudanca: str, cliente: httpx.AsyncClient, con: Con, sessao_ana: dict[str, str]
+) -> None:
+    await con.execute(f"update users set {mudanca}")
+    assert (await cliente.post("/auth/token", headers={"origin": ORIGEM, **sessao_ana})).status_code == 200
+
+
 @pytest.mark.parametrize("origem", [{}, {"origin": "https://sub.exemplo.com"}, {"origin": "null"}])
 async def test_token_sem_origem_do_app_e_recusado(
     origem: dict[str, str], cliente: httpx.AsyncClient, sessao_ana: dict[str, str]
@@ -108,8 +120,42 @@ async def test_com_bearer_a_rota_recebe_o_id_do_usuario_e_o_hash_da_sessao(
     cliente: httpx.AsyncClient, ana: UUID, token_ana: str, bearer_ana: dict[str, str]
 ) -> None:
     r = await cliente.get("/api/eu-teste", headers=bearer_ana)
-    assert r.json() == {"acesso": {"usuario_id": str(ana), "sessao_hash": hash_token(token_ana)}}
+    esperado = {"usuario_id": str(ana), "sessao_hash": hash_token(token_ana), "tipo": "startup", "encerrado": False}
+    assert r.json() == {"acesso": esperado}
     assert r.headers["cache-control"] == "no-store"
+
+
+async def test_mudar_o_tipo_no_banco_vale_no_pedido_seguinte_com_o_mesmo_token(
+    cliente: httpx.AsyncClient, con: Con, bearer_ana: dict[str, str]
+) -> None:
+    async def codigos() -> tuple[int, int]:
+        mentor = await cliente.get("/api/mentor-teste", headers=bearer_ana)
+        criarce = await cliente.get("/api/criarce-teste", headers=bearer_ana)
+        return mentor.status_code, criarce.status_code
+
+    assert await codigos() == (403, 403)
+    await con.execute("update users set tipo = 'mentor'")
+    assert await codigos() == (200, 403)
+    await con.execute("update users set tipo = 'criarce'")
+    assert await codigos() == (403, 200)
+    r = await cliente.get("/api/mentor-teste", headers=bearer_ana)
+    assert r.json() == {"erro": "Sua conta não tem acesso a esta área."}
+
+
+@pytest.mark.parametrize("tipo", ["mentor", "criarce"])
+async def test_acesso_encerrado_vale_antes_do_tipo(
+    tipo: str, cliente: httpx.AsyncClient, con: Con, bearer_ana: dict[str, str]
+) -> None:
+    await con.execute("update users set tipo = $1, acesso_encerrado_em = now()", tipo)
+    for rota in ("/api/mentor-teste", "/api/criarce-teste"):
+        r = await cliente.get(rota, headers=bearer_ana)
+        assert (r.status_code, r.json()) == (403, {"erro": "Esta conta não está ativa."})
+
+
+@pytest.mark.parametrize("rota", ["/api/mentor-teste", "/api/criarce-teste"])
+async def test_rota_de_mentor_ou_criarce_com_o_login_desativado_404(rota: str, subir: Subir) -> None:
+    r = await (await subir(AUTH_DESATIVADA="1")).get(rota)
+    assert (r.status_code, r.json()) == (404, {"erro": "Não encontrado."})
 
 
 async def test_cookie_sozinho_nao_abre_a_api(cliente: httpx.AsyncClient, sessao_ana: dict[str, str]) -> None:

@@ -98,7 +98,7 @@ class Acesso:
     encerrado: bool = False
 
 # login/dependencias.py
-AcessoAtual    # como hoje, qualquer tipo, inclusive encerrado: só /api/conta e /api/convites
+AcessoAtual    # como hoje, qualquer tipo, inclusive encerrado: só /api/conta, /api/convites e a retirada do consentimento de IA
 AcessoStartup  # Annotated[Acesso | None, ...]; None só com o login desativado
 AcessoMentor   # Annotated[Acesso, ...]
 AcessoCriarce  # Annotated[Acesso, ...]
@@ -154,7 +154,7 @@ async def definir_administrador(pool: Pool, chaves: Chaves, email: str, *, retir
 **Produz**
 
 ```
-Convite = { id, email: string | null, situacao: "pendente" | "nao-enviado" | "aceito" | "vencido" | "cancelado", criadoEm, validoAte }
+Convite = { id, email: string | null, situacao: "pendente" | "nao-enviado" | "aceito" | "vencido" | "cancelado", criadoEm, validoAte, encerradoEm: string | null }
 GET  /api/administracao/convites                -> 200 { convites: Convite[], emailConfigurado: boolean }
 POST /api/administracao/convites { email }      -> 201 Convite, ou 200 na repetição
 POST /api/administracao/convites/{id}/reenviar  -> 200 Convite

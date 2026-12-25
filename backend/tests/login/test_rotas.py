@@ -4,18 +4,20 @@ import asyncio
 import json
 import re
 import time
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
 
 from criarce.banco import Pool
 from criarce.login import google
+from criarce.login.bearer import emitir_token
 from criarce.login.cookies import DadosOAuth, abrir, assinar
 from criarce.login.cripto import hash_token
-from criarce.login.sessoes import acesso_da_sessao
+from criarce.login.sessoes import Acesso, acesso_da_sessao
 
 from .conftest import (
     CODE,
@@ -60,16 +62,16 @@ def google_responde(perfil: Any = PERFIL) -> list[httpx.Response | Exception]:
     return [resposta(TOKENS), resposta(perfil)]
 
 
-def oauth() -> str:
-    return assinar(DadosOAuth("estado", "verificador"), SEGREDO, time.time())
+def oauth(destino: str = "") -> str:
+    return assinar(DadosOAuth("estado", "verificador", destino), SEGREDO, time.time())
 
 
 async def pedir(cliente: httpx.AsyncClient, query: str, cookie: str | None = None) -> httpx.Response:
     return await cliente.get(f"/auth/google/callback?{query}", headers={"cookie": cookie} if cookie else {})
 
 
-async def pedir_valido(cliente: httpx.AsyncClient) -> httpx.Response:
-    return await pedir(cliente, f"code={CODE}&state=estado", f"criarce_oauth={oauth()}")
+async def pedir_valido(cliente: httpx.AsyncClient, destino: str = "") -> httpx.Response:
+    return await pedir(cliente, f"code={CODE}&state=estado", f"criarce_oauth={oauth(destino)}")
 
 
 def conferir_oauth_limpo(r: httpx.Response) -> None:
@@ -77,8 +79,8 @@ def conferir_oauth_limpo(r: httpx.Response) -> None:
     assert r.headers["cache-control"] == "no-store"
 
 
-def conferir_erro_no_login(r: httpx.Response, erro: str) -> None:
-    assert (r.status_code, r.headers["location"]) == (302, f"{ORIGEM}/entrar?erro={erro}")
+def conferir_erro_no_login(r: httpx.Response, erro: str, tela: str = "/entrar") -> None:
+    assert (r.status_code, r.headers["location"]) == (302, f"{ORIGEM}{tela}?erro={erro}")
     conferir_oauth_limpo(r)
     assert cookie_de(r, "criarce_sessao") is None
 
@@ -118,7 +120,72 @@ async def test_iniciar_com_o_login_desativado_vai_para_a_jornada_sem_cookie(subi
     assert "set-cookie" not in r.headers
 
 
+@pytest.mark.parametrize(
+    ("query", "destino"),
+    [
+        ("", ""),
+        ("?destino=mentor", "mentor"),
+        ("?destino=convite", "convite"),
+        ("?destino=/mentor", ""),
+        ("?destino=Convite", ""),
+        ("?destino=https://exemplo.com", ""),
+        ("?destino=//exemplo.com", ""),
+        ("?destino=%0d%0aX", ""),
+        ("?destino=outro&destino=mentor", ""),
+    ],
+)
+async def test_iniciar_guarda_so_os_destinos_conhecidos(query: str, destino: str, cliente: httpx.AsyncClient) -> None:
+    r = await cliente.get(f"/auth/google{query}")
+    dados = abrir(valor_de(cookie_de(r, "criarce_oauth")), SEGREDO, time.time())
+    assert dados and dados.destino == destino
+    assert "destino" not in r.headers["location"]
+
+
 # GET /auth/google/callback
+
+
+@pytest.mark.parametrize("entrada", ["", "mentor"])
+@pytest.mark.parametrize(
+    ("tipo", "area"), [("startup", "/jornada"), ("mentor", "/mentor"), ("criarce", "/administracao")]
+)
+async def test_o_destino_vem_do_tipo_gravado_e_nao_da_tela_de_entrada(
+    entrada: str, tipo: str, area: str, cliente: httpx.AsyncClient, externo: Externo, con: Con
+) -> None:
+    await con.execute("insert into users (email, email_verified, tipo) values ($1, true, $2)", EMAIL, tipo)
+    externo.respostas = google_responde()
+    r = await pedir_valido(cliente, entrada)
+    assert (r.status_code, r.headers["location"]) == (302, f"{ORIGEM}{area}")
+    assert cookie_de(r, "criarce_sessao")
+
+
+async def test_quem_veio_do_convite_volta_a_ele(cliente: httpx.AsyncClient, externo: Externo) -> None:
+    externo.respostas = google_responde()
+    r = await pedir_valido(cliente, "convite")
+    assert (r.status_code, r.headers["location"]) == (302, f"{ORIGEM}/convite")
+    assert cookie_de(r, "criarce_sessao")
+
+
+@pytest.mark.parametrize("destino", ["//exemplo.com", "https://exemplo.com", "/planos"])
+async def test_destino_fora_da_lista_no_cookie_nao_vira_endereco(
+    destino: str, cliente: httpx.AsyncClient, externo: Externo
+) -> None:
+    externo.respostas = google_responde()
+    assert (await pedir_valido(cliente, destino)).headers["location"] == f"{ORIGEM}/jornada"
+    recusa = await pedir(cliente, "error=access_denied&state=estado", f"criarce_oauth={oauth(destino)}")
+    conferir_erro_no_login(recusa, "cancelado")
+
+
+@pytest.mark.parametrize(("destino", "tela"), [("mentor", "/entrar/mentor"), ("convite", "/convite")])
+async def test_erro_volta_a_tela_de_origem(
+    destino: str, tela: str, cliente: httpx.AsyncClient, externo: Externo
+) -> None:
+    recusa = await pedir(cliente, "error=access_denied&state=estado", f"criarce_oauth={oauth(destino)}")
+    conferir_erro_no_login(recusa, "cancelado", tela)
+    externo.respostas = google_responde({**PERFIL, "email_verified": False})
+    conferir_erro_no_login(await pedir_valido(cliente, destino), "email", tela)
+    externo.respostas = [httpx.Response(503)]
+    fora = await pedir_valido(cliente, destino)
+    assert fora.status_code == 502 and f'href="{tela}"' in fora.text
 
 
 async def test_cria_usuario_vinculo_e_sessao_e_volta_para_o_app(
@@ -396,3 +463,42 @@ async def test_sair_com_falha_de_consulta_responde_500_mantem_o_cookie_e_registr
     assert (r.status_code, r.json()) == (500, {"erro": "Não foi possível sair. Tente novamente em instantes."})
     assert r.headers["cache-control"] == "no-store" and "set-cookie" not in r.headers
     assert registros(caplog) == ["Erro inesperado no logout {'name': 'UndefinedTableError', 'code': '42P01'}"]
+
+
+# Conta
+
+
+async def test_conta_devolve_tipo_nome_e_situacao(
+    cliente: httpx.AsyncClient, con: Con, bearer_ana: dict[str, str]
+) -> None:
+    r = await cliente.get("/api/conta", headers=bearer_ana)
+    assert (r.status_code, r.json()) == (200, {"tipo": "startup", "nome": None, "ativo": True})
+    await con.execute("update users set tipo = 'mentor', name = 'Ana'")
+    r = await cliente.get("/api/conta", headers=bearer_ana)
+    assert r.json() == {"tipo": "mentor", "nome": "Ana", "ativo": True}
+
+
+async def test_conta_encerrada_recebe_403_e_le_a_propria_conta(
+    cliente: httpx.AsyncClient, con: Con, bearer_ana: dict[str, str]
+) -> None:
+    await con.execute("update users set acesso_encerrado_em = now()")
+    r = await cliente.get("/api/plans", headers=bearer_ana)
+    assert (r.status_code, r.json()) == (403, {"erro": "Esta conta não está ativa."})
+    r = await cliente.get("/api/conta", headers=bearer_ana)
+    assert (r.status_code, r.json()) == (200, {"tipo": "startup", "nome": None, "ativo": False})
+
+
+async def test_sem_sessao_401(cliente: httpx.AsyncClient) -> None:
+    r = await cliente.get("/api/conta")
+    assert (r.status_code, r.json()) == (401, {"erro": "Entre para continuar."})
+
+
+async def test_banco_fora_do_ar_503(subir: Subir) -> None:
+    token = emitir_token(Acesso(uuid4(), "ab" * 32), SEGREDO, datetime.now(UTC))
+    fora = await subir(DATABASE_URL=FORA_DO_AR)
+    assert (await fora.get("/api/conta", headers={"authorization": f"Bearer {token}"})).status_code == 503
+
+
+async def test_login_desativado_404(subir: Subir) -> None:
+    r = await (await subir(AUTH_DESATIVADA="1")).get("/api/conta")
+    assert (r.status_code, r.json()) == (404, {"erro": "Não encontrado."})

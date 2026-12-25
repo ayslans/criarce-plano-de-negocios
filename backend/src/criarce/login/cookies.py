@@ -15,6 +15,8 @@ VALIDADE_OAUTH_S = 600
 class DadosOAuth(NamedTuple):
     state: str
     verifier: str
+    # "", "mentor" ou "convite". Quem redireciona confere de novo: nunca é um endereço.
+    destino: str = ""
 
 
 # Em https o prefixo `__Host-` faz o navegador recusar o cookie vindo de um subdomínio (atributo Domain)
@@ -61,4 +63,7 @@ def abrir(valor: str | None, segredo: str, agora: float) -> DadosOAuth | None:
         return None
     # Só chega aqui conteúdo que este servidor assinou.
     corpo = json.loads(base64.urlsafe_b64decode(conteudo + "=" * (-len(conteudo) % 4)))
-    return DadosOAuth(corpo["state"], corpo["verifier"]) if agora * 1000 < corpo["expira"] else None
+    if agora * 1000 >= corpo["expira"]:
+        return None
+    # O cookie de um login iniciado antes da atualização não tem `destino`.
+    return DadosOAuth(corpo["state"], corpo["verifier"], corpo.get("destino", ""))

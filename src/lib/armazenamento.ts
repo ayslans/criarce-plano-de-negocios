@@ -1,8 +1,12 @@
-type Armazenamento = Pick<Storage, "getItem" | "setItem">
+type Armazenamento = Pick<Storage, "getItem" | "setItem" | "removeItem">
 
 const criarMemoria = (): Armazenamento => {
   const itens = new Map<string, string>()
-  return { getItem: (chave) => itens.get(chave) ?? null, setItem: (chave, valor) => void itens.set(chave, valor) }
+  return {
+    getItem: (chave) => itens.get(chave) ?? null,
+    setItem: (chave, valor) => void itens.set(chave, valor),
+    removeItem: (chave) => void itens.delete(chave),
+  }
 }
 
 const memoria = criarMemoria()

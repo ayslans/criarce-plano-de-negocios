@@ -65,6 +65,8 @@ async def test_cria_as_colunas_de_users_oauth_accounts_e_sessoes(con: Conexao) -
         "avatar_url:text:YES",
         "created_at:timestamp with time zone:NO",
         "updated_at:timestamp with time zone:NO",
+        "tipo:text:NO",
+        "acesso_encerrado_em:timestamp with time zone:YES",
     ]
     assert await colunas(con, "oauth_accounts") == [
         "id:uuid:NO",
@@ -561,6 +563,7 @@ async def test_criarce_app_nao_e_superusuario_nao_ignora_rls_e_nao_le_planos(dad
     assert await concessoes(dados, "criarce_app") == [
         *(f"public.codigos_login:{p}" for p in ("DELETE", "INSERT", "SELECT", "UPDATE")),
         *(f"public.consentimentos_ia:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
+        *(f"public.convites:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
         *(
             f"public.{t}:{p}"
             for t in ("oauth_accounts", "senhas_login", "sessoes")

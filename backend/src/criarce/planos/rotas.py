@@ -7,7 +7,7 @@ from pydantic import AfterValidator, BaseModel, ValidationError
 
 from criarce.erros import JsonInvalido, PlanoNaoEncontrado
 from criarce.idempotencia import FORMATO_CHAVE
-from criarce.login.dependencias import AcessoAtual
+from criarce.login.dependencias import AcessoStartup
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.schema import SECOES, campos_recusados, id_valido, ler_json, serializar
@@ -62,12 +62,12 @@ def _issues(erro: ValidationError, secao: str = "") -> list[dict[str, Any]]:
 
 
 @rotas.get("/api/plans")
-async def listar(request: Request, acesso: AcessoAtual) -> Response:
+async def listar(request: Request, acesso: AcessoStartup) -> Response:
     return _json(await _repositorio(request, acesso).listar())
 
 
 @rotas.post("/api/plans")
-async def criar(request: Request, acesso: AcessoAtual) -> Response:
+async def criar(request: Request, acesso: AcessoStartup) -> Response:
     chave = _chave_idempotencia(request)
     repo = _repositorio(request, acesso)
     try:
@@ -80,7 +80,7 @@ async def criar(request: Request, acesso: AcessoAtual) -> Response:
 
 
 @rotas.get("/api/plans/{plano_id}")
-async def obter(plano_id: str, request: Request, acesso: AcessoAtual) -> Response:
+async def obter(plano_id: str, request: Request, acesso: AcessoStartup) -> Response:
     plano = await _repositorio(request, acesso).obter(plano_id)
     if not plano:
         raise HTTPException(404, "Plano não encontrado")
@@ -88,7 +88,7 @@ async def obter(plano_id: str, request: Request, acesso: AcessoAtual) -> Respons
 
 
 @rotas.patch("/api/plans/{plano_id}/sections/{secao}")
-async def salvar_secao(plano_id: str, secao: str, request: Request, acesso: AcessoAtual) -> Response:
+async def salvar_secao(plano_id: str, secao: str, request: Request, acesso: AcessoStartup) -> Response:
     chave = _chave_idempotencia(request)
     if not id_valido(plano_id):
         raise HTTPException(404, "Plano não encontrado")

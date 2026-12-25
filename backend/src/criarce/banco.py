@@ -126,6 +126,17 @@ async def conexao(pool: "asyncpg.Pool[asyncpg.Record]") -> "AsyncIterator[PoolCo
         raise
 
 
+# Na transação já aberta por quem chama: o papel e a conta valem até `voltar_ao_app` ou o fim dela.
+async def assumir_conta(con: Conexao, papel: Literal["app_agent_rw", "app_provisioning_rw"], account_hash: str) -> None:
+    await con.execute(f"set local role {papel}")
+    await con.execute("select set_config('app.account_hash', $1, true)", account_hash)
+
+
+async def voltar_ao_app(con: Conexao) -> None:
+    await con.execute("set local role none")
+    await con.execute("select set_config('app.account_hash', '', true)")
+
+
 # Papel e conta são locais à transação: a conexão volta limpa ao pool.
 # READ COMMITTED é explícito porque quem espera um claim precisa enxergar a linha que o vencedor confirmou.
 # Use só a conexão recebida: pedir outra aqui dentro pode travar o pool.
@@ -136,8 +147,7 @@ async def _com_papel(
     account_hash: str,
 ) -> "AsyncIterator[PoolConnectionProxy[asyncpg.Record]]":
     async with conexao(pool) as con, con.transaction(isolation="read_committed"):
-        await con.execute(f"set local role {papel}")
-        await con.execute("select set_config('app.account_hash', $1, true)", account_hash)
+        await assumir_conta(con, papel, account_hash)
         yield con
 
 

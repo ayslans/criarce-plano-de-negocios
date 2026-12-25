@@ -1,5 +1,15 @@
 export class SessaoExpiradaError extends Error {}
 
+/** Recusa com texto pronto para a tela, como o campo `erro` das respostas da API. `motivo` distingue os conflitos. */
+export class RecusaError extends Error {
+  constructor(
+    mensagem: string,
+    readonly motivo?: string,
+  ) {
+    super(mensagem)
+  }
+}
+
 const MARGEM_MS = 60_000
 const LIMITE_TOKEN_MS = 10_000
 const SEM_LOGIN = { access_token: null, expires_in: 600 }
@@ -58,6 +68,15 @@ export async function fetchApi(url: string, init?: Pedido, conferir?: () => void
   const repetida = await enviar(url, init)
   if (repetida.status === 401) throw new SessaoExpiradaError("Sessão expirada")
   return repetida
+}
+
+/** POST com JSON. A recusa que traz texto da API vira `RecusaError`. */
+export async function postarApi<T>(url: string, dados?: unknown): Promise<T> {
+  const resposta = await fetchApi(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(dados) })
+  if (resposta.ok) return resposta.json() as Promise<T>
+  // O proxy pode responder com uma página HTML no lugar do JSON da API.
+  const corpo = (await resposta.json().catch(() => null)) as { erro?: string; motivo?: string } | null
+  throw corpo?.erro ? new RecusaError(corpo.erro, corpo.motivo) : new Error(`Falha ${resposta.status} em ${url}`)
 }
 
 /** Mantém o token válido enquanto um plano está aberto. Devolve a função que encerra. */

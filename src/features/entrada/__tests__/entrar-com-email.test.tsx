@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TelaEntrada } from "@/features/entrada/components/TelaEntrada"
 import { planoPadrao } from "@/features/plano/schema"
+import { comToken, responderConta, responderToken } from "@/lib/__tests__/com-token"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const push = vi.hoisted(() => vi.fn())
@@ -15,7 +16,9 @@ const recusa = (erro: string) => Response.json({ erro }, { status: 400 })
 const corpos = () => buscar.mock.calls.map(([url, { body }]) => [url, JSON.parse(body)])
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", buscar.mockReset().mockImplementation(async () => ok()))
+  vi.stubGlobal("fetch", comToken(buscar.mockReset().mockImplementation(async () => ok())))
+  responderToken(200)
+  responderConta(200)
   // URL completa: o next/image também lê window.location.
   vi.stubGlobal("location", Object.assign(new URL("http://localhost:3000/entrar"), { assign }))
   assign.mockReset()
@@ -57,6 +60,22 @@ describe("EntrarComEmail", () => {
     await userEvent.type(screen.getByLabelText("Senha"), " minha senha{Enter}")
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/jornada"))
     expect(corpos()).toEqual([["/auth/senha", { email: "ana@exemplo.com", senha: " minha senha" }]])
+  })
+
+  it.each([
+    ["mentor", "startup", "/jornada"],
+    ["mentor", "mentor", "/mentor"],
+    ["startup", "mentor", "/mentor"],
+    ["startup", "criarce", "/administracao"],
+  ] as const)("pela entrada de %s, a conta %s vai a %s", async (perfil, tipo, destino) => {
+    responderConta(200, { tipo })
+    render(<TelaEntrada comEmail perfil={perfil} />)
+    await userEvent.type(screen.getByLabelText("E-mail"), "ana@exemplo.com")
+    await userEvent.type(screen.getByLabelText("Senha"), "senha-ficticia{Enter}")
+    await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith(destino))
+    // Até a página sair, outro clique repetiria a entrada.
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeDisabled()
   })
 
   it("com a senha errada avisa e mantém o que foi digitado", async () => {

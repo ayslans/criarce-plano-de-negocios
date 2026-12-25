@@ -13,12 +13,24 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from starlette.exceptions import HTTPException
 
+from criarce.administracao.rotas import rotas as rotas_da_administracao
 from criarce.banco import criar_pool
 from criarce.config import Config, ler_config
-from criarce.erros import BancoIndisponivel, ChaveMestraError, ContaInativaError, IdempotenciaError, sem_mensagem
+from criarce.convites.rotas import rotas as rotas_dos_convites
+from criarce.erros import (
+    BancoIndisponivel,
+    ChaveMestraError,
+    Conflito,
+    ContaInativaError,
+    ConviteNaoEncontrado,
+    IdempotenciaError,
+    LimiteDeEnvios,
+    sem_mensagem,
+)
 from criarce.ia.rotas import rotas as rotas_da_ia
 from criarce.ia.sugestoes import abrir_servico
 from criarce.jornada.rotas import rotas as rotas_da_jornada
+from criarce.login.conta import rotas as rotas_da_conta
 from criarce.login.rotas import rotas as rotas_de_login
 from criarce.planos.rotas import rotas as rotas_de_planos
 from criarce.portfolio import rotas as rotas_da_entrada
@@ -53,6 +65,21 @@ async def _chave_mestra(_: Request, erro: Exception) -> JSONResponse:
 async def _idempotencia(_: Request, erro: Exception) -> JSONResponse:
     assert isinstance(erro, IdempotenciaError)
     return _erro(erro.status, str(erro), {"Retry-After": str(erro.esperar_s)} if erro.esperar_s is not None else None)
+
+
+async def _conflito(_: Request, erro: Exception) -> JSONResponse:
+    assert isinstance(erro, Conflito)
+    return JSONResponse({"erro": str(erro), "motivo": erro.motivo}, 409)
+
+
+async def _convite_nao_encontrado(_: Request, __: Exception) -> JSONResponse:
+    return _erro(404, "Convite não encontrado.")
+
+
+async def _limite_de_envios(_: Request, erro: Exception) -> JSONResponse:
+    assert isinstance(erro, LimiteDeEnvios)
+    mensagem = "Este endereço recebeu um convite há pouco. Aguarde para enviar outro."
+    return _erro(429, mensagem, {"Retry-After": str(erro.esperar_s)})
 
 
 # As rotas tratam o corpo inválido: aqui é o plano ou a jornada já gravados que não conferem, e o erro cita o conteúdo.
@@ -118,11 +145,17 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.add_exception_handler(ContaInativaError, _conta_inativa)
     app.add_exception_handler(ChaveMestraError, _chave_mestra)
     app.add_exception_handler(IdempotenciaError, _idempotencia)
+    app.add_exception_handler(Conflito, _conflito)
+    app.add_exception_handler(ConviteNaoEncontrado, _convite_nao_encontrado)
+    app.add_exception_handler(LimiteDeEnvios, _limite_de_envios)
     app.add_exception_handler(ValidationError, _conteudo_fora_do_formato)
     app.add_exception_handler(RequestValidationError, _pedido_invalido)
     app.add_exception_handler(HTTPException, _http)
 
     app.include_router(rotas_de_login)
+    app.include_router(rotas_da_conta)
+    app.include_router(rotas_dos_convites)
+    app.include_router(rotas_da_administracao)
     app.include_router(rotas_de_planos)
     app.include_router(rotas_da_jornada)
     app.include_router(rotas_da_ia)

@@ -33,6 +33,7 @@ Comandos, organização do código e padrões do projeto. A visão geral está n
 | `bash scripts/smoke-stack.sh` | Teste de fumaça da stack em containers |
 | `npm run db:migrar` | Aplica as migrações em `DATABASE_URL` (superusuário), prepara as chaves e converte os planos das tabelas antigas |
 | `npm run db:vincular -- <e-mail> <id>` | Dá a uma pessoa um plano sem dono |
+| `npm run db:administrador -- <e-mail> [--retirar]` | Define ou retira um administrador do CriarCE |
 | `npm run db:importar -- [e-mail]` | Importa os planos de `PLANS_DIR`, para a pessoa ou sem dono, e o portfólio da tela de entrada para o banco |
 | `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API (com o login ativo, usa a sessão de `CRIARCE_SESSAO`) |
 | `pwsh scripts/gerar-golden.ps1 -Cenario <nome>` | Recalcula um cenário no Excel e grava a fixture |

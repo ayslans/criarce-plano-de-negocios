@@ -19,6 +19,12 @@ async def test_sessao_vale_ate_expirar_e_o_banco_guarda_so_o_hash(pool: Pool, co
     assert await acesso_da_sessao(pool, hash_) is None
 
 
+async def test_a_sessao_traz_o_tipo_e_o_encerramento_da_conta(pool: Pool, con: Con, ana: UUID) -> None:
+    hash_ = hash_token(await criar_sessao(pool, ana))
+    await con.execute("update users set tipo = 'mentor', acesso_encerrado_em = now()")
+    assert await acesso_da_sessao(pool, hash_) == Acesso(ana, hash_, "mentor", True)
+
+
 async def test_encerrar_bloqueia_o_acesso_e_mantem_o_hash_com_o_horario_da_primeira_saida(
     pool: Pool, con: Con, ana: UUID
 ) -> None:

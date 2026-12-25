@@ -1,6 +1,7 @@
 """Conferência de origem e de sessão, e a dependência das rotas que exigem login."""
 
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -9,9 +10,9 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from criarce.config import ConfigLogin
-from criarce.erros import BancoIndisponivel, sem_mensagem
+from criarce.erros import BancoIndisponivel, ContaInativaError, sem_mensagem
 from criarce.login.bearer import ler_token
-from criarce.login.sessoes import Acesso, acesso_da_sessao
+from criarce.login.sessoes import Acesso, Tipo, acesso_da_sessao
 
 log = logging.getLogger("criarce")
 
@@ -61,10 +62,40 @@ async def _acesso_atual(
     lido = ler_token(credencial.credentials, login.segredo_sessao, datetime.now(UTC)) if credencial else None
     # A sessão é conferida a cada pedido: sair invalida o token na hora.
     acesso = await exigir_sessao(request, lido.sessao_hash if lido else None)
-    if acesso != lido:
+    # O token não leva o tipo: só pessoa e sessão são comparadas, e vale o que acabou de vir do banco.
+    if not lido or (acesso.usuario_id, acesso.sessao_hash) != (lido.usuario_id, lido.sessao_hash):
         raise _entre()
     return acesso
 
 
-# None só existe com o login desativado.
+# None só existe com o login desativado. Qualquer tipo, inclusive encerrado: só /api/conta, /api/convites
+# e a retirada do consentimento de IA (DELETE /api/assistente).
 AcessoAtual = Annotated[Acesso | None, Depends(_acesso_atual)]
+
+
+def _conferir(acesso: Acesso, tipo: Tipo) -> Acesso:
+    if acesso.encerrado:
+        raise ContaInativaError
+    if acesso.tipo != tipo:
+        raise HTTPException(403, "Sua conta não tem acesso a esta área.")
+    return acesso
+
+
+# Sem login, a única conta é a local, de startup.
+async def _acesso_startup(acesso: AcessoAtual) -> Acesso | None:
+    return _conferir(acesso, "startup") if acesso else None
+
+
+# Sem login, as áreas de mentor e do CriarCE não existem.
+def _so(tipo: Tipo) -> Callable[[Acesso | None], Awaitable[Acesso]]:
+    async def exigir(acesso: AcessoAtual) -> Acesso:
+        if not acesso:
+            raise HTTPException(404)
+        return _conferir(acesso, tipo)
+
+    return exigir
+
+
+AcessoStartup = Annotated[Acesso | None, Depends(_acesso_startup)]
+AcessoMentor = Annotated[Acesso, Depends(_so("mentor"))]
+AcessoCriarce = Annotated[Acesso, Depends(_so("criarce"))]
