@@ -95,7 +95,7 @@ const maisRecente = new Map<string, string>()
 export class GravacaoSuperadaError extends Error {}
 
 // randomUUID não existe em página HTTP fora de localhost.
-const novaChave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
+export const novaChave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
 
 // Recusa definitiva. O 409 com Retry-After ainda está em andamento e pode se concluir.
 const recusada = ({ status, headers }: Response) => status === 400 || status === 404 || (status === 409 && !headers.has("retry-after"))

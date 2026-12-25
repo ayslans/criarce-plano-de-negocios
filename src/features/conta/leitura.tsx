@@ -10,17 +10,17 @@ import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
 import { useSessaoExpirada } from "@/features/plano/useSessaoExpirada"
 import { SessaoExpiradaError } from "@/lib/api"
 
-type Releitura = { staleTime?: number; refetchOnWindowFocus?: boolean }
+type Releitura = { staleTime?: number; gcTime?: number; refetchOnWindowFocus?: boolean; refetchOnReconnect?: boolean; enabled?: boolean }
 
 export const useLeitura = <T,>(queryKey: QueryKey, queryFn: () => Promise<T>, retry = repetirConsulta, releitura: Releitura = {}) =>
   useQuery({
+    // Sem conexão, o padrão do Query deixaria a leitura em espera, sem avisar. O modo "always" desliga a releitura quando a rede volta.
+    networkMode: "always",
+    refetchOnReconnect: true,
     ...releitura,
     queryKey,
     queryFn,
     retry,
-    // Sem conexão, o padrão do Query deixaria a leitura em espera, sem avisar. O modo "always" desliga a releitura quando a rede volta.
-    networkMode: "always",
-    refetchOnReconnect: true,
   })
 
 type Props = {

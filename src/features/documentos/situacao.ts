@@ -1,23 +1,15 @@
-import { useQuery, type QueryClient } from "@tanstack/react-query"
+import type { QueryClient } from "@tanstack/react-query"
+import { useLeitura } from "@/features/conta/leitura"
 import { lerDocumentos } from "@/features/documentos/cliente-documentos"
 import { editavel, type Documentos } from "@/features/documentos/tipos"
 import { modoDemo, motivoDaPausa, repetirConsulta, type ConflitoError } from "@/features/plano/cliente-planos"
 import { usePlanStore } from "@/stores/usePlanStore"
 
-const CHAVE = ["documentos"]
+export const CHAVE_DOCUMENTOS = ["documentos"]
 
 /** Relida ao voltar à aba: o envio e o parecer são feitos por outras pessoas. O protótipo não tem servidor. */
 export const useDocumentos = () =>
-  useQuery({
-    queryKey: CHAVE,
-    queryFn: lerDocumentos,
-    enabled: !modoDemo,
-    retry: repetirConsulta,
-    staleTime: 0,
-    refetchOnWindowFocus: true,
-    networkMode: "always",
-    refetchOnReconnect: true,
-  })
+  useLeitura(CHAVE_DOCUMENTOS, lerDocumentos, repetirConsulta, { enabled: !modoDemo, staleTime: 0, refetchOnWindowFocus: true })
 
 /** Nula nos planos que não são o da jornada, e enquanto a situação não for conhecida. */
 export function useSituacaoDoPlano(planoId: string) {
@@ -36,9 +28,9 @@ export function usePausado(planoId: string): boolean {
 export function pausar(queryClient: QueryClient, planoId: string, motivo: ConflitoError["motivo"]) {
   const situacao = motivo === "documento_aceito" ? "aceito" : "em-avaliacao"
   queryClient.setQueryData<Documentos>(
-    CHAVE,
+    CHAVE_DOCUMENTOS,
     (lidos) => lidos && { ...lidos, documentos: lidos.documentos.map((d) => (d.tipo === "plano" ? { ...d, situacao, planoId } : d)) },
   )
-  void queryClient.invalidateQueries({ queryKey: CHAVE })
+  void queryClient.invalidateQueries({ queryKey: CHAVE_DOCUMENTOS })
   void queryClient.invalidateQueries({ queryKey: ["plan", planoId] })
 }
