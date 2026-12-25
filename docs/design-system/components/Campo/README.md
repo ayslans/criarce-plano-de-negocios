@@ -2,4 +2,5 @@ Recebe um dado, com rótulo sempre visível. Representação estática de `src/c
 
 - O rótulo fica acima do campo. O texto de exemplo nunca substitui o rótulo.
 - A ajuda fica entre o rótulo e o campo, e o erro logo abaixo, dizendo como resolver.
+- O campo só para leitura perde o fundo e ganha contorno tracejado. O texto continua na cor plena, para ser lido e copiado. Caixas e opções marcadas mostram "✓" no mesmo contorno.
 - Uma falha ao salvar nunca apaga o que a pessoa digitou.

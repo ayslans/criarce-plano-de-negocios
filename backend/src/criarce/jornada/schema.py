@@ -45,6 +45,17 @@ class Perfil(_Modelo):
     maiorDeIdade: Annotated[bool, AfterValidator(_confirmado)]
 
 
+type _Trilha = Literal["ideacao", "tracao"] | None
+
+
 class Jornada(_Modelo):
     perfil: Perfil
-    trilha: Literal["ideacao", "tracao"] | None
+    trilha: _Trilha
+
+
+class DadosDaEquipe(_Modelo):
+    """O que é da equipe, e não de cada pessoa. Prevalece sobre o perfil de quem participa."""
+
+    startup: _Ate120
+    cidade: _Ate80
+    trilha: _Trilha

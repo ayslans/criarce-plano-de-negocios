@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel
 
 from criarce.config import ConfigLogin
@@ -14,9 +14,9 @@ from criarce.login.email import enviar_email
 from criarce.login.google import sem_surrogate
 from criarce.login.rotas import ler_corpo
 from criarce.login.sessoes import Acesso
-from criarce.planos.rotas import chaves_do_app
+from criarce.planos.rotas import chaves_do_app, resposta_json
 from criarce.seguranca.canonico import ESPACOS_JS
-from criarce.seguranca.conta import Conta, abrir_conta, conferir_chave_mestra
+from criarce.seguranca.conta import Conta, abrir_conta_pessoal, conferir_chave_mestra
 
 rotas = APIRouter()
 
@@ -45,11 +45,12 @@ class PedidoDeAceite(PedidoDeConsulta):
     nome: Annotated[str, AfterValidator(_nome)] = ""
 
 
+# A pessoal, mesmo com equipe: a auditoria do ato é de quem o fez.
 # Antes da transação do ato: abrir a conta usa conexões próprias.
 async def conta_de_quem_age(request: Request, acesso: Acesso) -> Conta:
     chaves = chaves_do_app(request.app)
     await conferir_chave_mestra(request.app.state.pool, chaves)
-    return await abrir_conta(request.app.state.pool, chaves, acesso)
+    return await abrir_conta_pessoal(request.app.state.pool, chaves, acesso)
 
 
 def exigir_envio(request: Request) -> tuple[ConfigLogin, str]:
@@ -82,14 +83,14 @@ async def enviar(request: Request, convite: Convite, tipo: TipoConvite, token: s
 
 # O limite por IP das duas rotas fica em docker/nginx.conf.
 @rotas.post("/api/convites/consultar")
-async def consultar(request: Request, acesso: AcessoAtual) -> dict[str, str | None]:
+async def consultar(request: Request, acesso: AcessoAtual) -> Response:
     if not acesso:
         raise HTTPException(404)
     token = (await ler_corpo(request, PedidoDeConsulta, "Pedido inválido.")).token
     pool, chaves = request.app.state.pool, chaves_do_app(request.app)
     # Com outra chave, o hash da conta mudaria, e os documentos da pessoa não seriam vistos.
     await conferir_chave_mestra(pool, chaves)
-    return await aceite.consultar(pool, chaves, acesso.usuario_id, token)
+    return resposta_json(await aceite.consultar(pool, chaves, acesso, token))
 
 
 @rotas.post("/api/convites/aceitar")
@@ -99,5 +100,5 @@ async def aceitar(request: Request, acesso: AcessoAtual) -> dict[str, TipoConvit
     pedido = await ler_corpo(request, PedidoDeAceite, "Pedido inválido.")
     conta = await conta_de_quem_age(request, acesso)
     pool, chaves = request.app.state.pool, chaves_do_app(request.app)
-    tipo = await aceite.aceitar(pool, chaves, conta.account_hash, acesso.usuario_id, pedido.token, pedido.nome)
+    tipo = await aceite.aceitar(pool, chaves, acesso, conta, pedido.token, pedido.nome)
     return {"tipo": tipo}

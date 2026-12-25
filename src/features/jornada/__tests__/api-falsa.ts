@@ -4,7 +4,7 @@ import type { Jornada, LeituraJornada } from "@/features/jornada/tipos"
 export const resposta = (status: number, corpo: unknown = {}) => ({ ok: status < 400, status, json: async () => corpo })
 
 /** Guarda o que o servidor tem gravado; cada teste troca o que precisar. */
-export const servidor: LeituraJornada = { jornada: null, nomeSugerido: null }
+export const servidor: LeituraJornada = { jornada: null, nomeSugerido: null, equipe: null }
 
 export const jornada: Jornada = {
   perfil: { nome: "Marina Lopes", startup: "Horta Viva", papel: "Fundadora", cidade: "Sobral", telefone: "", maiorDeIdade: true },

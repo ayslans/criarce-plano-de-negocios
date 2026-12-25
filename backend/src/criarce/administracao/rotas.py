@@ -28,7 +28,7 @@ class Convites(BaseModel):
 @rotas.get("/api/administracao/convites")
 async def listar_convites(request: Request, acesso: AcessoCriarce) -> Convites:
     async with conexao(request.app.state.pool) as con:
-        convites = await repositorio.listar(con, "mentor")
+        convites = await repositorio.listar(con, None)
     return Convites(convites=convites, emailConfigurado=bool(request.app.state.config.login.resend_api_key))
 
 
@@ -61,6 +61,7 @@ async def reenviar(convite_id: UUID, request: Request, acesso: AcessoCriarce) ->
 async def cancelar(convite_id: UUID, request: Request, acesso: AcessoCriarce) -> Convite:
     conta = await conta_de_quem_age(request, acesso)
     async with conexao(request.app.state.pool) as con, con.transaction(isolation="read_committed"):
-        convite = await repositorio.cancelar(con, convite_id)
-        await registrar_ato(con, conta.account_hash, "convite.cancelar", convite=str(convite.id))
+        convite, mudou = await repositorio.cancelar(con, convite_id)
+        if mudou:
+            await registrar_ato(con, conta.account_hash, "convite.cancelar", convite=str(convite.id))
     return convite

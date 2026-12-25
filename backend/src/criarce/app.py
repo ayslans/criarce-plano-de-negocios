@@ -17,14 +17,18 @@ from criarce.administracao.rotas import rotas as rotas_da_administracao
 from criarce.banco import criar_pool
 from criarce.config import Config, ler_config
 from criarce.convites.rotas import rotas as rotas_dos_convites
+from criarce.equipes.rotas import rotas as rotas_da_equipe
 from criarce.erros import (
     BancoIndisponivel,
     ChaveMestraError,
     Conflito,
+    ContaDeOutroTipo,
     ContaInativaError,
     ConviteNaoEncontrado,
     IdempotenciaError,
     LimiteDeEnvios,
+    NomeInvalido,
+    SoRepresentante,
     sem_mensagem,
 )
 from criarce.ia.rotas import rotas as rotas_da_ia
@@ -57,6 +61,11 @@ async def _conta_inativa(_: Request, __: Exception) -> JSONResponse:
     return _erro(403, "Esta conta não está ativa.")
 
 
+# O tipo mudou depois de conferido na entrada do pedido: a mesma resposta de `dependencias`.
+async def _outro_tipo(_: Request, __: Exception) -> JSONResponse:
+    return _erro(403, "Sua conta não tem acesso a esta área.")
+
+
 async def _chave_mestra(_: Request, erro: Exception) -> JSONResponse:
     log.error("Chave mestra recusada %s", sem_mensagem(erro))
     return _falha_inesperada()
@@ -76,10 +85,17 @@ async def _convite_nao_encontrado(_: Request, __: Exception) -> JSONResponse:
     return _erro(404, "Convite não encontrado.")
 
 
+async def _nome_invalido(_: Request, __: Exception) -> JSONResponse:
+    return _erro(400, "Informe seu nome, com até 120 caracteres.")
+
+
+async def _so_representante(_: Request, __: Exception) -> JSONResponse:
+    return _erro(403, "Só a pessoa representante pode fazer isso.")
+
+
 async def _limite_de_envios(_: Request, erro: Exception) -> JSONResponse:
     assert isinstance(erro, LimiteDeEnvios)
-    mensagem = "Este endereço recebeu um convite há pouco. Aguarde para enviar outro."
-    return _erro(429, mensagem, {"Retry-After": str(erro.esperar_s)})
+    return _erro(429, str(erro), {"Retry-After": str(erro.esperar_s)})
 
 
 # As rotas tratam o corpo inválido: aqui é o plano ou a jornada já gravados que não conferem, e o erro cita o conteúdo.
@@ -143,10 +159,13 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.middleware("http")(_inesperado)
     app.add_exception_handler(BancoIndisponivel, _banco_indisponivel)
     app.add_exception_handler(ContaInativaError, _conta_inativa)
+    app.add_exception_handler(ContaDeOutroTipo, _outro_tipo)
     app.add_exception_handler(ChaveMestraError, _chave_mestra)
     app.add_exception_handler(IdempotenciaError, _idempotencia)
     app.add_exception_handler(Conflito, _conflito)
     app.add_exception_handler(ConviteNaoEncontrado, _convite_nao_encontrado)
+    app.add_exception_handler(NomeInvalido, _nome_invalido)
+    app.add_exception_handler(SoRepresentante, _so_representante)
     app.add_exception_handler(LimiteDeEnvios, _limite_de_envios)
     app.add_exception_handler(ValidationError, _conteudo_fora_do_formato)
     app.add_exception_handler(RequestValidationError, _pedido_invalido)
@@ -155,6 +174,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.include_router(rotas_de_login)
     app.include_router(rotas_da_conta)
     app.include_router(rotas_dos_convites)
+    app.include_router(rotas_da_equipe)
     app.include_router(rotas_da_administracao)
     app.include_router(rotas_de_planos)
     app.include_router(rotas_da_jornada)

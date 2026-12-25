@@ -7,14 +7,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import Con, tabela
+from conftest import Con, SemVersao, tabela
 
 from criarce.banco import Pool, com_conta
 from criarce.erros import ErroOperacional
 from criarce.operacao.__main__ import main
 from criarce.operacao.copiar import Resultado
 from criarce.operacao.importar import ids_do_diretorio, importar_planos, ler_arquivo
-from criarce.planos.repositorio import RepositorioPlanos, gravar_plano
+from criarce.planos.repositorio import gravar_plano
 from criarce.planos.schema import Plano, plano_padrao, proxima_atualizacao, serializar
 from criarce.portfolio import PORTFOLIO_PADRAO
 from criarce.seguranca.chaves import Chaves, natural_key_hash
@@ -67,7 +67,7 @@ async def importar(pool: Pool, chaves: Chaves, origem: Origem, *ids: str, usuari
 
 
 async def test_migra_os_planos_preservando_id_datas_e_conteudo(
-    pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos
+    pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao
 ) -> None:
     ids = origem.dois_planos()
     assert await importar(pool, chaves, origem) == Resultado(inseridos=2)
@@ -76,7 +76,7 @@ async def test_migra_os_planos_preservando_id_datas_e_conteudo(
 
 
 async def test_rodar_duas_vezes_nao_duplica_nem_altera_nada(
-    pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos
+    pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao
 ) -> None:
     origem.dois_planos()
     await importar(pool, chaves, origem)
@@ -85,7 +85,7 @@ async def test_rodar_duas_vezes_nao_duplica_nem_altera_nada(
 
 
 async def test_nao_sobrescreve_plano_editado_no_banco_depois_da_migracao(
-    pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos
+    pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao
 ) -> None:
     plano_id, _ = origem.dois_planos()
     await importar(pool, chaves, origem)
@@ -95,7 +95,7 @@ async def test_nao_sobrescreve_plano_editado_no_banco_depois_da_migracao(
 
 
 async def test_atualiza_o_plano_do_banco_quando_a_origem_e_mais_nova(
-    pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos
+    pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao
 ) -> None:
     plano_id, _ = origem.dois_planos()
     await importar(pool, chaves, origem)
@@ -106,7 +106,7 @@ async def test_atualiza_o_plano_do_banco_quando_a_origem_e_mais_nova(
 
 
 async def test_nao_sobrescreve_plano_editado_no_banco_depois_da_edicao_ainda_nao_importada_da_origem(
-    pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos
+    pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao
 ) -> None:
     plano_id = origem.criar("A").id
     await importar(pool, chaves, origem)
@@ -121,7 +121,7 @@ async def test_nao_sobrescreve_plano_editado_no_banco_depois_da_edicao_ainda_nao
 
 @pytest.mark.parametrize("adiante", [0, 1], ids=["igual", "mais novo"])
 async def test_primeira_importacao_ignora_o_plano_que_ja_esta_no_banco(
-    adiante: int, pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos
+    adiante: int, pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao
 ) -> None:
     plano = origem.criar("A")
     data = datetime.fromisoformat(plano.atualizadoEm) + timedelta(seconds=adiante)
@@ -135,7 +135,7 @@ async def test_primeira_importacao_ignora_o_plano_que_ja_esta_no_banco(
 
 
 async def test_importar_um_plano_com_alias_grava_o_conteudo_no_canonico_que_mantem_o_id(
-    pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos, con: Con
+    pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao, con: Con
 ) -> None:
     canonico = await sem_login.criar("Canônico")
     await asyncio.sleep(0.02)
@@ -154,7 +154,7 @@ async def test_importar_um_plano_com_alias_grava_o_conteudo_no_canonico_que_mant
 
 
 async def test_importar_para_a_conta_de_ana_nao_altera_a_conta_sem_login(
-    pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos, de_ana: RepositorioPlanos
+    pessoas: None, pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao, de_ana: SemVersao
 ) -> None:
     plano_id, _ = origem.dois_planos()
     await importar(pool, chaves, origem)
@@ -180,7 +180,7 @@ async def test_cada_importacao_aceita_gera_uma_transacao_do_ator_system(
 
 
 async def test_arquivo_corrompido_e_reportado_com_o_id_e_nao_impede_os_demais(
-    pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos
+    pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao
 ) -> None:
     plano_id, _ = origem.dois_planos()
     (origem.pasta / "quebrado.json").write_text("{ nao e json", encoding="utf-8")
@@ -223,7 +223,7 @@ async def test_data_invalida_e_defeito_do_plano_e_nao_impede_os_demais(
     ],
 )
 async def test_datas_sao_gravadas_no_formato_do_app(
-    data: str, normalizada: str, pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos
+    data: str, normalizada: str, pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao
 ) -> None:
     plano = origem.gravar(plano_padrao("A"), criadoEm=data, atualizadoEm=data)
     assert await importar(pool, chaves, origem) == Resultado(inseridos=1)
@@ -262,8 +262,8 @@ async def test_comando_importa_para_a_pessoa_semeia_o_portfolio_e_sai_com_1_se_h
     chaves: Chaves,
     pessoas: None,
     origem: Origem,
-    de_ana: RepositorioPlanos,
-    sem_login: RepositorioPlanos,
+    de_ana: SemVersao,
+    sem_login: SemVersao,
     pasta_de_chaves: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],

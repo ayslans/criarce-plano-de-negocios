@@ -5,7 +5,10 @@ from datetime import datetime
 from typing import Any
 
 import pytest
-from conftest import Cliente, Con, Entrar, Externo, Subir
+from conftest import Cliente, Con, Entrar, Externo, Subir, formar_equipe
+
+from criarce.banco import Pool
+from criarce.seguranca.chaves import Chaves
 
 CONVITES = "/api/administracao/convites"
 HELENA = "helena@exemplo.com"
@@ -56,14 +59,14 @@ async def test_so_a_equipe_do_criarce_entra(
 
 
 async def test_lista_os_convites_de_mentor_do_mais_novo_ao_mais_antigo_com_a_situacao(
-    rafael: Cliente, con: Con
+    rafael: Cliente, con: Con, pool: Pool, chaves: Chaves
 ) -> None:
     assert await listar(rafael) == {"convites": [], "emailConfigurado": True}
     situacoes = {
         "pendente": "email = email",
         "nao-enviado": "enviado_em = null",
         "vencido": "enviado_em = null, expira_em = now()",
-        "cancelado": "expira_em = now(), cancelado_em = now()",
+        "cancelado": "expira_em = now(), cancelado_em = now() - interval '1 minute'",
         "aceito": "expira_em = now(), cancelado_em = now(), aceito_em = now() - interval '1 hour'",
     }
     criados = {}
@@ -71,7 +74,8 @@ async def test_lista_os_convites_de_mentor_do_mais_novo_ao_mais_antigo_com_a_sit
         criados[situacao] = await convidar(rafael, f"{situacao}@exemplo.com")
         await con.execute(f"update convites set {mudanca} where id = $1", criados[situacao]["id"])
     de_equipe = await convidar(rafael, "equipe@exemplo.com")
-    await con.execute("update convites set tipo = 'equipe' where id = $1", de_equipe["id"])
+    equipe_id = await formar_equipe(con, pool, chaves)
+    await con.execute("update convites set tipo = 'equipe', equipe_id = $2 where id = $1", de_equipe["id"], equipe_id)
 
     lidos = (await listar(rafael))["convites"]
     assert [(c["id"], c["situacao"]) for c in lidos] == [(c["id"], s) for s, c in reversed(criados.items())]
@@ -123,15 +127,16 @@ async def test_cancelar_duas_vezes_devolve_o_mesmo_estado_e_o_cancelado_nao_e_re
 
 @pytest.mark.parametrize("acao", ["reenviar", "cancelar"])
 async def test_convite_aceito_inexistente_ou_de_equipe_nao_muda(
-    acao: str, rafael: Cliente, externo: Externo, con: Con
+    acao: str, rafael: Cliente, externo: Externo, con: Con, pool: Pool, chaves: Chaves
 ) -> None:
     inexistente = (404, {"erro": "Convite não encontrado."})
     assert await pedir(rafael, "POST", f"{CONVITES}/{ID}/{acao}") == inexistente
     assert (await pedir(rafael, "POST", f"{CONVITES}/x/{acao}"))[0] == 400
     url = f"{CONVITES}/{(await convidar(rafael))['id']}/{acao}"
-    await con.execute("update convites set tipo = 'equipe'")
+    equipe_id = await formar_equipe(con, pool, chaves)
+    await con.execute("update convites set tipo = 'equipe', equipe_id = $1", equipe_id)
     assert await pedir(rafael, "POST", url) == inexistente
-    await con.execute("update convites set tipo = 'mentor', aceito_em = now()")
+    await con.execute("update convites set tipo = 'mentor', equipe_id = null, aceito_em = now()")
     status, corpo = await pedir(rafael, "POST", url)
     assert (status, corpo["motivo"]) == (409, "convite_aceito")
     assert len(externo.pedidos) == 1

@@ -6,7 +6,8 @@ import uuid
 from criarce.banco import Conexao, assumir_conta, voltar_ao_app
 
 
-# Na transação do ato. A conta já precisa existir: abra-a antes, com `abrir_conta`. `ids` leva só identificadores.
+# Na transação do ato. A conta já precisa existir: abra-a antes, com `abrir_conta_pessoal`.
+# `ids` leva só identificadores.
 async def registrar_ato(con: Conexao, account_hash: str, acao: str, **ids: str) -> None:
     await assumir_conta(con, "app_agent_rw", account_hash)
     await con.execute(

@@ -29,7 +29,9 @@ Entrada própria do mentor, em `/entrar/mentor`, e aceite dos convites de mentor
 - Quem já entrou e abre `/entrar/mentor` segue direto para a sua área.
 - Os títulos de "Recusado" e de falha de rede repetem "Você recebeu um convite".
 - Falha ao abrir: "Não foi possível abrir o convite. Confira a conexão e tente novamente."
+- No convite de equipe, se a pessoa criou um documento depois de abrir a tela, o aceite espera, a lista é atualizada e a tela diz: "Os seus documentos mudaram. Confira a lista antes de aceitar."
 - Falha ao aceitar: "Não foi possível aceitar o convite. Confira a conexão e tente novamente."
+- Falha ao ler a conta, depois de "Ir para a minha conta": "Não foi possível carregar sua conta. Confira a conexão e tente novamente."
 - No protótipo navegável, `/convite` mostra "Esta tela faz parte do app com servidor."
 
 **E-mails do convite**

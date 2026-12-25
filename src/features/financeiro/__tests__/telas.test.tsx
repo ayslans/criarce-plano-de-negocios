@@ -153,8 +153,9 @@ describe("Rascunho inválido e autosave", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Não salvo")
 
     act(() => {
-      usePlanStore.getState().marcarSalvando()
-      usePlanStore.getState().marcarSalvo("financeiro", new Date())
+      const { plano, marcarSalvando, marcarSalvo } = usePlanStore.getState()
+      marcarSalvando()
+      marcarSalvo(plano!.id, "financeiro", { dados: plano!.financeiro })
     })
     expect(screen.getByRole("status")).toHaveTextContent("Não salvo")
 
@@ -304,6 +305,20 @@ describe("Sazonalidade", () => {
   it("mostra uma aba por ano", () => {
     emTela(<FormularioSazonalidade />, "sazonalidade")
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Ano 1", "Ano 2", "Ano 3", "Ano 4", "Ano 5"])
+  })
+
+  it.each(["{Enter}", " "])("na edição, as setas percorrem os anos e a tecla %j abre o escolhido", async (tecla) => {
+    const user = userEvent.setup()
+    emTela(<FormularioSazonalidade />, "sazonalidade")
+    const aba = (ano: number) => screen.getByRole("tab", { name: `Ano ${ano}` })
+    act(() => aba(1).focus())
+    await user.keyboard("{ArrowRight}")
+    expect(aba(2)).toHaveFocus()
+    await user.keyboard(tecla)
+    expect(aba(2)).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("textbox", { name: "Variação do custo fixo, Ano 2" })).toBeEnabled()
+    await user.keyboard("{ArrowLeft}")
+    expect(aba(1)).toHaveFocus()
   })
 })
 

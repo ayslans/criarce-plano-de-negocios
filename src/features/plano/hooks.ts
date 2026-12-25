@@ -1,62 +1,145 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { hashKey, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
-import { clientePlanos, GravacaoSuperadaError, repetirConsulta } from "@/features/plano/cliente-planos"
+import {
+  clientePlanos,
+  ConflitoError,
+  documentoDaVersao,
+  GravacaoSuperadaError,
+  PlanoNaoEncontradoError,
+  repetirConsulta,
+  TextoNaoSalvoError,
+  versaoPosterior,
+  type PlanoAberto,
+} from "@/features/plano/cliente-planos"
 import { calcularProgresso } from "@/features/plano/progresso"
+import { resumoDoPlano, schemasSalvaveis } from "@/features/plano/secoes-salvaveis"
+import { SessaoExpiradaError } from "@/lib/api"
 import type { ChaveSalvavel } from "@/lib/etapas"
-import { usePlanStore } from "@/stores/usePlanStore"
-import type { BusinessPlan } from "@/types/business-plan"
+import { planosPorSalvar, usePlanStore } from "@/stores/usePlanStore"
+import { useSalvarTela } from "@/stores/useSalvarTela"
 
 export const ATRASO_AUTOSAVE_MS = 800
 
-export function usePlano(id: string) {
-  const consulta = useQuery({ queryKey: ["plan", id], queryFn: () => clientePlanos.obter(id), retry: repetirConsulta })
-  const hidratar = usePlanStore((s) => s.hidratar)
-  const { data } = consulta
+const SECOES = Object.keys(schemasSalvaveis) as ChaveSalvavel[]
 
-  // Só hidrata ao trocar de plano: um refetch não pode sobrescrever edições locais.
+/** Quem está em um formulário ou diálogo não vê o conteúdo mudar sob o cursor. */
+const pessoaOcupada = () => Boolean(document.activeElement?.closest("input, textarea, select, form, [role=dialog]"))
+
+/** Texto relido só entra na tela com tudo salvo e sem ninguém digitando. Fora disso, espera a próxima leitura. */
+function receberLeitura(lido: PlanoAberto) {
+  const { plano, dirty, bases, rascunhoInvalido, hidratar } = usePlanStore.getState()
+  if (plano?.id !== lido.id) return hidratar(lido)
+  const { versao } = lido
+  if (!versao || dirty.size > 0 || rascunhoInvalido || pessoaOcupada()) return
+  // Leitura pedida antes de uma gravação e recebida depois dela: a tela já está à frente.
+  if (Object.values(bases).some((base) => versaoPosterior(base, versao))) return
+  if (SECOES.some((secao) => hashKey([lido[secao]]) !== hashKey([plano[secao]]))) hidratar(lido)
+}
+
+/** Relê o plano. As seções por salvar seguem na base antiga, e por isso conservam as chaves pendentes, menos a que será refeita. */
+const reler = (id: string, refeita?: ChaveSalvavel) => {
+  const { plano, dirty, guardados } = usePlanStore.getState()
+  const porSalvar = plano?.id === id ? dirty : guardados[id]?.dirty
+  return clientePlanos.obter(id, [...(porSalvar ?? [])].filter((secao) => secao !== refeita))
+}
+
+export function usePlano(id: string) {
+  const consulta = useQuery({ queryKey: ["plan", id], queryFn: () => reler(id), retry: repetirConsulta })
+  const { data, dataUpdatedAt } = consulta
+
+  // O texto por salvar volta sem esperar a leitura, que falha para quem saiu da equipe.
   useEffect(() => {
-    if (data && usePlanStore.getState().plano?.id !== data.id) hidratar(data)
-  }, [data, hidratar])
+    const { guardados, hidratar } = usePlanStore.getState()
+    const guardado = guardados[id]
+    if (guardado?.plano && guardado.dirty.size > 0) hidratar(guardado.plano)
+  }, [id])
+
+  // Pela hora, e não só pelo dado: uma leitura ignorada pode se repetir igual quando a pessoa já parou de digitar.
+  useEffect(() => {
+    if (data) receberLeitura(data)
+  }, [data, dataUpdatedAt])
 
   return consulta
 }
 
-const enviarSecao = (id: string, secao: ChaveSalvavel, dados: unknown, keepalive = false) =>
-  clientePlanos.salvarSecao(id, secao, dados, keepalive)
-
 // A resposta repetida de um reenvio traz a versão daquela gravação: não pode apagar o que foi salvo depois.
 // Sem entrada no cache não há como comparar, e a próxima abertura consulta o servidor.
-const guardarResposta = (queryClient: QueryClient, id: string, salvo: BusinessPlan) =>
-  queryClient.setQueryData<BusinessPlan>(["plan", id], (atual) => (atual && salvo.atualizadoEm < atual.atualizadoEm ? atual : atual && salvo))
+const guardarResposta = (queryClient: QueryClient, id: string, salvo: PlanoAberto) =>
+  queryClient.setQueryData<PlanoAberto>(["plan", id], (atual) => (atual && salvo.atualizadoEm < atual.atualizadoEm ? atual : atual && salvo))
+
+type EstadoPlano = ReturnType<typeof usePlanStore.getState>
+type Envio = { id: string; secao: ChaveSalvavel; dados: unknown; base?: string; keepalive?: boolean }
+
+/** O texto e a base saem juntos da store: uma base mais nova faria o servidor aceitar um texto antigo. */
+const envioDe = ({ plano, bases }: Pick<EstadoPlano, "plano" | "bases">, secao: ChaveSalvavel): Envio => ({
+  id: plano!.id,
+  secao,
+  dados: plano![secao],
+  base: bases[secao],
+})
+
+/** Tudo o que falta gravar em um plano, menos o que espera uma escolha. */
+const enviosDe = (aberto: Pick<EstadoPlano, "plano" | "bases" | "dirty" | "conflitos">): Envio[] =>
+  [...aberto.dirty].filter((secao) => !aberto.conflitos[secao]).map((secao) => envioDe(aberto, secao))
+
+/** Toda gravação de seção passa por aqui. A recusa por conflito fica registrada na store. */
+async function gravarSecao(queryClient: QueryClient, { id, secao, dados, base, keepalive }: Envio): Promise<void> {
+  try {
+    const salvo = await clientePlanos.salvarSecao(id, secao, dados, { keepalive, base })
+    guardarResposta(queryClient, id, salvo)
+    usePlanStore.getState().marcarSalvo(id, secao, { dados, base, versao: salvo.versao })
+  } catch (erro) {
+    if (erro instanceof ConflitoError) usePlanStore.getState().marcarConflito(id, secao, erro.motivo, base)
+    throw erro
+  }
+}
+
+// Superada, a versão nova confirma o texto. Recusada, a store já sabe se há o que escolher ou se a resposta chegou tarde.
+const semFalha = (erro: unknown) => erro instanceof GravacaoSuperadaError || erro instanceof ConflitoError
 
 export class RascunhoInvalidoError extends Error {}
 
-/** Grava o que ainda está sujo e só resolve com tudo confirmado. Para antes de encerrar a sessão. */
+/** Grava o que ainda está sujo, também em planos deixados antes, e só resolve com tudo confirmado. Para antes de encerrar a sessão. */
 export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
   // Valor fora do schema nunca chegou à store: sair agora o perderia.
   if (usePlanStore.getState().rascunhoInvalido) throw new RascunhoInvalidoError("Há um valor inválido na tela")
   // Repete enquanto houver edição feita durante o envio.
-  while (usePlanStore.getState().dirty.size > 0) {
-    const { plano, dirty, marcarSalvo, marcarErro } = usePlanStore.getState()
-    if (!plano) return
-    await Promise.all(
-      [...dirty].map(async (secao) => {
-        const enviado = plano[secao]
-        try {
-          guardarResposta(queryClient, plano.id, await enviarSecao(plano.id, secao, enviado))
-        } catch (erro) {
-          // A seção segue dirty, e a próxima volta confirma a versão nova.
-          if (erro instanceof GravacaoSuperadaError) return
+  for (;;) {
+    const abertos = planosPorSalvar(usePlanStore.getState())
+    if (abertos.length === 0) return
+    const envios = abertos.flatMap(enviosDe)
+    // O que resta espera por uma escolha: sair agora o perderia.
+    if (envios.length === 0) throw new Error("Há seções em conflito")
+    // Espera todos: a mensagem de falha nomeia os planos que continuam por salvar.
+    const resultados = await Promise.allSettled(
+      envios.map((envio) =>
+        gravarSecao(queryClient, envio).catch((erro) => {
+          // A seção segue dirty, e a próxima volta confirma a versão nova ou para no conflito.
+          if (semFalha(erro)) return
+          usePlanStore.getState().marcarErro(envio.id)
           throw erro
-        }
-        if (usePlanStore.getState().plano?.[secao] === enviado) marcarSalvo(secao, new Date())
-      }),
-    ).catch((erro) => {
-      marcarErro()
-      throw erro
-    })
+        }),
+      ),
+    )
+    const falha = resultados.find((resultado) => resultado.status === "rejected")
+    if (falha) throw falha.reason
+  }
+}
+
+/** Entrar em uma equipe ou sair dela muda a conta usada: o que falta salvar vai antes, ou a troca não segue. */
+export async function salvarAntesDeTrocar(queryClient: QueryClient): Promise<void> {
+  try {
+    await salvarPendentes(queryClient)
+  } catch (erro) {
+    const planos = planosPorSalvar(usePlanStore.getState()).map(({ plano }) => resumoDoPlano(plano))
+    if (erro instanceof SessaoExpiradaError || planos.length === 0) throw erro
+    const nomes = new Intl.ListFormat("pt-BR").format(planos.map(({ nome }) => nome))
+    throw new TextoNaoSalvoError(
+      `Não foi possível salvar suas alterações em ${nomes}, e por isso nada foi mudado. Abra o plano, resolva o que falta e tente novamente.`,
+      planos[0].id,
+    )
   }
 }
 
@@ -64,7 +147,7 @@ export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
  * O formulário só grava na store quando o campo perde o foco, e recarregar a página não tira o foco dele.
  * O evento percorre o mesmo caminho da saída normal do campo, inclusive a conversão dos numéricos, sem mover o cursor.
  */
-const gravarCampoEmFoco = () => {
+export const gravarCampoEmFoco = () => {
   const campo = document.activeElement
   if (campo?.matches("input, textarea, select")) campo.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
 }
@@ -72,13 +155,12 @@ const gravarCampoEmFoco = () => {
 export function useAutosave(id: string) {
   const queryClient = useQueryClient()
   const { mutateAsync } = useMutation({
-    mutationFn: ({ secao, dados }: { secao: ChaveSalvavel; dados: unknown }) => enviarSecao(id, secao, dados),
+    mutationFn: (envio: Envio) => gravarSecao(queryClient, envio),
   })
 
   useEffect(() => {
     const timers = new Map<ChaveSalvavel, ReturnType<typeof setTimeout>>()
     const emVoo = new Set<ChaveSalvavel>()
-    const guardarNoCache = (salvo: BusinessPlan) => guardarResposta(queryClient, id, salvo)
 
     const agendar = (secao: ChaveSalvavel) => {
       clearTimeout(timers.get(secao))
@@ -87,40 +169,35 @@ export function useAutosave(id: string) {
 
     const enviar = async (secao: ChaveSalvavel) => {
       timers.delete(secao)
-      const { plano, dirty, marcarSalvando, marcarSalvo, marcarErro } = usePlanStore.getState()
-      if (plano?.id !== id || !dirty.has(secao) || emVoo.has(secao)) return
-      const enviado = plano[secao]
+      const estado = usePlanStore.getState()
+      if (estado.plano?.id !== id || !estado.dirty.has(secao) || estado.conflitos[secao] || emVoo.has(secao)) return
       emVoo.add(secao)
-      marcarSalvando()
+      estado.marcarSalvando()
       try {
-        guardarNoCache(await mutateAsync({ secao, dados: enviado }))
+        await mutateAsync(envioDe(estado, secao))
         // Edição durante o envio: a seção segue dirty e é reenviada com o valor novo.
-        if (usePlanStore.getState().plano?.[secao] === enviado) marcarSalvo(secao, new Date())
-        else agendar(secao)
+        if (usePlanStore.getState().dirty.has(secao)) agendar(secao)
       } catch (erro) {
         // Superada: se a versão nova também falhar, a seção segue dirty e é reenviada.
-        if (erro instanceof GravacaoSuperadaError) agendar(secao)
-        else marcarErro()
+        if (semFalha(erro)) agendar(secao)
+        else estado.marcarErro(id)
       } finally {
         emVoo.delete(secao)
       }
     }
 
-    /** Envia já todas as seções sujas. keepalive só ao fechar ou ocultar a aba: corpos acima de 64 KB são recusados com ele. */
+    /** Envia já as seções sujas, menos as que esperam uma escolha. keepalive só ao fechar ou ocultar a aba: corpos acima de 64 KB são recusados com ele. */
     const descarregar = (keepalive: boolean) => {
-      const { plano, dirty, marcarSalvo } = usePlanStore.getState()
-      if (plano?.id !== id) return
-      dirty.forEach((secao) => {
-        const enviado = plano[secao]
-        enviarSecao(id, secao, enviado, keepalive)
-          .then((salvo) => {
-            guardarNoCache(salvo)
-            if (usePlanStore.getState().plano?.[secao] === enviado) marcarSalvo(secao, new Date())
-          })
-          .catch(() => undefined)
-      })
+      const estado = usePlanStore.getState()
+      if (estado.plano?.id !== id) return
+      const envios = enviosDe(estado)
+      if (envios.length > 0) estado.marcarSalvando()
+      envios.forEach((envio) =>
+        gravarSecao(queryClient, { ...envio, keepalive }).catch((erro) => erro instanceof GravacaoSuperadaError || estado.marcarErro(id)),
+      )
     }
 
+    // A confirmação em qualquer tela é de `Providers`. Esta acrescenta o que ainda está no formulário.
     // O campo em foco é gravado aqui, e não em um ouvinte do formulário: os filhos montam depois, e o deles rodaria após o envio.
     // Os timers seguem ativos: se a página continuar aberta e o envio falhar, o autosave tenta de novo.
     const antesDeFechar = (evento: BeforeUnloadEvent) => {
@@ -155,17 +232,83 @@ export function useAutosave(id: string) {
       timers.forEach(clearTimeout)
       window.removeEventListener("beforeunload", antesDeFechar)
       document.removeEventListener("visibilitychange", aoOcultar)
-      const { plano, dirty } = usePlanStore.getState()
-      // Cache local coerente com a store, caso a volta ao plano ocorra antes da resposta do servidor.
-      // A store guarda a data da abertura: a do cache, mais nova, fica para barrar respostas repetidas.
-      if (plano?.id === id && dirty.size > 0)
-        queryClient.setQueryData<BusinessPlan>(["plan", id], (atual) =>
-          atual && atual.atualizadoEm > plano.atualizadoEm ? { ...plano, atualizadoEm: atual.atualizadoEm } : plano,
-        )
       descarregar(false)
     }
   }, [id, mutateAsync, queryClient])
 }
+
+/** Só vale para a escolha pedida: a pessoa pode ter trocado de plano, ou já resolvido, enquanto a leitura vinha. */
+const aindaEmConflito = (id: string, secao: ChaveSalvavel) => {
+  const { plano, conflitos } = usePlanStore.getState()
+  return plano?.id === id && conflitos[secao]?.motivo === "secao_alterada" && conflitos[secao].meu === undefined
+}
+
+/** Uma gravação como as outras: se falhar, o texto segue na tela como não salvo. */
+function gravarAgora(queryClient: QueryClient, id: string, secao: ChaveSalvavel) {
+  const { marcarSalvando, marcarErro } = usePlanStore.getState()
+  marcarSalvando()
+  gravarSecao(queryClient, envioDe(usePlanStore.getState(), secao)).catch((erro) => semFalha(erro) || marcarErro(id))
+}
+
+/**
+ * A leitura trouxe outro documento, ou nenhum. Só o servidor sabe se o texto ainda pode ir para lá:
+ * reenvia a seção com a base que ela já tinha. Devolve se ainda há uma escolha a fazer.
+ */
+async function reenviarComBaseAntiga(queryClient: QueryClient, id: string, secao: ChaveSalvavel): Promise<boolean> {
+  const { dados, base } = envioDe(usePlanStore.getState(), secao)
+  try {
+    const salvo = await clientePlanos.salvarSecao(id, secao, dados, { base })
+    guardarResposta(queryClient, id, salvo)
+    if (!aindaEmConflito(id, secao)) return false
+    const { manterMeu, marcarSalvo } = usePlanStore.getState()
+    manterMeu(secao, salvo.versao)
+    marcarSalvo(id, secao, { dados, base: salvo.versao, versao: salvo.versao })
+    // Editada durante o reenvio: o autosave a ignorou por estar em conflito.
+    if (usePlanStore.getState().dirty.has(secao)) gravarAgora(queryClient, id, secao)
+    return false
+  } catch (erro) {
+    if (!(erro instanceof ConflitoError)) throw erro
+    // O documento é o da pessoa, agora na equipe.
+    if (erro.motivo === "secao_alterada") return aindaEmConflito(id, secao)
+    usePlanStore.getState().marcarConflito(id, secao, erro.motivo, base)
+    return false
+  }
+}
+
+/** Lê o texto salvo da seção em conflito. Devolve `undefined` se não há mais o que fazer com ele. */
+async function lerSalvo(queryClient: QueryClient, id: string, secao: ChaveSalvavel): Promise<PlanoAberto | undefined> {
+  const lido = await reler(id, secao).catch((erro) => {
+    if (erro instanceof PlanoNaoEncontradoError) return undefined
+    throw erro
+  })
+  if (lido && !lido.versao) throw new Error("Resposta sem Plano-Versao")
+  if (!aindaEmConflito(id, secao)) return
+  const mesmoDocumento = documentoDaVersao(lido?.versao) === documentoDaVersao(usePlanStore.getState().bases[secao])
+  if (!mesmoDocumento && !(await reenviarComBaseAntiga(queryClient, id, secao))) return
+  if (!lido) throw new PlanoNaoEncontradoError("Não há texto salvo a mostrar")
+  guardarResposta(queryClient, id, lido)
+  return lido
+}
+/** "Ver o texto do colega": guarda o da pessoa, com o que estiver no formulário, e mostra o que está salvo. */
+export async function verTextoSalvo(queryClient: QueryClient, id: string, secao: ChaveSalvavel): Promise<void> {
+  const lido = await lerSalvo(queryClient, id, secao)
+  if (!lido) return
+  gravarCampoEmFoco()
+  const { formulario } = useSalvarTela.getState()
+  const rascunho = formulario?.secao === secao ? { tela: window.location.pathname, valores: formulario.lerValores() } : undefined
+  usePlanStore.getState().mostrarSalvo(secao, lido, rascunho)
+}
+
+/** "Manter o meu": grava o texto da pessoa sobre a versão que acabou de ler. */
+export async function manterMeuTexto(queryClient: QueryClient, id: string, secao: ChaveSalvavel): Promise<void> {
+  const lido = await lerSalvo(queryClient, id, secao)
+  if (!lido) return
+  usePlanStore.getState().manterMeu(secao, lido.versao)
+  gravarAgora(queryClient, id, secao)
+}
+
+export const voltarAoMeuTexto = (secao: ChaveSalvavel) =>
+  usePlanStore.getState().voltarAoMeu(secao, useSalvarTela.getState().formulario?.secao === secao)
 
 export function useProgresso(): Record<number, number> {
   const plano = usePlanStore((s) => s.plano)

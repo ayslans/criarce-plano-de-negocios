@@ -15,7 +15,7 @@ import { TRILHAS } from "@/features/jornada/fases"
 import { primeiroNome, type Trilha } from "@/features/jornada/tipos"
 
 export function TelaTrilha() {
-  const { jornada, salvar } = useJornada()
+  const { jornada, equipe, salvar } = useJornada()
   const router = useRouter()
   // Sem conexão, o padrão do Query deixaria a gravação em espera, sem avisar.
   const gravacao = useMutation({ mutationFn: (trilha: Trilha) => salvar({ trilha }), networkMode: "always" })
@@ -37,7 +37,10 @@ export function TelaTrilha() {
           {`${primeiroNome(perfil.nome)}, escolha o caminho que combina com o momento da sua startup. Você pode trocar depois, sem perder respostas.`}
         </Personagem>
         <section className="flex flex-col gap-6">
-          <TituloTela>Em qual momento a sua startup está hoje?</TituloTela>
+          <div className="flex flex-col gap-2">
+            <TituloTela>Em qual momento a sua startup está hoje?</TituloTela>
+            {equipe && <p className="text-sm text-texto-suave">A trilha vale para toda a equipe.</p>}
+          </div>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
             {(Object.keys(TRILHAS) as Trilha[]).map((opcao) => {
               const { nome, acao, ...escolha } = TRILHAS[opcao]

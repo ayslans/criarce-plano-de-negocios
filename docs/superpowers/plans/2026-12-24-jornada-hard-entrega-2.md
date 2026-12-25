@@ -310,9 +310,10 @@ def abrir_nome(chaves: Chaves, equipe_id: UUID, envelope: bytes) -> str
 - `equipe_passagens`: `participacao_id`, `origem_entity_id`, `destino_entity_id` (único). Liga cada documento trazido à sua cópia, porque `entity_id` é único no banco inteiro e o id do plano pode mudar na chegada.
 - `convites` ganha `equipe_id`, com `check ((tipo = 'equipe') = (equipe_id is not null))`, e o índice de pendentes passa a `(email, tipo, equipe_id) nulls not distinct`.
 - `criarce_app` lê, insere e altera as tabelas novas. `app_agent_rw` lê só `equipe_pessoas (id, usuario_id, equipe_id, saida_em)` e `equipe_passagens`.
-- `travar_participacao` usa `pg_advisory_xact_lock_shared(hashtextextended('participacao:' || usuario_id, 0))` e relê a equipe. É a primeira instrução de `idempotencia.executar` e da gravação da jornada. Sem `usuario_id`, não faz nada.
+- `travar_participacao` usa `pg_advisory_xact_lock_shared(hashtextextended('participacao:' || usuario_id, 0))` e relê a equipe. É a primeira instrução de `idempotencia.executar` e da gravação da jornada pessoal. A jornada da equipe trava antes a linha de `equipes`. Sem `usuario_id`, não faz nada.
 - `ContaMudou` com `entrou`: o repositório reabre a conta e refaz o pedido, no máximo três vezes. Por saída, ou de uma equipe para outra: `Conflito("fora_da_equipe")`, com "Você não participa mais desta equipe. O texto não foi gravado."
-- Ordem das travas: linha de `equipes`, depois pessoas. É a mesma nas tarefas 8, 11 e 13.
+- Ordem das travas: linha de `equipes`, linha de `convites`, pessoas em ordem de id, linha de `users`. É a mesma nas tarefas 8, 11 e 13. O `equipe_id` de um convite não muda, então é lido sem trava para travar a equipe primeiro.
+- Gravação da jornada refeita porque a pessoa entrou em uma equipe: para integrante, grava só o perfil, e startup, cidade e trilha da equipe permanecem. Para representante, que acabou de criar a equipe, grava tudo.
 - Jornada: a conta pessoal guarda o formato atual. A da equipe guarda, em `entities.jornadas`, só `{cidade, trilha}`; a startup vem de `equipes`. Na leitura, startup, cidade e trilha da equipe prevalecem. Na gravação, em uma transação, os três vão à equipe, e a linha pessoal mantém os próprios, se já existirem. O perfil atualiza `perfil_envelope`.
 - `trilha: null` nunca apaga a trilha da equipe. No cliente, `gravarJornada` parte da trilha da equipe.
 - Boas-vindas de quem chega: startup e cidade já preenchidas por `equipe`.
@@ -336,7 +337,7 @@ def abrir_nome(chaves: Chaves, equipe_id: UUID, envelope: bytes) -> str
 ```
 GET  /api/equipe -> 200 { equipe: Equipe | null, documentos: { id, nome }[] }
 POST /api/equipe -> 201 Equipe, ou 200 se já existir; 409 "sem_perfil"
-Equipe  = { id, startup, situacao: "em-formacao" | "formada", representante: boolean, pessoas: Pessoa[], convites: Convite[] | null }
+Equipe  = { id, startup, situacao: "em-formacao" | "formada", representante: boolean, pessoas: Pessoa[], convites: Convite[] | null, emailConfigurado: boolean }
 Pessoa  = { id, nome: string | null, email: string | null, funcao: string | null, papel: "representante" | "integrante", voce: boolean }
 ```
 
@@ -355,8 +356,10 @@ async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID) -> int  #
 - Se a equipe já tem plano ativo com o mesmo id, a cópia recebe um id de plano novo.
 - A equipe nasce com startup, cidade, trilha e perfil da jornada pessoal. Sem perfil: `Conflito("sem_perfil")`.
 - `devolver_originais` muda para `active` os originais daquela participação.
-- `desfazer_equipe` abre as contas pessoais, trava equipe e pessoas e, se os participantes mudaram, recomeça. Cada original volta a `active` e recebe, com `gravar_plano`, o conteúdo atual da cópia, com o id do original. Os demais documentos da equipe vão para a representante, com id novo só se o dela já existir. Startup, cidade e trilha atuais também vão para a jornada pessoal da representante. Participações, convites pendentes e equipe recebem a data de encerramento.
+- `desfazer_equipe` abre as contas pessoais, trava equipe, convites pendentes e pessoas e, se os participantes mudaram, recomeça. Cada original volta a `active` e recebe, com `gravar_plano`, o conteúdo atual da cópia, com o id do original. Os demais documentos da equipe vão para a representante. O que veio de outra pessoa, pela passagem ou pela conversão, recebe sempre id novo, para não ser tomado por um plano antigo dela. Os outros mantêm o id, salvo se ela já o tiver. Startup, cidade e trilha atuais também vão para a jornada pessoal da representante. Participações, convites pendentes e equipe recebem a data de encerramento.
 - Comando: `npm run db:desfazer-equipe -- <e-mail de qualquer participante>`. A saída informa quantos documentos ficaram com a representante.
+- Pedido repetido com a chave usada na conta pessoal devolve o documento da equipe: o id do original é traduzido por `equipe_passagens` quando a cópia recebeu id novo.
+- `migrar`, `importar` e `vincular` recusam dono que não seja startup, com explicação, sem interromper a conversão dos demais.
 - `criar` de plano deriva o id com `uuid5` de `{usuario_id}|{chave}` quando há sessão, e devolve o plano existente se ele já estiver na conta, sem gravar.
 - `copiar` trata original `archived` como `destino_removido`, para `migrar` e `importar` não o recriarem.
 - `pessoas[].email` só vem quando `nome` é nulo. `convites` é nulo para integrante e, até a tarefa 11, lista vazia para a representante.
@@ -386,18 +389,18 @@ async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID) -> int  #
 
 **Decisões**
 - Com a linha travada, nesta ordem:
-  1. Sem `Plano-Base`: grava. Comentário no código: `shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3`.
-  2. Seção atual igual à recebida: grava.
+  1. Sem `Plano-Base`: grava, exceto quando a pessoa já saiu de uma equipe, tenha ou não outra ativa, caso em que recebe `fora_da_equipe`. Comentário no código: `shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3`.
+  2. Base de outro documento, que não o atual nem o original dele (item 4): `Conflito("outro_documento")`, mesmo com texto igual. Nos demais casos, seção atual igual à recebida: grava.
   3. A versão de referência é a maior entre a base e as versões gravadas pelas chaves pendentes que tiveram sucesso neste documento, lidas de `idempotency.keys`.
   4. A base vale se o `entity_id` é o do documento atual, ou o original dele em `equipe_passagens` de uma participação ativa da própria pessoa.
-  5. Seção atual igual à da versão de referência: grava. Diferente, ou versão inexistente: `Recusa("secao_alterada", 409)`.
+  5. Seção atual igual à da versão de referência: grava. Diferente, ou versão inexistente: `Conflito("secao_alterada")`.
 - Quem não tem equipe ativa, já teve uma e envia base de outro documento, ou de um plano que não existe na conta, recebe `fora_da_equipe`.
 - `entity_id` na base impede que o mesmo número de versão, em duas contas, passe por igual.
 - A base e as pendentes ficam fora do `conteudo` do `Pedido`: reenviar a mesma chave com base mais nova não pode virar "outro conteúdo".
 - Resposta: `{"erro": "Esta seção mudou depois que você a abriu. O seu texto não foi gravado.", "motivo": "secao_alterada"}`, sem `Retry-After`. Cabeçalho malformado: 400.
 
 - [ ] Testes: seções diferentes gravam a partir da mesma base; mesma seção, a segunda recebe 409 sem conteúdo no corpo; reenvio com a mesma chave repete o resultado, também com base mais nova; versão inexistente é conflito; sem base, grava; mesmo texto dos dois lados, grava
-- [ ] Testes de borda: `gravacao_sem_resposta_seguida_de_outra_nao_e_conflito`, com a primeira em `Plano-Pendentes`; `aba_aberta_antes_da_passagem_continua_a_gravar`; `mesma_versao_de_outra_conta_nao_e_aceita`; `aba_de_quem_saiu_recebe_fora_da_equipe`, com o plano presente e ausente na conta pessoal
+- [ ] Testes de borda: `gravacao_sem_resposta_seguida_de_outra_nao_e_conflito`, com a primeira em `Plano-Pendentes`; `aba_aberta_antes_da_passagem_continua_a_gravar`; `mesma_versao_de_outra_conta_nao_e_aceita`; `aba_de_quem_saiu_recebe_fora_da_equipe`, com o plano presente e ausente na conta pessoal; a mesma chave usada na equipe e repetida depois da saída não muda o plano pessoal; quem sai, edita e volta não grava, pela aba antiga, na cópia anterior da equipe
 - [ ] Ver a falha, implementar, ver passar
 - [ ] Verificação completa e commit `feat: gravação de seção confere a versão de base`
 
@@ -413,7 +416,7 @@ async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID) -> int  #
 ```ts
 // cliente-planos.ts
 export type PlanoAberto = BusinessPlan & { versao?: string } // de Plano-Versao; ausente no protótipo
-export class ConflitoError extends Error { motivo: "secao_alterada" | "fora_da_equipe" }
+export class ConflitoError extends Error { motivo: "secao_alterada" | "outro_documento" | "fora_da_equipe" }
 salvarSecao(id, secao, dados, opcoes?: { keepalive?: boolean; base?: string }): Promise<PlanoAberto>
 
 // usePlanStore.ts
@@ -424,7 +427,7 @@ revisao: number // key do conteúdo: muda quando o texto da tela precisa ser ref
 
 **Decisões**
 - **A base é por seção.** Abrir o plano define todas; gravar uma seção atualiza só a dela. Uma base única faria a gravação da seção A validar um texto antigo da B.
-- `cliente-planos.ts` guarda, por seção, as chaves enviadas sem resposta confirmada e as manda em `Plano-Pendentes`. Uma confirmação esvazia a lista.
+- `cliente-planos.ts` guarda, por seção, as chaves enviadas sem resposta confirmada e as manda em `Plano-Pendentes`, que é omitido com a lista vazia. Uma confirmação ou uma releitura do plano esvazia a lista.
 - Dado relido do servidor só entra na store quando alguma seção difere, nada está pendente nem inválido e nenhum campo está em foco. Aí `hidratar` refaz bases e soma 1 em `revisao`. Fora disso, espera a próxima leitura.
 - Seção em conflito continua em `dirty`, para o aviso do navegador ao fechar, e sai da gravação automática e de `descarregar`. `salvarPendentes` falha com conflito aberto, como já faz com rascunho inválido.
 - Aviso, com `role="alert"`, no topo da tela do plano:
@@ -433,9 +436,10 @@ revisao: number // key do conteúdo: muda quando o texto da tela precisa ser ref
 |---|---|---|
 | Seção alterada | "Esta seção mudou em outra janela ou por um colega. O seu texto está na tela e ainda não foi salvo." | "Ver o texto do colega", "Manter o meu" |
 | Vendo o outro texto | "Este é o texto salvo. O seu continua guardado nesta aba." | "Usar este texto", "Voltar ao meu" |
+| Outro documento | "Este plano mudou de lugar. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 | Fora da equipe | "Você não participa mais desta equipe. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 
-- "Ver o texto do colega" relê o plano, guarda o texto da pessoa em `meu` e mostra o do servidor. "Manter o meu" relê só para obter a base nova e grava. Se a releitura falhar, o conflito e o texto permanecem, com a explicação.
+- "Ver o texto do colega" relê o plano, guarda o texto da pessoa em `meu` e mostra o do servidor. "Manter o meu" relê só para obter a base nova e grava. Nos dois casos, se a releitura responde 404 ou traz outro documento (a parte da `Plano-Versao` antes do ponto difere da base da seção), a tela reenvia o texto com a base que já tinha e segue a resposta: `fora_da_equipe` e `outro_documento` levam ao aviso correspondente, sem trocar nem gravar nada, e `secao_alterada` mostra que o documento é o mesmo, agora na equipe, e a escolha continua com a versão lida. Se a releitura falhar, o conflito e o texto permanecem, com a explicação. Texto não salvo, aberto ou deixado em outro plano, pede confirmação ao fechar a aba em qualquer tela e aparece em "Meus documentos". Enquanto o texto salvo aparece, os campos ficam só para leitura, no estado próprio do Campo.
 - `SaveStatus` ganha o estado `conflito`: "Não salvo, escolha o texto".
 
 - [ ] Testes: as duas escolhas e a volta ao próprio texto; falha de rede na releitura mantém o texto; `colega_muda_b_enquanto_gravo_a_e_minha_b_antiga_e_enviada_com_a_base_antiga`; `resposta_perdida_e_nova_edicao_enviam_a_chave_pendente`; plano relido sem foco atualiza a tela, e com foco não a muda; fechar a aba com conflito pede confirmação; aba de quem saiu mostra o aviso; protótipo sem cabeçalhos continua a gravar
@@ -457,8 +461,8 @@ POST /api/equipe/convites/{id}/reenviar        -> 200 Convite
 POST /api/equipe/convites/{id}/cancelar        -> 200 Convite
 POST /api/equipe/pessoas/{id}/encerrar         -> 200 Equipe
 POST /api/equipe/pessoas/{id}/representar      -> 200 Equipe
-POST /api/equipe/sair                          -> 204
-POST /api/equipe/desfazer                      -> 204
+POST /api/equipe/sair { equipe }               -> 204
+POST /api/equipe/desfazer { equipe }           -> 204
 consultar, tipo equipe -> { situacao: "valido", tipo: "equipe", startup, documentos: { id, nome }[] }
 ```
 
@@ -468,8 +472,9 @@ consultar, tipo equipe -> { situacao: "valido", tipo: "equipe", startup, documen
 - Aceite, em uma transação: equipe, convite e pessoa travados; confere tipo `startup`, equipe aberta e nenhuma participação ativa; cria a participação, chama `levar_documentos` e grava `perfil_envelope` se houver perfil. A linha de jornada da equipe não muda.
 - Recusas em `consultar` e no aceite: "Você já participa de uma equipe. Saia dela para aceitar este convite." e, para mentor ou CriarCE, o texto da tarefa 4.
 - Passar a representação faz duas alterações na mesma transação: primeiro a atual vira `integrante`.
-- `sair` e `encerrar` gravam `saida_em` e chamam `devolver_originais`. Representante com colegas em `sair`: 409 `passe_a_representacao`. `desfazer` com colegas: 409 `equipe_com_colegas`.
-- Repetir `encerrar`, `representar` e `cancelar` devolve o mesmo estado. Repetir `sair` responde 204.
+- `sair` e `encerrar` gravam `saida_em` e chamam `devolver_originais`. Representante com colegas em `sair`: 409 `passe_a_representacao`. Representante sem colegas em `sair`: 409 `desfaca_a_equipe`. `desfazer` com colegas: 409 `equipe_com_colegas`. Encerrar a própria participação recebe as mesmas recusas de `sair`, e representar quem já saiu recebe 409 `pessoa_saiu`. Reenviar um convite vencido com dez pendentes: 409 `limite_de_convites`.
+- Repetir `encerrar`, `representar` e `cancelar` devolve o mesmo estado. Repetir `sair` ou `desfazer` responde 204. Os dois levam o id da equipe da tela, obrigatório: se não for a equipe atual da pessoa, 204 sem mudança, para que uma aba antiga não encerre outra equipe.
+- Até vinte envios de convite por hora e por equipe, contados com a equipe travada e somados aos convites que a representante atual criou em outras equipes, para que desfazer e recriar não zere a conta. O seguinte recebe 429, sem revelar endereço.
 - Auditoria na conta da equipe: `equipe.criar`, `equipe.entrar`, `equipe.sair`, `equipe.encerrar`, `equipe.representar`, `equipe.desfazer`.
 
 - [ ] Testes: percurso de duas pessoas até "formada"; documentos do colega chegam à equipe; permissões com pedido direto; sessão aberta perde o acesso no pedido seguinte; saída e transferência; décimo primeiro convite; aceite repetido e simultâneo; aceite simultâneo a `desfazer` termina em um dos dois estados completos; startup só aparece em `consultar` com o e-mail certo; e-mail sem o nome da startup

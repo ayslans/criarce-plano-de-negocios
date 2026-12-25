@@ -27,6 +27,15 @@ export type TelaFormulario<V extends FieldValues> = {
   form: UseFormReturn<V>
   /** Grava na store o que já é válido para a seção; chamado ao sair de um campo. */
   salvarRascunho: () => void
+  /** A tela mostra o texto salvo por outra pessoa, à espera da escolha: nada pode ser digitado. */
+  somenteLeitura: boolean
+}
+
+/** O que a pessoa tinha neste formulário quando foi ver o texto salvo, se foi nesta mesma tela. */
+const rascunhoGuardado = (secao: SecaoPlano) => {
+  const conflito = usePlanStore.getState().conflitos[secao]
+  const guardado = conflito?.meu === undefined ? conflito?.rascunho : undefined
+  return guardado?.tela === window.location.pathname ? guardado.valores : undefined
 }
 
 /**
@@ -41,7 +50,9 @@ export function useFormularioSecao<S extends SecaoPlano, V extends FieldValues =
 }: Opcoes<S, V>): TelaFormulario<V> {
   const atualizarSecao = usePlanStore((s) => s.atualizarSecao)
   const registrar = useSalvarTela((s) => s.registrar)
-  const [valoresIniciais] = useState(() => paraFormulario(usePlanStore.getState().plano![secao]))
+  const somenteLeitura = usePlanStore((s) => s.conflitos[secao]?.meu !== undefined)
+  const [guardado] = useState(() => rascunhoGuardado(secao))
+  const [valoresIniciais] = useState(() => guardado ?? paraFormulario(usePlanStore.getState().plano![secao]))
   const form = useForm<V>({
     resolver: zodResolver(schemaFormulario) as Resolver<FieldValues> as Resolver<V>,
     defaultValues: valoresIniciais as never,
@@ -77,12 +88,19 @@ export function useFormularioSecao<S extends SecaoPlano, V extends FieldValues =
   }, [form, secao, paraSecao, gravar])
 
   useEffect(() => {
-    registrar(salvarEContinuar)
+    registrar(salvarEContinuar, { secao, lerValores: () => structuredClone(form.getValues()) })
     return () => registrar(null)
-  }, [registrar, salvarEContinuar])
+  }, [registrar, salvarEContinuar, secao, form])
+
+  // De volta ao próprio texto: um valor inválido continua inválido, com o erro à vista.
+  useEffect(() => {
+    if (!guardado) return
+    salvarRascunho()
+    if (usePlanStore.getState().rascunhoInvalido) void form.trigger()
+  }, [guardado, salvarRascunho, form])
 
   // Ao sair da tela o rascunho inválido é descartado; o aviso não deve ficar preso na próxima.
   useEffect(() => () => usePlanStore.getState().marcarRascunhoInvalido(false), [])
 
-  return { form, salvarRascunho }
+  return { form, salvarRascunho, somenteLeitura }
 }

@@ -4,7 +4,7 @@ import { GoogleLogo } from "@phosphor-icons/react/dist/ssr"
 import { buttonVariants } from "@/components/ui/button"
 import { estiloBotao } from "@/features/entrada/components/estilos"
 import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
-import { usePlanStore } from "@/stores/usePlanStore"
+import { planoPorSalvar, usePlanStore } from "@/stores/usePlanStore"
 
 // Map, e não objeto: ?erro=toString não pode achar nada.
 const MENSAGENS = new Map([
@@ -21,7 +21,7 @@ export function EntrarComGoogle({ erro, destino }: { erro?: string; destino?: De
   const endereco = destino ? `/auth/google?destino=${destino}` : "/auth/google"
   const mensagem = erro && MENSAGENS.get(erro)
   // No servidor e na hidratação o Zustand usa o estado inicial (sem pendências): o HTML não diverge.
-  const planoPendente = usePlanStore((s) => (s.dirty.size > 0 ? s.plano?.id : undefined))
+  const planoPendente = usePlanStore(planoPorSalvar)
   // Com texto não salvo na store, navegar nesta aba o apagaria.
   const outraAba = planoPendente ? { target: "_blank", rel: "noopener" } : {}
   return (

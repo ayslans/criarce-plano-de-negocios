@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import re
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -16,14 +17,20 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from criarce.app import criar_app
-from criarce.banco import Pool, criar_pool
+from criarce.banco import Pool, conexao, criar_pool
 from criarce.config import ler_config
+from criarce.equipes.nome import selar_nome
+from criarce.equipes.passagem import devolver_originais, levar_documentos
 from criarce.login.bearer import emitir_token
 from criarce.login.cripto import hash_token
 from criarce.login.sessoes import Acesso, criar_sessao
 from criarce.operacao.migrar import migrar
 from criarce.operacao.preparar import preparar_chaves, preparar_login_do_app
+from criarce.planos.repositorio import Base, RepositorioPlanos
+from criarce.planos.schema import Plano
 from criarce.seguranca.chaves import Chaves
+from criarce.seguranca.conta import abrir_conta_da_equipe, abrir_conta_pessoal, travar_pessoas
+from criarce.seguranca.envelope import selar_json
 
 RAIZ = Path(__file__).parents[2]
 PADRAO = "postgres://criarce:criarce@127.0.0.1:55432/criarce_test"
@@ -165,23 +172,46 @@ class Cliente:
         self.http = http
         self.headers = {"origin": origem, **({"authorization": f"Bearer {token}"} if token else {})}
 
-    async def gravar(self, metodo: str, url: str, corpo: Any, chave: str | None = "") -> httpx.Response:
+    async def gravar(
+        self, metodo: str, url: str, corpo: Any, chave: str | None = "", extras: dict[str, str] | None = None
+    ) -> httpx.Response:
         # Com escapes, como o navegador manda um surrogate solto.
         conteudo = corpo if isinstance(corpo, bytes) else json.dumps(corpo).encode()
         chaves = {} if chave is None else {"idempotency-key": chave or uuid.uuid4().hex}
-        return await self.http.request(metodo, url, content=conteudo, headers={**self.headers, **chaves})
+        return await self.http.request(
+            metodo, url, content=conteudo, headers={**self.headers, **chaves, **(extras or {})}
+        )
 
     async def criar(self, corpo: Any, chave: str | None = "") -> httpx.Response:
         return await self.gravar("POST", "/api/plans", corpo, chave)
 
-    async def salvar(self, plano_id: str, secao: str, corpo: Any, chave: str | None = "") -> httpx.Response:
-        return await self.gravar("PATCH", f"/api/plans/{plano_id}/sections/{secao}", corpo, chave)
+    async def salvar(
+        self,
+        plano_id: str,
+        secao: str,
+        corpo: Any,
+        chave: str | None = "",
+        *,
+        base: str | None = None,
+        pendentes: str | None = None,
+    ) -> httpx.Response:
+        extras = {n: v for n, v in (("plano-base", base), ("plano-pendentes", pendentes)) if v is not None}
+        return await self.gravar("PATCH", f"/api/plans/{plano_id}/sections/{secao}", corpo, chave, extras)
 
     async def abrir(self, plano_id: str) -> httpx.Response:
         return await self.http.get(f"/api/plans/{plano_id}", headers=self.headers)
 
     async def listar(self) -> httpx.Response:
         return await self.http.get("/api/plans", headers=self.headers)
+
+
+# O app que atende este cliente, para olhar ou trocar o pool dele.
+def app_de(cliente: Cliente) -> FastAPI:
+    transporte = cliente.http._transport
+    assert isinstance(transporte, httpx.ASGITransport)
+    app: Any = transporte.app
+    assert isinstance(app, FastAPI)
+    return app
 
 
 type Subir = Callable[..., Awaitable[httpx.AsyncClient]]
@@ -208,6 +238,12 @@ class Externo:
     @property
     def email(self) -> Any:
         return json.loads(self.pedidos[-1].content)
+
+
+def token_enviado(externo: Externo) -> str:
+    achado = re.search(rf"^{ORIGEM}/convite#([\w-]{{43}})$", externo.email["text"], re.MULTILINE)
+    assert achado
+    return achado[1]
 
 
 @pytest.fixture
@@ -252,6 +288,133 @@ async def entrar(subir: Subir, pool: Pool, con: Con) -> Entrar:
         return Cliente(http, emitir_token(acesso, SEGREDO, datetime.now(UTC))), acesso, sessao
 
     return _entrar
+
+
+# Uma equipe gravada direto no banco, como a criação e o aceite do convite vão deixá-la.
+async def formar_equipe(
+    con: Con,
+    pool: Pool,
+    chaves: Chaves,
+    *pessoas: uuid.UUID,
+    startup: str = "Maré Clara",
+    trilha: str | None = "tracao",
+) -> uuid.UUID:
+    equipe_id = uuid.uuid4()
+    await con.execute(
+        "insert into equipes (id, nome_envelope) values ($1, $2)", equipe_id, selar_nome(chaves, equipe_id, startup)
+    )
+    conta = await abrir_conta_da_equipe(pool, chaves, equipe_id, None)
+    await con.execute(
+        "insert into entities.jornadas (account_hash, pii_envelope) values ($1, $2)",
+        conta.account_hash,
+        selar_json({"cidade": "Fortaleza", "trilha": trilha}, conta.dek, f"{conta.account_hash}|jornada"),
+    )
+    for n, pessoa in enumerate(pessoas):
+        await participar(con, equipe_id, pessoa, "integrante" if n else "representante")
+    return equipe_id
+
+
+async def participar(con: Con, equipe_id: uuid.UUID, usuario_id: uuid.UUID, papel: str = "integrante") -> None:
+    await con.execute(
+        "insert into users (id, email) values ($1, $2) on conflict do nothing", usuario_id, f"{usuario_id}@exemplo.com"
+    )
+    await con.execute(
+        "insert into equipe_pessoas (equipe_id, usuario_id, papel) values ($1, $2, $3)", equipe_id, usuario_id, papel
+    )
+
+
+async def sair_da_equipe(con: Con, usuario_id: uuid.UUID) -> None:
+    await con.execute(
+        "update equipe_pessoas set saida_em = now() where usuario_id = $1 and saida_em is null", usuario_id
+    )
+
+
+# Entrada e saída completas, com os documentos e as travas, como o aceite do convite e as rotas da equipe as farão.
+async def entrar_na_equipe(pool: Pool, chaves: Chaves, equipe_id: uuid.UUID, acesso: Acesso) -> int:
+    pessoal = await abrir_conta_pessoal(pool, chaves, acesso)
+    equipe = await abrir_conta_da_equipe(pool, chaves, equipe_id, acesso)
+    async with conexao(pool) as con, con.transaction():
+        await con.execute("select from equipes where id = $1 for update", equipe_id)
+        await travar_pessoas(con, [acesso.usuario_id])
+        participacao_id = await con.fetchval(
+            "insert into equipe_pessoas (equipe_id, usuario_id, papel) values ($1, $2, 'integrante') returning id",
+            equipe_id,
+            acesso.usuario_id,
+        )
+        return await levar_documentos(con, chaves, pessoal, equipe, participacao_id)
+
+
+async def deixar_a_equipe(pool: Pool, chaves: Chaves, acesso: Acesso) -> int:
+    pessoal = await abrir_conta_pessoal(pool, chaves, acesso)
+    async with conexao(pool) as con, con.transaction():
+        await travar_pessoas(con, [acesso.usuario_id])
+        participacao_id = await con.fetchval(
+            "update equipe_pessoas set saida_em = now() where usuario_id = $1 and saida_em is null returning id",
+            acesso.usuario_id,
+        )
+        return await devolver_originais(con, pessoal, participacao_id)
+
+
+class SemVersao(RepositorioPlanos):
+    """As respostas só com o plano, para os testes que comparam conteúdo."""
+
+    async def obter(self, plano_id: str) -> Plano | None:  # type: ignore[override]
+        lido = await super().obter(plano_id)
+        return lido.plano if lido else None
+
+    async def criar(self, nome: str, chave: str | None = None) -> Plano:  # type: ignore[override]
+        return (await super().criar(nome, chave)).plano
+
+    async def salvar_secao(self, *argumentos: Any, **opcoes: Any) -> Plano:  # type: ignore[override]
+        return (await super().salvar_secao(*argumentos, **opcoes)).plano
+
+    async def base(self, plano_id: str) -> Base:
+        lido = await super().obter(plano_id)
+        assert lido
+        return Base(lido.entity_id, lido.versao)
+
+
+# Até que `quantas` conexões deste banco estejam à espera de uma trava consultiva.
+async def esperar_travas(con: Con, quantas: int = 1) -> None:
+    async with asyncio.timeout(10):
+        while quantas > await con.fetchval(
+            "select count(*) from pg_locks where locktype = 'advisory' and not granted"
+            " and database = (select oid from pg_database where datname = current_database())"
+        ):
+            await asyncio.sleep(0.02)
+
+
+# Até que `quantas` conexões do app esperem uma trava, de linha ou consultiva. Pelo pool, e não por uma transação do
+# teste: dentro dela, `pg_stat_activity` fica parada na primeira leitura.
+async def esperar_fila(pool: Pool, quantas: int = 1) -> None:
+    async with asyncio.timeout(10):
+        while quantas > await pool.fetchval(
+            "select count(*) from pg_stat_activity"
+            " where datname = current_database() and usename = 'criarce_app' and wait_event_type = 'Lock'"
+        ):
+            await asyncio.sleep(0.02)
+
+
+# Os pedidos chegam nesta ordem à trava que `travar` segura, e só seguem quando todos já esperam.
+async def em_fila(con: Con, pool: Pool, travar: Callable[[], Awaitable[Any]], *pedidos: Awaitable[Any]) -> list[Any]:
+    tarefas = []
+    async with con.transaction():
+        await travar()
+        for n, pedido in enumerate(pedidos, 1):
+            tarefas.append(asyncio.ensure_future(pedido))
+            await esperar_fila(pool, n)
+    return await asyncio.wait_for(asyncio.gather(*tarefas), 20)
+
+
+# Muda a participação no meio do pedido: ele já abriu a conta e espera a trava, que outra conexão segura.
+async def mudar_durante[T](con: Con, pessoa: uuid.UUID, pedido: Awaitable[T], mudar: Callable[[], Awaitable[Any]]) -> T:
+    async with con.transaction():
+        await travar_pessoas(con, [pessoa])
+        tarefa = asyncio.ensure_future(pedido)
+        await esperar_travas(con)
+        await mudar()
+        assert not tarefa.done()
+    return await asyncio.wait_for(tarefa, 10)
 
 
 # As linhas de uma tabela, da mais antiga para a mais nova, vistas pelo superusuário.

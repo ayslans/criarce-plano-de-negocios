@@ -26,7 +26,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const chaves = (): string[] => fetchMock.mock.calls.map(([, init]) => init.headers["idempotency-key"])
+const chaves = (): string[] => fetchMock.mock.calls.map(([, init]) => init?.headers["idempotency-key"])
 const salvar = (empresa = "A", id = "p1", secao: "capa" | "fofa" = "capa") => cliente.salvarSecao(id, secao, { empresa })
 const falhar = async (envio: () => Promise<unknown>) => expect(envio()).rejects.toThrow()
 
@@ -202,5 +202,148 @@ describe("chave de idempotência", () => {
     await expect(salvar()).rejects.toThrow("Falha 202")
     await salvar()
     expect(chaves()[1]).toBe(chaves()[0])
+  })
+})
+
+describe("edição simultânea", () => {
+  const BASE = "00000000-0000-4000-8000-000000000001.3"
+  const enviado = (n: number): Record<string, string> => fetchMock.mock.calls[n][1].headers
+  const pendentes = (n: number) => enviado(n)["plano-pendentes"]?.split(",") ?? []
+  const semRede = () => fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+  const adiar = () => {
+    let concluir: (r: unknown) => void = () => {}
+    fetchMock.mockImplementationOnce(() => new Promise((r) => (concluir = r)))
+    return (r: unknown) => concluir(r)
+  }
+  const perder = async (empresa: string, id?: string, secao?: "capa" | "fofa") => {
+    semRede()
+    await falhar(() => salvar(empresa, id, secao))
+  }
+
+  it("abrir e gravar devolvem a versão do cabeçalho; sem ele, nenhuma", async () => {
+    fetchMock.mockImplementation(async () => resposta(200, { "Plano-Versao": BASE }))
+    expect(await cliente.obter("p1")).toEqual({ versao: BASE })
+    expect(await salvar()).toEqual({ versao: BASE })
+    fetchMock.mockImplementation(async () => resposta(200))
+    expect(await cliente.obter("p1")).toEqual({})
+  })
+
+  it("a gravação leva a base recebida, também com keepalive; sem base nem pendentes, os cabeçalhos são omitidos", async () => {
+    await cliente.salvarSecao("p1", "capa", { empresa: "A" }, { base: BASE, keepalive: true })
+    await salvar("B")
+    expect(enviado(0)["plano-base"]).toBe(BASE)
+    expect(fetchMock.mock.calls[0][1].keepalive).toBe(true)
+    expect(enviado(0)).not.toHaveProperty("plano-pendentes")
+    expect(enviado(1)).not.toHaveProperty("plano-base")
+  })
+
+  it.each(["secao_alterada", "fora_da_equipe"])("409 com o motivo %s vira ConflitoError e libera a chave", async (motivo) => {
+    const { ConflitoError } = await import("@/features/plano/cliente-planos")
+    fetchMock.mockResolvedValueOnce({ ...resposta(409), json: async () => ({ erro: "Recusado.", motivo }) })
+    const erro = await salvar("A").catch((e: unknown) => e)
+    expect(erro).toBeInstanceOf(ConflitoError)
+    expect(erro).toMatchObject({ motivo })
+    await salvar("A")
+    expect(chaves()[1]).not.toBe(chaves()[0])
+    expect(pendentes(1)).toEqual([])
+  })
+
+  it("resposta_perdida_e_nova_edicao_enviam_a_chave_pendente", async () => {
+    await perder("A")
+    await perder("AB")
+    await salvar("ABC")
+    expect(pendentes(1)).toEqual([chaves()[0]])
+    expect(pendentes(2)).toEqual(chaves().slice(0, 2))
+    // Confirmada, a gravação esvazia a lista.
+    await salvar("ABCD")
+    expect(pendentes(3)).toEqual([])
+  })
+
+  it("o reenvio do mesmo texto não cita a própria chave", async () => {
+    await perder("A")
+    await salvar("A")
+    expect(chaves()[1]).toBe(chaves()[0])
+    expect(pendentes(1)).toEqual([])
+  })
+
+  it("a confirmação de um envio não solta a chave de outro posterior sem resposta", async () => {
+    const concluir = adiar()
+    const primeiro = salvar("A")
+    await perder("AB")
+    concluir(resposta(200))
+    await primeiro
+    await salvar("ABC")
+    expect(pendentes(2)).toEqual([chaves()[1]])
+  })
+
+  it("a confirmação de um envio não solta a chave de outro anterior ainda em voo", async () => {
+    const concluir = adiar()
+    const primeiro = salvar("A")
+    await salvar("AB")
+    await salvar("ABC")
+    expect(pendentes(2)).toEqual([chaves()[0]])
+    concluir(resposta(200))
+    await primeiro
+  })
+
+  it("pendentes são de uma seção de um plano", async () => {
+    await perder("A", "p1", "capa")
+    await salvar("B", "p2", "capa")
+    await salvar("B", "p1", "fofa")
+    expect(pendentes(1)).toEqual([])
+    expect(pendentes(2)).toEqual([])
+  })
+
+  it("com mais de 20 pendentes, seguem as 20 mais recentes", async () => {
+    for (let n = 0; n < 23; n++) await perder(`texto ${n}`)
+    await salvar("final")
+    expect(pendentes(23)).toEqual(chaves().slice(3, 23))
+  })
+
+  describe("releitura do plano", () => {
+    it("esvazia as chaves sem pedido em voo, e o mesmo texto leva chave nova", async () => {
+      await perder("A")
+      await cliente.obter("p1")
+      await salvar("A")
+      const [primeira, segunda] = chaves().filter(Boolean)
+      expect(segunda).not.toBe(primeira)
+      expect(pendentes(2)).toEqual([])
+    })
+
+    it("não solta a chave em voo quando ela começou, nem a reenviada durante ela", async () => {
+      const cair = adiar()
+      const emVoo = falhar(() => salvar("A"))
+      await cliente.obter("p1")
+      cair(resposta(500))
+      await emVoo
+      const concluirLeitura = adiar()
+      const leitura = cliente.obter("p1")
+      await perder("A")
+      concluirLeitura(resposta(200))
+      await leitura
+      await salvar("AB")
+      const envios = fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH").map(([, init]) => init.headers)
+      expect(envios[1]["idempotency-key"]).toBe(envios[0]["idempotency-key"])
+      expect(envios[2]["plano-pendentes"]).toBe(envios[0]["idempotency-key"])
+    })
+
+    it("que falha, ou que é de outro plano, mantém as chaves", async () => {
+      await perder("A")
+      fetchMock.mockResolvedValueOnce(resposta(503))
+      await falhar(() => cliente.obter("p1"))
+      await cliente.obter("p10")
+      await salvar("AB")
+      expect(pendentes(3)).toEqual([chaves()[0]])
+    })
+
+    it("mantém as chaves das seções por salvar, que ela não refaz", async () => {
+      await perder("A", "p1", "capa")
+      await perder("A", "p1", "fofa")
+      await cliente.obter("p1", ["capa"])
+      await salvar("AB", "p1", "capa")
+      await salvar("AB", "p1", "fofa")
+      expect(pendentes(3)).toEqual([chaves()[0]])
+      expect(pendentes(4)).toEqual([])
+    })
   })
 })

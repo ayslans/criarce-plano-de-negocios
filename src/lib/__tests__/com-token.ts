@@ -37,8 +37,13 @@ const respostaDeConta = (status: number, conta: Partial<Conta> = {}) => ({
 export const pedidoDeConta = vi.fn(async () => respostaDeConta(200))
 export const responderConta = (status: number, conta?: Partial<Conta>) => pedidoDeConta.mockImplementation(async () => respostaDeConta(status, conta))
 
-/** Separa `/auth/token` e `/api/conta` do mock do teste, que segue contando só os outros pedidos. */
-export const comToken = (outros: Fetch): Fetch => (url, init) => {
+/**
+ * Separa `/auth/token` e `/api/conta` do mock do teste, que segue contando só os outros pedidos.
+ * Como em toda resposta de verdade, há cabeçalhos mesmo quando o teste não os informa.
+ */
+export const comToken = (outros: Fetch): Fetch => async (url, init) => {
   if (url === "/auth/token") return pedidoDeToken(init)
-  return url === "/api/conta" ? pedidoDeConta() : outros(url, init)
+  if (url === "/api/conta") return pedidoDeConta()
+  const resposta = await outros(url, init)
+  return resposta instanceof Response ? resposta : { headers: new Headers(), ...(resposta as object) }
 }

@@ -276,6 +276,7 @@ describe("rotas da jornada", () => {
     vi.stubGlobal("fetch", pedidos)
     const { default: JornadaLayout } = await import("@/app/jornada/layout")
     const { TelaTrilha } = await import("@/features/jornada/components/TelaTrilha")
+    const { TelaMapa } = await import("@/features/jornada/components/TelaMapa")
     const { entrarComo, usePrototipo } = await import("@/features/prototipo/store")
     const { ComQuery } = await import("@/features/__tests__/com-query")
     entrarComo("caio")
@@ -283,9 +284,13 @@ describe("rotas da jornada", () => {
       <ComQuery>
         <JornadaLayout>
           <TelaTrilha />
+          <TelaMapa />
         </JornadaLayout>
       </ComQuery>,
     )
+    // A equipe depende do servidor.
+    expect(screen.getByRole("link", { name: "Trocar trilha" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Equipe" })).not.toBeInTheDocument()
     expect(screen.getByText("Trilha atual")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Seguir em Ideação" }))
     await waitFor(() => expect(push).toHaveBeenCalledWith("/jornada"))

@@ -21,7 +21,7 @@ import { TabelaIndicadores } from "./TabelaIndicadores"
 export function TelaDreIndicadores() {
   const resultado = usePlanStore((s) => s.resultado)
   const travado = usePlanStore((s) => Boolean(s.plano && travaPlano.travado(s.plano.id)))
-  const { form, salvarRascunho } = useFormularioSecao({ secao: "financeiro" })
+  const { form, salvarRascunho, somenteLeitura } = useFormularioSecao({ secao: "financeiro" })
 
   if (!resultado) return null
   return (
@@ -34,7 +34,9 @@ export function TelaDreIndicadores() {
       <FormProvider {...form}>
         <ProvedorRascunho value={salvarRascunho}>
           <form noValidate onBlur={salvarRascunho} onSubmit={(e) => e.preventDefault()}>
-            <ParametrosIndicadores />
+            <fieldset disabled={somenteLeitura} className="min-w-0">
+              <ParametrosIndicadores />
+            </fieldset>
           </form>
         </ProvedorRascunho>
       </FormProvider>

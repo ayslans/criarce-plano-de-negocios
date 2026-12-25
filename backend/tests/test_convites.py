@@ -2,13 +2,26 @@
 
 import asyncio
 import logging
-import re
 from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
 import pytest
-from conftest import ENV, ORIGEM, Cliente, Con, Entrar, Externo, Subir, tabela
+from conftest import (
+    ENV,
+    ORIGEM,
+    Cliente,
+    Con,
+    Entrar,
+    Externo,
+    Subir,
+    app_de,
+    em_fila,
+    formar_equipe,
+    mudar_durante,
+    tabela,
+    token_enviado,
+)
 
 from criarce.banco import Pool, conexao
 from criarce.convites.repositorio import convidar as reservar_convite
@@ -49,12 +62,6 @@ async def post(cliente: Cliente, url: str, corpo: Any = None) -> Resposta:
 
 async def convidar(cliente: Cliente, email: str = HELENA) -> Resposta:
     return await post(cliente, CONVITES, {"email": email})
-
-
-def token_enviado(externo: Externo) -> str:
-    achado = re.search(rf"^{ORIGEM}/convite#([\w-]{{43}})$", externo.email["text"], re.MULTILINE)
-    assert achado
-    return achado[1]
 
 
 async def receber(rafael: Cliente, externo: Externo, email: str = HELENA) -> str:
@@ -108,7 +115,7 @@ async def test_convite_vale_uma_vez_e_repetir_pela_mesma_pessoa_da_o_mesmo_resul
     assert await aceitar(bia, token) == (409, {"erro": INDISPONIVEL, "motivo": "indisponivel"})
 
 
-@pytest.mark.parametrize("caso", ["vencido", "cancelado", "substituido", "desconhecido", "de equipe"])
+@pytest.mark.parametrize("caso", ["vencido", "cancelado", "substituido", "desconhecido"])
 async def test_convite_que_nao_vale_mais_recebe_sempre_a_mesma_resposta(
     caso: str, rafael: Cliente, helena: tuple[Cliente, Acesso], externo: Externo, con: Con
 ) -> None:
@@ -122,10 +129,8 @@ async def test_convite_que_nao_vale_mais_recebe_sempre_a_mesma_resposta(
     elif caso == "substituido":
         await passar(con, "1 minute")
         assert (await post(rafael, f"{CONVITES}/{id_}/reenviar"))[0] == 200
-    elif caso == "desconhecido":
-        token = "x" * 43
     else:
-        await con.execute("update convites set tipo = 'equipe'")
+        token = "x" * 43
     assert await consultar(cliente, token) == (200, {"situacao": "indisponivel"})
     assert await aceitar(cliente, token) == (409, {"erro": INDISPONIVEL, "motivo": "indisponivel"})
     assert await pessoa(con, acesso) == ("startup", None, True)
@@ -162,30 +167,29 @@ async def test_dois_aceites_simultaneos_deixam_um_efeito(
     cliente, acesso = helena
     await con.execute("update users set acesso_encerrado_em = now() where id = $1", acesso.usuario_id)
     token = await receber(rafael, externo)
-    # Outra conexão segura a linha até os dois pedidos, cada um na sua, estarem à espera dela.
-    # A contagem vem de uma quarta: dentro da transação, `pg_stat_activity` fica parada na primeira leitura.
-    async with con.transaction():
-        await con.execute("select from convites for update")
-        pedidos = [asyncio.create_task(aceitar(cliente, token, nome)) for nome in ("Helena A", "Helena B")]
-        async with asyncio.timeout(10):
-            while await pool.fetchval(
-                "select count(*) from pg_stat_activity"
-                " where datname = current_database() and usename = 'criarce_app' and wait_event_type = 'Lock'"
-            ) < len(pedidos):
-                await asyncio.sleep(0.02)
-    assert await asyncio.gather(*pedidos) == [(200, {"tipo": "mentor"})] * 2
+    pedidos = [aceitar(cliente, token, nome) for nome in ("Helena A", "Helena B")]
+    respostas = await em_fila(con, pool, lambda: con.execute("select from convites for update"), *pedidos)
+    assert respostas == [(200, {"tipo": "mentor"})] * 2
     assert (await pessoa(con, acesso))[1] in ("Helena A", "Helena B")
     aceites = [a for a in await tabela(con, "audit.agent_action_log") if a["action_name"] == "convite.aceitar"]
     assert len(aceites) == 1
 
 
-@pytest.mark.parametrize("caso", ["com documentos", "criarce"])
+@pytest.mark.parametrize("caso", ["com documentos", "criarce", "em equipe"])
 async def test_conta_usada_de_outra_forma_e_recusada_com_explicacao(
-    caso: str, rafael: Cliente, helena: tuple[Cliente, Acesso], externo: Externo, con: Con
+    caso: str,
+    rafael: Cliente,
+    helena: tuple[Cliente, Acesso],
+    externo: Externo,
+    con: Con,
+    pool: Pool,
+    chaves: Chaves,
 ) -> None:
     cliente, acesso = helena
     if caso == "criarce":
         await con.execute("update users set tipo = 'criarce' where id = $1", acesso.usuario_id)
+    elif caso == "em equipe":
+        await formar_equipe(con, pool, chaves, acesso.usuario_id)
     else:
         assert (await cliente.criar({"nome": "Plano"})).status_code == 201
     antes = await pessoa(con, acesso)
@@ -194,6 +198,31 @@ async def test_conta_usada_de_outra_forma_e_recusada_com_explicacao(
     assert await aceitar(cliente, token) == (409, {"erro": OUTRO_USO, "motivo": "recusado"})
     assert await pessoa(con, acesso) == antes
     assert await con.fetchval("select aceito_em from convites") is None
+
+
+async def test_aceite_espera_a_pessoa_que_esta_entrando_em_uma_equipe(
+    rafael: Cliente, helena: tuple[Cliente, Acesso], externo: Externo, con: Con, pool: Pool, chaves: Chaves
+) -> None:
+    cliente, acesso = helena
+    token = await receber(rafael, externo)
+    resultado = await mudar_durante(
+        con,
+        acesso.usuario_id,
+        aceitar(cliente, token),
+        lambda: formar_equipe(con, pool, chaves, acesso.usuario_id),
+    )
+    assert resultado == (409, {"erro": OUTRO_USO, "motivo": "recusado"})
+    assert await pessoa(con, acesso) == ("startup", None, True)
+
+
+async def test_ato_administrativo_e_auditado_na_conta_da_pessoa_e_nao_na_da_equipe(
+    rafael: Cliente, con: Con, pool: Pool, chaves: Chaves
+) -> None:
+    rafael_id = await con.fetchval("select id from users where email = 'rafael@exemplo.com'")
+    await formar_equipe(con, pool, chaves, rafael_id)
+    assert (await convidar(rafael))[0] == 201
+    atos = [a for a in await tabela(con, "audit.agent_action_log") if a["action_name"].startswith("convite.")]
+    assert atos and {a["account_hash"] for a in atos} == {account_hash(chaves, str(rafael_id))}
 
 
 async def test_conta_encerrada_e_reativada_so_por_um_convite_novo(
@@ -418,8 +447,56 @@ async def test_limpeza_apaga_o_email_e_mantem_a_linha(
     assert (status, len(await emails())) == (201, 5)
     linha = await con.fetchrow("select email, cancelado_em = expira_em from convites where id = $1", ids["vencido"])
     assert linha and tuple(linha) == (None, True) and novo["id"] != ids["vencido"]
+    r = await rafael.http.get(CONVITES, headers=rafael.headers)
+    lidos = {c["id"]: (c["email"], c["situacao"], c["encerradoEm"] is None) for c in r.json()["convites"]}
+    assert (lidos[ids["vencido"]], lidos[ids["cancelado"]]) == ((None, "vencido", True), (None, "cancelado", False))
     r = await post(rafael, f"{CONVITES}/{ids['vencido']}/reenviar")
     assert (r[0], r[1]["motivo"]) == (409, "convite_cancelado")
+
+
+async def test_so_uma_limpeza_por_vez_e_a_outra_segue_sem_esperar(rafael: Cliente, con: Con) -> None:
+    id_ = (await convidar(rafael))[1]["id"]
+    await passar(con, "98 days")
+    async with con.transaction():
+        await con.execute("select pg_advisory_xact_lock(hashtext('convites:limpeza'))")
+        assert (await asyncio.wait_for(convidar(rafael, "bia@exemplo.com"), 10))[0] == 201
+        assert await con.fetchval("select email from convites where id = $1", id_) == HELENA
+    assert (await convidar(rafael, "caio@exemplo.com"))[0] == 201
+    assert await con.fetchval("select email from convites where id = $1", id_) is None
+
+
+@pytest.mark.parametrize("primeiro", ["aceite", "reenvio"])
+async def test_aceite_e_reenvio_simultaneos_terminam_em_um_dos_dois(
+    primeiro: str, rafael: Cliente, helena: tuple[Cliente, Acesso], externo: Externo, con: Con, pool: Pool
+) -> None:
+    cliente, acesso = helena
+    token = await receber(rafael, externo)
+    await passar(con, "1 minute")
+    id_ = await con.fetchval("select id from convites")
+    pedidos = [aceitar(cliente, token), post(rafael, f"{CONVITES}/{id_}/reenviar")]
+    if primeiro == "reenvio":
+        pedidos.reverse()
+    um, outro = await em_fila(con, pool, lambda: con.execute("select from convites for update"), *pedidos)
+    if primeiro == "aceite":
+        assert (um, outro[0], outro[1]["motivo"]) == ((200, {"tipo": "mentor"}), 409, "convite_aceito")
+        assert await pessoa(con, acesso) == ("mentor", NOME, True) and len(externo.pedidos) == 1
+        return
+    assert (um[0], outro) == (200, (409, {"erro": INDISPONIVEL, "motivo": "indisponivel"}))
+    assert await pessoa(con, acesso) == ("startup", None, True)
+    assert await aceitar(cliente, token_enviado(externo)) == (200, {"tipo": "mentor"})
+
+
+async def test_o_envio_nao_segura_conexao_do_banco(rafael: Cliente, monkeypatch: pytest.MonkeyPatch) -> None:
+    do_app: Pool = app_de(rafael).state.pool
+    emprestadas = []
+
+    async def enviar(*_: Any) -> bool:
+        emprestadas.append(do_app.get_size() - do_app.get_idle_size())
+        return True
+
+    monkeypatch.setattr("criarce.convites.rotas.enviar_email", enviar)
+    assert (await convidar(rafael))[0] == 201
+    assert emprestadas == [0] and do_app.get_size() > 0
 
 
 async def test_auditoria_guarda_so_ids_na_conta_de_quem_age_e_o_log_nao_tem_email_nem_token(
@@ -441,7 +518,9 @@ async def test_auditoria_guarda_so_ids_na_conta_de_quem_age_e_o_log_nao_tem_emai
     await aceitar(helena[0], tokens[1])
     _, outro = await convidar(rafael, "bia@exemplo.com")
     tokens.append(token_enviado(externo))
-    await post(rafael, f"{CONVITES}/{outro['id']}/cancelar")
+    # A repetição não deixa outra linha.
+    for _ in range(2):
+        await post(rafael, f"{CONVITES}/{outro['id']}/cancelar")
 
     adm = account_hash(chaves, str(await con.fetchval("select id from users where tipo = 'criarce'")))
     mentora = account_hash(chaves, str(helena[1].usuario_id))

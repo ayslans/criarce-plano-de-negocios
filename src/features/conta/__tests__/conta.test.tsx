@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import AdministracaoLayout from "@/app/administracao/layout"
+import EquipeLayout from "@/app/equipe/layout"
 import JornadaLayout from "@/app/jornada/layout"
 import MentorLayout from "@/app/mentor/layout"
 import MentorPage from "@/app/mentor/page"
@@ -30,7 +31,7 @@ beforeEach(async () => {
   for (const espiao of [assign, push, replace]) espiao.mockReset()
   pedidoDeConta.mockClear()
   responderConta(200)
-  Object.assign(servidor, { jornada: null, nomeSugerido: null })
+  Object.assign(servidor, { jornada: null, nomeSugerido: null, equipe: null })
   usePlanStore.setState(usePlanStore.getInitialState())
 })
 afterEach(() => {
@@ -57,11 +58,13 @@ describe("guarda das áreas de startup", () => {
   })
 
   it.each([
-    ["mentor", "/mentor"],
-    ["criarce", "/administracao"],
-  ] as const)("leva a conta %s de /jornada a %s", async (tipo, destino) => {
+    ["mentor", "/jornada", "/mentor", JornadaLayout],
+    ["criarce", "/jornada", "/administracao", JornadaLayout],
+    ["mentor", "/equipe", "/mentor", EquipeLayout],
+    ["criarce", "/equipe", "/administracao", EquipeLayout],
+  ] as const)("leva a conta %s de %s a %s", async (tipo, _origem, destino, Layout) => {
     responderConta(200, { tipo })
-    abrir(<JornadaLayout>conteúdo</JornadaLayout>)
+    abrir(<Layout>conteúdo</Layout>)
     await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith(destino))
     expect(screen.queryByText("conteúdo")).not.toBeInTheDocument()
   })

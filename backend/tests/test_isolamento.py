@@ -1,13 +1,20 @@
 """`esquema.test.ts` e `isolamento.test.ts` portados, sobre o banco migrado pelo `migrar`."""
 
+import uuid
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 import asyncpg
 import pytest
+from conftest import formar_equipe
 
+from criarce.banco import Pool, com_conta
+from criarce.login.sessoes import Acesso
+from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.schema import SECOES
+from criarce.seguranca.chaves import Chaves
+from criarce.seguranca.conta import abrir_conta, abrir_conta_pessoal
 
 Conexao = "asyncpg.Connection[asyncpg.Record]"
 
@@ -410,6 +417,8 @@ async def test_app_agent_rw_insere_na_propria_conta_le_a_impressao_e_tem_so_os_p
             *(f"{t}:SELECT" for t in COM_CONTA),
             *(f"{t}:INSERT" for t in COM_CONTA if t != "security.accounts"),
             "security.chave_mestra:SELECT",
+            "public.equipe_passagens:SELECT",
+            "public.equipe_pessoas:SELECT(equipe_id,id,saida_em,usuario_id)",
             "entities.dedup_candidates:UPDATE(resolution_status,resolved_at,resolved_by)",
             "entities.jornadas:UPDATE(pii_envelope)",
             REGISTRO,
@@ -563,7 +572,11 @@ async def test_criarce_app_nao_e_superusuario_nao_ignora_rls_e_nao_le_planos(dad
     assert await concessoes(dados, "criarce_app") == [
         *(f"public.codigos_login:{p}" for p in ("DELETE", "INSERT", "SELECT", "UPDATE")),
         *(f"public.consentimentos_ia:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
-        *(f"public.convites:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
+        *(
+            f"public.{t}:{p}"
+            for t in ("convites", "equipe_passagens", "equipe_pessoas", "equipes")
+            for p in ("INSERT", "SELECT", "UPDATE")
+        ),
         *(
             f"public.{t}:{p}"
             for t in ("oauth_accounts", "senhas_login", "sessoes")
@@ -580,6 +593,109 @@ async def test_criarce_app_nao_e_superusuario_nao_ignora_rls_e_nao_le_planos(dad
         " where m.member = 'criarce_app'::regrole order by 1"
     )
     assert [tuple(m) for m in membros] == [("app_agent_rw", True, False), ("app_provisioning_rw", True, False)]
+
+
+EQUIPE, OUTRA_EQUIPE = "00000000-0000-4000-8000-0000000000e1", "00000000-0000-4000-8000-0000000000e2"
+PESSOA = f"insert into equipe_pessoas (equipe_id, usuario_id, papel) values ('{EQUIPE}', $1, $2) returning id"
+
+
+@pytest.fixture
+async def equipes(dados: Conexao) -> list[str]:
+    for id_ in (EQUIPE, OUTRA_EQUIPE):
+        await dados.execute(f"insert into equipes (id, nome_envelope) values ('{id_}', '\\x00')")
+    linhas = await dados.fetch(
+        "insert into users (email) select n || '@exemplo.com' from generate_series(1, 3) n returning id"
+    )
+    return [linha[0] for linha in linhas]
+
+
+async def test_app_agent_rw_le_so_os_identificadores_da_participacao(dados: Conexao, equipes: list[str]) -> None:
+    await dados.fetchval(PESSOA, equipes[0], "representante")
+    async with como(dados, "app_agent_rw", A):
+        (linha,) = await dados.fetch("select usuario_id, equipe_id, saida_em from equipe_pessoas")
+    assert (linha["usuario_id"], str(linha["equipe_id"]), linha["saida_em"]) == (equipes[0], EQUIPE, None)
+    for consulta in (
+        "select papel from equipe_pessoas",
+        "select perfil_envelope from equipe_pessoas",
+        "select entrada_em from equipe_pessoas",
+        "select nome_envelope from equipes",
+        "select 1 from convites",
+        "update equipe_pessoas set saida_em = now()",
+        "insert into equipe_passagens select gen_random_uuid(), gen_random_uuid(), gen_random_uuid()",
+    ):
+        assert await tentar(dados, "app_agent_rw", A, consulta) == "42501", consulta
+    for tabela in ("equipes", "equipe_pessoas", "equipe_passagens"):
+        assert await tentar(dados, "criarce_app", None, f"delete from {tabela}") == "42501", tabela
+
+
+async def test_uma_participacao_ativa_por_pessoa_e_uma_representante_por_equipe(
+    dados: Conexao, equipes: list[str]
+) -> None:
+    ana, bia, caio = equipes
+    assert await sqlstate(dados.fetchval(PESSOA, ana, "dona")) == "23514"
+    assert await sqlstate(dados.fetchval(PESSOA, ana, "representante")) == "ok"
+    assert await sqlstate(dados.fetchval(PESSOA, bia, "representante")) == "23505"
+    assert await sqlstate(dados.fetchval(PESSOA, bia, "integrante")) == "ok"
+    assert await sqlstate(dados.fetchval(PESSOA, caio, "integrante")) == "ok"
+    assert await sqlstate(dados.fetchval(PESSOA.replace(EQUIPE, OUTRA_EQUIPE), bia, "integrante")) == "23505"
+    # Encerrada, a participação fica no histórico e libera a pessoa e a representação.
+    await dados.execute("update equipe_pessoas set saida_em = now()")
+    assert await sqlstate(dados.fetchval(PESSOA, ana, "integrante")) == "ok"
+    assert await sqlstate(dados.fetchval(PESSOA, bia, "representante")) == "ok"
+
+
+async def test_duas_equipes_e_equipe_e_pessoa_nao_se_leem_nem_com_consulta_direta(
+    con: Conexao, pool: Pool, chaves: Chaves
+) -> None:
+    ana, bia = (Acesso(uuid.UUID(int=n), f"{n}" * 64) for n in (1, 2))
+    await RepositorioPlanos(pool, chaves, ana).criar("Só da Ana")
+    contas = [await abrir_conta_pessoal(pool, chaves, ana)]
+    for pessoa in (ana, bia):
+        await formar_equipe(con, pool, chaves, pessoa.usuario_id)
+        await RepositorioPlanos(pool, chaves, pessoa).criar("Da equipe")
+        contas.append(await abrir_conta(pool, chaves, pessoa))
+    assert len({conta.account_hash for conta in contas}) == len({conta.dek for conta in contas}) == 3
+    # Sem filtro de conta: só a política do banco separa as linhas.
+    for conta in contas:
+        async with com_conta(pool, conta.account_hash) as tx:
+            for tabela in (
+                "security.accounts",
+                "entities.entity_registry",
+                "entities.entity_versions",
+                "ledger.transactions",
+                "idempotency.keys",
+            ):
+                vistas = await tx.fetch(f"select account_hash from {tabela}")
+                assert [linha[0] for linha in vistas] == [conta.account_hash], tabela
+            jornadas = [linha[0] for linha in await tx.fetch("select account_hash from entities.jornadas")]
+            assert jornadas == ([conta.account_hash] if conta.equipe_id else [])
+
+
+async def test_o_app_registra_a_passagem_e_cada_copia_tem_uma_origem(dados: Conexao, equipes: list[str]) -> None:
+    participacao = await dados.fetchval(PESSOA, equipes[0], "representante")
+    passar = f"insert into equipe_passagens values ('{participacao}', '{id_de(A, 1)}', '{id_de(B, 1)}')"
+    assert await tentar(dados, "criarce_app", None, passar) == "ok"
+    assert await tentar(dados, "criarce_app", None, passar) == "23505"
+    assert await tentar(dados, "criarce_app", None, passar.replace(id_de(B, 1), id_de(C, 1))) == "23503"
+
+
+async def test_convite_de_equipe_exige_a_equipe_e_ha_um_aberto_por_endereco_tipo_e_equipe(
+    dados: Conexao, equipes: list[str]
+) -> None:
+    async def convidar(tipo: str, equipe: str | None) -> str:
+        return await sqlstate(
+            dados.execute(
+                "insert into convites (email, tipo, equipe_id, token_hash, criado_por, expira_em)"
+                " values ('helena@exemplo.com', $1, $2, gen_random_uuid()::text, $3, now())",
+                tipo,
+                equipe,
+                equipes[0],
+            )
+        )
+
+    assert [await convidar("mentor", EQUIPE), await convidar("equipe", None)] == ["23514"] * 2
+    for tipo, equipe in (("mentor", None), ("equipe", EQUIPE), ("equipe", OUTRA_EQUIPE)):
+        assert [await convidar(tipo, equipe), await convidar(tipo, equipe)] == ["ok", "23505"], (tipo, equipe)
 
 
 async def test_security_chave_mestra_aceita_uma_unica_impressao_em_64_hex(con: Conexao) -> None:

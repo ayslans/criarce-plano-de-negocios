@@ -8,15 +8,26 @@ from uuid import UUID
 
 from pydantic import ValidationError
 
-from criarce.banco import Conexao, Pool
-from criarce.erros import ContaInativaError, ErroOperacional, JsonInvalido, sem_mensagem
+from criarce.banco import Conexao, Pool, assumir_conta, voltar_ao_app
+from criarce.erros import (
+    Conflito,
+    ContaDeOutroTipo,
+    ContaInativaError,
+    ErroOperacional,
+    IdempotenciaError,
+    JsonInvalido,
+    ParticipacaoMudou,
+    PlanoDeColega,
+    sem_mensagem,
+)
 from criarce.idempotencia import Efeito, Gravado, Pedido, Recusa, executar
+from criarce.login.papeis import exigir_startup
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import foi_removido, gravar_plano, ler_plano
+from criarce.planos.repositorio import foi_removido, gravar_plano, ler_plano, ler_trazido
 from criarce.planos.schema import Plano, campos_recusados, id_valido, iso, serializar
 from criarce.seguranca.canonico import hash_requisicao
 from criarce.seguranca.chaves import Chaves
-from criarce.seguranca.conta import Conta, abrir_conta
+from criarce.seguranca.conta import Conta, abrir_conta, na_conta_atual
 
 type Situacao = Literal["inseridos", "atualizados", "ignorados"]
 type Obter = Callable[[str], Awaitable[Plano | None]]
@@ -24,10 +35,12 @@ type Obter = Callable[[str], Awaitable[Plano | None]]
 _OPERACOES = {"importar": "plano.importar", "migracao": "plano.migrar", "vincular": "plano.vincular"}
 # O banco já tem o plano, igual ou mais novo que a origem.
 _JA_ATUAL = Recusa("destino_atual", 409)
-# Recriar um plano removido devolveria a `sem-login` o que já foi vinculado a uma pessoa.
+# Recriar um plano removido devolveria a `sem-login` o que já foi vinculado a uma pessoa, e um arquivado, à conta
+# pessoal o que já está na equipe.
 _REMOVIDO = Recusa("destino_removido", 409)
-# Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON e conta suspensa.
-_DO_PLANO = (ValidationError, JsonInvalido, ContaInativaError)
+# Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON, conta suspensa ou de outro tipo,
+# equipe que mudou e id já usado por um colega.
+_DO_PLANO = (ValidationError, JsonInvalido, ContaInativaError, ContaDeOutroTipo, ParticipacaoMudou, PlanoDeColega)
 
 
 def descrever(erro: BaseException) -> str:
@@ -62,13 +75,39 @@ async def conta_do_sistema(pool: Pool, chaves: Chaves, usuario_id: UUID | None, 
     return replace(conta, ator_tipo="system", ator_id=ator_id)
 
 
+async def na_conta_do_sistema[T](
+    pool: Pool, chaves: Chaves, usuario_id: UUID | None, ator_id: str, gravar: Callable[[Conta], Awaitable[T]]
+) -> T:
+    """Abre a conta e grava. Se a pessoa entrar em uma equipe no meio, refaz nela."""
+    try:
+        return await na_conta_atual(lambda: conta_do_sistema(pool, chaves, usuario_id, ator_id), gravar)
+    # As mensagens de `na_conta_atual` são para quem usa o app.
+    except (Conflito, IdempotenciaError):
+        raise ParticipacaoMudou from None
+
+
 # O pedido identifica a versão da origem, não o conteúdo: uma seção nova no schema não pode parecer divergência.
 # `versao` só existe quando a origem está no banco; ela muda a cada gravação, mesmo que a data não mude.
 def pedido_da_versao(conta: Conta, prefixo: str, operacao: str, plano: Plano, versao: int | None = None) -> Pedido:
     conteudo: dict[str, object] = {"id": plano.id, "atualizadoEm": plano.atualizadoEm}
     if versao is not None:
         conteudo["versao"] = versao
+    # A conta da equipe é de várias pessoas, e duas podem ter planos com o mesmo id e a mesma data.
+    if conta.equipe_id:
+        conteudo["dono"] = str(conta.usuario_id)
     return Pedido(operacao, f"{prefixo}:{hash_requisicao(conta.dek, operacao, conteudo)}", conteudo)
+
+
+# O ledger guarda de quem era o plano que um destes comandos gravou na equipe, e não muda com as edições seguintes.
+async def _veio_da_pessoa(con: Conexao, conta: Conta, entity_id: UUID) -> bool:
+    veio: bool = await con.fetchval(
+        "select exists (select from ledger.transactions where account_hash = $1 and entity_id = $2"
+        " and status = 'committed' and payload_delta->>'dono' = $3)",
+        conta.account_hash,
+        entity_id,
+        str(conta.usuario_id),
+    )
+    return veio
 
 
 async def copiar(
@@ -82,7 +121,17 @@ async def copiar(
     """`None` é gravação recusada."""
 
     async def efeito(con: Conexao) -> Efeito | Recusa:
-        lido = await ler_plano(con, conta, chaves, plano.id, travar=True)
+        if conta.usuario_id:
+            # A participação já está travada, e o tipo só muda com ela. Só o papel do app lê `users`.
+            await voltar_ao_app(con)
+            await exigir_startup(con, conta.usuario_id)
+            await assumir_conta(con, "app_agent_rw", conta.account_hash)
+        # Na equipe, o mesmo id pode ser o de outro plano: vale primeiro o que a própria pessoa trouxe.
+        trazido = await ler_trazido(con, conta, chaves, plano.id)
+        lido = trazido or await ler_plano(con, conta, chaves, plano.id, travar=True)
+        # É erro, e não recusa, para a chave não guardar o resultado: a equipe pode mudar.
+        if conta.equipe_id and lido and not trazido and not await _veio_da_pessoa(con, conta, lido.entity_id):
+            raise PlanoDeColega
         atual = lido.plano if lido else None
         # A data não diz qual vale, e o vínculo removeria a origem.
         # É erro, e não recusa, para a chave não guardar o resultado.
@@ -103,7 +152,8 @@ async def copiar(
             return _REMOVIDO
         # Com alias, o conteúdo vai para o plano canônico e mantém o id dele.
         novo = plano.model_copy(update={"id": atual.id}) if atual else plano
-        return await gravar_plano(con, conta, chaves, novo, 200 if atual else 201)
+        gravado = await gravar_plano(con, conta, chaves, novo, 200 if atual else 201)
+        return replace(gravado, delta={"dono": str(conta.usuario_id)}) if conta.equipe_id else gravado
 
     r = await executar(pool, conta, pedido_da_versao(conta, prefixo, _OPERACOES[prefixo], plano, versao), efeito)
     if isinstance(r, Gravado) and r.tipo == "executado":

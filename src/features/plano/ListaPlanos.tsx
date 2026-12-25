@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { SessaoExpiradaError } from "@/lib/api"
 import { formatarData } from "@/lib/formatters"
 import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
+import { AvisoTextoNaoSalvo } from "@/features/plano/components/AvisoTextoNaoSalvo"
 import { clientePlanos, repetirConsulta } from "@/features/plano/cliente-planos"
 import { useSessaoExpirada } from "@/features/plano/useSessaoExpirada"
 
@@ -41,6 +42,7 @@ export function ListaPlanos() {
   return (
     <>
       <TituloTela>Meus documentos</TituloTela>
+      <AvisoTextoNaoSalvo />
       <section className="flex flex-col gap-4">
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-4">
           <h2 className="text-lg font-semibold">Plano de Negócios</h2>

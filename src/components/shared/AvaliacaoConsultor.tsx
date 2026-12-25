@@ -1,6 +1,7 @@
 "use client"
 
 import { useId } from "react"
+import { estiloMarcaLeitura } from "@/components/shared/CampoFormulario"
 import { AVALIACOES } from "@/features/plano/schema"
 import { cn } from "@/lib/utils"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -16,6 +17,7 @@ const DESCRICOES: Record<Avaliacao, string> = {
 export function AvaliacaoConsultor({ blocoId }: { blocoId: string }) {
   const nome = useId()
   const atual = usePlanStore((s) => s.plano?.avaliacoes[blocoId])
+  const somenteLeitura = usePlanStore((s) => s.conflitos.avaliacoes?.meu !== undefined)
 
   const avaliar = (valor: Avaliacao) => {
     const { plano, atualizarSecao } = usePlanStore.getState()
@@ -23,7 +25,7 @@ export function AvaliacaoConsultor({ blocoId }: { blocoId: string }) {
   }
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-[var(--raio-card)] border border-borda bg-superficie p-5">
+    <fieldset disabled={somenteLeitura} className="flex flex-col gap-3 rounded-[var(--raio-card)] border border-borda bg-superficie p-5">
       <legend className="px-1 font-heading text-lg font-semibold text-texto">Avaliação do consultor</legend>
       <div className="flex flex-col gap-2 sm:flex-row">
         {AVALIACOES.map((valor) => (
@@ -32,7 +34,7 @@ export function AvaliacaoConsultor({ blocoId }: { blocoId: string }) {
             className={cn(
               "flex flex-1 cursor-pointer items-start gap-2 rounded-xl border border-borda px-4 py-3 text-sm text-texto",
               "transition-colors duration-150 ease-padrao motion-reduce:transition-none",
-              "hover:border-destaque has-[:checked]:border-destaque has-[:checked]:bg-superficie-elevada",
+              "hover:border-destaque has-[:checked]:border-destaque has-[:checked]:bg-superficie-elevada has-[:disabled]:cursor-default has-[:disabled]:border-dashed has-[:disabled]:bg-transparent",
               "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-foco",
             )}
           >
@@ -42,7 +44,7 @@ export function AvaliacaoConsultor({ blocoId }: { blocoId: string }) {
               value={valor}
               checked={atual === valor}
               onChange={() => avaliar(valor)}
-              className="mt-0.5 accent-acao"
+              className={cn("mt-0.5 accent-acao disabled:size-4 disabled:rounded-full", estiloMarcaLeitura)}
             />
             <span>
               <span className="font-semibold">{valor}</span>

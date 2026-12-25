@@ -21,7 +21,8 @@ A equipe da startup, em `/equipe`, com pessoas e convites. Desenho da entrega 2,
 - Sem o envio de e-mails configurado, o texto junto do campo é o da TelaAdministracao: "O envio de e-mails ainda não está configurado. Os convites ficam disponíveis depois disso."
 - A equipe tem até dez convites pendentes. No limite, o erro é "A equipe já tem dez convites pendentes. Cancele um deles para convidar outra pessoa."
 - Se o endereço chegar ao limite, de um envio por minuto e cinco por hora, o erro é "Este endereço recebeu um convite há pouco. Aguarde para enviar outro."
-- Nos dois limites, o erro fica junto do campo, e o e-mail digitado permanece.
+- A equipe envia até vinte convites por hora. No limite, o erro é "A equipe enviou muitos convites na última hora. Aguarde para enviar outro."
+- Nos três limites, o erro fica junto do campo, e o e-mail digitado permanece.
 - Se a leitura falhar, a mensagem é "Não foi possível carregar a sua equipe.", com "Tentar novamente".
 
 **Confirmações**
@@ -36,9 +37,30 @@ Toda ação que encerra algo pede confirmação, diz o efeito e traz a opção "
 | Desfazer equipe | "Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam." |
 | Cancelar convite | "O link enviado deixa de valer." |
 
+Os títulos são "Encerrar a participação de Bruna Reis?", "Sair da equipe da Maré Clara?", "Passar a representação a Bruna Reis?" e "Desfazer a equipe da Maré Clara?". Títulos e avisos levam o nome completo, porque duas pessoas podem ter o mesmo primeiro nome.
+
+Criar, aceitar, sair e desfazer salvam antes o que falta. Se algo não puder ser salvo, a ação não segue, e a tela diz: "Não foi possível salvar suas alterações em Plano da Marina, e por isso nada foi mudado. Abra o plano, resolva o que falta e tente novamente.", com "Abrir o plano".
+
+Sem resposta do servidor: "Não foi possível confirmar. Confira a conexão e tente novamente." A equipe é lida de novo.
+
 Ao abrir, o foco entra na confirmação. Esc equivale a "Voltar". Ao fechar, o foco retorna ao botão que a abriu.
 
 A representante com colegas passa a função antes de sair. Até lá, "Sair da equipe" fica desativado, com a explicação "Para sair, passe antes a representação a um colega." sempre à vista e ligada ao botão por `aria-describedby`.
+
+**Recusas**
+
+Aparecem junto da ação ou do campo quando a equipe mudou depois que a tela foi aberta. A lista é lida de novo.
+
+| Situação | Texto |
+|---|---|
+| Convite a quem já está na equipe | "Esta pessoa já participa da equipe." |
+| Ação sobre quem acabou de sair | "Esta pessoa não participa mais da equipe." |
+| Desfazer com colegas na equipe | "Para desfazer a equipe, encerre antes a participação dos colegas." |
+| Sair estando sozinha | "Você é a única pessoa da equipe. Para encerrá-la, use "Desfazer equipe"." |
+
+**Mudanças feitas por outra pessoa**
+
+A tela passa ao estado novo, com um aviso no topo: "Bruna Reis agora representa a equipe.", "Você agora representa a equipe." ou "Você não participa mais da equipe que estava nesta tela."
 
 **Aviso de seção alterada**
 
@@ -48,8 +70,17 @@ Aparece no topo da tela do documento, com `role="alert"` e sem o Ivo, quando a m
 |---|---|---|
 | Seção alterada | "Esta seção mudou em outra janela ou por um colega. O seu texto está na tela e ainda não foi salvo." | "Ver o texto do colega", "Manter o meu" |
 | Vendo o outro texto | "Este é o texto salvo. O seu continua guardado nesta aba." | "Usar este texto", "Voltar ao meu" |
+| Outro documento | "Este plano mudou de lugar. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 | Fora da equipe | "Você não participa mais desta equipe. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 
 "Ver o texto do colega" e "Manter o meu" leem de novo o texto salvo. Se essa leitura falhar, o conflito e o texto da pessoa permanecem na tela, com a explicação "Não foi possível ler o texto salvo. O seu continua na tela. Tente novamente."
+
+"Outro documento" aparece quando essa leitura traz um plano diferente do que estava aberto, como acontece quando a pessoa entra em uma equipe com o plano aberto. Nenhum dos dois é alterado.
+
+Com mais de uma seção alterada, ou quando ela é de outra tela, o aviso traz antes o nome da seção, com link até ela. Quem saiu da equipe com a escolha em aberto passa a ver "Fora da equipe".
+
+Em "Outro documento" e "Fora da equipe", o aviso lista as seções com texto não salvo, com link até cada uma: "Texto não salvo em: Capa, Análise FOFA." A lista inclui as que ainda não tinham sido enviadas, porque "Ver meus documentos" descarta todas.
+
+Enquanto o texto salvo aparece, os campos da seção ficam só para leitura, no estado próprio do Campo.
 
 Enquanto a escolha não é feita, a situação do salvamento é "Não salvo, escolha o texto".

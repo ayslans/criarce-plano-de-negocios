@@ -19,7 +19,9 @@ export function JornadaDaConta({ children }: { children: ReactNode }) {
     const jornada = await gravarJornada(mudanca)
     // Uma releitura pedida antes da gravação traria o dado antigo de volta.
     await queryClient.cancelQueries({ queryKey })
-    queryClient.setQueryData<LeituraJornada>(queryKey, (lido) => lido && { ...lido, jornada })
+    const { startup, cidade } = jornada.perfil
+    const equipe = { startup, cidade, trilha: jornada.trilha }
+    queryClient.setQueryData<LeituraJornada>(queryKey, (lido) => lido && { ...lido, jornada, equipe: lido.equipe && equipe })
     // O Query agenda o aviso aos componentes: sem esperar por ele, a tela seguinte abriria sem o dado e redirecionaria.
     await new Promise<void>((resolver) => notifyManager.schedule(resolver))
   }

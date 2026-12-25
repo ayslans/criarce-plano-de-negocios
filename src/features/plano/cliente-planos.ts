@@ -1,27 +1,66 @@
 import { businessPlanSchema, planoPadrao } from "@/features/plano/schema"
 import { resumoDoPlano, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
-import { fetchApi, SessaoExpiradaError } from "@/lib/api"
+import { fetchApi, RecusaError, SessaoExpiradaError } from "@/lib/api"
 import { armazenamentoLocal } from "@/lib/armazenamento"
 import { travaPlano } from "@/stores/trava-plano"
 import type { BusinessPlan } from "@/types/business-plan"
 
+/** `versao` vem de `Plano-Versao`, como "documento.número". Ausente no protótipo, que não tem servidor. */
+export type PlanoAberto = BusinessPlan & { versao?: string }
+
+/** `base`: a versão em que o texto da seção se baseou. */
+type OpcoesGravacao = { keepalive?: boolean; base?: string }
+
 /** Acesso aos planos pelo cliente: API do servidor ou, na demonstração estática, o navegador. */
 export interface ClientePlanos {
   listar(): Promise<ResumoPlano[]>
-  obter(id: string): Promise<BusinessPlan>
+  /** `porSalvar`: seções que esta leitura não vai refazer na tela. As chaves pendentes delas continuam a valer. */
+  obter(id: string, porSalvar?: SecaoSalvavel[]): Promise<PlanoAberto>
   criar(nome: string): Promise<BusinessPlan>
-  salvarSecao(id: string, secao: SecaoSalvavel, dados: unknown, keepalive?: boolean): Promise<BusinessPlan>
+  salvarSecao(id: string, secao: SecaoSalvavel, dados: unknown, opcoes?: OpcoesGravacao): Promise<PlanoAberto>
 }
 
-/** Navegação de página inteira: descarta o cache do Query e a store, para a próxima pessoa não ver os planos desta conta. */
-export function irParaEntrada() {
+const MOTIVOS = ["secao_alterada", "outro_documento", "fora_da_equipe"] as const
+
+/** O servidor recusou a seção sem gravar nada: o texto se baseou em uma versão que não vale mais. */
+export class ConflitoError extends Error {
+  constructor(readonly motivo: (typeof MOTIVOS)[number]) {
+    super("Gravação recusada")
+  }
+}
+
+export class PlanoNaoEncontradoError extends Error {}
+
+/** A ação parou porque há texto que só existe nesta aba, no plano `planoId`. */
+export class TextoNaoSalvoError extends RecusaError {
+  constructor(
+    mensagem: string,
+    readonly planoId: string,
+  ) {
+    super(mensagem)
+  }
+}
+
+export const documentoDaVersao = (versao?: string) => versao?.split(".")[0]
+
+/** Do mesmo documento, e mais nova que a outra. */
+export const versaoPosterior = (versao: string, outra?: string) =>
+  documentoDaVersao(versao) === documentoDaVersao(outra) && Number(versao.split(".")[1]) > Number(outra?.split(".")[1])
+
+/**
+ * Navegação de página inteira: descarta o cache do Query e a store, para que nada da conta anterior apareça ou seja gravado na próxima.
+ * Não termina: quem espera por ela continua inativo até a página sair.
+ */
+export function trocarDePagina(destino: string): Promise<never> {
   // O botão voltar não pode restaurar da memória (bfcache) a tela da conta anterior.
   window.addEventListener("pageshow", (evento) => {
     if (evento.persisted) window.location.reload()
   })
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/entrar")
+  window.location.assign(destino)
+  return new Promise(() => {})
 }
+
+export const irParaEntrada = () => void trocarDePagina("/entrar")
 
 /** O padrão do Query (3 repetições), menos quando a sessão acabou. */
 export const repetirConsulta = (falhas: number, erro: Error) => !(erro instanceof SessaoExpiradaError) && falhas < 3
@@ -32,10 +71,19 @@ export async function lerResposta<T>(url: string, resposta: Response): Promise<T
   return resposta.json() as Promise<T>
 }
 
-const pedir = async <T>(url: string) => lerResposta<T>(url, await fetchApi(url))
+async function lerPlano(url: string, resposta: Response): Promise<PlanoAberto> {
+  if (resposta.status === 404) throw new PlanoNaoEncontradoError(`Falha 404 em ${url}`)
+  const plano = await lerResposta<BusinessPlan>(url, resposta)
+  const versao = resposta.headers.get("plano-versao")
+  return versao ? { ...plano, versao } : plano
+}
 
 /** Gravação sem confirmação, por método e URL: reenviar o mesmo corpo repete a chave, e o servidor não duplica. */
 const semConfirmacao = new Map<string, { corpo: string; chave: string; emVoo: number }>()
+
+/** Chaves enviadas em cada seção e ainda sem confirmação: o servidor as reconhece como da própria pessoa. */
+const pendentes = new Map<string, Map<string, { emVoo: number }>>()
+const LIMITE_PENDENTES = 20
 
 /** Chave da última gravação de cada seção. O servidor grava na ordem de chegada: a antiga não pode sair depois da nova. */
 const maisRecente = new Map<string, string>()
@@ -49,15 +97,46 @@ const novaChave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (
 // Recusa definitiva. O 409 com Retry-After ainda está em andamento e pode se concluir.
 const recusada = ({ status, headers }: Response) => status === 400 || status === 404 || (status === 409 && !headers.has("retry-after"))
 
-async function gravar<T>(method: "POST" | "PATCH", url: string, dados: unknown, keepalive?: boolean): Promise<T> {
+/** Registra o envio entre as pendentes da seção e devolve o que fazer com a chave quando ele terminar. */
+function acompanhar(alvo: string, chave: string) {
+  const daSecao = pendentes.get(alvo) ?? new Map<string, { emVoo: number }>()
+  const outras = [...daSecao.keys()].filter((outra) => outra !== chave).slice(-LIMITE_PENDENTES)
+  pendentes.set(alvo, daSecao.set(chave, { emVoo: (daSecao.get(chave)?.emVoo ?? 0) + 1 }))
+
+  return {
+    outras,
+    /** A versão confirmada já inclui os envios anteriores. Os posteriores, e os que estão em voo, continuam pendentes. */
+    confirmar() {
+      if (!daSecao.has(chave)) return
+      for (const [outra, { emVoo }] of daSecao) {
+        if (outra === chave) break
+        if (emVoo === 0) daSecao.delete(outra)
+      }
+      daSecao.delete(chave)
+    },
+    recusar: () => daSecao.get(chave)?.emVoo === 1 && daSecao.delete(chave),
+    encerrar() {
+      const envio = daSecao.get(chave)
+      if (envio) envio.emVoo--
+    },
+  }
+}
+
+async function motivoDoConflito(resposta: Response) {
+  const corpo = (await resposta.json().catch(() => null)) as { motivo?: string } | null
+  return MOTIVOS.find((motivo) => motivo === corpo?.motivo)
+}
+
+async function gravar(method: "POST" | "PATCH", url: string, dados: unknown, { keepalive, base }: OpcoesGravacao = {}): Promise<PlanoAberto> {
   const alvo = `${method} ${url}`
   const corpo = JSON.stringify(dados)
   const anterior = semConfirmacao.get(alvo)
   const { chave, emVoo } = anterior?.corpo === corpo ? anterior : { chave: novaChave(), emVoo: 0 }
-  // Objeto novo a cada envio: `listar` reconhece por ele se houve reenvio.
+  // Objeto novo a cada envio: `chavesParadas` reconhece por ele se houve reenvio.
   semConfirmacao.set(alvo, { corpo, chave, emVoo: emVoo + 1 })
   // Criações são pedidos independentes: uma não supera a outra.
   if (method === "PATCH") maisRecente.set(alvo, chave)
+  const envio = acompanhar(alvo, chave)
   const conferir = () => {
     if (method === "PATCH" && maisRecente.get(alvo) !== chave) throw new GravacaoSuperadaError("Gravação superada")
   }
@@ -69,11 +148,22 @@ async function gravar<T>(method: "POST" | "PATCH", url: string, dados: unknown, 
   const descartar = () => entrada() && semConfirmacao.delete(alvo)
 
   try {
-    const headers = { "content-type": "application/json", "idempotency-key": chave }
+    const headers = {
+      "content-type": "application/json",
+      "idempotency-key": chave,
+      ...(base && { "plano-base": base }),
+      ...(method === "PATCH" && envio.outras.length > 0 && { "plano-pendentes": envio.outras.join(",") }),
+    }
     const resposta = await fetchApi(url, { method, headers, body: corpo, keepalive }, conferir)
-    if (recusada(resposta)) descartar()
-    const salvo = await lerResposta<T>(url, resposta)
+    if (recusada(resposta)) {
+      descartar()
+      envio.recusar()
+      const motivo = await motivoDoConflito(resposta)
+      if (motivo) throw new ConflitoError(motivo)
+    }
+    const salvo = await lerPlano(url, resposta)
     descartar()
+    envio.confirmar()
     return salvo
   } catch (erro) {
     // A falha de uma gravação superada, qualquer que seja, não diz nada sobre o texto atual.
@@ -82,7 +172,17 @@ async function gravar<T>(method: "POST" | "PATCH", url: string, dados: unknown, 
   } finally {
     const atual = entrada()
     if (atual) atual.emVoo--
+    envio.encerrar()
   }
+}
+
+/** Fotografa as chaves sem pedido em voo. A função devolvida solta as que não foram reenviadas desde então. */
+function chavesParadas(vale: (alvo: string) => boolean): () => void {
+  const mapas: [string, Map<string, { emVoo: number }>][] = [["", semConfirmacao], ...pendentes]
+  const paradas = mapas.flatMap(([alvo, mapa]) =>
+    [...mapa].filter(([nome, { emVoo }]) => emVoo === 0 && vale(alvo || nome)).map(([nome, envio]) => ({ mapa, nome, envio })),
+  )
+  return () => paradas.forEach(({ mapa, nome, envio }) => mapa.get(nome) === envio && mapa.delete(nome))
 }
 
 /**
@@ -90,19 +190,29 @@ async function gravar<T>(method: "POST" | "PATCH", url: string, dados: unknown, 
  * e o próximo clique é um pedido novo. Lista pedida antes da falha, ou reenvio durante ela, mantém a chave.
  */
 async function listar(): Promise<ResumoPlano[]> {
-  const alvo = "POST /api/plans"
-  const pendente = semConfirmacao.get(alvo)
-  const falhouAntes = pendente?.emVoo === 0
-  const lista = await pedir<ResumoPlano[]>("/api/plans")
-  if (falhouAntes && semConfirmacao.get(alvo) === pendente) semConfirmacao.delete(alvo)
+  const soltar = chavesParadas((alvo) => alvo === "POST /api/plans")
+  const lista = await lerResposta<ResumoPlano[]>("/api/plans", await fetchApi("/api/plans"))
+  soltar()
   return lista
+}
+
+/** O texto lido já traz as gravações sem resposta que deram certo: as chaves delas deixam de ser pendentes. */
+async function obter(id: string, porSalvar: SecaoSalvavel[] = []): Promise<PlanoAberto> {
+  const url = `/api/plans/${id}`
+  const secoes = `PATCH ${url}/sections/`
+  const mantidas = porSalvar.map((secao) => secoes + secao)
+  const soltar = chavesParadas((alvo) => alvo.startsWith(secoes) && !mantidas.includes(alvo))
+  const plano = await lerPlano(url, await fetchApi(url))
+  soltar()
+  return plano
 }
 
 export const clienteHttp: ClientePlanos = {
   listar,
-  obter: (id) => pedir(`/api/plans/${id}`),
+  obter,
   criar: (nome) => gravar("POST", "/api/plans", { nome }),
-  salvarSecao: (id, secao, dados, keepalive = false) => gravar("PATCH", `/api/plans/${id}/sections/${secao}`, dados, keepalive),
+  salvarSecao: (id, secao, dados, { keepalive = false, base } = {}) =>
+    gravar("PATCH", `/api/plans/${id}/sections/${secao}`, dados, { keepalive, base }),
 }
 
 /**

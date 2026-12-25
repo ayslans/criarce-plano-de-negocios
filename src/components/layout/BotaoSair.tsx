@@ -9,9 +9,10 @@ import { pedirSaida } from "@/features/conta/cliente-conta"
 import { irParaEntrada, modoDemo } from "@/features/plano/cliente-planos"
 import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
 import { RascunhoInvalidoError, salvarPendentes } from "@/features/plano/hooks"
+import { resumoDoPlano } from "@/features/plano/secoes-salvaveis"
 import { sair as sairDoPrototipo } from "@/features/prototipo/store"
 import { SessaoExpiradaError } from "@/lib/api"
-import { usePlanStore } from "@/stores/usePlanStore"
+import { planosPorSalvar, usePlanStore } from "@/stores/usePlanStore"
 
 const estilo = "size-11 px-0 sm:size-auto sm:min-h-11 sm:px-4"
 
@@ -24,7 +25,10 @@ const Conteudo = () => (
 
 function mensagemDeFalha(erro: unknown): ReactNode {
   if (erro instanceof RascunhoInvalidoError) return "Corrija os campos destacados antes de sair."
-  if (!(erro instanceof SessaoExpiradaError)) return "Não foi possível salvar suas alterações. Você continua conectado."
+  if (!(erro instanceof SessaoExpiradaError)) {
+    const nomes = planosPorSalvar(usePlanStore.getState()).map(({ plano }) => resumoDoPlano(plano).nome)
+    return `Não foi possível salvar suas alterações em ${new Intl.ListFormat("pt-BR").format(nomes)}. Você continua conectado.`
+  }
   return (
     <>
       Sua sessão expirou. Entre de novo em outra aba e tente sair outra vez para salvar suas alterações. <LinkEntrarEmOutraAba />
@@ -74,7 +78,7 @@ export function BotaoSair() {
     setErro(undefined)
     if (!(await encerrarSessao())) return
     // Sem pendências o beforeunload não pede uma segunda confirmação.
-    usePlanStore.setState({ dirty: new Set(), rascunhoInvalido: false })
+    usePlanStore.setState({ dirty: new Set(), guardados: {}, rascunhoInvalido: false })
     irParaEntrada()
   }
 

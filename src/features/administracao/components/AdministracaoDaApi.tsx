@@ -3,15 +3,12 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { cancelar, convidar, lerAdministracao, reenviar } from "@/features/administracao/cliente-administracao"
 import { TelaAdministracao } from "@/features/administracao/components/TelaAdministracao"
-import { NAO_SAIU, type Convite, type DadosAdministracao } from "@/features/administracao/tipos"
+import type { DadosAdministracao } from "@/features/administracao/tipos"
 import { EsperaDaLeitura, useLeitura } from "@/features/conta/leitura"
+import { comConvite, NAO_SAIU, type Convite } from "@/features/convite/enviados"
 import { RecusaError } from "@/lib/api"
 
 const queryKey = ["administracao"]
-
-// O convite renovado fica na posição em que estava; o novo vem primeiro, como na API.
-const comConvite = (convites: Convite[], novo: Convite) =>
-  convites.some(({ id }) => id === novo.id) ? convites.map((c) => (c.id === novo.id ? novo : c)) : [novo, ...convites]
 
 export function AdministracaoDaApi() {
   const queryClient = useQueryClient()
@@ -31,11 +28,12 @@ export function AdministracaoDaApi() {
   }
 
   // Numa recusa, o convite mudou depois da leitura, como quando a pessoa já aceitou: a lista é relida.
+  // A recusa espera a releitura: antes dela, o foco voltaria a um botão que está para sair da tela.
   async function relerSeRecusar(pedido: Promise<Convite>) {
     try {
       return await pedido
     } catch (erro) {
-      if (erro instanceof RecusaError) void queryClient.invalidateQueries({ queryKey })
+      if (erro instanceof RecusaError) await queryClient.invalidateQueries({ queryKey })
       throw erro
     }
   }

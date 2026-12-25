@@ -139,6 +139,8 @@ describe("EntrarComEmail", () => {
     const plano = { ...planoPadrao("Teste"), id: "p1" }
     usePlanStore.getState().hidratar(plano)
     usePlanStore.getState().atualizarSecao("capa", { ...plano.capa, empresa: "Pendente" })
+    // Outro plano aberto, sem pendências: o texto por salvar está no que ficou para trás.
+    usePlanStore.getState().hidratar({ ...planoPadrao("Outro"), id: "p2" })
     await userEvent.type(campo, "012345{Enter}")
     await waitFor(() => expect(push).toHaveBeenCalledWith("/planos/p1/capa"))
     expect(assign).not.toHaveBeenCalled()

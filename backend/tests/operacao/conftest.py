@@ -5,12 +5,11 @@ from pathlib import Path
 from uuid import UUID
 
 import pytest
-from conftest import Con
+from conftest import Con, SemVersao
 
 from criarce.banco import Pool, criar_pool
 from criarce.config import Config
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.schema import SECOES, Plano, plano_padrao, serializar
 from criarce.seguranca.chaves import Chaves
 
@@ -31,13 +30,13 @@ async def pool(banco: str, pasta_de_chaves: Path) -> AsyncIterator[Pool]:
 
 
 @pytest.fixture
-def sem_login(pool: Pool, chaves: Chaves) -> RepositorioPlanos:
-    return RepositorioPlanos(pool, chaves)
+def sem_login(pool: Pool, chaves: Chaves) -> SemVersao:
+    return SemVersao(pool, chaves)
 
 
 @pytest.fixture
-def de_ana(pool: Pool, chaves: Chaves) -> RepositorioPlanos:
-    return RepositorioPlanos(pool, chaves, Acesso(ANA, SESSAO))
+def de_ana(pool: Pool, chaves: Chaves) -> SemVersao:
+    return SemVersao(pool, chaves, Acesso(ANA, SESSAO))
 
 
 @pytest.fixture

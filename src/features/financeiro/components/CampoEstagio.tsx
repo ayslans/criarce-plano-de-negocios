@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useController, useFormContext, type FieldValues } from "react-hook-form"
+import { estiloLeitura } from "@/components/shared/CampoFormulario"
 import { parseNumeroBR } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 
@@ -45,6 +46,7 @@ export function CampoEstagio({ caminho, rotulo, tabIndex }: Props) {
       className={cn(
         "w-full rounded-md border border-borda bg-superficie-elevada px-3 py-2 text-right tabular-nums text-texto",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco aria-invalid:border-negativo",
+        estiloLeitura,
       )}
     />
   )

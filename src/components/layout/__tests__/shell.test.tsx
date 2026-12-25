@@ -224,7 +224,7 @@ describe("Sair", () => {
     render(<BotaoSair />)
     await sair()
     expect(chamadas()).toEqual([`PATCH /api/plans/${plano.id}/sections/capa`])
-    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações. Você continua conectado.")
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações em Pendente. Você continua conectado.")
     expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
     expect(assign).not.toHaveBeenCalled()
   })
@@ -269,6 +269,22 @@ describe("Sair", () => {
     expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
     // Com pendências, o beforeunload pediria uma segunda confirmação.
     expect(pendentesAoNavegar).toBe(0)
+  })
+
+  it("Sair sem salvar descarta também o texto por salvar de um plano deixado antes", async () => {
+    editarCapa()
+    usePlanStore.getState().hidratar({ ...planoPadrao("Outro"), id: "outro" })
+    fetchMock.mockResolvedValueOnce(falha)
+    let guardadosAoNavegar = {}
+    assign.mockImplementation(() => (guardadosAoNavegar = usePlanStore.getState().guardados))
+    render(<BotaoSair />)
+    await sair()
+    expect(Object.keys(usePlanStore.getState().guardados)).toHaveLength(1)
+    // O plano aberto não tem pendência: a mensagem nomeia o que ficou para trás.
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações em Pendente. Você continua conectado.")
+    guardadosAoNavegar = { naoNavegou: true }
+    await sairSemSalvar()
+    expect(guardadosAoNavegar).toEqual({})
   })
 
   it("Sair sem salvar também vale para valor inválido na tela", async () => {
@@ -330,6 +346,7 @@ describe("SaveStatus", () => {
     ["erro", "Não salvo"],
     ["salvando", "Salvando"],
     ["pendente", "Alterações pendentes"],
+    ["conflito", "Não salvo, escolha o texto"],
   ] as const)("estado %s mostra %s", (estado, texto) => {
     render(<SaveStatus estado={estado} />)
     expect(screen.getByText(texto)).toBeInTheDocument()

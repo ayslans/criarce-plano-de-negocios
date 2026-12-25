@@ -38,9 +38,23 @@ class ConviteNaoEncontrado(Exception):
         super().__init__("Convite não encontrado")
 
 
+class NomeInvalido(Exception):
+    def __init__(self) -> None:
+        super().__init__("Nome ausente ou longo demais")
+
+
+class SoRepresentante(Exception):
+    """Também para o id de outra equipe, desconhecido ou fora do formato: a resposta não diz qual é o caso."""
+
+    def __init__(self) -> None:
+        super().__init__("Ação só da representante da equipe")
+
+
 class LimiteDeEnvios(Exception):
-    def __init__(self, esperar_s: int) -> None:
-        super().__init__("Limite de envios por endereço")
+    """A mensagem vai para a tela."""
+
+    def __init__(self, mensagem: str, esperar_s: int) -> None:
+        super().__init__(mensagem)
         self.esperar_s = esperar_s
 
 
@@ -57,6 +71,45 @@ class IdempotenciaError(Exception):
         super().__init__(mensagem)
         self.status = status
         self.esperar_s = esperar_s
+
+
+def em_andamento(esperar_s: int) -> IdempotenciaError:
+    return IdempotenciaError(409, "Esta gravação ainda está em andamento. Tente novamente em instantes.", esperar_s)
+
+
+def outro_documento() -> Conflito:
+    return Conflito("outro_documento", "Este plano mudou de lugar. O seu texto não foi gravado.")
+
+
+def fora_da_equipe() -> Conflito:
+    return Conflito("fora_da_equipe", "Você não participa mais desta equipe. O texto não foi gravado.")
+
+
+class ParticipacaoMudou(ErroOperacional):
+    def __init__(self) -> None:
+        super().__init__(
+            "A pessoa entrou ou saiu de uma equipe durante a cópia, que não foi gravada. Repita o comando."
+        )
+
+
+class ContaDeOutroTipo(ErroOperacional):
+    def __init__(self) -> None:
+        super().__init__(
+            "A conta é de mentor ou da equipe do CriarCE, e só contas de startup guardam documentos. Nada foi gravado."
+        )
+
+
+class PlanoDeColega(ErroOperacional):
+    def __init__(self) -> None:
+        super().__init__(
+            "A equipe já tem um plano com este id, e ele não veio desta pessoa. "
+            "Nada foi gravado, e o plano continua na origem."
+        )
+
+
+class CopiaDivergente(ErroOperacional):
+    def __init__(self) -> None:
+        super().__init__("A cópia de um documento não ficou igual ao original. Nada foi alterado.")
 
 
 class ContaInativaError(Exception):

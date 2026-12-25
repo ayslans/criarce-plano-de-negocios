@@ -1,0 +1,185 @@
+"use client"
+
+import { WarningCircle } from "@phosphor-icons/react"
+import { useQueryClient } from "@tanstack/react-query"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { manterMeuTexto, verTextoSalvo, voltarAoMeuTexto } from "@/features/plano/hooks"
+import { analisarCaminho, ETAPAS, telaPorSlug, type ChaveSalvavel } from "@/lib/etapas"
+import { cn } from "@/lib/utils"
+import { usePlanStore, type Conflito } from "@/stores/usePlanStore"
+
+const DO_DOCUMENTO = {
+  fora_da_equipe: "Você não participa mais desta equipe. O texto não foi gravado. Copie o que precisar antes de sair desta tela.",
+  outro_documento: "Este plano mudou de lugar. O texto não foi gravado. Copie o que precisar antes de sair desta tela.",
+}
+
+const nomeDaSecao = (secao: ChaveSalvavel) => {
+  if (secao === "avaliacoes") return { nome: "Avaliação do consultor", slug: "sumario" }
+  const etapa = ETAPAS.find(({ telas }) => telas.some((tela) => tela.secao === secao))!
+  const telas = etapa.telas.filter((tela) => tela.secao === secao)
+  // Uma seção de várias telas leva o nome da etapa.
+  return { nome: telas.length > 1 ? etapa.nome : telas[0].nome, slug: telas[0].slug }
+}
+
+const LinkDaSecao = ({ id, secao, className }: { id: string; secao: ChaveSalvavel; className?: string }) => {
+  const { nome, slug } = nomeDaSecao(secao)
+  return (
+    <Link href={`/planos/${id}/${slug}`} className={cn("-mx-2 inline-flex min-h-11 items-center px-2 underline underline-offset-4", className)}>
+      {nome}
+    </Link>
+  )
+}
+
+/** Uma escolha por seção que mudou. O que impede gravar o documento inteiro aparece uma vez só. */
+export function AvisosConflito({ id, aoResolver }: { id: string; aoResolver: () => void }) {
+  const conflitos = usePlanStore((s) => s.conflitos)
+  const secaoDaTela = telaPorSlug(analisarCaminho(usePathname()).slug)?.tela.secao
+  const secoes = Object.entries(conflitos) as [ChaveSalvavel, Conflito][]
+  const doDocumento = (["fora_da_equipe", "outro_documento"] as const).find((motivo) => secoes.some(([, c]) => c.motivo === motivo))
+  // Fora da equipe não há texto a ler. Quem já via o outro ainda precisa voltar ao próprio, para copiá-lo.
+  const escolhas = secoes.filter(([, { motivo, meu }]) => motivo === "secao_alterada" && (doDocumento !== "fora_da_equipe" || meu !== undefined))
+  if (secoes.length === 0) return null
+
+  return (
+    <div className="mb-6 flex flex-col gap-3 print:hidden">
+      {doDocumento && <AvisoDocumento id={id} motivo={doDocumento} />}
+      {escolhas.map(([secao, { meu }]) => (
+        <AvisoSecao
+          key={secao}
+          id={id}
+          secao={secao}
+          vendoSalvo={meu !== undefined}
+          nomear={escolhas.length > 1 || secao !== secaoDaTela}
+          naTela={secao === secaoDaTela || secao === "avaliacoes"}
+          aoResolver={aoResolver}
+        />
+      ))}
+    </div>
+  )
+}
+
+const Quadro = ({ titulo, texto, children }: { titulo?: ReactNode; texto: string; children: ReactNode }) => (
+  <div className="flex flex-col gap-3 rounded-card border border-borda bg-superficie p-4 text-sm">
+    {/* Sem aria-atomic, o nome da seção que surge ao mudar de tela faria o texto inteiro ser lido de novo. */}
+    <div role="alert" aria-atomic={false} className="flex items-start gap-2">
+      <WarningCircle size={20} weight="duotone" aria-hidden className="shrink-0 text-negativo" />
+      <div className="min-w-0">
+        {titulo}
+        <p>{texto}</p>
+      </div>
+    </div>
+    {children}
+  </div>
+)
+
+// Os botões trocam de lugar com o estado: o segundo clique de um clique duplo cairia em uma escolha que a pessoa não fez.
+const cliqueUnico = ({ detail }: MouseEvent) => detail < 2
+
+function AvisoDocumento({ id, motivo }: { id: string; motivo: keyof typeof DO_DOCUMENTO }) {
+  const queryClient = useQueryClient()
+  const secoes = [...usePlanStore((s) => s.dirty)]
+  // A lista guardada ainda traz o endereço antigo. O plano em uso só é esquecido na saída: ele está na tela.
+  useEffect(() => queryClient.removeQueries({ queryKey: ["plans"] }), [queryClient])
+
+  const esquecer = () => {
+    queryClient.removeQueries({ queryKey: ["plan", id] })
+    usePlanStore.getState().abandonar()
+  }
+
+  return (
+    <Quadro texto={DO_DOCUMENTO[motivo]}>
+      <p>
+        Texto não salvo em:{" "}
+        {secoes.map((secao, i) => (
+          <Fragment key={secao}>
+            <LinkDaSecao id={id} secao={secao} />
+            {i < secoes.length - 1 ? ", " : "."}
+          </Fragment>
+        ))}
+      </p>
+      {/* onNavigate, e não onClick: abrir em outra aba mantém o texto nesta. */}
+      <Link href="/planos" onNavigate={esquecer} className={buttonVariants({ variant: "outline", className: "min-h-11 self-start" })}>
+        Ver meus documentos
+      </Link>
+    </Quadro>
+  )
+}
+
+type PropsSecao = { id: string; secao: ChaveSalvavel; vendoSalvo: boolean; nomear: boolean; naTela: boolean; aoResolver: () => void }
+
+function AvisoSecao({ id, secao, vendoSalvo, nomear, naTela, aoResolver }: PropsSecao) {
+  const queryClient = useQueryClient()
+  const acoes = useRef<HTMLDivElement>(null)
+  const [lendo, setLendo] = useState(false)
+  const [falhou, setFalhou] = useState(false)
+
+  // Quem já foi digitar em outro lugar continua lá: o foco só segue quem ficou no aviso.
+  const focoNoAviso = () => acoes.current?.contains(document.activeElement) || document.activeElement === document.body
+
+  async function ler(escolher: typeof verTextoSalvo) {
+    setLendo(true)
+    setFalhou(false)
+    try {
+      await escolher(queryClient, id, secao)
+      if (!usePlanStore.getState().conflitos[secao] && focoNoAviso()) aoResolver()
+    } catch {
+      setFalhou(true)
+    } finally {
+      setLendo(false)
+    }
+  }
+
+  const usar = () => {
+    usePlanStore.getState().usarSalvo(secao)
+    aoResolver()
+  }
+
+  // Os botões mudam com o estado. O foco vai para o que não descarta nada.
+  const anterior = useRef(vendoSalvo)
+  useEffect(() => {
+    if (anterior.current === vendoSalvo) return
+    anterior.current = vendoSalvo
+    if (focoNoAviso()) acoes.current?.querySelector<HTMLElement>("[data-foco]")?.focus()
+  }, [vendoSalvo])
+
+  return (
+    <Quadro
+      titulo={nomear && <p className="font-semibold">{naTela ? nomeDaSecao(secao).nome : <LinkDaSecao id={id} secao={secao} className="-my-3" />}</p>}
+      texto={
+        vendoSalvo
+          ? "Este é o texto salvo. O seu continua guardado nesta aba."
+          : "Esta seção mudou em outra janela ou por um colega. O seu texto está na tela e ainda não foi salvo."
+      }
+    >
+      {falhou && (
+        <p role="alert" className="text-negativo">
+          Não foi possível ler o texto salvo. O seu continua na tela. Tente novamente.
+        </p>
+      )}
+      <div ref={acoes} className="flex flex-wrap gap-2">
+        {vendoSalvo ? (
+          <>
+            <Button key="usar" className="min-h-11" onClick={(evento) => cliqueUnico(evento) && usar()}>
+              Usar este texto
+            </Button>
+            <Button key="voltar" data-foco variant="outline" className="min-h-11" onClick={() => voltarAoMeuTexto(secao)}>
+              Voltar ao meu
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button key="ver" data-foco variant="outline" className="min-h-11" disabled={lendo} focusableWhenDisabled onClick={() => ler(verTextoSalvo)}>
+              Ver o texto do colega
+            </Button>
+            <Button key="manter" variant="outline" className="min-h-11" disabled={lendo} focusableWhenDisabled onClick={(evento) => cliqueUnico(evento) && ler(manterMeuTexto)}>
+              Manter o meu
+            </Button>
+          </>
+        )}
+      </div>
+    </Quadro>
+  )
+}

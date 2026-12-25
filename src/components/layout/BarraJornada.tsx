@@ -10,7 +10,8 @@ import { caminhoPublico } from "@/lib/caminho-publico"
 
 type Props =
   | { variante: "startup" | "mentor" | "criarce"; atual?: "jornada" | "documentos" | "avaliacoes" | "administracao" }
-  | { variante: "passo"; passo: 1 | 2 }
+  // Sem `passo`: a trilha já é a da equipe, e não há segundo passo.
+  | { variante: "passo"; passo?: 1 | 2 }
   // Conta com acesso encerrado: sem opções, só tema e Sair.
   | { variante: "inativa" }
 
@@ -39,7 +40,7 @@ export function BarraJornada(props: Props) {
       <div className={SOBRE_GRAFITE}>
         <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={64} height={64} className="-my-1 -mr-1 -ml-2 size-16 object-contain" priority />
         <strong className="text-base font-extrabold whitespace-nowrap">Jornada Hard</strong>
-        {props.variante === "passo" && (
+        {props.variante === "passo" && props.passo && (
           <div className="order-last w-full sm:order-none sm:w-auto">
             <Passos atual={props.passo} total={2} />
           </div>

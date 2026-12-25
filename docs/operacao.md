@@ -6,12 +6,13 @@ Guia de configuração, banco, containers, backup e restauração. A visão gera
 - [Administrador do CriarCE](#administrador-do-criarce)
 - [Login com e-mail](#login-com-e-mail)
 - [Banco de dados](#banco-de-dados)
+- [Equipes](#equipes)
 - [Containers](#containers)
 - [Sugestões de IA](#sugestões-de-ia)
 
 ## Login com Google
 
-Cada pessoa entra com a conta Google e vê só os planos que criou. A sessão dura 7 dias. **Consultores também só veem os próprios planos** até existirem papéis no sistema.
+Cada pessoa entra com a conta Google e vê só os planos da própria conta ou, se participar de uma [equipe](#equipes), os da equipe. A sessão dura 7 dias. **Consultores também só veem os próprios planos** até existirem papéis no sistema.
 
 A API confere as variáveis ao iniciar e, se faltar alguma, encerra citando o nome dela. O Next.js só usa `APP_FRONTEND_URL` e o endereço da API (`API_URL`), e não recebe segredos:
 
@@ -56,7 +57,7 @@ from ledger.transactions t join sessoes s on s.token_hash = t.actor_id join user
 where u.email = lower('pessoa@exemplo.com') and t.status = 'committed' order by t.created_at desc;
 ```
 
-`entity_id` identifica o plano no banco. O id que aparece no endereço fica só no conteúdo cifrado, então não serve de filtro em SQL. Importação, conversão, vínculo e gravações com o login desativado são registrados sem sessão e não entram nesta consulta. O conteúdo de cada versão fica cifrado em `entities.entity_versions`; ainda não há tela para voltar a uma versão anterior.
+`entity_id` identifica o plano no banco. O id que aparece no endereço fica só no conteúdo cifrado, então não serve de filtro em SQL. Ele muda quando o plano vai para uma [equipe](#equipes). Importação, conversão, vínculo e gravações com o login desativado são registrados sem sessão e não entram nesta consulta. O conteúdo de cada versão fica cifrado em `entities.entity_versions`; ainda não há tela para voltar a uma versão anterior.
 
 ## Administrador do CriarCE
 
@@ -97,7 +98,7 @@ A API grava os planos em PostgreSQL e não inicia sem `DATABASE_URL`, mesmo com 
 | Comando | Login na URL | Onde a variável fica |
 | --- | --- | --- |
 | `npm run dev:api` | `criarce_app`, sem senha: `postgres://criarce_app@localhost:5432/criarce` | `.env.local` |
-| `npm run db:migrar`, `db:importar`, `db:vincular` e `db:administrador` | Superusuário: `postgres://criarce:criarce@localhost:5432/criarce` | Terminal, porque eles não leem o `.env.local` |
+| `npm run db:migrar`, `db:importar`, `db:vincular`, `db:administrador` e `db:desfazer-equipe` | Superusuário: `postgres://criarce:criarce@localhost:5432/criarce` | Terminal, porque eles não leem o `.env.local` |
 | Containers `api` e `migrar` | `criarce_app` na `api` e superusuário no `migrar` | Definidas pelo `docker-compose.yml` |
 | `npm run dev` | Não usa | |
 
@@ -111,6 +112,7 @@ Em um banco novo, e sempre que atualizar o app, rode `npm run db:migrar` antes d
 | `npm run db:importar -- [e-mail]` | `docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m criarce.operacao importar [e-mail]` |
 | `npm run db:vincular -- <e-mail> <id>` | `docker compose run --rm migrar python -m criarce.operacao vincular <e-mail> <id>` |
 | `npm run db:administrador -- <e-mail> [--retirar]` | `docker compose run --rm migrar python -m criarce.operacao administrador <e-mail> [--retirar]` |
+| `npm run db:desfazer-equipe -- <e-mail>` | `docker compose run --rm migrar python -m criarce.operacao desfazer-equipe <e-mail>` |
 
 Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara.
 
@@ -122,7 +124,7 @@ Use uma única pasta de chaves por servidor PostgreSQL. O `criarce_app` vale par
 
 **O que o `db:migrar` faz.** Ele aplica as migrações, confere as chaves, define a senha do `criarce_app` e copia os planos das tabelas antigas para o formato cifrado. Pode ser repetido sem duplicar. Um plano que não converte aparece na saída com o id e o motivo, continua na tabela antiga e é tentado de novo na próxima execução, sem impedir o app de iniciar. Falha nas migrações, nas chaves ou no login encerra com erro.
 
-**Importando planos em arquivo.** Com a `DATABASE_URL` do superusuário definida e depois do `db:migrar`, rode `npm run db:importar`. O comando lê os arquivos JSON de `PLANS_DIR` (padrão `data/plans`), pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Sem e-mail, os planos ficam sem dono; com `npm run db:importar -- pessoa@exemplo.com`, vão para a pessoa, que precisa ter entrado ao menos uma vez. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada. Na stack Docker:
+**Importando planos em arquivo.** Com a `DATABASE_URL` do superusuário definida e depois do `db:migrar`, rode `npm run db:importar`. O comando lê os arquivos JSON de `PLANS_DIR` (padrão `data/plans`), pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Sem e-mail, os planos ficam sem dono; com `npm run db:importar -- pessoa@exemplo.com`, vão para a pessoa, que precisa ter uma conta de startup e ter entrado ao menos uma vez. Se ela participa de uma equipe, vão para a equipe. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada. Na stack Docker:
 
 ```bash
 docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m criarce.operacao importar pessoa@exemplo.com
@@ -131,10 +133,11 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m
 **Gravação idempotente.** Criar um plano e salvar uma parte exigem o cabeçalho `Idempotency-Key`, que o navegador envia sozinho. A mesma ação reenviada com a mesma chave devolve o resultado da primeira, sem duplicar; a mesma chave com outro conteúdo recebe 409. Dois planos podem ter o mesmo nome.
 
 **Tabelas em uso**
-- `entities.entity_registry` guarda cada plano, com nome, empresa e conteúdo cifrados, e `entities.entity_versions`, todas as suas versões.
-- `entities.jornadas` guarda o perfil e a trilha de cada conta, cifrados, em uma linha por conta.
+- `entities.entity_registry` guarda cada plano, com nome, empresa e conteúdo cifrados, e `entities.entity_versions`, todas as suas versões. Um plano com `status` igual a `archived` está guardado, e não aparece no app: foi para uma equipe, ou era de uma equipe desfeita.
+- `entities.jornadas` guarda, cifrados, o perfil e a trilha de cada pessoa e a cidade e a trilha de cada equipe, em uma linha por conta.
+- `equipes`, `equipe_pessoas` e `equipe_passagens` guardam cada equipe, quem participa ou participou dela e qual plano da equipe veio de qual plano da pessoa. Os nomes ficam cifrados.
 - `idempotency.keys`, `ledger.transactions` e `audit.agent_action_log` guardam as chaves de reenvio, as alterações e a auditoria, sem o conteúdo dos planos.
-- `security.accounts` guarda uma conta por pessoa, com a chave dela cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
+- `security.accounts` guarda uma conta por pessoa e uma por equipe, cada uma com a sua chave cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem a API, ou com a tabela vazia, a tela usa a lista padrão do código.
 - `codigos_login` guarda o código de entrada por e-mail em andamento (só o HMAC), até ser usado ou, depois de vencido, até um novo pedido de código.
 - `senhas_login` guarda o hash da senha de quem criou uma e as tentativas recentes.
@@ -158,6 +161,54 @@ uv run pytest
 ```
 
 Não rode duas execuções no mesmo banco ao mesmo tempo: cada teste limpa as tabelas. Se o Windows recusar um arquivo do ambiente Python porque o caminho da pasta é longo, defina antes um caminho curto: `$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\criarce-venv"`. Vale também para o `npm run dev:api` e os comandos `npm run db:*`.
+
+## Equipes
+
+Ao criar uma equipe, os planos da pessoa são copiados para a conta da equipe, e os originais ficam guardados na conta dela. A cópia é conferida antes de o original sair da lista, e qualquer diferença cancela a operação inteira. Nenhum plano é apagado.
+
+| Situação | O que acontece com os planos |
+| --- | --- |
+| Uma pessoa sai da equipe | Ela volta a ver os seus planos como estavam no dia em que entrou. As cópias ficam na equipe |
+| A equipe é desfeita por este comando | Cada pessoa que ainda participa recebe os planos que trouxe, com o texto atual. Os criados na equipe, e os trazidos por quem já saiu, ficam com a representante. Entre estes, os que vieram de outra pessoa mudam de endereço |
+
+**Roteiro de atualização**
+
+1. Faça o [backup](#containers) do banco e das chaves. Guarde os dois juntos.
+2. Atualize o app: `docker compose up -d --build --wait` na stack Docker, ou `npm run db:migrar` antes de iniciar a API local.
+3. Confira que a conversão terminou com `0 com falha`. Na stack Docker, o resultado está em `docker compose logs migrar`; localmente, na saída do comando. Se houver falha, veja abaixo.
+4. A passagem não tem comando: ela acontece quando a pessoa cria a equipe no app. Um plano das tabelas antigas que não converteu antes disso vai para a equipe no próximo `db:migrar`.
+
+**Planos com falha.** O plano continua na origem e é tentado de novo a cada execução. Não esvazie as [tabelas antigas](#banco-de-dados) enquanto houver falha. Duas causas pedem uma decisão:
+
+- **A conta do dono é de mentor ou do CriarCE.** Só contas de startup guardam planos. Se a pessoa deveria ser startup e virou administradora por engano, use `db:administrador` com `--retirar` e repita o `db:migrar`. Se ela usa outro e-mail para a startup, deixe o plano sem dono com `update planos set usuario_id = null where id = 'ID_DO_PLANO'`, rode o `db:migrar` e passe o plano ao outro e-mail com `db:vincular`.
+- **A equipe já tem um plano com o mesmo id, que não veio dessa pessoa.** O plano do colega não é alterado. Para converter o dela, desfaça a equipe com o comando abaixo e rode o `db:migrar`, ou repita o comando que falhou (`db:importar` ou `db:vincular`): o plano vai para a conta da pessoa. Se a equipe for criada de novo, os dois entram nela, e o segundo recebe outro id.
+
+**Volta.** O comando aceita o e-mail de qualquer participante e desfaz a equipe inteira:
+
+```powershell
+npm run db:desfazer-equipe -- pessoa@exemplo.com
+```
+
+Na stack Docker: `docker compose run --rm migrar python -m criarce.operacao desfazer-equipe pessoa@exemplo.com`.
+
+A resposta diz quantos planos ficaram com a representante por não terem dono presente. A startup, a cidade e a trilha atuais também voltam para a jornada dela, e os convites pendentes da equipe são cancelados. Se o comando falhar no meio, nada muda, e ele pode ser repetido. Depois, a pessoa pode criar outra equipe.
+
+Um plano das tabelas antigas convertido quando o dono já estava na equipe conta como criado nela: ao desfazer, a versão atual fica com a representante. No `db:migrar` seguinte, que a stack Docker roda a cada subida, o dono volta a ver a versão antiga, a das tabelas antigas. Se ele precisar do texto atual, a representante o tem.
+
+**Antes de voltar a uma versão do app sem equipes, desfaça todas.** Essa versão só lê a conta de cada pessoa, onde os planos levados estão guardados e não aparecem.
+
+1. Pare a API, para ninguém criar uma equipe nem gravar durante a volta: `docker compose stop api` na stack Docker, ou encerre o `npm run dev:api`.
+2. Liste um e-mail de cada equipe ativa:
+
+   ```bash
+   docker compose exec postgres psql -U criarce -c "select min(u.email) from equipe_pessoas p join users u on u.id = p.usuario_id where p.saida_em is null group by p.equipe_id"
+   ```
+
+3. Rode o `desfazer-equipe` para cada e-mail da lista.
+4. Repita a consulta. Se ainda houver linhas, volte ao passo 3.
+5. Só com a consulta vazia, troque a versão do app e inicie a API.
+
+Prefira o comando a restaurar o backup: a restauração perde tudo o que foi escrito depois dele, em todas as contas.
 
 ## Containers
 

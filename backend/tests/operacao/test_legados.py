@@ -6,7 +6,7 @@ from typing import Any
 
 import asyncpg
 import pytest
-from conftest import Con, tabela
+from conftest import Con, SemVersao, formar_equipe, mudar_durante, sair_da_equipe, tabela
 
 from criarce.banco import Pool, conexao
 from criarce.erros import ChaveMestraError
@@ -15,7 +15,6 @@ from criarce.operacao.__main__ import main
 from criarce.operacao.copiar import Resultado
 from criarce.operacao.legados import ler_plano_legado, migrar_legados
 from criarce.operacao.vincular import vincular_plano
-from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.schema import plano_padrao
 from criarce.seguranca.chaves import Chaves, derivar_chaves
 
@@ -54,10 +53,10 @@ async def test_ler_plano_legado_monta_o_plano_das_tabelas_antigas_e_completa_sec
 
 
 async def test_cada_plano_aparece_igual_so_para_o_dono_certo(
-    legados: None, pool: Pool, chaves: Chaves, de_ana: RepositorioPlanos, sem_login: RepositorioPlanos
+    legados: None, pool: Pool, chaves: Chaves, de_ana: SemVersao, sem_login: SemVersao
 ) -> None:
     assert await migrar_legados(pool, chaves) == Resultado(inseridos=3)
-    de_bia = RepositorioPlanos(pool, chaves, Acesso(BIA, SESSAO))
+    de_bia = SemVersao(pool, chaves, Acesso(BIA, SESSAO))
     for repo, dado in ((de_ana, DA_ANA), (de_bia, DA_BIA), (sem_login, SEM_DONO)):
         assert await repo.obter(dado.id) == dado
         assert [p["id"] for p in await repo.listar()] == [dado.id]
@@ -77,7 +76,7 @@ async def test_repetir_so_ignora_e_as_gravacoes_sao_do_ator_system(
 
 
 async def test_plano_editado_depois_da_migracao_nao_volta_atras(
-    legados: None, pool: Pool, chaves: Chaves, de_ana: RepositorioPlanos
+    legados: None, pool: Pool, chaves: Chaves, de_ana: SemVersao
 ) -> None:
     await migrar_legados(pool, chaves)
     editado = await de_ana.salvar_secao(DA_ANA.id, "capa", {"empresa": "Editada"})
@@ -86,7 +85,7 @@ async def test_plano_editado_depois_da_migracao_nao_volta_atras(
 
 
 async def test_plano_corrompido_vira_falha_com_o_id_e_os_demais_migram(
-    legados: None, pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos, sem_login: RepositorioPlanos
+    legados: None, pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao, sem_login: SemVersao
 ) -> None:
     await con.execute(SIGILOSO, DA_BIA.id)
     assert await migrar_legados(pool, chaves) == Resultado(inseridos=2, falhas=[(DA_BIA.id, "ValidationError: capa")])
@@ -95,7 +94,7 @@ async def test_plano_corrompido_vira_falha_com_o_id_e_os_demais_migram(
 
 
 async def test_conta_suspensa_vira_falha_so_para_os_planos_dela(
-    legados: None, pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
+    legados: None, pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao
 ) -> None:
     await de_ana.listar()
     await con.execute("update security.accounts set status = 'suspended'")
@@ -126,6 +125,29 @@ async def test_conta_criada_com_outra_chave_mestra_interrompe(
     )
     with pytest.raises(ChaveMestraError):
         await migrar_legados(pool, chaves)
+
+
+async def test_quem_entra_em_uma_equipe_durante_a_conversao_recebe_o_plano_nela(
+    legados: None, pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao
+) -> None:
+    resultado = await mudar_durante(
+        con, ANA, migrar_legados(pool, chaves), lambda: formar_equipe(con, pool, chaves, ANA)
+    )
+    assert resultado == Resultado(inseridos=3)
+    assert await de_ana.obter(DA_ANA.id) == DA_ANA
+    await sair_da_equipe(con, ANA)
+    assert await de_ana.listar() == []
+
+
+async def test_quem_sai_da_equipe_durante_a_conversao_vira_falha_so_do_plano_dela_e_repetir_conclui(
+    legados: None, pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao
+) -> None:
+    await formar_equipe(con, pool, chaves, ANA)
+    resultado = await mudar_durante(con, ANA, migrar_legados(pool, chaves), lambda: sair_da_equipe(con, ANA))
+    motivo = "A pessoa entrou ou saiu de uma equipe durante a cópia, que não foi gravada. Repita o comando."
+    assert resultado == Resultado(inseridos=2, falhas=[(DA_ANA.id, motivo)])
+    assert await migrar_legados(pool, chaves) == Resultado(inseridos=1, ignorados=2)
+    assert await de_ana.obter(DA_ANA.id) == DA_ANA
 
 
 async def test_as_tabelas_antigas_nao_mudam(legados: None, pool: Pool, chaves: Chaves, con: Con) -> None:

@@ -8,7 +8,7 @@ from uuid import UUID
 
 from criarce.banco import Pool
 from criarce.erros import ErroOperacional
-from criarce.operacao.copiar import Obter, Resultado, conta_do_sistema, copiar, copiar_cada
+from criarce.operacao.copiar import Obter, Resultado, Situacao, copiar, copiar_cada, na_conta_do_sistema
 from criarce.planos.schema import Plano, id_valido, ler_json
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import conferir_chave_mestra
@@ -41,5 +41,10 @@ async def importar_planos(
     pool: Pool, chaves: Chaves, ids: Iterable[str], obter: Obter, usuario_id: UUID | None = None
 ) -> Resultado:
     await conferir_chave_mestra(pool, chaves)
-    conta = await conta_do_sistema(pool, chaves, usuario_id, "importacao")
-    return await copiar_cada(ids, obter, lambda plano: copiar(pool, conta, chaves, plano, "importar"))
+
+    async def gravar(plano: Plano) -> Situacao | None:
+        return await na_conta_do_sistema(
+            pool, chaves, usuario_id, "importacao", lambda conta: copiar(pool, conta, chaves, plano, "importar")
+        )
+
+    return await copiar_cada(ids, obter, gravar)

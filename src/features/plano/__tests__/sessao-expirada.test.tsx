@@ -11,7 +11,7 @@ import { renovarToken } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const push = vi.hoisted(() => vi.fn())
-vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }), useRouter: () => ({ push }) }))
+vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }), usePathname: () => "/planos/p1/capa", useRouter: () => ({ push }) }))
 
 const assign = vi.fn()
 const reload = vi.fn()
@@ -100,6 +100,20 @@ describe("sessão expirada", () => {
     expect(outraAba).toHaveAttribute("target", "_blank")
     expect(outraAba).toHaveAttribute("rel", "noopener")
     expect(screen.getByRole("link", { name: "Voltar ao plano" })).toHaveAttribute("href", "/planos/p1/capa")
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["na lista", () => <ListaPlanos />],
+    ["ao abrir um terceiro plano", () => <PlanoCarregado>conteudo</PlanoCarregado>],
+  ])("%s, o texto por salvar de um plano deixado antes também impede a navegação", async (caso, tela) => {
+    usePlanStore.getState().hidratar({ ...planoPadrao("Deixado"), id: "p3" })
+    usePlanStore.getState().atualizarSecao("capa", { empresa: "Pendente", cliente: "" })
+    usePlanStore.getState().hidratar({ ...planoPadrao("Aberto"), id: "p2" })
+    fetchMock.mockResolvedValue(resposta(401))
+    renderizar(tela())
+    if (caso === "na lista") expect(await screen.findByRole("link", { name: "Voltar ao plano" })).toHaveAttribute("href", "/planos/p3/capa")
+    else await screen.findByText("Não foi possível abrir este plano.")
     expect(assign).not.toHaveBeenCalled()
   })
 
