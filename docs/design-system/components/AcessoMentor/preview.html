@@ -1,11 +1,27 @@
-<!-- @dsCard group="Avaliação" height=440 -->
+<!-- @dsCard group="Avaliação" height=1220 width=1120 -->
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"></head>
 <body style="margin:0"><div class="jh">
-<form class="jh-acesso" onsubmit="return false">
-<div><h3>Acesso do mentor</h3><p class="jh-suave">Para mentores convidados pelo CriarCE.</p></div>
-<div class="jh-campo"><label for="email">E-mail</label><input id="email" type="email" autocomplete="off"></div>
-<div class="jh-campo"><label for="senha">Senha</label><input id="senha" type="password" autocomplete="off"></div>
+<ul class="jh-documentos" style="align-items:start">
+<li class="jh-resumo"><p class="jh-suave">Entrada do mentor</p><form class="jh-acesso" onsubmit="return false"><div><h3>Acesso do mentor</h3><p class="jh-suave">Para mentores convidados pelo CriarCE.</p></div>
+<button class="jh-botao jh-botao--contorno" type="button">Entrar com Google</button><p class="jh-suave" style="text-align:center">ou</p>
+<div class="jh-campo"><label for="email-mentor">E-mail</label><input id="email-mentor" type="email" autocomplete="off"></div>
+<div class="jh-campo"><label for="senha-mentor">Senha</label><input id="senha-mentor" type="password" autocomplete="off"></div>
 <button class="jh-botao" type="submit">Entrar</button>
-<a href="#">Sou de uma startup</a>
-</form>
+<a href="#">Sou de uma startup</a></form></li>
+<li class="jh-resumo"><p class="jh-suave">Convite: pedir entrada</p><form class="jh-acesso" onsubmit="return false"><div><h3>Você recebeu um convite</h3><p class="jh-suave">Entre com o e-mail que recebeu o convite.</p></div>
+<button class="jh-botao jh-botao--contorno" type="button">Entrar com Google</button><p class="jh-suave" style="text-align:center">ou</p>
+<div class="jh-campo"><label for="email-convite">E-mail</label><input id="email-convite" type="email" autocomplete="off"></div>
+<div class="jh-campo"><label for="senha-convite">Senha</label><input id="senha-convite" type="password" autocomplete="off"></div>
+<button class="jh-botao" type="submit">Entrar</button></form></li>
+<li class="jh-resumo"><p class="jh-suave">Convite de mentor: confirmar</p><form class="jh-acesso" onsubmit="return false"><div><h3>Convite para a mentoria</h3><p class="jh-suave">Confirme o seu nome. Ele aparece nos pareceres que você assinar.</p></div>
+<div class="jh-campo"><label for="nome-mentor">Nome</label><input id="nome-mentor" type="text" value="Helena Prado" autocomplete="off"></div>
+<button class="jh-botao" type="submit">Aceitar convite</button></form></li>
+<li class="jh-resumo"><p class="jh-suave">Convite de equipe: confirmar</p><form class="jh-acesso" onsubmit="return false"><div><h3>Convite para a equipe da Maré Clara</h3><p class="jh-suave">Você passa a ver e editar a jornada e os documentos da equipe.</p></div>
+<p>Os colegas passam a ver e editar estes documentos seus:</p>
+<ul class="jh-resumo"><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h6M9 16h6"/></svg><span>Plano de Negócios: Sensores de maré</span></li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h6M9 16h6"/></svg><span>Plano de Negócios: Boia conectada</span></li></ul>
+<p class="jh-suave">Se você sair da equipe, volta a eles como estavam no dia da entrada.</p>
+<button class="jh-botao" type="submit">Aceitar convite</button></form></li>
+<li class="jh-resumo"><p class="jh-suave">Convite: outro e-mail</p><section class="jh-acesso"><h3>Este convite é de outro e-mail</h3><p>Para aceitar, entre com o e-mail que recebeu o convite.</p><button class="jh-botao" type="button" style="padding:8px 20px;line-height:1.4;white-space:normal"><span>Sair e entrar com outro <span style="white-space:nowrap">e-mail</span></span></button></section></li>
+<li class="jh-resumo"><p class="jh-suave">Convite: não disponível</p><section class="jh-acesso"><h3>Convite não disponível</h3><p>Este convite não está mais disponível. Peça um novo a quem convidou você.</p></section></li>
+</ul>
 </div></body></html>

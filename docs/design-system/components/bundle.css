@@ -60,7 +60,9 @@
 .jh-resumo{display:grid;gap:12px}
 .jh-resumo li{display:flex;gap:8px;align-items:flex-start}
 .jh-resumo li svg{flex:none;margin-top:4px;color:var(--link)}
-.jh-link{display:inline-flex;align-items:center;min-height:44px;color:var(--texto);font-size:14px;font-weight:600;text-decoration-color:var(--azul-logo);text-underline-offset:4px}
+.jh-lista li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 0;border-top:1px solid var(--borda)}
+.jh-lista li>:first-child{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.jh-link{display:inline-flex;align-items:center;min-width:44px;min-height:44px;color:var(--texto);font-size:14px;font-weight:600;text-decoration-color:var(--azul-logo);text-underline-offset:4px}
 @media (min-width:821px){
 .jh-guia--coluna{flex-direction:column;gap:24px}
 .jh-guia--coluna .jh-balao{order:-1;flex:none;width:100%}
@@ -89,7 +91,7 @@
 .jh-prazo{display:flex;align-items:center;gap:8px;font-weight:600}
 .jh-prazo svg{flex:none;color:var(--link)}
 .jh-parecer .jh-botao{margin-top:auto}
-.jh-campo textarea,.jh-campo input[type=date],.jh-campo input[type=email],.jh-campo input[type=password]{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--borda);border-radius:var(--raio-campo);background:var(--superficie-elevada);color:var(--texto);font:400 16px/1.5 var(--font-sans)}
+.jh-campo textarea,.jh-campo input[type=date],.jh-campo input[type=email],.jh-campo input[type=password],.jh-campo select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--borda);border-radius:var(--raio-campo);background:var(--superficie-elevada);color:var(--texto);font:400 16px/1.5 var(--font-sans)}
 .jh-campo textarea{min-height:96px;resize:vertical}
 .jh-opcoes{display:flex;flex-wrap:wrap;gap:4px 24px;margin:0;padding:0;border:0}
 .jh-opcoes legend{padding:0;font-size:14px;font-weight:500}

@@ -9,22 +9,22 @@ Cada história tem um código, a entrega em que chega e critérios que permitem 
 | E3 | Conhecer o mapa da jornada | TelaMapa | 1 |
 | E4 | Encontrar meus documentos | TelaDocumentos | 1 |
 | E5 | Preencher com ajuda da IA | TelaPreenchimento | 1, no Plano de Negócios; dica do Ivo na 4 |
-| E6 | Trabalhar em equipe | Sem desenho | 2 |
+| E6 | Trabalhar em equipe | TelaEquipe | 2 |
 | E7 | Enviar um documento ao mentor | TelaEnvio | 3 |
 | E8 | Receber o parecer e ajustar | TelaAjustes e TelaAceito | 3 |
 | E9 | Acompanhar o avanço | TelaMapa, a evoluir | 3 |
 | E10 | Preencher requisitos e levantamento | TelaPreenchimento | 4 |
 | E11 | Receber a lista de compras | TelaDocumentos; a lista, sem desenho | 4 |
 | E12 | Responder perguntas da minha trilha | TelaPreenchimento | 5 |
-| E13 | Contar com o Ivo na jornada | Todas as telas com o Ivo | 1, 3 e 4 |
+| E13 | Contar com o Ivo na jornada | Todas as telas com o Ivo | 1 a 4 |
 | E14 | Usar o plano no novo desenho | Telas do Plano de Negócios, a desenhar | 6 |
 | M1 | Entrar como mentor | AcessoMentor | 2 |
-| M2 | Ver as startups que acompanho | Sem desenho | 2 |
+| M2 | Ver as startups que acompanho | TelaStartupsMentor | 2 |
 | M3 | Avaliar um documento | TelaAvaliacoes e FormularioParecer | 3 |
 | M4 | Acompanhar prazos | TelaAvaliacoes | 3 |
 | M5 | Enviar a lista de compras | Sem desenho | 4 |
-| C1 | Convidar um mentor | Sem desenho | 2 |
-| C2 | Vincular mentor e startup | Sem desenho | 2 |
+| C1 | Convidar um mentor | TelaAdministracao | 2 |
+| C2 | Vincular mentor e startup | TelaAdministracao | 2 |
 | V1 | Conhecer o protótipo | UsuariosTeste | P, protótipo |
 
 ## Empreendedor

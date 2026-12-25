@@ -8,7 +8,7 @@ O blueprint mostra a Jornada Hard de ponta a ponta: o que cada pessoa faz, o que
 |---|---|---|
 | Empreendedor | Saber o próximo passo e concluir os documentos no prazo, em equipe | Jornada, Meus documentos e Equipe |
 | Mentor | Avaliar cada documento e orientar a startup com clareza | Avaliações e Startups |
-| CriarCE | Convidar mentores e vincular cada um às suas startups | Administração, ainda sem tela definida |
+| CriarCE | Convidar mentores e vincular cada um às suas startups | Administração |
 | Ivo Criativo | Guiar o empreendedor com uma fala curta em cada etapa | Telas da startup |
 | Visitante | Percorrer a proposta com usuários de teste | Protótipo navegável |
 | IA | Sugerir respostas por seção, sempre sujeitas à revisão da pessoa | Dentro dos documentos |
@@ -20,7 +20,7 @@ O blueprint mostra a Jornada Hard de ponta a ponta: o que cada pessoa faz, o que
 | **Empreendedor** | Acessa com Google ou e-mail | Informa nome, startup, papel e cidade | Escolhe o momento da startup | Conhece as 11 fases e escolhe por onde seguir |
 | **Tela** | Entrada atual do app | TelaBoasVindas | TelaTrilha | TelaMapa |
 | **Ivo Criativo** | Não aparece | Acenando, de corpo inteiro: apresenta-se e pergunta o nome | Apontando: mostra as opções, sem favorecer nenhuma | De frente: cumprimenta e sugere um ponto de partida |
-| **O que a tela mostra** | Entrada da startup, com link para o acesso do mentor | Formulário com os dados iniciais, passo 1 de 2 | Duas opções com o mesmo peso, passo 2 de 2 | Startup e trilha, com links para editar, e as 11 fases numeradas |
+| **O que a tela mostra** | Entrada da startup, com link para o acesso do mentor | Formulário com os dados iniciais, passo 1 de 2 | Duas opções com o mesmo peso, passo 2 de 2 | Startup e trilha, com links para editar e para a equipe, e as 11 fases numeradas |
 | **Componentes** | Campo, Botao | Personagem, Campo, Passos | Personagem, CartaoEscolha, Passos | Personagem, CartaoFase, Etiqueta, BarraSuperior |
 | **Bastidores** | Confere a identidade e o tipo de conta | Guarda o perfil cifrado | Guarda a trilha, que pode ser trocada depois | Lê o perfil e a trilha para montar o mapa |
 | **Momento de cuidado** | A pessoa entra pela tela do outro papel | Receio de informar dados pessoais | Dúvida entre as duas opções | Excesso de informação de uma só vez |
@@ -49,6 +49,8 @@ Chega na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com 
 |---|---|---|---|---|
 | **Quem age** | Empreendedor que representa a startup | CriarCE | CriarCE | CriarCE, representante ou a própria pessoa |
 | **O que faz** | Cria a equipe e convida colegas | Envia o convite por e-mail | Escolhe o mentor da startup, um por vez | Termina uma participação, um vínculo ou um acesso |
+| **Tela** | TelaEquipe e, no aceite, AcessoMentor | TelaAdministracao e, no aceite, AcessoMentor | TelaAdministracao e, para o mentor, TelaStartupsMentor | TelaEquipe ou TelaAdministracao |
+| **Ivo Criativo** | De frente: apresenta a equipe e sugere convidar colegas | Não aparece | Não aparece | De frente, só na TelaEquipe |
 | **O que a tela mostra** | Pessoas, convites e "Equipe em formação" até a segunda pessoa | Convites e a situação de cada um | Startups, cada uma com o mentor atual | Confirmação com o efeito da ação |
 | **Bastidores** | Copia os documentos para a conta da equipe e guarda os originais | Guarda só o hash do convite, que vale 7 dias e uma vez | Libera ao mentor a situação dos documentos | Vale no pedido seguinte, e nenhum registro é apagado |
 | **Momento de cuidado** | Receio de perder os próprios documentos | Convite aberto com outro e-mail | Startup que ainda não criou a equipe | Encerrar por engano |
@@ -66,7 +68,7 @@ Chega na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com 
 4. **A sugestão é da IA.** O Ivo mostra o botão "Sugerir com IA", e o texto sugerido continua identificado como da IA.
 5. **Sem promessa de avanço.** Até a entrega 3, a fala do mapa não menciona fase atual nem concluída.
 6. **Celebração reservada.** A pose "aprovando" aparece só no documento aceito.
-7. **Onde não aparece.** Área do mentor, relatórios em PDF e mensagens de erro.
+7. **Onde não aparece.** Convite, área do mentor, administração, relatórios em PDF e mensagens de erro.
 
 ### O que ele diz primeiro em "Meus documentos"
 
@@ -102,7 +104,7 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 |---|---|---|---|---|
 | **Visitante** | Escolhe um usuário de teste | Segue a jornada como aquela pessoa | Sai e entra como outra pessoa | Volta aos dados iniciais |
 | **Tela** | UsuariosTeste | Telas das etapas 2 a 8 | UsuariosTeste | Qualquer tela |
-| **Bastidores** | Abre a sessão no navegador, sem senha | Guarda tudo no navegador | Mantém os mesmos dados para os três usuários | Apaga só os dados do protótipo |
+| **Bastidores** | Abre a sessão no navegador, sem senha | Guarda tudo no navegador | Mantém os mesmos dados para os quatro usuários | Apaga só os dados do protótipo |
 | **Momento de cuidado** | Confundir o protótipo com o app oficial | Esperar resposta real da IA ou um e-mail | Perder o que preencheu | Apagar sem querer |
 | **Resposta do design** | Faixa "Protótipo com dados fictícios" | Aviso de que se trata de um exemplo | Envio e parecer visíveis entre os papéis | Confirmação antes de recomeçar |
 
@@ -111,6 +113,7 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 | Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
 | Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento: parecer com prazo, documento em avaliação e novo envio |
 | Helena Prado | Mentora | Avaliações: leitura do documento e parecer |
+| Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups (entrega 2) |
 
 **O que o protótipo mostra:** etapas 1 a 8, com o Plano de Negócios, o Documento de Requisitos e o Levantamento Técnico. A Lista de Compras aparece como "Aguardando o mentor".
 
@@ -122,7 +125,7 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 |---|---|
 | P | Protótipo navegável: etapas 1 a 8 com usuários de teste e dados fictícios |
 | 1 | Etapas 1 a 4, com o Ivo em boas-vindas, trilha e mapa, e Meus documentos com o Plano de Negócios |
-| 2 | Equipes, acesso do mentor e vínculo com as startups |
+| 2 | Equipes, com o Ivo na tela da equipe, acesso do mentor e vínculo com as startups |
 | 3 | Etapas 6 a 8, com o Ivo em documentos, envio e parecer, situação das fases, missões e selos |
 | 4 | Documento de Requisitos, Levantamento Técnico, Lista de Compras e a dica do Ivo no preenchimento, inclusive nas telas do Plano de Negócios |
 | 5 | Perguntas próprias de cada trilha |
@@ -134,6 +137,6 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 
 A etapa 5 já funciona hoje para o Plano de Negócios, com ajuda da IA e sem a dica do Ivo. O relatório em PDF mantém o visual atual em todas as entregas.
 
-**Telas ainda sem desenho:** startups do mentor, montagem da Lista de Compras, equipe da startup e administração do CriarCE.
+**Tela ainda sem desenho:** montagem da Lista de Compras.
 
 **Componentes ainda sem desenho, para a entrega 6:** abas, tabelas, gráficos, cartões de indicador e painel de ajuda "(i)".
