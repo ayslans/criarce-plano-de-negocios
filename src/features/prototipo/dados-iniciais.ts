@@ -1,4 +1,4 @@
-import type { Documento, Jornada, StartupId, Usuario } from "@/features/prototipo/tipos"
+import type { Documento, EquipeDaStartup, Jornada, StartupId, Usuario } from "@/features/prototipo/tipos"
 
 export const USUARIOS: readonly Usuario[] = [
   {
@@ -25,7 +25,18 @@ export const USUARIOS: readonly Usuario[] = [
     texto: "Avalia os documentos enviados por Marina e Caio e registra o parecer.",
     etiqueta: "Mentoria",
   },
+  {
+    id: "rafael",
+    nome: "Rafael Nunes",
+    papel: "criarce",
+    descricaoPapel: "Equipe do CriarCE",
+    texto: "Convida mentores e define quem acompanha cada startup.",
+    etiqueta: "Administração",
+  },
 ]
+
+/** Participa da equipe de Caio e não é usuária de teste. */
+export const BRUNA = { id: "bruna", nome: "Bruna Reis", funcao: "Produto" }
 
 /** Data local em AAAA-MM-DD, a partir de hoje. */
 export function hojeMais(dias: number, hoje = new Date()): string {
@@ -92,3 +103,5 @@ const caio = (): Jornada => ({
 })
 
 export const jornadasIniciais = (): Record<StartupId, Jornada> => ({ marina: marina(), caio: caio() })
+
+export const equipesIniciais = (): Record<StartupId, EquipeDaStartup | null> => ({ marina: null, caio: { colega: "integrante", mentoria: true } })

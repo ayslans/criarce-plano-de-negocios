@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 import { EsperaDaLeitura, useLeitura } from "@/features/conta/leitura"
 import { gravarJornada, lerJornada } from "@/features/jornada/cliente-jornada"
 import { ContextoJornada } from "@/features/jornada/contexto"
-import type { Jornada, LeituraJornada } from "@/features/jornada/tipos"
+import type { LeituraJornada, MudancaJornada } from "@/features/jornada/tipos"
 
 const queryKey = ["jornada"]
 const abrirFase = () => ({ href: "/planos" })
@@ -15,7 +15,7 @@ export function JornadaDaConta({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const leitura = useLeitura(queryKey, lerJornada)
 
-  async function salvar(mudanca: Partial<Jornada>) {
+  async function salvar(mudanca: MudancaJornada) {
     const jornada = await gravarJornada(mudanca)
     // Uma releitura pedida antes da gravação traria o dado antigo de volta.
     await queryClient.cancelQueries({ queryKey })

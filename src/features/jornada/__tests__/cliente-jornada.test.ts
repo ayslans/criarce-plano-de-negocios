@@ -28,15 +28,15 @@ it("trocar a trilha relê a jornada e envia o perfil mais novo", async () => {
 
 it("editar o perfil mantém a trilha, e o primeiro perfil sai sem trilha", async () => {
   servidor.jornada = { ...jornada, trilha: "tracao" }
-  await gravarJornada({ perfil: jornada.perfil })
+  await gravarJornada({ perfil: jornada.perfil, alterados: {} })
   servidor.jornada = null
-  await gravarJornada({ perfil: jornada.perfil })
+  await gravarJornada({ perfil: jornada.perfil, alterados: {} })
   expect(enviados()).toEqual([{ ...jornada, trilha: "tracao" }, jornada])
 })
 
 it("na equipe, o primeiro perfil parte da trilha dela", async () => {
   Object.assign(servidor, { jornada: null, equipe: { startup: "Maré Clara", cidade: "Fortaleza", trilha: "tracao" } })
-  await gravarJornada({ perfil: jornada.perfil })
+  await gravarJornada({ perfil: jornada.perfil, alterados: jornada.perfil })
   expect(enviados()).toEqual([{ ...jornada, trilha: "tracao" }])
 })
 

@@ -10,6 +10,9 @@ export class RecusaError extends Error {
   }
 }
 
+/** A ação não aconteceu, mas nada deu errado: a tela mostra o texto como informação. */
+export class AvisoError extends RecusaError {}
+
 const MARGEM_MS = 60_000
 const LIMITE_TOKEN_MS = 10_000
 const SEM_LOGIN = { access_token: null, expires_in: 600 }
@@ -70,15 +73,17 @@ export async function fetchApi(url: string, init?: Pedido, conferir?: () => void
   return repetida
 }
 
-/** POST com JSON. Sem corpo na resposta (204), devolve `undefined`. A recusa que traz texto da API vira `RecusaError`. */
-export async function postarApi<T>(url: string, dados?: unknown): Promise<T> {
-  const resposta = await fetchApi(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(dados) })
+/** Envia JSON. Sem corpo na resposta (204), devolve `undefined`. A recusa que traz texto da API vira `RecusaError`. */
+export async function gravarApi<T>(method: "POST" | "PUT", url: string, dados?: unknown): Promise<T> {
+  const resposta = await fetchApi(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(dados) })
   if (resposta.status === 204) return undefined as T
   if (resposta.ok) return resposta.json() as Promise<T>
   // O proxy pode responder com uma página HTML no lugar do JSON da API.
   const corpo = (await resposta.json().catch(() => null)) as { erro?: string; motivo?: string } | null
   throw corpo?.erro ? new RecusaError(corpo.erro, corpo.motivo) : new Error(`Falha ${resposta.status} em ${url}`)
 }
+
+export const postarApi = <T>(url: string, dados?: unknown) => gravarApi<T>("POST", url, dados)
 
 /** Mantém o token válido enquanto um plano está aberto. Devolve a função que encerra. */
 export function manterToken(): () => void {

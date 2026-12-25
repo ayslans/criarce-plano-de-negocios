@@ -87,13 +87,14 @@ O motor financeiro reproduz a planilha **ao centavo**, validado contra valores r
 
 ### Protótipo navegável
 
-O app evolui para a **Jornada Hard**, que acompanha a startup da ideia ao DemoDay com o guia Ivo Criativo. O [protótipo](https://ayslans.github.io/criarce-plano-de-negocios/) antecipa esse percurso no GitHub Pages, sem servidor. A entrada oferece três usuários de teste, sem e-mail nem senha:
+O app evolui para a **Jornada Hard**, que acompanha a startup da ideia ao DemoDay com o guia Ivo Criativo. O [protótipo](https://ayslans.github.io/criarce-plano-de-negocios/) antecipa esse percurso no GitHub Pages, sem servidor. A entrada oferece quatro usuários de teste, sem e-mail nem senha:
 
 | Usuário de teste | Papel | O que mostra |
 | --- | --- | --- |
 | Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
-| Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento, com parecer, prazo e novo envio |
-| Helena Prado | Mentora | Leitura dos documentos enviados e registro do parecer |
+| Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento, com parecer, prazo e novo envio, e equipe formada com Bruna Reis |
+| Helena Prado | Mentora | Leitura dos documentos enviados, registro do parecer e startups que acompanha |
+| Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups |
 
 Pessoas e startups são fictícias, e o que se preenche fica só no navegador de quem visita. Use apenas dados fictícios. A ação "Recomeçar" restaura os dados iniciais. O site é atualizado a cada mudança na `main`.
 
@@ -132,6 +133,9 @@ As funcionalidades abaixo são as do app com servidor.
 | --- | --- |
 | Entrada | Login com Google, com e-mail e senha ou com código por e-mail, ao lado das startups do portfólio [criarce.info](https://criarce.info) |
 | Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases e Meus documentos, com o Plano de Negócios |
+| Equipe | Convite de colegas por e-mail, edição do mesmo plano ao mesmo tempo e escolha da pessoa quando dois textos disputam uma seção |
+| Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação do plano de cada uma, sem o conteúdo |
+| Administração | Convites de mentores, acessos e vínculos com as startups, para a equipe do CriarCE |
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
@@ -139,7 +143,7 @@ As funcionalidades abaixo são as do app com servidor.
 | Avaliação | Nota do consultor por tela (Regular, Bom ou Ótimo) e parecer final |
 | Relatório | Versão para impressão, com a lista do que falta preencher |
 | Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
-| Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus |
+| Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe |
 
 ### Tecnologias
 
@@ -187,7 +191,7 @@ O design system da Jornada Hard é a proposta aprovada do produto. Toda decisão
 
 As prévias abrem no navegador depois de clonar o repositório, sem instalar nada.
 
-**Onde a proposta está hoje.** O app com servidor já traz a primeira entrega: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios. A [fase 10](docs/fases/fase-10-jornada-hard.md) registra o que foi verificado. Os outros documentos, o envio, o parecer e a área da mentora funcionam só no protótipo e chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
+**Onde a proposta está hoje.** O app com servidor traz as duas primeiras entregas: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios, e depois equipes, acesso do mentor e administração do CriarCE. As páginas da [fase 10](docs/fases/fase-10-jornada-hard.md) e da [fase 11](docs/fases/fase-11-equipes-e-mentores.md) registram o que foi verificado. Os outros documentos, o envio e o parecer funcionam só no protótipo e chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
@@ -205,7 +209,7 @@ flowchart LR
   Nginx -->|"demais endereços"| Web["Next.js<br/>2 réplicas"]
   Nginx -->|"/api e /auth"| API["FastAPI<br/>3 réplicas"]
   API --> Banco[("PostgreSQL<br/>planos e jornada cifrados")]
-  API <--> Externos["Google e Resend<br/>login"]
+  API <--> Externos["Google e Resend<br/>login e convites"]
   API <-->|"com autorização"| IA["OpenAI<br/>sugestões"]
   API --> Base[("PostgreSQL<br/>materiais do CriarCE")]
   Carga["MinIO e Airflow<br/>carga de documentos"] --> Base
@@ -215,7 +219,7 @@ flowchart LR
 - **Sessão e Bearer.** A interface troca o cookie de sessão por um Bearer de 10 minutos. As rotas de planos e da jornada aceitam apenas o Bearer, conferido com a sessão a cada pedido: sair vale na hora.
 - **Validação nas duas pontas.** O Zod valida os formulários, e o Pydantic, os pedidos à API. No plano de negócios, o CI confere que os dois aceitam e recusam o mesmo.
 - **Gravação segura.** Conteúdo, versão, histórico e auditoria são gravados na mesma transação, e reenviar um pedido não duplica nada.
-- **Isolamento por conta.** O PostgreSQL só mostra à API as linhas da conta que fez o pedido, por RLS.
+- **Isolamento por conta.** O PostgreSQL só mostra à API as linhas da conta que fez o pedido, a da pessoa ou a da equipe, por RLS.
 - **IA à parte dos planos.** Os materiais ficam em outro banco, com papéis que não leem planos nem usuários. A API só envia à OpenAI os campos de uma lista de permissão, com os dados pessoais ocultados.
 
 A organização das pastas está em [Estrutura do código](CONTRIBUTING.md#estrutura-do-código).
@@ -235,6 +239,13 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/administracao/convites` | Convidar um mentor, com `{ "email": "..." }` | Bearer da equipe do CriarCE |
 | `POST /api/administracao/convites/{convite_id}/reenviar` | Enviar um link novo, que invalida o anterior | Bearer da equipe do CriarCE |
 | `POST /api/administracao/convites/{convite_id}/cancelar` | Cancelar o convite | Bearer da equipe do CriarCE |
+| `GET /api/administracao/mentores` | Listar os mentores, com e sem acesso, e quantas startups cada um acompanha | Bearer da equipe do CriarCE |
+| `POST /api/administracao/mentores/{mentor_id}/encerrar` | Encerrar o acesso: as sessões, os vínculos e o convite em aberto terminam juntos | Bearer da equipe do CriarCE |
+| `GET /api/administracao/startups` | Listar as startups com equipe, o número de pessoas e o mentor atual | Bearer da equipe do CriarCE |
+| `POST /api/administracao/vinculos` | Vincular um mentor a uma startup, com `{ "mentorId": "...", "equipeId": "..." }`. Repetir devolve o mesmo vínculo | Bearer da equipe do CriarCE |
+| `POST /api/administracao/vinculos/{vinculo_id}/encerrar` | Encerrar o vínculo | Bearer da equipe do CriarCE |
+| `GET /api/mentor/startups` | Listar as startups que o mentor acompanha e se o Plano de Negócios foi iniciado, sem título nem conteúdo | Bearer de mentor |
+| `GET /api/mentor/startups/{startup_id}` | Ler uma dessas startups. Sem vínculo ativo, a resposta é 403, exista ou não a startup | Bearer de mentor com vínculo ativo |
 | `GET /api/plans` | Listar os planos da conta | Bearer |
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
 | `GET /api/plans/{plano_id}` | Abrir um plano. Devolve `Plano-Versao` | Bearer |
@@ -262,7 +273,7 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /auth/token` | Trocar o cookie de sessão por um Bearer de 10 minutos | Cookie de sessão e `Origin` do app |
 | `POST /auth/logout` | Encerrar a sessão | Cookie de sessão e `Origin` do app |
 
-As três rotas de login por e-mail respondem 404 sem `RESEND_API_KEY`. A `Idempotency-Key` tem de 16 a 128 caracteres, e reenviar a mesma chave com o mesmo conteúdo não duplica a gravação.
+As três rotas de login por e-mail respondem 404 sem `RESEND_API_KEY`, e as de enviar convite, 409. A `Idempotency-Key` tem de 16 a 128 caracteres, e reenviar a mesma chave com o mesmo conteúdo não duplica a gravação.
 
 **Edição simultânea.** Colegas de equipe editam o mesmo plano, e cada gravação de seção informa em que versão o texto se baseou:
 
@@ -352,6 +363,8 @@ O app abre em `http://localhost:8080`, e o pgAdmin, em `http://localhost:5050`. 
 
 As boas-vindas podem ficar para depois: o link "Ver meus documentos" leva direto aos planos.
 
+**Em equipe.** No mapa, abra "Equipe", crie a equipe e convide os colegas por e-mail. Quem aceita passa a ver e editar a mesma jornada e os mesmos documentos. Mentores entram pelo convite do CriarCE, e quem administra é definido [por comando](docs/operacao.md#administrador-do-criarce).
+
 **Plano de exemplo.** Com os dois processos de desenvolvimento rodando, este comando cria um plano fictício completo:
 
 ```powershell
@@ -393,8 +406,9 @@ O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FO
 - [x] Preenchimento assistido por IA, com materiais do CriarCE, autorização e revisão
 - [x] Design system da Jornada Hard e protótipo navegável, com usuários de teste
 - [x] Primeira entrega da Jornada Hard no app com servidor: boas-vindas, trilha, mapa e Meus documentos ([fase 10](docs/fases/fase-10-jornada-hard.md))
-- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: equipes e mentores, parecer, novos documentos, perguntas por trilha e plano no novo desenho
-- [ ] Papéis de acesso e envio do plano ao consultor ([#50](https://github.com/ayslans/criarce-plano-de-negocios/issues/50), [#51](https://github.com/ayslans/criarce-plano-de-negocios/issues/51))
+- [x] Segunda entrega da Jornada Hard: equipes, acesso do mentor e administração do CriarCE ([fase 11](docs/fases/fase-11-equipes-e-mentores.md))
+- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: envio e parecer, novos documentos, perguntas por trilha e plano no novo desenho
+- [ ] Envio do plano ao mentor ([#50](https://github.com/ayslans/criarce-plano-de-negocios/issues/50), [#51](https://github.com/ayslans/criarce-plano-de-negocios/issues/51))
 - [ ] Retenção de versões e troca da chave mestra ([#46](https://github.com/ayslans/criarce-plano-de-negocios/issues/46), [#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47), [#48](https://github.com/ayslans/criarce-plano-de-negocios/issues/48), [#49](https://github.com/ayslans/criarce-plano-de-negocios/issues/49))
 - [ ] Refinamento do Simples Nacional e do Fator R ([#78](https://github.com/ayslans/criarce-plano-de-negocios/issues/78), [#79](https://github.com/ayslans/criarce-plano-de-negocios/issues/79), [#80](https://github.com/ayslans/criarce-plano-de-negocios/issues/80), [#81](https://github.com/ayslans/criarce-plano-de-negocios/issues/81))
 - [ ] Revisão de acessibilidade, responsividade e desempenho ([#41](https://github.com/ayslans/criarce-plano-de-negocios/issues/41))
@@ -403,7 +417,8 @@ A lista completa está nas [issues abertas][issues-url].
 
 ### Limitações conhecidas
 
-- **Sem papéis:** cada pessoa vê só os próprios planos, inclusive consultores; papéis e envio ao consultor ficam para uma próxima etapa.
+- **Sem envio ao mentor:** ele vê a situação do plano das startups que acompanha, e a leitura do conteúdo e o parecer chegam na entrega 3.
+- **Volta à mesma equipe:** quem sai e entra de novo leva outra vez o plano que tinha guardado, e a equipe vê dois planos com o mesmo nome.
 - **Versões sem prazo de retenção:** no banco, cada salvamento automático grava uma versão completa e cifrada do plano, e nenhuma é apagada. O banco cresce com o uso.
 - **Chave mestra sem troca:** ainda não há comando para substituí-la. Proteja o arquivo e o backup dele.
 - **Senha do `criarce_app` em extensões:** o `db:migrar` a mantém fora do log do PostgreSQL, mas `pg_stat_statements` ou `pgaudit`, se ativadas, podem registrá-la.

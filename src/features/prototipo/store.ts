@@ -4,23 +4,32 @@ import { persist, type PersistStorage } from "zustand/middleware"
 import type { Perfil, Trilha } from "@/features/jornada/tipos"
 import { modoDemo, PREFIXO_PLANO } from "@/features/plano/cliente-planos"
 import { businessPlanSchema } from "@/features/plano/schema"
-import { hojeMais, jornadasIniciais, USUARIOS } from "@/features/prototipo/dados-iniciais"
+import { equipesIniciais, hojeMais, jornadasIniciais, USUARIOS } from "@/features/prototipo/dados-iniciais"
 import { planoDeExemplo } from "@/features/prototipo/plano-exemplo"
 import {
   editavel,
   planoDaStartup,
   type Documento,
+  type EquipeDaStartup,
   type Jornada,
   type Parecer,
   type StartupId,
   type TipoDocumento,
   type UsuarioId,
 } from "@/features/prototipo/tipos"
+import { RecusaError } from "@/lib/api"
 import { armazenamentoDaAba, armazenamentoLocal, semPersistencia } from "@/lib/armazenamento"
 import { travaPlano } from "@/stores/trava-plano"
 import { usePlanStore } from "@/stores/usePlanStore"
 
-type Estado = { sessao: UsuarioId | null; startups: Record<StartupId, Jornada> }
+type Estado = {
+  sessao: UsuarioId | null
+  startups: Record<StartupId, Jornada>
+  /** Nulo: sem equipe. */
+  equipes: Record<StartupId, EquipeDaStartup | null>
+  /** Falso depois que o CriarCE encerra o acesso de Helena. */
+  mentoraAtiva: boolean
+}
 
 const parecerSchema = z.object({
   resultado: z.enum(["aceito", "ajustes"]),
@@ -46,12 +55,18 @@ const jornadaSchema = z.object({
   trilha: z.enum(["ideacao", "tracao"]).nullable(),
   documentos: z.object({ plano: documentoSchema, requisitos: documentoSchema, levantamento: documentoSchema }),
 })
+const equipeSchema = z.object({ colega: z.enum(["representante", "integrante"]).nullable(), mentoria: z.boolean() }).nullable()
 const estadoSchema: z.ZodType<Estado> = z.object({
-  sessao: z.enum(["marina", "caio", "helena"]).nullable(),
+  sessao: z.enum(["marina", "caio", "helena", "rafael"]).nullable().catch(null),
   startups: z.object({ marina: jornadaSchema, caio: jornadaSchema }),
+  // Faltam nos registros anteriores à equipe. Cada um tem o próprio `catch`: um defeito aqui não descarta os documentos.
+  equipes: z
+    .object({ marina: equipeSchema.catch(() => equipesIniciais().marina), caio: equipeSchema.catch(() => equipesIniciais().caio) })
+    .catch(equipesIniciais),
+  mentoraAtiva: z.boolean().catch(true),
 })
 
-const estadoInicial = (): Estado => ({ sessao: null, startups: jornadasIniciais() })
+const estadoInicial = (): Estado => ({ sessao: null, startups: jornadasIniciais(), equipes: equipesIniciais(), mentoraAtiva: true })
 
 /** `falhou`: o navegador não guardou a última alteração, que vale só até a página ser recarregada. */
 export const useGravacao = create(() => ({ falhou: false }))
@@ -67,7 +82,7 @@ function gravar(acao: () => void) {
 
 const CHAVE_SESSAO = "criarce:prototipo:sessao"
 
-// O usuário é de cada aba: dá para ter a startup em uma e a mentora em outra. Os documentos são de todas.
+// O usuário é de cada aba: dá para ter a startup em uma e a mentora em outra. O restante é de todas.
 // Com JSON quebrado ou no servidor, valem os dados iniciais.
 const armazenamento: PersistStorage<Estado> = {
   getItem: (nome) => {
@@ -79,10 +94,10 @@ const armazenamento: PersistStorage<Estado> = {
       return null
     }
   },
-  setItem: (nome, { state, version }) =>
+  setItem: (nome, { state: { sessao, ...comum }, version }) =>
     gravar(() => {
-      armazenamentoDaAba().setItem(CHAVE_SESSAO, state.sessao ?? "")
-      armazenamentoLocal().setItem(nome, JSON.stringify({ state: { startups: state.startups }, version }))
+      armazenamentoDaAba().setItem(CHAVE_SESSAO, sessao ?? "")
+      armazenamentoLocal().setItem(nome, JSON.stringify({ state: comum, version }))
     }),
   removeItem: () => {},
 }
@@ -90,6 +105,7 @@ const armazenamento: PersistStorage<Estado> = {
 export const usePrototipo = create<Estado>()(
   persist(estadoInicial, {
     name: "criarce:prototipo",
+    // Campo novo entra no schema com valor inicial. Outra versão passaria por `migrate`, que descarta os documentos.
     version: 1,
     storage: armazenamento,
     migrate: () => null as unknown as Estado,
@@ -182,3 +198,28 @@ export const registrarParecer = (id: StartupId, tipo: TipoDocumento, parecer: Pi
   const autoria = USUARIOS.find((u) => u.papel === "mentor")!.nome
   mudarDocumento(id, tipo, { situacao: resultado, pareceres: [...pareceres, { resultado, orientacao, prazo, autoria, data: hojeMais(0) }] })
 }
+
+// Os documentos do exemplo não mudam com a equipe, e o vínculo termina com ela.
+const mudarEquipe = (id: StartupId, equipe: EquipeDaStartup | null) => usePrototipo.setState(({ equipes }) => ({ equipes: { ...equipes, [id]: equipe } }))
+
+export const criarEquipe = (id: StartupId) => mudarEquipe(id, { colega: null, mentoria: false })
+
+/** Sair ou desfazer. */
+export const deixarEquipe = (id: StartupId) => mudarEquipe(id, null)
+
+/** Nulo encerra a participação de Bruna. */
+export const mudarColega = (id: StartupId, colega: EquipeDaStartup["colega"]) => {
+  const equipe = usePrototipo.getState().equipes[id]
+  // Outra aba pode ter encerrado antes, com a confirmação aberta nesta.
+  if (!equipe?.colega) throw new RecusaError("Esta pessoa não participa mais da equipe.")
+  mudarEquipe(id, { ...equipe, colega })
+}
+
+export const definirMentoria = (id: StartupId, mentoria: boolean) => {
+  const { equipes, mentoraAtiva } = usePrototipo.getState()
+  const equipe = equipes[id]
+  if (equipe) mudarEquipe(id, { ...equipe, mentoria: mentoria && mentoraAtiva })
+}
+
+/** Sem acesso, os vínculos de Helena deixam de valer. Só "Recomeçar" a traz de volta. */
+export const encerrarAcesso = () => void usePrototipo.setState({ mentoraAtiva: false })

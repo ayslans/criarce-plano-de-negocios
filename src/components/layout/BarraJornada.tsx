@@ -7,25 +7,28 @@ import { ThemeToggle } from "@/components/layout/ThemeToggle"
 import { Etiqueta } from "@/components/ui/etiqueta"
 import { Passos } from "@/components/ui/passos"
 import { caminhoPublico } from "@/lib/caminho-publico"
+import { cn } from "@/lib/utils"
 
 type Props =
-  | { variante: "startup" | "mentor" | "criarce"; atual?: "jornada" | "documentos" | "avaliacoes" | "administracao" }
+  | { variante: "startup" | "mentor" | "criarce"; atual?: "jornada" | "documentos" | "avaliacoes" | "startups" | "administracao" }
   // Sem `passo`: a trilha já é a da equipe, e não há segundo passo.
   | { variante: "passo"; passo?: 1 | 2 }
   // Conta com acesso encerrado: sem opções, só tema e Sair.
   | { variante: "inativa" }
 
-// "Startups" (mentor) entra quando a tela existir.
 const OPCOES = {
   startup: [
     { id: "jornada", rotulo: "Jornada", href: "/jornada" },
     { id: "documentos", rotulo: "Meus documentos", href: "/planos" },
   ],
-  mentor: [{ id: "avaliacoes", rotulo: "Avaliações", href: "/mentor" }],
+  mentor: [
+    { id: "avaliacoes", rotulo: "Avaliações", href: "/mentor" },
+    { id: "startups", rotulo: "Startups", href: "/mentor/startups" },
+  ],
   criarce: [{ id: "administracao", rotulo: "Administração", href: "/administracao" }],
 }
 
-const ETIQUETAS = { startup: undefined, mentor: "Mentor", criarce: "CriarCE" }
+const ETIQUETAS = { mentor: "Mentor", criarce: "CriarCE" }
 
 /** Corpo e links das telas que ficam abaixo desta barra. */
 export const CORPO_TELA = "entrar-tela mx-auto grid w-full max-w-[1120px] gap-6 px-4 py-5 sm:p-8"
@@ -35,11 +38,13 @@ export const ESTILO_LINK = "inline-flex min-h-11 items-center text-sm font-semib
 const SOBRE_GRAFITE = "dark contents text-texto"
 
 export function BarraJornada(props: Props) {
+  const etiqueta = props.variante === "mentor" || props.variante === "criarce" ? ETIQUETAS[props.variante] : undefined
   return (
     <header className="fio-logo flex min-h-[75px] flex-wrap items-center gap-3 bg-grafite px-4 pt-2 pb-[11px] sm:px-6 print:hidden">
       <div className={SOBRE_GRAFITE}>
         <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={64} height={64} className="-my-1 -mr-1 -ml-2 size-16 object-contain" priority />
-        <strong className="text-base font-extrabold whitespace-nowrap">Jornada Hard</strong>
+        {/* Com etiqueta, o nome sai da vista no celular, para a barra caber em duas linhas. */}
+        <strong className={cn("text-base font-extrabold whitespace-nowrap", etiqueta && "max-sm:sr-only")}>Jornada Hard</strong>
         {props.variante === "passo" && props.passo && (
           <div className="order-last w-full sm:order-none sm:w-auto">
             <Passos atual={props.passo} total={2} />
@@ -47,7 +52,7 @@ export function BarraJornada(props: Props) {
         )}
         {props.variante !== "passo" && props.variante !== "inativa" && (
           <>
-            {ETIQUETAS[props.variante] && <Etiqueta tom="marca">{ETIQUETAS[props.variante]}</Etiqueta>}
+            {etiqueta && <Etiqueta tom="marca">{etiqueta}</Etiqueta>}
             <nav aria-label="Principal" className="order-last -ml-3 flex w-full gap-1 sm:order-none sm:ml-0 sm:w-auto">
               {/* Sem prefetch: sem sessão, o Next guardaria o redirecionamento do proxy e o reusaria depois do login. */}
               {OPCOES[props.variante].map(({ id, rotulo, href }) => (

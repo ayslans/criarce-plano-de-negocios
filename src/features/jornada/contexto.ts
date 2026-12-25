@@ -1,8 +1,8 @@
 import { createContext, useContext } from "react"
-import type { Jornada, LeituraJornada } from "@/features/jornada/tipos"
+import type { LeituraJornada, MudancaJornada } from "@/features/jornada/tipos"
 
 export type FonteJornada = LeituraJornada & {
-  salvar: (mudanca: Partial<Jornada>) => Promise<void>
+  salvar: (mudanca: MudancaJornada) => Promise<void>
   abrirFase: (slug: string) => { href: string; onClick?: () => void }
 }
 

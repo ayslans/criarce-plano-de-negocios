@@ -230,7 +230,7 @@ Como visitante, quero percorrer o app com um usuário de teste, para avaliar a p
 5. Dado que escolhi "Recomeçar", quando confirmo, então os dados iniciais voltam.
 6. Dada uma função que depende de servidor, como a IA ou o e-mail, quando a uso, então a tela informa que se trata de um exemplo.
 7. Dado o app com servidor, quando abro a entrada, então os usuários de teste não aparecem.
-8. Dado que escolho o usuário de teste do CriarCE, quando entro, então vejo a administração com convites e vínculos de exemplo (entrega 2).
+8. Dado que escolho o usuário de teste do CriarCE, quando entro, então vejo a administração com convites e vínculos de exemplo.
 
 ## Critérios que valem para todas
 

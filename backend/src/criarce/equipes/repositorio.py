@@ -360,6 +360,13 @@ async def _desfazer(
         "update convites set cancelado_em = clock_timestamp() where id = any($1)", [c["id"] for c in pendentes]
     )
     await con.execute("update equipes set encerrada_em = clock_timestamp() where id = $1", equipe.equipe_id)
+    # Pelo comando de operação, sem autor.
+    await con.execute(
+        "update vinculos set encerrado_em = clock_timestamp(), encerrado_por = $2"
+        " where equipe_id = $1 and encerrado_em is null",
+        equipe.equipe_id,
+        quem.usuario_id if quem else None,
+    )
     await _auditar(con, equipe, "equipe.desfazer")
     return sem_dono
 

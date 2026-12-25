@@ -3,6 +3,7 @@ import { verificarCompletude } from "@/features/plano/completude"
 import { businessPlanSchema } from "@/features/plano/schema"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
 import { editavel, planoDaStartup } from "@/features/prototipo/tipos"
+import publicado from "./registro-publicado.json"
 
 const CHAVE = "criarce:prototipo"
 
@@ -134,7 +135,92 @@ describe("ações", () => {
   })
 })
 
+describe("equipe e administração", () => {
+  it("Caio começa em equipe com Bruna e com Helena, e Marina, sem equipe", async () => {
+    const { usePrototipo } = await carregar()
+    expect(usePrototipo.getState()).toMatchObject({ equipes: { marina: null, caio: { colega: "integrante", mentoria: true } }, mentoraAtiva: true })
+  })
+
+  it("criar, sair e desfazer mudam as pessoas e o vínculo, e os documentos ficam", async () => {
+    const { criarEquipe, deixarEquipe, usePrototipo } = await carregar()
+    const { startups } = usePrototipo.getState()
+    deixarEquipe("caio")
+    expect(usePrototipo.getState().equipes.caio).toBeNull()
+    criarEquipe("caio")
+    expect(usePrototipo.getState().equipes.caio).toEqual({ colega: null, mentoria: false })
+    expect(usePrototipo.getState().startups).toEqual(startups)
+  })
+
+  it("quem já saiu da equipe não volta por uma ação pedida antes", async () => {
+    const { mudarColega, usePrototipo } = await carregar()
+    mudarColega("caio", null)
+    expect(() => mudarColega("caio", "representante")).toThrow("Esta pessoa não participa mais da equipe.")
+    expect(usePrototipo.getState().equipes.caio).toEqual({ colega: null, mentoria: true })
+  })
+
+  it("com o acesso encerrado, nenhum vínculo é criado", async () => {
+    const { criarEquipe, definirMentoria, encerrarAcesso, usePrototipo } = await carregar()
+    criarEquipe("marina")
+    encerrarAcesso()
+    definirMentoria("marina", true)
+    expect(usePrototipo.getState()).toMatchObject({ mentoraAtiva: false, equipes: { marina: { mentoria: false } } })
+  })
+
+  it("a mudança feita em outra aba chega a esta", async () => {
+    const { entrarComo, usePrototipo } = await carregar()
+    entrarComo("helena")
+    const registro = JSON.parse(localStorage.getItem(CHAVE)!)
+    localStorage.setItem(CHAVE, JSON.stringify({ ...registro, state: { ...registro.state, mentoraAtiva: false } }))
+    window.dispatchEvent(new StorageEvent("storage", { key: CHAVE }))
+    expect(usePrototipo.getState()).toMatchObject({ sessao: "helena", mentoraAtiva: false })
+  })
+})
+
 describe("registro no navegador", () => {
+  // Gravado pelo código publicado antes da equipe, e não escrito à mão.
+  const abrirPublicado = (mudanca = {}) => {
+    const registro = JSON.parse(publicado.localStorage[CHAVE])
+    for (const [chave, valor] of Object.entries(publicado.localStorage)) localStorage.setItem(chave, valor)
+    localStorage.setItem(CHAVE, JSON.stringify({ ...registro, state: { ...registro.state, ...mudanca } }))
+    for (const [chave, valor] of Object.entries(publicado.sessionStorage)) sessionStorage.setItem(chave, valor)
+    return registro.state.startups
+  }
+
+  it("registro_da_versao_anterior_abre_com_os_documentos", async () => {
+    vi.stubEnv("NEXT_PUBLIC_MODO_DEMO", "1")
+    const startups = abrirPublicado()
+    expect(startups.marina).toMatchObject({ trilha: "tracao", documentos: { requisitos: { situacao: "ajustes" } } })
+    const { escolherTrilha, usePrototipo } = await carregar()
+    expect(usePrototipo.getState()).toEqual({ sessao: "marina", startups, equipes: { marina: null, caio: { colega: "integrante", mentoria: true } }, mentoraAtiva: true })
+    escolherTrilha("marina", "tracao")
+    expect((await carregar()).usePrototipo.getState().startups).toEqual(startups)
+    // Os planos, inclusive o da demonstração antiga, continuam como a pessoa os deixou.
+    for (const [chave, valor] of Object.entries(publicado.localStorage)) if (chave !== CHAVE) expect(localStorage.getItem(chave)).toBe(valor)
+    vi.unstubAllEnvs()
+  })
+
+  const marina = { colega: null, mentoria: true }
+  const caio = { colega: "representante", mentoria: false }
+  const INICIAIS = { marina: null, caio: { colega: "integrante", mentoria: true } }
+  it.each([
+    ["equipes", { equipes: 5, mentoraAtiva: false }, { equipes: INICIAIS, mentoraAtiva: false }],
+    ["equipes.marina", { equipes: { marina: "x", caio } }, { equipes: { marina: null, caio }, mentoraAtiva: true }],
+    ["equipes.caio", { equipes: { marina, caio: { colega: "intruso" } } }, { equipes: { marina, caio: INICIAIS.caio }, mentoraAtiva: true }],
+    ["mentoraAtiva", { equipes: { marina, caio }, mentoraAtiva: "sim" }, { equipes: { marina, caio }, mentoraAtiva: true }],
+  ])("%s com defeito volta ao inicial, e o restante permanece", async (_, mudanca, esperado) => {
+    const startups = abrirPublicado(mudanca)
+    expect((await carregar()).usePrototipo.getState()).toEqual({ sessao: "marina", startups, ...esperado })
+  })
+
+  it("usuário que esta versão não conhece sai da sessão, e os documentos ficam depois de uma ação", async () => {
+    const startups = abrirPublicado()
+    sessionStorage.setItem("criarce:prototipo:sessao", "intruso")
+    const { entrarComo, usePrototipo } = await carregar()
+    expect(usePrototipo.getState()).toMatchObject({ sessao: null, startups })
+    entrarComo("marina")
+    expect(JSON.parse(localStorage.getItem(CHAVE)!).state.startups).toEqual(startups)
+  })
+
   it.each([
     ["sem parecer", { pareceres: [] }],
     ["com data inválida", { enviadoEm: "ontem" }],
@@ -211,12 +297,20 @@ describe("registro no navegador", () => {
 
   it("Recomeçar restaura só o protótipo e preserva planos da demonstração anterior", async () => {
     localStorage.setItem("criarce:plano:demo-1", "intocado")
-    const { entrarComo, escolherTrilha, recomecar, usePrototipo } = await carregar()
+    const { criarEquipe, deixarEquipe, encerrarAcesso, entrarComo, escolherTrilha, recomecar, usePrototipo } = await carregar()
     entrarComo("marina")
     escolherTrilha("marina", "tracao")
+    criarEquipe("marina")
+    deixarEquipe("caio")
+    encerrarAcesso()
     localStorage.setItem("criarce:plano:prototipo-marina", JSON.stringify({ ...plano("marina"), nome: "Editado" }))
     recomecar()
-    expect(usePrototipo.getState()).toMatchObject({ sessao: null, startups: { marina: { trilha: null } } })
+    expect(usePrototipo.getState()).toMatchObject({
+      sessao: null,
+      startups: { marina: { trilha: null } },
+      equipes: { marina: null, caio: { colega: "integrante", mentoria: true } },
+      mentoraAtiva: true,
+    })
     expect(plano("marina").nome).toBe("Horta Viva")
     expect(localStorage.getItem("criarce:plano:demo-1")).toBe("intocado")
   })

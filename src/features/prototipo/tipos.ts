@@ -1,6 +1,7 @@
+import type { TipoConta } from "@/features/conta/cliente-conta"
 import type { Perfil, Trilha } from "@/features/jornada/tipos"
 
-export type UsuarioId = "marina" | "caio" | "helena"
+export type UsuarioId = "marina" | "caio" | "helena" | "rafael"
 /** A startup é identificada por quem a representa. */
 export type StartupId = "marina" | "caio"
 export type TipoDocumento = "plano" | "requisitos" | "levantamento"
@@ -10,7 +11,9 @@ export type Parecer = { resultado: "aceito" | "ajustes"; orientacao: string; pra
 /** O parecer mais novo fica no fim. */
 export type Documento = { situacao: Situacao; respostas: Record<string, string>; enviadoEm: string | null; pareceres: Parecer[] }
 export type Jornada = { perfil: Perfil | null; trilha: Trilha | null; documentos: Record<TipoDocumento, Documento> }
-export type Usuario = { id: UsuarioId; nome: string; papel: "startup" | "mentor"; descricaoPapel: string; texto: string; etiqueta: string }
+/** `colega`: a função de Bruna, a única pessoa que participa além de quem representa a startup. `mentoria`: o vínculo com Helena, que vale enquanto ela tem acesso. */
+export type EquipeDaStartup = { colega: "representante" | "integrante" | null; mentoria: boolean }
+export type Usuario = { id: UsuarioId; nome: string; papel: TipoConta; descricaoPapel: string; texto: string; etiqueta: string }
 
 export const editavel = (situacao: Situacao): boolean => situacao !== "em-avaliacao" && situacao !== "aceito"
 

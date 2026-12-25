@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Etiqueta } from "@/components/ui/etiqueta"
+import { DESTINOS } from "@/features/conta/cliente-conta"
 import { USUARIOS } from "@/features/prototipo/dados-iniciais"
 import { entrarComo } from "@/features/prototipo/store"
 import type { Usuario } from "@/features/prototipo/tipos"
@@ -17,7 +18,7 @@ export function UsuariosTeste() {
     // Planos em cache são de quem entrou antes.
     queryClient.clear()
     entrarComo(id)
-    router.push(papel === "mentor" ? "/mentor" : "/jornada")
+    router.push(DESTINOS[papel])
   }
 
   return (

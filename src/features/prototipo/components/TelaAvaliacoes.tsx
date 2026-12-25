@@ -16,6 +16,10 @@ export const useAviso = create(() => ({ texto: "" }))
 
 export const nomeStartup = (id: StartupId, { perfil }: Jornada) => perfil?.startup ?? { marina: "Horta Viva", caio: "Maré Clara" }[id]
 
+/** Na ordem das listas da API. */
+export const startupsPorNome = (jornadas: Record<StartupId, Jornada>) =>
+  (Object.keys(planoDaStartup) as StartupId[]).map((id) => ({ id, nome: nomeStartup(id, jornadas[id]) })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+
 export function TelaAvaliacoes() {
   const startups = usePrototipo((s) => s.startups)
   const aviso = useAviso((s) => s.texto)

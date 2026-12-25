@@ -87,7 +87,8 @@ const recusar = (motivo: string, erro: string) => resposta(409, { erro, motivo }
 describe("token", () => {
   it("sem o link, explica e não faz pedidos", async () => {
     montar()
-    expect(await titulo("Abra o convite pelo link do e-mail.")).toHaveFocus()
+    const explicacao = await titulo("Abra o convite pelo link do e-mail.")
+    await waitFor(() => expect(explicacao).toHaveFocus())
     expect(enderecos).toEqual([])
   })
 

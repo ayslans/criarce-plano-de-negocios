@@ -1,4 +1,4 @@
-A equipe da startup, em `/equipe`, com pessoas e convites. Desenho da entrega 2, com exemplos fictícios.
+A equipe da startup, em `/equipe`, com pessoas e convites. No app com servidor e no protótipo navegável, desde a entrega 2. Os exemplos são fictícios.
 
 - O caminho fica na TelaMapa, no link "Equipe". A barra mantém "Jornada" e "Meus documentos".
 - O Ivo aparece só para quem ainda não tem equipe, na pose "frente", com a fala "Aqui fica a sua equipe. Convide quem constrói a startup com você, para preencherem os documentos juntos."

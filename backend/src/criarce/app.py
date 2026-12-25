@@ -27,6 +27,7 @@ from criarce.erros import (
     ConviteNaoEncontrado,
     IdempotenciaError,
     LimiteDeEnvios,
+    NaoEncontrado,
     NomeInvalido,
     SoRepresentante,
     sem_mensagem,
@@ -36,6 +37,7 @@ from criarce.ia.sugestoes import abrir_servico
 from criarce.jornada.rotas import rotas as rotas_da_jornada
 from criarce.login.conta import rotas as rotas_da_conta
 from criarce.login.rotas import rotas as rotas_de_login
+from criarce.mentor.rotas import rotas as rotas_do_mentor
 from criarce.planos.rotas import rotas as rotas_de_planos
 from criarce.portfolio import rotas as rotas_da_entrada
 
@@ -83,6 +85,10 @@ async def _conflito(_: Request, erro: Exception) -> JSONResponse:
 
 async def _convite_nao_encontrado(_: Request, __: Exception) -> JSONResponse:
     return _erro(404, "Convite não encontrado.")
+
+
+async def _nao_encontrado(_: Request, erro: Exception) -> JSONResponse:
+    return _erro(404, str(erro))
 
 
 async def _nome_invalido(_: Request, __: Exception) -> JSONResponse:
@@ -164,6 +170,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.add_exception_handler(IdempotenciaError, _idempotencia)
     app.add_exception_handler(Conflito, _conflito)
     app.add_exception_handler(ConviteNaoEncontrado, _convite_nao_encontrado)
+    app.add_exception_handler(NaoEncontrado, _nao_encontrado)
     app.add_exception_handler(NomeInvalido, _nome_invalido)
     app.add_exception_handler(SoRepresentante, _so_representante)
     app.add_exception_handler(LimiteDeEnvios, _limite_de_envios)
@@ -176,6 +183,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.include_router(rotas_dos_convites)
     app.include_router(rotas_da_equipe)
     app.include_router(rotas_da_administracao)
+    app.include_router(rotas_do_mentor)
     app.include_router(rotas_de_planos)
     app.include_router(rotas_da_jornada)
     app.include_router(rotas_da_ia)

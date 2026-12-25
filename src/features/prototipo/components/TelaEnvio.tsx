@@ -11,6 +11,7 @@ import { lerPlanoLocal } from "@/features/plano/cliente-planos"
 import { salvarPendentes } from "@/features/plano/hooks"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
 import { TelaGuiada } from "@/features/prototipo/components/TelaGuiada"
+import { NENHUM_EMAIL } from "@/features/prototipo/convites"
 import { USUARIOS } from "@/features/prototipo/dados-iniciais"
 import { oQueFalta } from "@/features/prototipo/secoes-documentos"
 import { enviar } from "@/features/prototipo/store"
@@ -21,7 +22,7 @@ import { usePlanStore } from "@/stores/usePlanStore"
 const DEPOIS = [
   "Helena Prado recebe o documento para avaliar.",
   "A edição fica pausada durante a avaliação.",
-  "Na versão final, você recebe um e-mail quando o parecer chegar. No protótipo, nenhum e-mail é enviado.",
+  `Na versão final, você recebe um e-mail quando o parecer chegar. ${NENHUM_EMAIL}`,
 ]
 
 const lista = new Intl.ListFormat("pt-BR")

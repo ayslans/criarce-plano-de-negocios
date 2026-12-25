@@ -1,4 +1,4 @@
-Entrada própria do mentor, em `/entrar/mentor`, e aceite dos convites de mentor e de equipe, em `/convite`. Desenho da entrega 2.
+Entrada própria do mentor, em `/entrar/mentor`, e aceite dos convites de mentor e de equipe, em `/convite`. No app com servidor, desde a entrega 2.
 
 - A conta de mentor existe só por convite do CriarCE. Não há cadastro aberto nesta tela.
 - A tela da startup traz o link "Sou mentor", e esta traz "Sou de uma startup".

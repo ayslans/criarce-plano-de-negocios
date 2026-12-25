@@ -325,6 +325,114 @@ describe("boas-vindas da conta", () => {
   })
 })
 
+describe("perfil aberto enquanto a jornada muda em outro lugar", () => {
+  const equipe = { startup: "Maré Clara", cidade: "Fortaleza", trilha: "tracao" as const }
+  const naEquipe = { perfil: { ...jornada.perfil, startup: "Maré Clara", cidade: "Fortaleza" }, trilha: "tracao" as const }
+  const telefone = "85999990000"
+  const mudarTelefone = async () => userEvent.type(await campo("Telefone"), telefone)
+  const enviado = async () => {
+    await continuar()
+    await waitFor(() => expect(push).toHaveBeenCalledOnce())
+    expect(enviados()).toHaveLength(1)
+    return enviados()[0]
+  }
+
+  it("quem entrou na equipe e muda o telefone não troca a startup nem a cidade dela", async () => {
+    servidor.jornada = jornada
+    abrir(<TelaBoasVindas />)
+    await mudarTelefone()
+    Object.assign(servidor, { equipe, jornada: naEquipe })
+    expect(await enviado()).toEqual({ ...naEquipe, perfil: { ...naEquipe.perfil, telefone } })
+  })
+
+  it("quem saiu da equipe e muda o telefone continua com a própria startup e a própria cidade", async () => {
+    Object.assign(servidor, { equipe, jornada: naEquipe })
+    abrir(<TelaBoasVindas />)
+    await mudarTelefone()
+    Object.assign(servidor, { equipe: null, jornada })
+    expect(await enviado()).toEqual({ ...jornada, perfil: { ...jornada.perfil, telefone } })
+  })
+
+  it("mudar o telefone não desfaz o nome que uma colega trocou, mesmo já relido por esta aba", async () => {
+    Object.assign(servidor, { equipe, jornada: naEquipe })
+    const client = novoCliente()
+    abrir(<TelaBoasVindas />, client)
+    await mudarTelefone()
+    const perfil = { ...naEquipe.perfil, startup: "Maré Alta" }
+    Object.assign(servidor, { equipe: { ...equipe, startup: "Maré Alta" }, jornada: { ...naEquipe, perfil } })
+    await act(() => client.refetchQueries({ queryKey: ["jornada"] }))
+    expect(await enviado()).toEqual({ ...naEquipe, perfil: { ...perfil, telefone } })
+  })
+
+  it("no primeiro acesso, vai o perfil inteiro, com o nome sugerido que ninguém tocou", async () => {
+    servidor.nomeSugerido = "Marina Lopes"
+    abrir(<TelaBoasVindas />)
+    await userEvent.type(await campo("Nome da startup"), "Horta Viva")
+    await userEvent.type(await campo("Seu papel na startup"), "Fundadora")
+    await userEvent.type(await campo("Cidade"), "Sobral")
+    await userEvent.click(screen.getByRole("checkbox"))
+    expect(await enviado()).toEqual(jornada)
+  })
+
+  it("se a jornada não existe mais na releitura, vai o perfil inteiro", async () => {
+    Object.assign(servidor, { equipe, jornada: naEquipe })
+    abrir(<TelaBoasVindas />)
+    await mudarTelefone()
+    Object.assign(servidor, { equipe: null, jornada: null })
+    expect(await enviado()).toEqual({ perfil: { ...naEquipe.perfil, telefone }, trilha: null })
+  })
+
+  describe("primeiro perfil de quem já está na equipe", () => {
+    const pessoal = { nome: "Bia Rocha", papel: "Vendas", telefone: "", maiorDeIdade: true }
+    const preencherPessoal = async () => {
+      servidor.equipe = equipe
+      abrir(<TelaBoasVindas />)
+      await userEvent.type(await campo("Nome"), pessoal.nome)
+      await userEvent.type(await campo("Seu papel na startup"), pessoal.papel)
+      await userEvent.click(screen.getByRole("checkbox"))
+    }
+
+    it("a startup e a cidade que uma colega trocou permanecem", async () => {
+      await preencherPessoal()
+      servidor.equipe = { startup: "Maré Alta", cidade: "Crato", trilha: "ideacao" }
+      expect(await enviado()).toEqual({ perfil: { ...pessoal, startup: "Maré Alta", cidade: "Crato" }, trilha: "ideacao" })
+    })
+
+    it("a startup alterada neste formulário vale, e a cidade trocada pela colega permanece", async () => {
+      await preencherPessoal()
+      await userEvent.type(await campo("Nome da startup"), " Azul")
+      servidor.equipe = { ...equipe, startup: "Maré Alta", cidade: "Crato" }
+      expect(await enviado()).toEqual({ perfil: { ...pessoal, startup: "Maré Clara Azul", cidade: "Crato" }, trilha: "tracao" })
+    })
+
+    it("fora da equipe ao gravar, vai o perfil inteiro como está na tela, sem a trilha dela", async () => {
+      await preencherPessoal()
+      servidor.equipe = null
+      expect(await enviado()).toEqual({ perfil: { ...pessoal, startup: "Maré Clara", cidade: "Fortaleza" }, trilha: null })
+    })
+  })
+
+  it.each(["Sobral", "Sobral "])("campo devolvido ao valor inicial (%j) não conta como alterado, e enviar sem mudança segue adiante", async (valor) => {
+    servidor.jornada = jornada
+    abrir(<TelaBoasVindas />)
+    await userEvent.clear(await campo("Cidade"))
+    await userEvent.type(await campo("Cidade"), valor)
+    Object.assign(servidor, { equipe, jornada: naEquipe })
+    expect(await enviado()).toEqual(naEquipe)
+  })
+
+  it("a recusa de quem saiu durante a gravação aparece com o texto do servidor", async () => {
+    const erro = "Você não participa mais desta equipe. O texto não foi gravado."
+    Object.assign(servidor, { equipe, jornada: naEquipe })
+    abrir(<TelaBoasVindas />)
+    await mudarTelefone()
+    fetchMock.mockImplementation(async (url, init) => (init?.method === "PUT" ? resposta(409, { erro, motivo: "fora_da_equipe" }) : atender(url, init)))
+    await continuar()
+    expect((await screen.findByRole("alert")).textContent).toBe(erro)
+    expect(push).not.toHaveBeenCalled()
+  })
+})
+
 describe("trilha da conta", () => {
   const seguir = () => userEvent.click(screen.getByRole("button", { name: "Seguir em Tração" }))
 

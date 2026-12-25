@@ -1,6 +1,7 @@
 "use client"
 
 import { useQuery, type QueryKey, type UseQueryResult } from "@tanstack/react-query"
+import { useEffect, useRef } from "react"
 import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
 import { Button } from "@/components/ui/button"
 import type { TipoConta } from "@/features/conta/cliente-conta"
@@ -34,6 +35,13 @@ export function EsperaDaLeitura({ leitura, variante, carregando = "Carregando", 
   const { error, isFetching, isFetchedAfterMount, refetch } = leitura
   const sessaoExpirada = error instanceof SessaoExpiradaError
   const planoPendente = useSessaoExpirada(sessaoExpirada)
+  const tentar = useRef<HTMLButtonElement>(null)
+
+  // Só ao montar: já com a falha, ela tomou o lugar de uma tela, que levou o foco junto. Ao abrir a página, a falha vem depois
+  // de "Carregando", e o foco não se move.
+  useEffect(() => {
+    if (document.activeElement === document.body) tentar.current?.focus()
+  }, [])
 
   // A nova tentativa zera o erro: isFetchedAfterMount mantém o aviso e o botão na tela enquanto ela dura.
   if (!isFetchedAfterMount || (sessaoExpirada && !planoPendente))
@@ -54,7 +62,7 @@ export function EsperaDaLeitura({ leitura, variante, carregando = "Carregando", 
         ) : (
           <div role="alert" className="flex flex-col items-start gap-3">
             <p className="text-negativo">{falha}</p>
-            <Button variant="outline" className="min-h-11 aria-disabled:opacity-50" disabled={isFetching} focusableWhenDisabled onClick={() => void refetch()}>
+            <Button ref={tentar} variant="outline" className="min-h-11 aria-disabled:opacity-50" disabled={isFetching} focusableWhenDisabled onClick={() => void refetch()}>
               Tentar novamente
             </Button>
           </div>

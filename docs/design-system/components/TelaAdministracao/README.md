@@ -1,10 +1,11 @@
-Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, em `/administracao`. Desenho da entrega 2, com exemplos fictícios.
+Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, em `/administracao`. No app com servidor e no protótipo navegável, desde a entrega 2. Os exemplos são fictícios.
 
 **Mentores**
 - O convite pede só o e-mail. Se o envio falhar, o que foi digitado permanece, e o erro fica junto do campo.
 - Sem o envio de e-mails configurado, o texto junto do campo é "O envio de e-mails ainda não está configurado. Os convites ficam disponíveis depois disso." O campo fica só para leitura, e o botão, inativo.
 - Se o endereço chegar ao limite, de um envio por minuto e cinco por hora, o erro é "Este endereço recebeu um convite há pouco. Aguarde para enviar outro."
-- "Encerrar acesso" fica junto de cada mentor. Quem já teve o acesso encerrado continua na lista, com a etiqueta "Acesso encerrado" e sem ações.
+- "Encerrar acesso" fica junto de cada mentor. A lista se chama "Contas de mentor", porque quem já teve o acesso encerrado continua nela, com a etiqueta "Acesso encerrado" e sem ações.
+- Cada mentor traz o e-mail e quantas startups acompanha: "acompanha 1 startup", "acompanha 2 startups" ou "sem startups".
 
 | Convite | Etiqueta | Ações |
 |---|---|---|
@@ -18,8 +19,9 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 - Depois de 90 dias, o e-mail de um convite vencido ou cancelado é apagado. A linha mostra "E-mail apagado" e não tem ações, nem "Reenviar".
 
 **Startups**
-- Cada startup traz o nome, o número de pessoas e o mentor atual. Documentos não aparecem.
+- Cada startup traz o nome, o número de pessoas e o mentor atual. Documentos não aparecem. O mentor aparece com nome e e-mail.
 - Sem mentor, a linha traz a escolha e "Vincular mentor". Com mentor, traz "Encerrar vínculo". Trocar é encerrar um vínculo e criar outro.
+- A escolha mostra nome e e-mail, porque duas pessoas podem ter o mesmo nome, e só traz mentores com acesso. Sem nenhum, a linha diz "Convide um mentor para definir quem acompanha." no lugar da escolha.
 - O texto "Uma startup aparece aqui depois de criar a equipe." fica sempre à vista, inclusive com a lista vazia.
 
 **Confirmações**, com a opção "Voltar"
@@ -31,7 +33,7 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 | Cancelar convite | "O link enviado deixa de valer." |
 
 - Ao abrir, o foco entra na confirmação. Esc equivale a "Voltar". Ao fechar, o foco retorna ao botão que a abriu.
-- Se a leitura falhar, a tela explica e traz "Tentar novamente". Uma falha nunca aparece como lista vazia.
+- Se a leitura falhar, a tela explica e traz "Tentar novamente". Uma falha nunca aparece como lista vazia. Se a ação foi concluída e só a releitura falhou, a confirmação fecha, e a tela mostra essa mesma falha de leitura.
 - A faixa da prévia separa a confirmação e não faz parte da tela.
 - O Ivo não aparece na administração.
 
@@ -44,6 +46,14 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 | Pergunta ao cancelar | "Cancelar o convite de {e-mail}?" |
 | Falha de rede ao convidar | "Não foi possível enviar o convite. Confira a conexão e tente novamente." |
 | Falha de rede nas outras ações | "Não foi possível concluir. Confira a conexão e tente novamente." |
+| Pergunta ao encerrar acesso | "Encerrar o acesso de {nome}, {e-mail}?" |
+| E-mail alterado durante o encerramento | "O e-mail desta conta acabou de mudar. Tente novamente." |
+| Pergunta ao encerrar vínculo | "Encerrar o vínculo de {mentor} com a {startup}?" |
+| Vincular sem escolher | "Escolha um mentor." |
+| Startup já acompanhada | "Esta startup já tem mentor. Encerre o vínculo atual antes de criar outro." |
+| Mentor com acesso encerrado | "O acesso deste mentor foi encerrado. Escolha outro." |
+| Registro inexistente | "Mentor não encontrado.", "Startup não encontrada." ou "Vínculo não encontrado." |
+| Equipe desfeita | "Esta equipe foi desfeita." |
 | Falha ao ler a tela | "Não foi possível carregar a administração." |
 | Falha ao ler a conta, em qualquer área | "Não foi possível carregar sua conta." |
 
