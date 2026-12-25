@@ -182,7 +182,7 @@ class Conflito(Exception): motivo: str
 - Token: `secrets.token_urlsafe(32)`, guardado com `hash_token`. Link: `{origem_do_app(app_url)}/convite#{token}`. Validade de 7 dias.
 - E-mail aparado e em minúsculas, com a mesma validação `Email` do login, na criação e na comparação do aceite.
 - Convidar quem já tem convite pendente ou vencido renova a mesma linha: token e validade novos. Enviado há menos de um minuto: devolve a linha como está.
-- Limites por endereço, somando todas as linhas dele, sob `pg_advisory_xact_lock` do e-mail: um envio por minuto e cinco por hora. Acima deles, 429 com `Retry-After`. Se o Resend falhar, `enviado_em` fica nulo e o reenvio é imediato, mas o envio conta no limite por hora.
+- Limites por endereço, somando todas as linhas dele, sob `pg_advisory_xact_lock` do e-mail: um envio por minuto e cinco por hora. Acima deles, 429 com `Retry-After`, também em "reenviar". A devolução sem novo envio vale só para o mesmo pedido de convite, repetido dentro do minuto. Se o Resend falhar, `enviado_em` fica nulo e o reenvio é imediato, mas o envio conta no limite por hora.
 - Limpeza a cada convite novo: 90 dias depois do vencimento ou do cancelamento, `email` vira nulo e `cancelado_em` recebe a data do vencimento se estiver vazio, para que a linha saia do índice.
 - Sem `RESEND_API_KEY`, convidar e reenviar respondem 409 com o motivo `email_nao_configurado`.
 - Situação, nesta ordem: aceito, cancelado, vencido, não enviado, pendente.
@@ -560,7 +560,7 @@ StartupDoMentor = { id, nome, documentos: [{ tipo: "plano", situacao: "nao-inici
 - A situação vem de `select exists` de plano ativo, na conta de hash `account_hash(chaves, f"equipe:{id}")`. A rota não chama `abrir_conta_da_equipe` nem usa a chave dos documentos.
 - Startup inexistente, sem vínculo ou id malformado: 403 "Sua conta não tem acesso a esta startup.".
 - O cartão mostra a situação em `Etiqueta` e "O conteúdo aparece aqui quando a startup enviar o documento.", sem botão de abrir. Sem vínculos: "Os vínculos são criados pela equipe do CriarCE."
-- No protótipo, a página usa `TelaStartupsMentor` com as startups de Marina e Caio, lidas da store.
+- No protótipo, a página usa `TelaStartupsMentor` com as startups lidas da store. A tarefa 15 passa a mostrar só as vinculadas.
 
 - [ ] Testes: só as vinculadas; vínculo encerrado com sessão aberta; as três recusas com corpo idêntico; `resposta_nao_traz_conteudo_titulo_nem_nome_do_plano`; acesso negado por tipo; lista vazia e falha de rede distintas na tela; a barra da mentora no protótipo leva a uma tela existente
 - [ ] Ver a falha, implementar, ver passar

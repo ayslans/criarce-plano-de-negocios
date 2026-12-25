@@ -118,7 +118,7 @@ Convites
 - **Startups:** cada equipe com o nome da startup, o número de pessoas e o mentor atual, e as ações "Vincular mentor" e "Encerrar vínculo". Uma startup só aparece depois de criar a equipe, e a tela informa isso.
 - Encerrar acesso explica que as sessões e os vínculos terminam e que os registros permanecem.
 
-O Ivo não aparece em 6.2, 6.3 e 6.4 (RF45). Em 6.1, usa uma pose existente e uma fala de até três frases.
+O Ivo não aparece em 6.2, 6.3 e 6.4 (RF45). Em 6.1, aparece só para quem ainda não tem equipe, com uma pose existente e uma fala de até três frases.
 
 ## 7. Dados
 
