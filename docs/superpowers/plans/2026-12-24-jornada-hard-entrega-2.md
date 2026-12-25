@@ -390,10 +390,10 @@ async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID) -> int  #
 **Decisões**
 - Com a linha travada, nesta ordem:
   1. Sem `Plano-Base`: grava, exceto quando a pessoa já saiu de uma equipe, tenha ou não outra ativa, caso em que recebe `fora_da_equipe`. Comentário no código: `shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3`.
-  2. Base de outro documento, que não o atual nem o original dele (item 4): `secao_alterada`, mesmo com texto igual. Nos demais casos, seção atual igual à recebida: grava.
+  2. Base de outro documento, que não o atual nem o original dele (item 4): `Conflito("outro_documento")`, mesmo com texto igual. Nos demais casos, seção atual igual à recebida: grava.
   3. A versão de referência é a maior entre a base e as versões gravadas pelas chaves pendentes que tiveram sucesso neste documento, lidas de `idempotency.keys`.
   4. A base vale se o `entity_id` é o do documento atual, ou o original dele em `equipe_passagens` de uma participação ativa da própria pessoa.
-  5. Seção atual igual à da versão de referência: grava. Diferente, ou versão inexistente: `Recusa("secao_alterada", 409)`.
+  5. Seção atual igual à da versão de referência: grava. Diferente, ou versão inexistente: `Conflito("secao_alterada")`.
 - Quem não tem equipe ativa, já teve uma e envia base de outro documento, ou de um plano que não existe na conta, recebe `fora_da_equipe`.
 - `entity_id` na base impede que o mesmo número de versão, em duas contas, passe por igual.
 - A base e as pendentes ficam fora do `conteudo` do `Pedido`: reenviar a mesma chave com base mais nova não pode virar "outro conteúdo".
@@ -416,12 +416,12 @@ async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID) -> int  #
 ```ts
 // cliente-planos.ts
 export type PlanoAberto = BusinessPlan & { versao?: string } // de Plano-Versao; ausente no protótipo
-export class ConflitoError extends Error { motivo: "secao_alterada" | "fora_da_equipe" }
+export class ConflitoError extends Error { motivo: "secao_alterada" | "outro_documento" | "fora_da_equipe" }
 salvarSecao(id, secao, dados, opcoes?: { keepalive?: boolean; base?: string }): Promise<PlanoAberto>
 
 // usePlanStore.ts
 bases: Partial<Record<ChaveSalvavel, string>>
-conflitos: Partial<Record<ChaveSalvavel, { motivo: ConflitoError["motivo"] | "outro_documento"; meu?: unknown }>>
+conflitos: Partial<Record<ChaveSalvavel, { motivo: ConflitoError["motivo"]; meu?: unknown }>>
 revisao: number // key do conteúdo: muda quando o texto da tela precisa ser refeito a partir da store
 ```
 
@@ -439,7 +439,7 @@ revisao: number // key do conteúdo: muda quando o texto da tela precisa ser ref
 | Outro documento | "Este plano mudou de lugar. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 | Fora da equipe | "Você não participa mais desta equipe. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 
-- "Ver o texto do colega" relê o plano, guarda o texto da pessoa em `meu` e mostra o do servidor. "Manter o meu" relê só para obter a base nova e grava. Nos dois casos, se a releitura traz outro documento (a parte da `Plano-Versao` antes do ponto difere da base da seção), nada é trocado nem gravado, e o aviso passa ao estado "Outro documento". Se a releitura falhar, o conflito e o texto permanecem, com a explicação. Se ela responder 404, a tela reenvia o texto com a base que já tinha, para o servidor dizer o motivo (`fora_da_equipe` para quem saiu). Enquanto o texto salvo aparece, os campos ficam só para leitura, no estado próprio do Campo.
+- "Ver o texto do colega" relê o plano, guarda o texto da pessoa em `meu` e mostra o do servidor. "Manter o meu" relê só para obter a base nova e grava. Nos dois casos, se a releitura responde 404 ou traz outro documento (a parte da `Plano-Versao` antes do ponto difere da base da seção), a tela reenvia o texto com a base que já tinha e segue a resposta: `fora_da_equipe` e `outro_documento` levam ao aviso correspondente, sem trocar nem gravar nada, e `secao_alterada` mostra que o documento é o mesmo, agora na equipe, e a escolha continua com a versão lida. Se a releitura falhar, o conflito e o texto permanecem, com a explicação. Texto não salvo, aberto ou deixado em outro plano, pede confirmação ao fechar a aba em qualquer tela e aparece em "Meus documentos". Enquanto o texto salvo aparece, os campos ficam só para leitura, no estado próprio do Campo.
 - `SaveStatus` ganha o estado `conflito`: "Não salvo, escolha o texto".
 
 - [ ] Testes: as duas escolhas e a volta ao próprio texto; falha de rede na releitura mantém o texto; `colega_muda_b_enquanto_gravo_a_e_minha_b_antiga_e_enviada_com_a_base_antiga`; `resposta_perdida_e_nova_edicao_enviam_a_chave_pendente`; plano relido sem foco atualiza a tela, e com foco não a muda; fechar a aba com conflito pede confirmação; aba de quem saiu mostra o aviso; protótipo sem cabeçalhos continua a gravar

@@ -57,6 +57,8 @@ Aparece no topo da tela do documento, com `role="alert"` e sem o Ivo, quando a m
 
 Com mais de uma seção alterada, ou quando ela é de outra tela, o aviso traz antes o nome da seção, com link até ela. Quem saiu da equipe com a escolha em aberto passa a ver "Fora da equipe".
 
+Em "Outro documento" e "Fora da equipe", o aviso lista as seções com texto não salvo, com link até cada uma: "Texto não salvo em: Capa, Análise FOFA." A lista inclui as que ainda não tinham sido enviadas, porque "Ver meus documentos" descarta todas.
+
 Enquanto o texto salvo aparece, os campos da seção ficam só para leitura, no estado próprio do Campo.
 
 Enquanto a escolha não é feita, a situação do salvamento é "Não salvo, escolha o texto".
