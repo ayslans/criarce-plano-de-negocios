@@ -154,7 +154,7 @@ async def definir_administrador(pool: Pool, chaves: Chaves, email: str, *, retir
 **Produz**
 
 ```
-Convite = { id, email: string | null, situacao: "pendente" | "nao-enviado" | "aceito" | "vencido" | "cancelado", criadoEm, validoAte }
+Convite = { id, email: string | null, situacao: "pendente" | "nao-enviado" | "aceito" | "vencido" | "cancelado", criadoEm, validoAte, encerradoEm: string | null }
 GET  /api/administracao/convites                -> 200 { convites: Convite[], emailConfigurado: boolean }
 POST /api/administracao/convites { email }      -> 201 Convite, ou 200 na repetição
 POST /api/administracao/convites/{id}/reenviar  -> 200 Convite
