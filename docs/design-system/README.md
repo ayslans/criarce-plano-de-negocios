@@ -6,13 +6,14 @@ A Jornada Hard acompanha startups de hardware do CriarCE, da ideia ao DemoDay. E
 
 | Componente | Situação |
 |---|---|
-| BarraSuperior, Botao, Campo | No app com servidor e no protótipo navegável, com a paleta da marca. A barra do CriarCE chega na entrega 2. |
+| BarraSuperior, Botao, Campo | No app com servidor e no protótipo navegável, com a paleta da marca. A barra tem versões para a startup, o mentor e o CriarCE. |
 | Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | No protótipo navegável e no app com servidor, desde a primeira entrega. |
-| Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. No app com servidor, boas-vindas, trilha e mapa chegaram na entrega 1, e as demais chegam nas entregas 3 e 4. A TelaEquipe chega aos dois na entrega 2, com o Ivo só antes de criar a equipe. |
+| Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. No app com servidor, boas-vindas, trilha e mapa chegaram na entrega 1, e as demais chegam nas entregas 3 e 4. A TelaEquipe chegou aos dois na entrega 2, com o Ivo só antes de criar a equipe. |
 | CartaoDocumento | No protótipo navegável. No app com servidor, "Meus documentos" traz o Plano de Negócios em uma lista própria, e o cartão chega junto com os outros três documentos e o perfil do mentor. |
 | Parecer, FormularioParecer | No protótipo navegável. |
-| UsuariosTeste, TelaAvaliacoes | No protótipo navegável. O usuário de teste do CriarCE chega na entrega 2. No app com servidor, a TelaAvaliacoes chega na entrega 2, ainda sem documentos, e recebe os envios na entrega 3. |
-| AcessoMentor, TelaEquipe, TelaStartupsMentor, TelaAdministracao | Desenhos da entrega 2, ainda sem código. |
+| UsuariosTeste, TelaAvaliacoes | No protótipo navegável, com quatro usuários de teste. No app com servidor, a TelaAvaliacoes chegou na entrega 2, ainda sem documentos, e recebe os envios na entrega 3. |
+| TelaEquipe, TelaStartupsMentor, TelaAdministracao | No app com servidor e no protótipo navegável, desde a entrega 2. |
+| AcessoMentor | No app com servidor, desde a entrega 2. No protótipo, os usuários de teste ocupam o lugar da entrada e do convite. |
 
 ## Documentos
 

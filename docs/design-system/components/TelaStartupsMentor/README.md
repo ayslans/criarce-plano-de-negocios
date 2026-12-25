@@ -1,4 +1,4 @@
-As startups que o mentor acompanha, em `/mentor/startups`. Desenho da entrega 2, com exemplos fictícios.
+As startups que o mentor acompanha, em `/mentor/startups`. No app com servidor e no protótipo navegável, desde a entrega 2. Os exemplos são fictícios.
 
 - Mostra só as startups vinculadas ao mentor. No exemplo, Horta Viva aparece depois que o CriarCE cria o vínculo.
 - No protótipo, só esta tela segue os vínculos. "Avaliações" continua com os documentos de Marina e de Caio. Um documento já enviado mostra ali a situação real, a mesma de "Avaliações", e sem a frase sobre o envio.

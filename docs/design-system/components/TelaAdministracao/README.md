@@ -1,4 +1,4 @@
-Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, em `/administracao`. Desenho da entrega 2, com exemplos fictícios.
+Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, em `/administracao`. No app com servidor e no protótipo navegável, desde a entrega 2. Os exemplos são fictícios.
 
 **Mentores**
 - O convite pede só o e-mail. Se o envio falhar, o que foi digitado permanece, e o erro fica junto do campo.

@@ -43,7 +43,7 @@ O blueprint mostra a Jornada Hard de ponta a ponta: o que cada pessoa faz, o que
 
 ## Equipe e acompanhamento
 
-Chega na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com duas pessoas e de um mentor vinculado.
+Chegou na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com duas pessoas e de um mentor vinculado.
 
 | Camada | Formar a equipe | Convidar o mentor | Vincular | Encerrar |
 |---|---|---|---|---|
@@ -112,12 +112,12 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 |---|---|---|
 | Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
 | Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento: parecer com prazo, documento em avaliação e novo envio |
-| Helena Prado | Mentora | Avaliações: leitura dos documentos de Marina e Caio e parecer. Startups: só as vinculadas (entrega 2) |
-| Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups (entrega 2) |
+| Helena Prado | Mentora | Avaliações: leitura dos documentos de Marina e Caio e parecer. Startups: só as vinculadas |
+| Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups |
 
 **O que o protótipo mostra:** etapas 1 a 8, com o Plano de Negócios, o Documento de Requisitos e o Levantamento Técnico. A Lista de Compras aparece como "Aguardando o mentor".
 
-**O que fica para as entregas:** contas reais, equipe e administração do CriarCE, que entram no protótipo com a entrega 2, envio da Lista de Compras, selos, IA e e-mails de verdade.
+**O que fica para as entregas:** contas reais, envio da Lista de Compras, selos, IA e e-mails de verdade.
 
 ## Quando cada parte chega
 
@@ -131,7 +131,7 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 | 5 | Perguntas próprias de cada trilha |
 | 6 | Etapa 5 no Plano de Negócios: as telas atuais passam para o desenho da Jornada Hard, com as mesmas respostas e os mesmos cálculos |
 
-**Situação:** a entrega 1 está implementada, e o CriarCE a validou em 24/12/2026. A aprovação do texto de finalidade dos dados continua em aberto, à parte. A especificação da entrega 2 foi aprovada na mesma data.
+**Situação:** a entrega 1 está implementada, e o CriarCE a validou em 24/12/2026. A aprovação do texto de finalidade dos dados continua em aberto, à parte. A entrega 2 está implementada desde 25/12/2026 e aguarda a validação do CriarCE.
 
 **Ordem:** o código de uma entrega começa depois da validação da entrega anterior. Especificações, decisões e desenhos podem adiantar.
 
