@@ -30,6 +30,7 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 - As fases 2 e 5 não têm ação. O texto é "O aceite do Plano de Negócios conclui esta fase." ou "O aceite do Documento de Requisitos conclui esta fase."
 - Documentos e pareceres continuam fora desta tela.
 - Uma equipe desfeita não traz "Fases".
+- Um nome que não pode ser lido aparece como "Nome indisponível". As demais startups continuam na tela, também em TelaStartupsMentor.
 
 **Confirmações**, com a opção "Voltar"
 

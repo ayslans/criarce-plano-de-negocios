@@ -6,6 +6,6 @@ Uma seção de documento com a dica do Ivo. Proposta de evolução das telas atu
 - No Plano de Negócios, a dica chega na entrega 4, e as telas passam para este desenho na entrega 6. As telas só de leitura, como DRE e relatório, não têm dica.
 - Na entrega 3, as telas do plano ganham uma faixa com a situação. Em avaliação: "Este documento está em avaliação. A edição volta quando o parecer chegar." Aceito: "Este documento foi aceito e fica só para leitura." Em ajustes: o prazo e o link "Ver parecer".
 - Durante a pausa, os campos ficam só para leitura, com o texto ainda selecionável, e "Sugerir com IA" não aparece.
-- Se um colega enviou o documento enquanto a pessoa escrevia, o trecho fica à vista em "O que você escreveu e não entrou no envio", com a ação "Copiar texto". Ele nunca é gravado sozinho depois.
+- Se um colega enviou o documento enquanto a pessoa escrevia, o trecho fica à vista em "O que você escreveu e não entrou no envio", com a ação "Copiar texto". Ele nunca é gravado sozinho depois. Os campos passam a mostrar o texto enviado, e o aviso traz o trecho por seção. Fechar a aba com o aviso à vista pede confirmação.
 - A faixa da prévia separa as situações e não faz parte da tela.
 - No protótipo, a dica fica no fim da primeira seção sem resposta, para o campo não se mover durante a digitação.

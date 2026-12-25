@@ -83,7 +83,7 @@ Não iniciado → Em preenchimento → Em avaliação ──→ Aceito
 |---|---|---|---|---|
 | Em preenchimento | Em avaliação | Representante | D9, plano completo e versão atual | `sem_equipe`, `equipe_incompleta`, `sem_mentor`, `documento_incompleto`, `documento_alterado` |
 | Ajustes solicitados | Em avaliação | Representante | As mesmas, com o mesmo plano | As mesmas, e `outro_plano` |
-| Em avaliação | Aceito ou Ajustes solicitados | Mentor vinculado | Orientação, e prazo nos ajustes | `parecer_alterado` |
+| Em avaliação | Aceito ou Ajustes solicitados | Mentor vinculado | Orientação, e prazo nos ajustes | `parecer_alterado`, `documento_alterado` |
 | Ajustes solicitados | Ajustes solicitados | Mentor vinculado | Só ajustes (D5) | `aguarda_novo_envio`, ao tentar aceitar |
 | Aceito | Aceito ou Ajustes solicitados | Mentor vinculado | Orientação, e prazo nos ajustes | `parecer_alterado` |
 
@@ -180,12 +180,12 @@ Uma ou mais migrações, só com acréscimos.
 | `GET /api/documentos/{tipo}/pareceres` | Startup | Histórico, do mais novo ao mais antigo |
 | `GET /api/mentor/startups` | Mentor | Já existe. Ganha situação completa, data do envio e prazo, e alimenta também "Avaliações" |
 | `GET /api/mentor/startups/{id}/documentos/{tipo}` | Mentor | Pareceres e, em avaliação ou aceito, o conteúdo |
-| `POST /api/mentor/startups/{id}/documentos/{tipo}/pareceres` | Mentor | Registra o parecer. Corpo: resultado, orientação, prazo e o último parecer visto |
+| `POST /api/mentor/startups/{id}/documentos/{tipo}/pareceres` | Mentor | Registra o parecer. Corpo: resultado, orientação, prazo, o envio lido e o último parecer visto |
 | `GET /api/jornada/avanco` | Startup | Fases, próximo passo, prazo e selos |
 | `POST /api/administracao/startups/{id}/fases/{n}/concluir` e `/desfazer` | CriarCE | Registra ou desfaz. Fases 2 e 5 são recusadas |
 
 - Envio e parecer exigem `Idempotency-Key`. Repetir concluir ou desfazer não muda nada.
-- O último parecer visto evita dois registros sobre a mesma situação: o segundo recebe `parecer_alterado`.
+- O último parecer visto evita dois registros sobre a mesma situação: o segundo recebe `parecer_alterado`. O envio lido evita um parecer sobre um texto que o mentor não viu: se a startup enviou de novo, a resposta é `documento_alterado`.
 - Orientação: de 1 a 5.000 caracteres, sem contar espaços nas pontas. Prazo: a partir de hoje, no fuso de Fortaleza. Em "Aceito", o prazo não é gravado.
 - Valem as regras de acesso da entrega 2: 401 sem sessão, 403 para o tipo errado, e a mesma recusa para startup inexistente e sem vínculo.
 - A completude passa também para o Python, com casos gerados por `scripts/gerar-paridade.ts`, para que tela e servidor concordem.

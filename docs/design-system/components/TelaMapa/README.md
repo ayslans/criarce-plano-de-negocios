@@ -10,3 +10,5 @@ As 11 fases da jornada, em `/jornada`. No protótipo navegável e no app com ser
 - O link "Equipe", junto de "Editar perfil" e "Trocar trilha", leva à TelaEquipe. A barra mantém as duas opções.
 - Enquanto a leitura não termina, as telas da jornada mostram "Carregando sua jornada", sem redirecionar.
 - Se a leitura falhar, a mensagem é "Não foi possível carregar sua jornada.", com a ação "Tentar novamente" e sem o Ivo. A pessoa nunca volta às boas-vindas por causa de uma falha.
+- Se só o avanço não puder ser lido, as 11 fases continuam à vista, sem etiqueta, com "Não foi possível carregar o seu avanço." e "Tentar novamente". O próximo passo e os selos não aparecem.
+- Sem fase que dependa da startup ou do CriarCE, e com alguma ainda aberta, o próximo passo não aparece.

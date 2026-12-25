@@ -7,6 +7,7 @@ Primeira tela do mentor, com os documentos enviados pelas startups que ele acomp
 - Enquanto a startup faz ajustes, o mentor vê o histórico de pareceres e a ação "Corrigir parecer". O conteúdo volta a aparecer com o novo envio.
 - Em um documento aceito, a ação é "Reabrir documento", com o formulário já em "Ajustes solicitados".
 - Se outro parecer foi registrado antes, a mensagem é "Este documento já recebeu outro parecer. Confira o histórico.", e o texto digitado permanece.
+- Se a startup enviou de novo depois que a tela foi aberta, a mensagem é "A startup enviou o documento de novo. Leia o texto atual antes de avaliar.", e o texto digitado também permanece.
 - O Ivo não aparece na área do mentor.
 - Sem documentos, o texto é "Nenhum documento aguarda o seu parecer agora."
 - A opção "Startups", na barra, leva à TelaStartupsMentor.
