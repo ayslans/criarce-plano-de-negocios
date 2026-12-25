@@ -57,7 +57,7 @@ def _repositorio(request: Request, acesso: Acesso | None) -> RepositorioPlanos:
     return RepositorioPlanos(request.app.state.pool, chaves_do_app(request.app), acesso)
 
 
-def _chave_idempotencia(request: Request) -> str:
+def chave_idempotencia(request: Request) -> str:
     # Cabeçalho repetido vira uma lista, como no `Headers` do JavaScript, e é recusado.
     chave = ", ".join(request.headers.getlist("idempotency-key"))
     if not FORMATO_CHAVE.fullmatch(chave):
@@ -101,7 +101,7 @@ async def listar(request: Request, acesso: AcessoStartup) -> Response:
 
 @rotas.post("/api/plans")
 async def criar(request: Request, acesso: AcessoStartup) -> Response:
-    chave = _chave_idempotencia(request)
+    chave = chave_idempotencia(request)
     repo = _repositorio(request, acesso)
     try:
         nome = NovoPlano.model_validate(ler_json(await request.body())).nome
@@ -122,7 +122,7 @@ async def obter(plano_id: str, request: Request, acesso: AcessoStartup) -> Respo
 
 @rotas.patch("/api/plans/{plano_id}/sections/{secao}")
 async def salvar_secao(plano_id: str, secao: str, request: Request, acesso: AcessoStartup) -> Response:
-    chave, base = _chave_idempotencia(request), _base(request)
+    chave, base = chave_idempotencia(request), _base(request)
     if not id_valido(plano_id):
         raise HTTPException(404, "Plano não encontrado")
     if secao not in SECOES:

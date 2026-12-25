@@ -188,6 +188,17 @@ async def _linhas_ativas(con: Conexao, conta: Conta, *, travar: bool = False) ->
     )
 
 
+async def ler_id(con: Conexao, conta: Conta, entity_id: uuid.UUID) -> str | None:
+    """O id que a tela usa, enquanto o plano está ativo."""
+    linha = await con.fetchrow(
+        "select natural_key_hash, current_version as versao, pii_envelope from entities.entity_registry"
+        " where account_hash = $1 and entity_id = $2 and status = 'active'",
+        conta.account_hash,
+        entity_id,
+    )
+    return _abrir(conta, linha)["id"] if linha else None
+
+
 async def tem_plano_ativo(con: Conexao, conta: str) -> bool:
     """Só a existência, para quem não pode ler o documento. Na transação de quem chama, que volta ao papel do app."""
     await assumir_conta(con, "app_agent_rw", conta)
@@ -435,7 +446,7 @@ async def _segue_da_base(
     return referencia is not None and _dados(referencia, secao) == _dados(atual.plano, secao)
 
 
-def _erro(r: Recusa | Pendente | EmAndamento | Divergente) -> Exception:
+def erro_da_gravacao(r: Recusa | Pendente | EmAndamento | Divergente) -> Exception:
     if isinstance(r, Pendente):
         return IdempotenciaError(202, "Esta gravação aguarda aprovação.")
     if isinstance(r, EmAndamento):
@@ -477,7 +488,7 @@ class RepositorioPlanos:
             # Uma segunda tentativa só acontece porque a pessoa entrou em uma equipe durante a primeira.
             r = await executar(self._pool, conta, pedido, lambda con: efeito(con, conta, pessoal, tentativas > 1))
             if not isinstance(r, Gravado):
-                raise _erro(r)
+                raise erro_da_gravacao(r)
             return await self._resposta(conta, r)
 
         return await na_conta_atual(self._entrar, na_conta)
