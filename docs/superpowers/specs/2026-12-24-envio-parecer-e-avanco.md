@@ -1,6 +1,6 @@
 # Jornada Hard: envio, parecer e avanço
 
-Terceira entrega da evolução do app. Situação: em revisão pelo usuário. Complementa a [especificação geral](2026-12-24-jornada-hard-design.md), seção 2.2, e a da [entrega 2](2026-12-24-jornada-hard-equipes-e-mentores.md), seção 9. Tickets: [#131](https://github.com/ayslans/criarce-plano-de-negocios/issues/131) a [#143](https://github.com/ayslans/criarce-plano-de-negocios/issues/143).
+Terceira entrega da evolução do app. Situação: aprovada pelo usuário em 25/12/2026. Complementa a [especificação geral](2026-12-24-jornada-hard-design.md), seção 2.2, e a da [entrega 2](2026-12-24-jornada-hard-equipes-e-mentores.md), seção 9. Tickets: [#131](https://github.com/ayslans/criarce-plano-de-negocios/issues/131) a [#143](https://github.com/ayslans/criarce-plano-de-negocios/issues/143).
 
 ## 1. Intenção
 
@@ -11,10 +11,11 @@ A startup já trabalha em equipe e já tem um mentor. Falta a conversa entre os 
 ## 2. Objetivos, não objetivos e antiobjetivos
 
 **Objetivos**
-- A startup envia o Plano de Negócios, e a edição fica pausada para toda a equipe até o parecer (E7, RF49 a RF55).
-- O mentor lê a versão enviada e registra o parecer, com autoria, data e prazo (M3, M4, RF69 a RF75).
-- A startup lê o parecer completo e o histórico, e recebe um aviso sem o conteúdo (E8, RF56 a RF61).
-- O mapa mostra as fases concluídas, o próximo passo com o prazo e os selos (E9, RF62 a RF64).
+- A startup envia o Plano de Negócios, e a edição fica pausada para toda a equipe até o parecer (E7, RF49 a RF55 e RF103 a RF105).
+- O mentor lê a versão enviada e registra o parecer, com autoria, data e prazo (M3, M4, RF69 a RF75, RF109 e RF110).
+- A startup lê o parecer completo e o histórico, e recebe um aviso sem o conteúdo (E8, RF56 a RF61, RF106 e RF107).
+- O mapa mostra as fases concluídas, o próximo passo com o prazo e os selos (E9, RF62 a RF64 e RF108).
+- A equipe do CriarCE registra a conclusão das fases sem documento (C3, RF111 e RF112).
 - O ciclo não depende do tipo de documento, para que a entrega 4 o reutilize.
 
 **Não objetivos**
@@ -106,7 +107,7 @@ Desfazer a equipe devolve os documentos às pessoas em preenchimento, inclusive 
 
 ## 6. Telas
 
-Os desenhos entram no design system antes do código (#134). Textos, cores e etiquetas seguem o guia.
+Os desenhos e os textos de cada estado estão no design system, em [`docs/design-system/`](../../design-system/README.md), atualizado antes do código (#134).
 
 | Tela | O que muda |
 |---|---|
@@ -132,7 +133,7 @@ Os desenhos entram no design system antes do código (#134). Textos, cores e eti
 | Fase | Quem conclui | Selo | Texto da conquista |
 |---|---|---|---|
 | 1. Desenvolvimento de Hardware | CriarCE | Fundamentos de Hardware | Conheceu o caminho da concepção à fabricação. |
-| 2. Descoberta do problema e do cliente | Aceite do Plano de Negócios | Problema e Cliente | Teve o Plano de Negócios aceito pelo mentor. |
+| 2. Descoberta do problema e do cliente | Aceite do Plano de Negócios | Problema e Cliente | Teve o Plano de Negócios aceito pela mentoria. |
 | 3. Business Model Canvas | CriarCE | Modelo de Negócio | Organizou o modelo de negócio em um único quadro. |
 | 4. Pesquisa e Benchmark | CriarCE | Olhar de Mercado | Comparou a solução com as que já existem. |
 | 5. Levantamento de Requisitos | Documento da entrega 4 | Requisitos | Registrou o que o produto precisa fazer. |
@@ -196,21 +197,21 @@ Uma ou mais migrações, só com acréscimos.
 - Documento, orientação, nome e e-mail nunca vão para log, auditoria ou fila.
 - Uma operação não pede a segunda conexão enquanto segura a primeira.
 - Exemplos e testes usam só dados fictícios. Os testes simulam o Resend.
-- O protótipo segue sem servidor e reaproveita as mesmas telas, com um cliente local.
+- O protótipo segue sem servidor e reaproveita as mesmas telas, com um cliente local. Nele, o envio não exige equipe nem mentor vinculado, para que Marina percorra o ciclo inteiro (V1.3).
 
 ## 11. Critérios de aceite
 
 1. Com o plano completo, a representante envia, e a situação passa a "Em avaliação" (E7.1, E7.4, RF49, RF52).
-2. Sem equipe, com uma só pessoa, sem mentor, sem ser representante ou com pendências, a tela diz o motivo e o próximo passo, e o documento segue editável (E7.2, E7.5, RF50, RF54).
+2. Sem equipe, com uma só pessoa, sem mentor, sem ser representante ou com pendências, a tela diz o motivo e o próximo passo, e o documento segue editável (E7.2, E7.5, E7.6, RF50, RF54, RF103).
 3. Com 20 gravações e um envio simultâneos, o texto avaliado contém tudo o que foi confirmado antes, e nada muda depois (RF52).
-4. Um colega que digitava durante o envio vê a pausa e mantém o próprio texto na tela (RNF06).
+4. Um colega que digitava durante o envio vê a pausa e mantém o próprio texto na tela (E7.8, RF105, RNF06).
 5. O mentor lê a versão enviada e não tem rota que a altere. Uma consulta direta com o papel dele não devolve outra versão (M3.1, RF71).
 6. Sem orientação, ou sem prazo nos ajustes, o parecer é recusado, com o campo indicado (M3.2, M3.3, RF72, RF73).
 7. O parecer traz autoria e data do servidor, não muda depois de enviado, e a correção cria outro (M3.4, M3.5, E8.6, RF74, RF75).
-8. Reabrir um plano aceito libera a edição e retira a fase 2 e o selo. Aceitar de novo os devolve (D3).
+8. Reabrir um plano aceito libera a edição e retira a fase 2 e o selo. Aceitar de novo os devolve (M3.6, RF109).
 9. Com o fim do vínculo, o mentor perde a leitura no pedido seguinte, os pareceres permanecem, e o próximo mentor recebe o documento (C1.2, C2.2, RF82, RF84).
 10. Cada pessoa da equipe recebe um só aviso por parecer, sem conteúdo. Uma falha do Resend não desfaz o parecer (E8.1, RF56).
-11. O mapa mostra a fase 2 concluída pelo aceite, as demais só pelo CriarCE, o prazo junto do próximo passo e o texto de cada selo (E9.1 a E9.3, RF62 a RF64).
+11. O mapa mostra a fase 2 concluída pelo aceite, as demais só pelo CriarCE, o prazo junto do próximo passo e o texto de cada selo (E9.1 a E9.4, C3.1 a C3.3, RF62 a RF64, RF108, RF111, RF112).
 12. Falha ao carregar nunca aparece como ausência de parecer ou de avanço (RNF06).
 13. As telas funcionam por teclado, nos dois temas e em 360, 768, 1024 e 1440 px, e o protótipo mantém V1.1 a V1.8.
 14. Depois do percurso, a busca em registros, auditoria, fila e e-mail simulado não encontra trecho de documento nem de parecer (RNF11).

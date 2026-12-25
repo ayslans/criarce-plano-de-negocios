@@ -2,7 +2,7 @@
 
 Este documento transforma as necessidades da Jornada Hard em funcionalidades e requisitos verificáveis. Ele parte do [blueprint](01-blueprint.md) e das [histórias de usuário](02-historias-de-usuario.md), e cada requisito indica de onde veio e em qual entrega chega.
 
-São **18 funcionalidades**, **102 requisitos funcionais** e **15 não funcionais**, ligados a **22 histórias** e **87 critérios de aceitação**.
+São **18 funcionalidades**, **112 requisitos funcionais** e **15 não funcionais**, ligados a **23 histórias** e **98 critérios de aceitação**.
 
 ## 1. Alinhamento inicial do produto
 
@@ -37,7 +37,7 @@ Empreendedores das startups selecionadas, mentores e equipe do CriarCE.
 |---|---|---|---|
 | Empreendedor | Concluir as fases e os documentos da jornada | Ver o próximo passo; receber ajuda para responder; entender o parecer e o prazo | F01 a F12, F15 e F18 |
 | Mentor | Avaliar os documentos e orientar as startups | Encontrar o que aguarda parecer; ler sem alterar; registrar orientação e prazo | F13, F14 e F15 |
-| CriarCE | Organizar quem acompanha cada startup | Convidar mentores; criar e encerrar vínculos | F16 |
+| CriarCE | Organizar quem acompanha cada startup e registrar o avanço | Convidar mentores; criar e encerrar vínculos; registrar a conclusão das fases sem documento | F16 |
 
 ### Proto-personas
 
@@ -72,6 +72,9 @@ Os conceitos abaixo dão nome aos itens da interface. As ligações são sempre 
 | Mentor | monta | Lista de Compras |
 | CriarCE | convida | Mentor |
 | CriarCE | vincula | Mentor e startup, um mentor por vez |
+| CriarCE | registra | Conclusão das fases sem documento |
+| Parecer de aceite | conclui | Fase ligada ao documento |
+| Fase concluída | rende | Selo |
 | Pessoa representante | convida | Colegas da equipe |
 
 O percurso completo, com telas e bastidores, está no [blueprint](01-blueprint.md).
@@ -89,13 +92,13 @@ O percurso completo, com telas e bastidores, está no [blueprint](01-blueprint.m
 | F07 | Sugestões da IA | Empreendedor | RF36 a RF41 |
 | F08 | Guia Ivo Criativo | Empreendedor | RF42 a RF46 |
 | F09 | Equipe da startup | Empreendedor | RF47, RF48 e RF96 a RF99 |
-| F10 | Envio ao mentor | Empreendedor | RF49 a RF55 |
-| F11 | Parecer na startup | Empreendedor | RF56 a RF61 |
-| F12 | Avanço na jornada | Empreendedor | RF62 a RF64 |
+| F10 | Envio ao mentor | Empreendedor | RF49 a RF55 e RF103 a RF105 |
+| F11 | Parecer na startup | Empreendedor | RF56 a RF61, RF106 e RF107 |
+| F12 | Avanço na jornada | Empreendedor | RF62 a RF64 e RF108 |
 | F13 | Área do mentor | Mentor | RF65 a RF70 |
-| F14 | Avaliação e parecer | Mentor | RF71 a RF75 |
+| F14 | Avaliação e parecer | Mentor | RF71 a RF75, RF109 e RF110 |
 | F15 | Lista de Compras | Mentor e empreendedor | RF76 a RF79 |
-| F16 | Administração do CriarCE | CriarCE | RF80 a RF84, RF100 e RF101 |
+| F16 | Administração do CriarCE | CriarCE | RF80 a RF84, RF100, RF101, RF111 e RF112 |
 | F17 | Protótipo navegável | Visitante | RF85 a RF91 e RF102 |
 | F18 | Plano de Negócios no novo desenho | Empreendedor | RF92 a RF95 |
 
@@ -109,7 +112,7 @@ A coluna **Origem** cita o critério de aceitação que o requisito atende. "App
 | P | 7 |
 | 1 | 24 |
 | 2 | 18 |
-| 3 | 25 |
+| 3 | 35 |
 | 4 | 7 |
 | 5 | 2 |
 | 6 | 4 |
@@ -215,24 +218,29 @@ A coluna **Origem** cita o critério de aceitação que o requisito atende. "App
 
 | Código | Requisito | Origem | Entrega |
 |---|---|---|---|
-| RF49 | O sistema deve informar, antes da confirmação, quem avalia, a pausa na edição e o aviso por e-mail. | E7.1 | 3 |
+| RF49 | O sistema deve informar, antes da confirmação, quem avalia, a pausa na edição e, quando configurado, o aviso por e-mail. | E7.1 | 3 |
 | RF50 | O sistema deve listar as seções que faltam, com um link para cada uma. | E7.2 | 3 |
 | RF51 | O sistema deve permitir voltar à edição sem enviar. | E7.3 | 3 |
 | RF52 | O sistema deve mudar a situação para "Em avaliação" e deixar o documento só para leitura depois do envio. | E7.4 | 3 |
 | RF53 | O sistema deve sugerir, depois do envio, que a startup siga em outro documento. | E7.4 | 3 |
 | RF54 | O sistema deve manter o documento "Em preenchimento" e editável quando o envio falhar. | E7.5 | 3 |
 | RF55 | O sistema deve permitir um novo envio depois dos ajustes, com retorno a "Em avaliação". | E8.3 | 3 |
+| RF103 | O sistema deve explicar por que o envio ainda não é possível e indicar o próximo passo, quando faltar equipe, segunda pessoa, mentor ou função de representante. | E7.6 | 3 |
+| RF104 | O sistema deve permitir escolher, no primeiro envio, o plano que segue na jornada e manter essa escolha. | E7.7 | 3 |
+| RF105 | O sistema deve manter à vista, para copiar, o texto que não foi gravado porque a edição ficou pausada. | E7.8 | 3 |
 
 ### F11. Parecer na startup
 
 | Código | Requisito | Origem | Entrega |
 |---|---|---|---|
-| RF56 | O sistema deve avisar por e-mail que há parecer novo, sem revelar o conteúdo. | E8.1 | 3 |
+| RF56 | O sistema deve avisar por e-mail cada pessoa da equipe de que há parecer novo, sem revelar o conteúdo, quando o envio estiver configurado. | E8.1 | 3 |
 | RF57 | O sistema deve exibir, em "Ajustes solicitados", a orientação, o prazo por extenso e a ação "Fazer ajustes". | E8.2 | 3 |
 | RF58 | O sistema deve exibir o texto do mentor completo, sem resumo nem interpretação do Ivo. | E8.4 | 3 |
 | RF59 | O sistema deve celebrar o documento aceito e oferecer "Voltar à jornada" e "Ver documento". | E8.5 | 3 |
 | RF60 | O sistema deve manter o documento aceito só para leitura. | E8.5 | 3 |
 | RF61 | O sistema deve exibir o histórico de pareceres, com autoria e data. | E8.6 | 3 |
+| RF106 | O sistema deve informar a data de um prazo vencido e manter abertos os ajustes e o envio. | E8.7 | 3 |
+| RF107 | O sistema deve retirar das telas do plano a avaliação e o parecer do consultor e manter no relatório o que já foi preenchido. | E8.8 | 3 |
 
 ### F12. Avanço na jornada
 
@@ -241,6 +249,7 @@ A coluna **Origem** cita o critério de aceitação que o requisito atende. "App
 | RF62 | O sistema deve refletir no mapa a conclusão da fase cujo documento foi aceito. | E9.1 | 3 |
 | RF63 | O sistema deve exibir o prazo aberto junto do próximo passo. | E9.2 | 3 |
 | RF64 | O sistema deve explicar em texto a conquista que cada selo representa. | E9.3 | 3 |
+| RF108 | O sistema deve indicar no mapa um só próximo passo, calculado dos documentos e dos prazos, sem bloquear fases. | E9.4 | 3 |
 
 ### F13. Área do mentor
 
@@ -262,6 +271,8 @@ A coluna **Origem** cita o critério de aceitação que o requisito atende. "App
 | RF73 | O sistema deve exigir o texto de orientação em qualquer resultado. | M3.3 | 3 |
 | RF74 | O sistema deve registrar o resultado, a autoria e a data de cada parecer. | M3.4 | 3 |
 | RF75 | O sistema deve preservar o parecer enviado e registrar cada correção como um novo parecer. | M3.5 | 3 |
+| RF109 | O sistema deve permitir ao mentor reabrir um documento aceito e retirar a conclusão da fase e o selo até o novo aceite. | M3.6 | 3 |
+| RF110 | O sistema deve permitir ao mentor corrigir orientação e prazo durante os ajustes, com o aceite só depois do novo envio. | M3.7 | 3 |
 
 ### F15. Lista de Compras
 
@@ -283,6 +294,8 @@ A coluna **Origem** cita o critério de aceitação que o requisito atende. "App
 | RF84 | O sistema deve retirar do mentor o acesso aos documentos quando o vínculo terminar. | C2.2 | 2 |
 | RF100 | O sistema deve aceitar cada convite uma só vez, por 7 dias, e explicar o próximo passo quando ele não valer mais. | C1.3 | 2 |
 | RF101 | O sistema deve manter no máximo um mentor ativo por startup. | C2.3 | 2 |
+| RF111 | O sistema deve permitir à equipe do CriarCE registrar, depois de confirmação, a conclusão das fases sem documento. | C3.1, C3.3 | 3 |
+| RF112 | O sistema deve permitir desfazer uma conclusão e preservar o registro, com autoria e data. | C3.2 | 3 |
 
 ### F17. Protótipo navegável
 
@@ -338,9 +351,9 @@ Valem para todas as funcionalidades e entregas.
 | E4. Encontrar meus documentos | Empreendedor | Como empreendedor, quero reunir meus documentos em um só lugar, para saber o que preencher e o que já está pronto. | RF23, RF24, RF25, RF27 |
 | E5. Preencher com ajuda da IA | Empreendedor | Como empreendedor, quero receber sugestões em cada seção, para avançar mesmo quando não sei como responder. | RF38, RF39, RF40, RF41, RF46 |
 | E6. Trabalhar em equipe | Empreendedor | Como empreendedor, quero incluir as pessoas da minha startup, para construirmos os documentos juntos. | RF47, RF48, RF96, RF97, RF98, RF99 |
-| E7. Enviar um documento ao mentor | Empreendedor | Como empreendedor, quero enviar um documento para avaliação, para receber orientação e concluir a etapa. | RF26, RF49, RF50, RF51, RF52, RF53, RF54 |
-| E8. Receber o parecer e ajustar | Empreendedor | Como empreendedor, quero ler o parecer do mentor, para saber se o documento foi aceito ou o que ajustar e até quando. | RF55, RF56, RF57, RF58, RF59, RF60, RF61 |
-| E9. Acompanhar o avanço | Empreendedor | Como empreendedor, quero ver meu avanço, para manter o ritmo e saber qual é o próximo passo. | RF62, RF63, RF64 |
+| E7. Enviar um documento ao mentor | Empreendedor | Como empreendedor, quero enviar um documento para avaliação, para receber orientação e concluir a etapa. | RF26, RF49, RF50, RF51, RF52, RF53, RF54, RF103, RF104, RF105 |
+| E8. Receber o parecer e ajustar | Empreendedor | Como empreendedor, quero ler o parecer do mentor, para saber se o documento foi aceito ou o que ajustar e até quando. | RF55, RF56, RF57, RF58, RF59, RF60, RF61, RF106, RF107 |
+| E9. Acompanhar o avanço | Empreendedor | Como empreendedor, quero ver meu avanço, para manter o ritmo e saber qual é o próximo passo. | RF62, RF63, RF64, RF108 |
 | E10. Preencher requisitos e levantamento | Empreendedor | Como empreendedor, quero preencher o Documento de Requisitos e o Levantamento Técnico no app, para registrar o que o produto precisa fazer e as abordagens consideradas. | RF32, RF33 |
 | E11. Receber a lista de compras | Empreendedor | Como empreendedor, quero receber a lista de compras do mentor, para adquirir os componentes certos para o protótipo. | RF78, RF79 |
 | E12. Responder perguntas da minha trilha | Empreendedor | Como empreendedor, quero responder perguntas próprias do momento da minha startup, para tratar do que importa agora. | RF34, RF35 |
@@ -348,21 +361,21 @@ Valem para todas as funcionalidades e entregas.
 | E14. Usar o plano no novo desenho | Empreendedor | Como empreendedor, quero que o Plano de Negócios siga o mesmo desenho da jornada, para reconhecer cada tela e continuar de onde parei. | RF92, RF93, RF94, RF95 |
 | M1. Entrar como mentor | Mentor | Como mentor, quero um acesso próprio, para chegar direto às avaliações. | RF65, RF66, RF81 |
 | M2. Ver as startups que acompanho | Mentor | Como mentor, quero ver só as startups vinculadas a mim, para concentrar meu trabalho nelas. | RF67, RF68 |
-| M3. Avaliar um documento | Mentor | Como mentor, quero registrar um parecer, para comunicar à startup o resultado, a orientação e o prazo. | RF45, RF71, RF72, RF73, RF74, RF75 |
+| M3. Avaliar um documento | Mentor | Como mentor, quero registrar um parecer, para comunicar à startup o resultado, a orientação e o prazo. | RF45, RF71, RF72, RF73, RF74, RF75, RF109, RF110 |
 | M4. Acompanhar prazos | Mentor | Como mentor, quero ver os prazos que defini, para apoiar cada startup no momento certo. | RF69, RF70 |
 | M5. Enviar a lista de compras | Mentor | Como mentor, quero montar e enviar a lista de compras, para que a startup saiba o que adquirir. | RF76, RF77, RF78 |
 | C1. Convidar um mentor | CriarCE | Como equipe do CriarCE, quero convidar mentores, para que só pessoas autorizadas avaliem as startups. | RF80, RF81, RF82, RF100 |
 | C2. Vincular mentor e startup | CriarCE | Como equipe do CriarCE, quero vincular cada mentor às suas startups, para organizar o acompanhamento. | RF67, RF83, RF84, RF101 |
+| C3. Registrar a conclusão de uma fase | CriarCE | Como equipe do CriarCE, quero registrar a conclusão das fases sem documento, para que o mapa da startup mostre o que ela já cumpriu. | RF111, RF112 |
 | V1. Conhecer o protótipo | Visitante | Como visitante, quero percorrer o app com um usuário de teste, para avaliar a proposta antes das entregas. | RF85, RF86, RF87, RF88, RF89, RF90, RF91, RF102 |
 
 ## 8. Critérios de aceitação
 
-Os 87 critérios estão numerados em [Histórias de usuário](02-historias-de-usuario.md), junto de cada história. Todos têm ao menos um requisito correspondente neste documento. Uma história está concluída quando todos os seus critérios são atendidos.
+Os 98 critérios estão numerados em [Histórias de usuário](02-historias-de-usuario.md), junto de cada história. Todos têm ao menos um requisito correspondente neste documento. Uma história está concluída quando todos os seus critérios são atendidos.
 
 ## 9. Decisões em aberto
 
 As decisões listadas nas histórias também afetam estes requisitos. Somam-se a elas:
 
-- Como a "Avaliação do consultor", que já existe em cada tela do plano, convive com o parecer do mentor.
 - Metas de tempo de resposta e de disponibilidade, ainda sem valor definido.
 - Validação das proto-personas com startups, mentores e equipe do CriarCE.

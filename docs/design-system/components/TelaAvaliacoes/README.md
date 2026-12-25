@@ -1,9 +1,12 @@
 Primeira tela do mentor, com os documentos enviados pelas startups que ele acompanha. No protótipo navegável. No app com servidor, chegou na entrega 2, ainda sem documentos, e recebe os envios na entrega 3.
 
-- Os documentos que aguardam parecer vêm primeiro. Os demais mostram a situação e o prazo.
+- Os documentos que aguardam parecer vêm primeiro, do envio mais antigo ao mais novo. Depois vêm os ajustes, pelo prazo mais próximo, e por fim os aceitos.
+- O mentor lê a versão enviada, a mesma que a startup vê durante a pausa.
 - "Avaliar" abre o documento só para leitura, com o FormularioParecer ao lado, ou abaixo no celular.
 - No celular, "Ir para a avaliação" leva direto ao formulário, porque o Plano de Negócios é longo.
-- Enquanto a startup faz ajustes, o mentor vê o histórico de pareceres. O conteúdo volta a aparecer com o novo envio.
+- Enquanto a startup faz ajustes, o mentor vê o histórico de pareceres e a ação "Corrigir parecer". O conteúdo volta a aparecer com o novo envio.
+- Em um documento aceito, a ação é "Reabrir documento", com o formulário já em "Ajustes solicitados".
+- Se outro parecer foi registrado antes, a mensagem é "Este documento já recebeu outro parecer. Confira o histórico.", e o texto digitado permanece.
 - O Ivo não aparece na área do mentor.
 - Sem documentos, o texto é "Nenhum documento aguarda o seu parecer agora."
 - A opção "Startups", na barra, leva à TelaStartupsMentor.

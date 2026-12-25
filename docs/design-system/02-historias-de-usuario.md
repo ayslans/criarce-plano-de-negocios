@@ -12,7 +12,7 @@ Cada história tem um código, a entrega em que chega e critérios que permitem 
 | E6 | Trabalhar em equipe | TelaEquipe | 2 |
 | E7 | Enviar um documento ao mentor | TelaEnvio | 3 |
 | E8 | Receber o parecer e ajustar | TelaAjustes e TelaAceito | 3 |
-| E9 | Acompanhar o avanço | TelaMapa, a evoluir | 3 |
+| E9 | Acompanhar o avanço | TelaMapa e Selo | 3 |
 | E10 | Preencher requisitos e levantamento | TelaPreenchimento | 4 |
 | E11 | Receber a lista de compras | TelaDocumentos; a lista, sem desenho | 4 |
 | E12 | Responder perguntas da minha trilha | TelaPreenchimento | 5 |
@@ -25,6 +25,7 @@ Cada história tem um código, a entrega em que chega e critérios que permitem 
 | M5 | Enviar a lista de compras | Sem desenho | 4 |
 | C1 | Convidar um mentor | TelaAdministracao | 2 |
 | C2 | Vincular mentor e startup | TelaAdministracao | 2 |
+| C3 | Registrar a conclusão de uma fase | TelaAdministracao | 3 |
 | V1 | Conhecer o protótipo | UsuariosTeste | P, protótipo |
 
 ## Empreendedor
@@ -93,22 +94,27 @@ Como empreendedor, quero incluir as pessoas da minha startup, para construirmos 
 
 Como empreendedor, quero enviar um documento para avaliação, para receber orientação e concluir a etapa.
 
-1. Dado um documento completo, quando peço o envio, então vejo quem vai avaliar, o aviso de que a edição ficará pausada e o de que receberei um e-mail.
+1. Dado um documento completo, quando peço o envio, então vejo quem vai avaliar, o aviso de que a edição ficará pausada e, se o envio de e-mails estiver configurado, o de que receberei um aviso.
 2. Dado que falta alguma seção, quando peço o envio, então vejo quais são, com um link para cada uma.
 3. Dado que ainda quero revisar, quando escolho "Continuar editando", então volto ao documento sem enviar.
 4. Dado que confirmei, quando o envio termina, então o documento mostra "Em avaliação", fica só para leitura, e o Ivo sugere seguir em outro documento.
 5. Dado que o envio falha, quando a mensagem aparece, então o documento continua "Em preenchimento" e editável.
+6. Dado que falta a equipe, a segunda pessoa, o mentor ou a função de representante, quando abro o envio, então leio o motivo e o próximo passo.
+7. Dado que tenho mais de um plano, quando envio pela primeira vez, então escolho qual segue na jornada, e a tela avisa que a escolha é definitiva.
+8. Dado que um colega envia o documento enquanto escrevo, quando minha gravação chega, então o que digitei continua à vista, e posso copiar.
 
 ### E8. Receber o parecer e ajustar
 
 Como empreendedor, quero ler o parecer do mentor, para saber se o documento foi aceito ou o que ajustar e até quando.
 
-1. Dado um parecer novo, quando ele é enviado, então recebo um e-mail de aviso, sem o conteúdo do parecer.
+1. Dado um parecer novo, quando ele é enviado e o envio de e-mails está configurado, então cada pessoa da equipe recebe um aviso, sem o conteúdo do parecer.
 2. Dado "Ajustes solicitados", quando abro o parecer, então vejo a orientação, o prazo por extenso e a ação "Fazer ajustes".
 3. Dado que faço os ajustes, quando envio de novo, então o documento volta para "Em avaliação".
 4. Dado um parecer, quando o abro, então o texto do mentor aparece completo, e a fala do Ivo não o resume nem interpreta.
 5. Dado "Aceito", quando abro o parecer, então o Ivo celebra, e posso voltar à jornada ou ver o documento, só para leitura.
 6. Dado mais de um parecer, quando consulto o histórico, então vejo todos, com autoria e data.
+7. Dado um prazo vencido, quando abro o documento, então leio a data e continuo podendo ajustar e enviar.
+8. Dado um plano com a antiga avaliação do consultor, quando gero o relatório, então ela continua lá, só para leitura, e as telas do plano não têm mais esses campos.
 
 ### E9. Acompanhar o avanço
 
@@ -117,6 +123,7 @@ Como empreendedor, quero ver meu avanço, para manter o ritmo e saber qual é o 
 1. Dado um documento aceito, quando volto ao mapa, então a fase correspondente reflete essa conclusão.
 2. Dado um prazo aberto, quando entro na jornada, então ele aparece junto do próximo passo.
 3. Dado um selo conquistado, quando o vejo, então o texto explica qual conquista ele representa.
+4. Dado o mapa, quando o abro, então encontro um só próximo passo no alto, e nenhuma fase está bloqueada.
 
 ### E10. Preencher requisitos e levantamento
 
@@ -184,6 +191,8 @@ Como mentor, quero registrar um parecer, para comunicar à startup o resultado, 
 3. Dado qualquer resultado, quando tento enviar sem orientação, então o formulário pede o texto.
 4. Dada a área do mentor, quando avalio, então o Ivo não aparece, e o parecer leva meu nome e a data.
 5. Dado que enviei o parecer, quando preciso corrigi-lo, então registro um novo, e o anterior permanece no histórico.
+6. Dado um documento aceito, quando registro um parecer de ajustes, então a edição reabre, e a fase e o selo deixam de constar até o novo aceite.
+7. Dado que a startup ainda faz os ajustes, quando corrijo o parecer, então posso mudar a orientação e o prazo, mas não aceitar o documento.
 
 ### M4. Acompanhar prazos
 
@@ -217,6 +226,14 @@ Como equipe do CriarCE, quero vincular cada mentor às suas startups, para organ
 2. Dado um vínculo encerrado, quando o mentor entra, então ele não vê mais os documentos dessa startup.
 3. Dada uma startup que já tem mentor, quando quero trocar, então encerro o vínculo atual antes de criar outro.
 
+### C3. Registrar a conclusão de uma fase
+
+Como equipe do CriarCE, quero registrar a conclusão das fases sem documento, para que o mapa da startup mostre o que ela já cumpriu.
+
+1. Dada uma startup, quando registro a conclusão de uma fase, então confirmo antes o nome da startup e o da fase, e o mapa dela passa a mostrar "Concluída".
+2. Dada uma conclusão registrada, quando a desfaço, então a fase volta a ficar em aberto, e o registro anterior permanece, com autoria e data.
+3. Dada uma fase ligada a um documento, quando a vejo, então leio que ela é concluída pelo aceite, sem ação para registrar.
+
 ## Visitante
 
 ### V1. Conhecer o protótipo
@@ -244,7 +261,6 @@ Como visitante, quero percorrer o app com um usuário de teste, para avaliar a p
 
 ## Decisões em aberto
 
-- Quem conclui as fases sem documento, como as de protótipo.
-- O que acontece quando um prazo vence.
 - Quais campos a Lista de Compras tem.
-- Como o mentor corrige um parecer antes do novo envio da startup, ou depois do aceite (M3.5). No protótipo, um novo parecer só é possível depois do novo envio.
+- Se outras fases passam a ser concluídas por um documento próprio, a partir da lista oficial de entregáveis do CriarCE.
+- Se o mentor recebe um aviso quando um documento é enviado.
