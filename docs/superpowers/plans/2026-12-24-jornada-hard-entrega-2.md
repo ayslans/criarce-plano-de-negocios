@@ -436,10 +436,10 @@ revisao: number // key do conteúdo: muda quando o texto da tela precisa ser ref
 |---|---|---|
 | Seção alterada | "Esta seção mudou em outra janela ou por um colega. O seu texto está na tela e ainda não foi salvo." | "Ver o texto do colega", "Manter o meu" |
 | Vendo o outro texto | "Este é o texto salvo. O seu continua guardado nesta aba." | "Usar este texto", "Voltar ao meu" |
-| Outro documento | "O seu plano agora está em outro endereço. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
+| Outro documento | "Este plano mudou de lugar. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 | Fora da equipe | "Você não participa mais desta equipe. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 
-- "Ver o texto do colega" relê o plano, guarda o texto da pessoa em `meu` e mostra o do servidor. "Manter o meu" relê só para obter a base nova e grava. Nos dois casos, se a releitura traz outro documento (a parte da `Plano-Versao` antes do ponto difere da base da seção), nada é trocado nem gravado, e o aviso passa ao estado "Outro documento". Se a releitura falhar, o conflito e o texto permanecem, com a explicação.
+- "Ver o texto do colega" relê o plano, guarda o texto da pessoa em `meu` e mostra o do servidor. "Manter o meu" relê só para obter a base nova e grava. Nos dois casos, se a releitura traz outro documento (a parte da `Plano-Versao` antes do ponto difere da base da seção), nada é trocado nem gravado, e o aviso passa ao estado "Outro documento". Se a releitura falhar, o conflito e o texto permanecem, com a explicação. Se ela responder 404, a tela reenvia o texto com a base que já tinha, para o servidor dizer o motivo (`fora_da_equipe` para quem saiu). Enquanto o texto salvo aparece, os campos ficam só para leitura, no estado próprio do Campo.
 - `SaveStatus` ganha o estado `conflito`: "Não salvo, escolha o texto".
 
 - [ ] Testes: as duas escolhas e a volta ao próprio texto; falha de rede na releitura mantém o texto; `colega_muda_b_enquanto_gravo_a_e_minha_b_antiga_e_enviada_com_a_base_antiga`; `resposta_perdida_e_nova_edicao_enviam_a_chave_pendente`; plano relido sem foco atualiza a tela, e com foco não a muda; fechar a aba com conflito pede confirmação; aba de quem saiu mostra o aviso; protótipo sem cabeçalhos continua a gravar
