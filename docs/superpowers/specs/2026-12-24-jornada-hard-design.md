@@ -17,7 +17,7 @@ O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**
 | P | Protótipo navegável no GitHub Pages, com usuários de teste | Seção 13 |
 | 1 | Design system, marca, boas-vindas, trilha e mapa das fases | Este documento |
 | 2 | Equipes, com no mínimo 2 pessoas, acesso próprio do mentor, por convite, e vínculo entre mentor e startups, administrado pelo CriarCE | [Especificação própria](2026-12-24-jornada-hard-equipes-e-mentores.md) |
-| 3 | Envio de documentos ao mentor, parecer com aceite e prazo, situação de cada fase, missões e selos | Especificação própria |
+| 3 | Envio de documentos ao mentor, parecer com aceite e prazo, situação de cada fase, missões e selos | [Especificação própria](2026-12-24-envio-parecer-e-avanco.md), em revisão |
 | 4 | Documento de Requisitos e Levantamento Técnico, preenchidos em tela com ajuda da IA e exportados em PDF; Lista de Compras, criada pelo mentor e recebida pela startup; dica do Ivo no preenchimento, inclusive nas telas do Plano de Negócios | Especificação própria |
 | 5 | Perguntas próprias de cada trilha, a partir dos temas do formulário do BNDES Garagem | Especificação própria |
 | 6 | Plano de Negócios no desenho da Jornada Hard: desenho de abas, tabelas, gráficos, indicadores e painel "(i)", e passagem das telas estratégicas e financeiras, uma a uma | Seção 2.3 |
