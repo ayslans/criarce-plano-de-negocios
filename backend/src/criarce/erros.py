@@ -70,6 +70,18 @@ class ParticipacaoMudou(ErroOperacional):
         )
 
 
+class ContaDeOutroTipo(ErroOperacional):
+    def __init__(self) -> None:
+        super().__init__(
+            "A conta é de mentor ou da equipe do CriarCE, e só contas de startup guardam documentos. Nada foi gravado."
+        )
+
+
+class CopiaDivergente(ErroOperacional):
+    def __init__(self) -> None:
+        super().__init__("A cópia de um documento não ficou igual ao original. Nada foi alterado.")
+
+
 class ContaInativaError(Exception):
     def __init__(self) -> None:
         super().__init__("A conta não está ativa")

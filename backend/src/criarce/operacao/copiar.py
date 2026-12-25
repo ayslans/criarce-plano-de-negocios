@@ -8,9 +8,10 @@ from uuid import UUID
 
 from pydantic import ValidationError
 
-from criarce.banco import Conexao, Pool
+from criarce.banco import Conexao, Pool, assumir_conta, voltar_ao_app
 from criarce.erros import (
     Conflito,
+    ContaDeOutroTipo,
     ContaInativaError,
     ErroOperacional,
     IdempotenciaError,
@@ -19,8 +20,9 @@ from criarce.erros import (
     sem_mensagem,
 )
 from criarce.idempotencia import Efeito, Gravado, Pedido, Recusa, executar
+from criarce.login.papeis import exigir_startup
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import foi_removido, gravar_plano, ler_plano
+from criarce.planos.repositorio import foi_removido, gravar_plano, ler_plano, ler_trazido
 from criarce.planos.schema import Plano, campos_recusados, id_valido, iso, serializar
 from criarce.seguranca.canonico import hash_requisicao
 from criarce.seguranca.chaves import Chaves
@@ -32,10 +34,12 @@ type Obter = Callable[[str], Awaitable[Plano | None]]
 _OPERACOES = {"importar": "plano.importar", "migracao": "plano.migrar", "vincular": "plano.vincular"}
 # O banco já tem o plano, igual ou mais novo que a origem.
 _JA_ATUAL = Recusa("destino_atual", 409)
-# Recriar um plano removido devolveria a `sem-login` o que já foi vinculado a uma pessoa.
+# Recriar um plano removido devolveria a `sem-login` o que já foi vinculado a uma pessoa, e um arquivado, à conta
+# pessoal o que já está na equipe.
 _REMOVIDO = Recusa("destino_removido", 409)
-# Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON, conta suspensa e equipe que mudou.
-_DO_PLANO = (ValidationError, JsonInvalido, ContaInativaError, ParticipacaoMudou)
+# Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON, conta suspensa ou de outro tipo e
+# equipe que mudou.
+_DO_PLANO = (ValidationError, JsonInvalido, ContaInativaError, ContaDeOutroTipo, ParticipacaoMudou)
 
 
 def descrever(erro: BaseException) -> str:
@@ -101,7 +105,14 @@ async def copiar(
     """`None` é gravação recusada."""
 
     async def efeito(con: Conexao) -> Efeito | Recusa:
-        lido = await ler_plano(con, conta, chaves, plano.id, travar=True)
+        if conta.usuario_id:
+            # A participação já está travada, e o tipo só muda com ela. Só o papel do app lê `users`.
+            await voltar_ao_app(con)
+            await exigir_startup(con, conta.usuario_id)
+            await assumir_conta(con, "app_agent_rw", conta.account_hash)
+        # Na equipe, o mesmo id pode ser o de outro plano: vale primeiro o que a própria pessoa trouxe.
+        trazido = await ler_trazido(con, conta, chaves, plano.id)
+        lido = trazido or await ler_plano(con, conta, chaves, plano.id, travar=True)
         atual = lido.plano if lido else None
         # A data não diz qual vale, e o vínculo removeria a origem.
         # É erro, e não recusa, para a chave não guardar o resultado.

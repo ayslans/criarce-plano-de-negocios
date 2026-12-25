@@ -154,7 +154,7 @@ async def test_importar_um_plano_com_alias_grava_o_conteudo_no_canonico_que_mant
 
 
 async def test_importar_para_a_conta_de_ana_nao_altera_a_conta_sem_login(
-    pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos, de_ana: RepositorioPlanos
+    pessoas: None, pool: Pool, chaves: Chaves, origem: Origem, sem_login: RepositorioPlanos, de_ana: RepositorioPlanos
 ) -> None:
     plano_id, _ = origem.dois_planos()
     await importar(pool, chaves, origem)

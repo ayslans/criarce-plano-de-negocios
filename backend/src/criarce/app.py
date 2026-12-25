@@ -17,10 +17,12 @@ from criarce.administracao.rotas import rotas as rotas_da_administracao
 from criarce.banco import criar_pool
 from criarce.config import Config, ler_config
 from criarce.convites.rotas import rotas as rotas_dos_convites
+from criarce.equipes.rotas import rotas as rotas_da_equipe
 from criarce.erros import (
     BancoIndisponivel,
     ChaveMestraError,
     Conflito,
+    ContaDeOutroTipo,
     ContaInativaError,
     ConviteNaoEncontrado,
     IdempotenciaError,
@@ -55,6 +57,11 @@ async def _banco_indisponivel(_: Request, erro: Exception) -> JSONResponse:
 
 async def _conta_inativa(_: Request, __: Exception) -> JSONResponse:
     return _erro(403, "Esta conta não está ativa.")
+
+
+# O tipo mudou depois de conferido na entrada do pedido: a mesma resposta de `dependencias`.
+async def _outro_tipo(_: Request, __: Exception) -> JSONResponse:
+    return _erro(403, "Sua conta não tem acesso a esta área.")
 
 
 async def _chave_mestra(_: Request, erro: Exception) -> JSONResponse:
@@ -143,6 +150,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.middleware("http")(_inesperado)
     app.add_exception_handler(BancoIndisponivel, _banco_indisponivel)
     app.add_exception_handler(ContaInativaError, _conta_inativa)
+    app.add_exception_handler(ContaDeOutroTipo, _outro_tipo)
     app.add_exception_handler(ChaveMestraError, _chave_mestra)
     app.add_exception_handler(IdempotenciaError, _idempotencia)
     app.add_exception_handler(Conflito, _conflito)
@@ -155,6 +163,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.include_router(rotas_de_login)
     app.include_router(rotas_da_conta)
     app.include_router(rotas_dos_convites)
+    app.include_router(rotas_da_equipe)
     app.include_router(rotas_da_administracao)
     app.include_router(rotas_de_planos)
     app.include_router(rotas_da_jornada)

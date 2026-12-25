@@ -639,6 +639,6 @@ def proxima_atualizacao(anterior: str) -> str:
     return iso(_EPOCA + min(max(ms_agora, ms_anterior + 1), _ULTIMO_MS) * _MILISSEGUNDO)
 
 
-def plano_padrao(nome: str) -> Plano:
+def plano_padrao(nome: str, plano_id: str | None = None) -> Plano:
     agora = agora_iso()
-    return Plano(id=str(uuid.uuid4()), nome=nome, criadoEm=agora, atualizadoEm=agora)
+    return Plano(id=plano_id or str(uuid.uuid4()), nome=nome, criadoEm=agora, atualizadoEm=agora)

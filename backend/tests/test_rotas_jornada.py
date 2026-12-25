@@ -323,6 +323,37 @@ async def test_integrante_que_entra_durante_a_gravacao_grava_so_o_perfil(
     assert (await ler(ana))[1]["jornada"] == JORNADA
 
 
+async def test_integrante_com_jornada_propria_que_entra_durante_a_gravacao_guarda_nela_tudo_o_que_enviou(
+    dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    (ana, de_ana), (bia, de_bia) = dupla
+    await gravar(ana, com(startup="Antiga", cidade="Crato"))
+    entrar_na_equipe = lambda: formar_equipe(con, pool, chaves, de_bia.usuario_id, de_ana.usuario_id)
+    assert await mudar_durante(con, de_ana.usuario_id, gravar(ana, JORNADA), entrar_na_equipe) == (200, DA_EQUIPE)
+    assert (await ler(bia))[1]["equipe"] == EQUIPE
+    await sair_da_equipe(con, de_ana.usuario_id)
+    assert (await ler(ana))[1]["jornada"] == JORNADA
+
+
+async def test_a_jornada_da_equipe_so_e_regravada_quando_a_cidade_ou_a_trilha_mudam(
+    dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    (ana, de_ana), _ = dupla
+    await formar_equipe(con, pool, chaves, de_ana.usuario_id)
+    conta = await abrir_conta(pool, chaves, de_ana)
+
+    async def linha() -> Any:
+        return await con.fetchrow("select * from entities.jornadas where account_hash = $1", conta.account_hash)
+
+    antes = await linha()
+    mesma = {"startup": "Maré Nova", "cidade": "Fortaleza"}
+    assert (await gravar(ana, {"perfil": {**PERFIL, **mesma}, "trilha": "tracao"}))[0] == 200
+    assert await linha() == antes
+    assert (await ler(ana))[1]["equipe"] == {**EQUIPE, "startup": "Maré Nova"}
+    assert (await gravar(ana, {"perfil": {**PERFIL, **mesma}, "trilha": "ideacao"}))[0] == 200
+    assert await linha() != antes
+
+
 async def test_quem_nao_tem_equipe_nao_consulta_equipes(ana: Cliente, con: Con) -> None:
     await gravar(ana, JORNADA)
     await con.execute("revoke select on equipes from criarce_app")

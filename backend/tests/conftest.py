@@ -16,16 +16,17 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from criarce.app import criar_app
-from criarce.banco import Pool, criar_pool
+from criarce.banco import Pool, conexao, criar_pool
 from criarce.config import ler_config
 from criarce.equipes.nome import selar_nome
+from criarce.equipes.passagem import devolver_originais, levar_documentos
 from criarce.login.bearer import emitir_token
 from criarce.login.cripto import hash_token
 from criarce.login.sessoes import Acesso, criar_sessao
 from criarce.operacao.migrar import migrar
 from criarce.operacao.preparar import preparar_chaves, preparar_login_do_app
 from criarce.seguranca.chaves import Chaves
-from criarce.seguranca.conta import abrir_conta_da_equipe, travar_pessoas
+from criarce.seguranca.conta import abrir_conta_da_equipe, abrir_conta_pessoal, travar_pessoas
 from criarce.seguranca.envelope import selar_json
 
 RAIZ = Path(__file__).parents[2]
@@ -294,6 +295,32 @@ async def sair_da_equipe(con: Con, usuario_id: uuid.UUID) -> None:
     await con.execute(
         "update equipe_pessoas set saida_em = now() where usuario_id = $1 and saida_em is null", usuario_id
     )
+
+
+# Entrada e saída completas, com os documentos e as travas, como o aceite do convite e as rotas da equipe as farão.
+async def entrar_na_equipe(pool: Pool, chaves: Chaves, equipe_id: uuid.UUID, acesso: Acesso) -> int:
+    pessoal = await abrir_conta_pessoal(pool, chaves, acesso)
+    equipe = await abrir_conta_da_equipe(pool, chaves, equipe_id, acesso)
+    async with conexao(pool) as con, con.transaction():
+        await con.execute("select from equipes where id = $1 for update", equipe_id)
+        await travar_pessoas(con, [acesso.usuario_id])
+        participacao_id = await con.fetchval(
+            "insert into equipe_pessoas (equipe_id, usuario_id, papel) values ($1, $2, 'integrante') returning id",
+            equipe_id,
+            acesso.usuario_id,
+        )
+        return await levar_documentos(con, chaves, pessoal, equipe, participacao_id)
+
+
+async def deixar_a_equipe(pool: Pool, chaves: Chaves, acesso: Acesso) -> int:
+    pessoal = await abrir_conta_pessoal(pool, chaves, acesso)
+    async with conexao(pool) as con, con.transaction():
+        await travar_pessoas(con, [acesso.usuario_id])
+        participacao_id = await con.fetchval(
+            "update equipe_pessoas set saida_em = now() where usuario_id = $1 and saida_em is null returning id",
+            acesso.usuario_id,
+        )
+        return await devolver_originais(con, pessoal, participacao_id)
 
 
 # Até que `quantas` conexões deste banco estejam à espera de uma trava consultiva.

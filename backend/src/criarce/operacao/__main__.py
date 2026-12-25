@@ -1,4 +1,4 @@
-"""`python -m criarce.operacao migrar | importar [e-mail] | vincular <e-mail> <id do plano> | administrador <e-mail> [--retirar]`."""
+"""Os comandos de `python -m criarce.operacao`: `migrar`, `importar`, `vincular`, `administrador` e `desfazer-equipe`."""
 
 import asyncio
 import os
@@ -10,6 +10,7 @@ from criarce.config import Config
 from criarce.erros import ErroOperacional
 from criarce.operacao.administrador import definir_administrador
 from criarce.operacao.copiar import Resultado, descrever
+from criarce.operacao.desfazer_equipe import desfazer_equipe_de
 from criarce.operacao.importar import ids_do_diretorio, importar_planos, ler_arquivo
 from criarce.operacao.legados import migrar_legados
 from criarce.operacao.migrar import migrar
@@ -21,6 +22,7 @@ from criarce.seguranca.chaves import dir_chaves, ler_chaves
 _COMANDO = "python -m criarce.operacao"
 _VINCULAR = "<e-mail> <id do plano>"
 _ADMINISTRADOR = "<e-mail> [--retirar]"
+_DESFAZER = "<e-mail de qualquer participante>"
 
 # Sem repetir os argumentos: trocados de ordem, o id seria o e-mail.
 _RECUSAS = {
@@ -137,12 +139,22 @@ async def _administrador(email: str = "", opcao: str = "") -> int:
     return 0
 
 
+async def _desfazer_equipe(email: str = "") -> int:
+    if not email:
+        raise ErroOperacional(f"Uso: {_como_rodar('desfazer-equipe', _DESFAZER)}")
+    async with _pool(_url("desfazer-equipe", _DESFAZER)) as pool:
+        sem_dono = await desfazer_equipe_de(pool, ler_chaves(dir_chaves()), email)
+    print(f"Equipe desfeita. Documentos sem dono presente, entregues à representante: {sem_dono}.")
+    return 0
+
+
 # O comando, o começo da mensagem de erro e o máximo de argumentos.
 _COMANDOS = {
     "migrar": (_migrar, "Preparo interrompido", 0),
     "importar": (_importar, "Importação interrompida", 1),
     "vincular": (_vincular, "Vínculo não concluído", 2),
     "administrador": (_administrador, "Administrador não alterado", 2),
+    "desfazer-equipe": (_desfazer_equipe, "Equipe não desfeita", 1),
 }
 
 
@@ -152,8 +164,9 @@ def main(argumentos: list[str]) -> int:
     if not comando or len(resto) > maximo:
         print(
             f"Uso: npm run db:migrar | db:importar -- [e-mail] | db:vincular -- {_VINCULAR} "
-            f"| db:administrador -- {_ADMINISTRADOR} (nos containers, {_COMANDO} migrar | importar [e-mail] "
-            f"| vincular {_VINCULAR} | administrador {_ADMINISTRADOR})",
+            f"| db:administrador -- {_ADMINISTRADOR} | db:desfazer-equipe -- {_DESFAZER} "
+            f"(nos containers, {_COMANDO} migrar | importar [e-mail] | vincular {_VINCULAR} "
+            f"| administrador {_ADMINISTRADOR} | desfazer-equipe {_DESFAZER})",
             file=sys.stderr,
         )
         return 2

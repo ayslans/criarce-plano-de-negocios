@@ -3,7 +3,14 @@
 from uuid import UUID
 
 from criarce.banco import Conexao, assumir_conta, voltar_ao_app
+from criarce.erros import ContaDeOutroTipo
 from criarce.seguranca.chaves import Chaves, account_hash
+
+
+# Só contas de startup têm documentos ou equipe. Com a pessoa travada, o tipo não muda até o fim da transação.
+async def exigir_startup(con: Conexao, usuario_id: UUID) -> None:
+    if await con.fetchval("select tipo from users where id = $1", usuario_id) != "startup":
+        raise ContaDeOutroTipo
 
 
 # Na transação de quem chama. Só o registro é consultado: não cria a conta nem abre envelope.
