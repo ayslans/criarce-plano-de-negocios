@@ -125,6 +125,18 @@ function deixarTexto(empresa = "Horta Viva", id = "p1") {
   usePlanStore.getState().hidratar(plano)
   usePlanStore.getState().atualizarSecao("capa", { ...plano.capa, empresa })
 }
+/** Como no formulário: o plano está aberto, e o texto só chega à store quando o campo perde o foco. */
+function digitarSemSair() {
+  const plano = { ...planoPadrao("Plano"), id: "p1" }
+  usePlanStore.getState().hidratar(plano)
+  const campoDoPlano = document.body.appendChild(document.createElement("input"))
+  campoDoPlano.addEventListener("focusout", () => usePlanStore.getState().atualizarSecao("capa", { ...plano.capa, empresa: "Horta Viva" }), { once: true })
+  campoDoPlano.focus()
+}
+const textoGuardado = () => {
+  const { plano, dirty } = usePlanStore.getState()
+  return dirty.has("capa") && plano?.capa.empresa
+}
 
 describe("leitura", () => {
   it("em falha, explica e Tentar novamente recupera", async () => {
@@ -250,16 +262,22 @@ describe("texto por salvar", () => {
     expect(queryClient.getQueryData(["plans"])).toBeUndefined()
   })
 
+  it("sem a resposta e sem a releitura, o texto ainda no campo em foco continua", async () => {
+    await abrir(null)
+    let responder = () => {}
+    aoPostar = () => new Promise((_, r) => (responder = () => r(new TypeError("Failed to fetch"))))
+    await clicar("Criar equipe")
+    await waitFor(() => expect(postados()).toHaveLength(1))
+    digitarSemSair()
+    fetchMock.mockImplementation(cair)
+    await act(async () => responder())
+    expect(await aviso()).toHaveTextContent(SEM_RESPOSTA)
+    expect(textoGuardado()).toBe("Horta Viva")
+  })
+
   it.each([
     ["já guardado", () => deixarTexto()],
-    [
-      "ainda no campo em foco",
-      () => {
-        const campoDoPlano = document.body.appendChild(document.createElement("input"))
-        campoDoPlano.addEventListener("focusout", () => deixarTexto(), { once: true })
-        campoDoPlano.focus()
-      },
-    ],
+    ["ainda no campo em foco", digitarSemSair],
     ["fora do formato", () => usePlanStore.setState({ rascunhoInvalido: true })],
   ])("quem escreve em um plano antes da resposta, com o texto %s, continua nele", async (_caso, escrever) => {
     const queryClient = await abrir(null)
@@ -273,8 +291,8 @@ describe("texto por salvar", () => {
     await act(async () => responder())
     await waitFor(() => expect(queryClient.getQueryData(["plans"])).toBeUndefined())
     expect(assign).not.toHaveBeenCalled()
-    const { plano, dirty, rascunhoInvalido } = usePlanStore.getState()
-    expect(rascunhoInvalido || (plano?.capa.empresa === "Horta Viva" && dirty.has("capa"))).toBe(true)
+    const { rascunhoInvalido } = usePlanStore.getState()
+    expect(rascunhoInvalido || textoGuardado() === "Horta Viva").toBe(true)
     if (rascunhoInvalido) expect(usePlanStore.getState().revisao).toBe(revisao)
   })
 })
@@ -438,6 +456,15 @@ describe("a equipe mudou depois que a tela foi aberta", () => {
     await act(() => queryClient.refetchQueries({ queryKey: ["equipe"] }))
     expect(await screen.findByText(SAIU)).toBeInTheDocument()
     expect(usePlanStore.getState().plano?.capa.empresa).toBe("Horta Viva")
+  })
+
+  it("o texto ainda no campo em foco também não, quando a releitura mostra outra conta", async () => {
+    const queryClient = await abrir(paraIntegrante())
+    digitarSemSair()
+    servidor.equipe = null
+    await act(() => queryClient.refetchQueries({ queryKey: ["equipe"] }))
+    expect(await screen.findByText(SAIU)).toBeInTheDocument()
+    expect(textoGuardado()).toBe("Horta Viva")
   })
 
   it("quem deixou de representar perde os convites, e a tela diz por quê, com o foco", async () => {

@@ -20,6 +20,8 @@ const paraTela = (erro: unknown) => (erro instanceof RecusaError || erro instanc
 
 /** A conta usada mudou sem recarregar a página: o que foi lido na anterior sai da memória, menos o texto por salvar. */
 function esquecerDocumentos(queryClient: QueryClient) {
+  // O texto de um campo em foco ainda não chegou à store, e o plano pareceria sem nada por salvar.
+  gravarCampoEmFoco()
   queryClient.removeQueries({ predicate: ({ queryKey: [area] }) => area !== "equipe" && area !== "conta" })
   const { dirty, rascunhoInvalido, abandonar } = usePlanStore.getState()
   if (dirty.size === 0 && !rascunhoInvalido) abandonar()
