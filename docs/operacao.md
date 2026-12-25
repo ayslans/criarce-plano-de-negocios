@@ -147,7 +147,7 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m
 - `entities.entity_registry` guarda cada plano, com nome, empresa e conteúdo cifrados, e `entities.entity_versions`, todas as suas versões. Um plano com `status` igual a `archived` está guardado, e não aparece no app: foi para uma equipe, ou era de uma equipe desfeita.
 - `entities.jornadas` guarda, cifrados, o perfil e a trilha de cada pessoa e a cidade e a trilha de cada equipe, em uma linha por conta.
 - `equipes`, `equipe_pessoas` e `equipe_passagens` guardam cada equipe, quem participa ou participou dela e qual plano da equipe veio de qual plano da pessoa. Os nomes ficam cifrados.
-- `convites` guarda os convites de mentores e de colegas: o e-mail, a situação, as datas e o hash do token, nunca o link. Noventa dias depois de um convite vencer ou ser cancelado, o próximo envio de convite retira o e-mail da linha.
+- `convites` guarda os convites de mentores e de colegas: o e-mail, a situação, as datas e o hash do token, nunca o link. Noventa dias depois de um convite vencer ou ser cancelado, o próximo convite criado retira o e-mail da linha.
 - `vinculos` guarda qual mentor acompanha ou acompanhou cada equipe, só com identificadores e datas.
 - `idempotency.keys`, `ledger.transactions` e `audit.agent_action_log` guardam as chaves de reenvio, as alterações e a auditoria, sem o conteúdo dos planos.
 - `security.accounts` guarda uma conta por pessoa e uma por equipe, cada uma com a sua chave cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.

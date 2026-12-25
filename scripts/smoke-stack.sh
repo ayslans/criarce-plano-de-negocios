@@ -44,6 +44,7 @@ limpar() {
     delete from security.accounts where account_hash in $CONTA;
     set local session_replication_role = origin;
     delete from startups_portfolio where arquivo = '$ARQUIVO';
+    delete from vinculos where equipe_id in (select equipe_id from smoke_equipes) or mentor_id in $PESSOAS;
     delete from convites where equipe_id in (select equipe_id from smoke_equipes);
     delete from equipe_pessoas where equipe_id in (select equipe_id from smoke_equipes);
     delete from equipes where id in (select equipe_id from smoke_equipes);
@@ -70,7 +71,9 @@ pedir() { curl -si -X "$2" "$BASE$3" -H "Authorization: Bearer $1" -H "Origin: $
 codigo_em() { sed -n '1s/^[^ ]* \([0-9]*\).*/\1/p' <<<"$1"; }
 versao_em() { sed -n 's/^plano-versao: //Ip' <<<"$1"; }
 corpo_em() { sed '1,/^$/d' <<<"$1"; }
-exigir() { [ "$(codigo_em "$1")" = "$2" ] || falhar "$3 devolveu $(codigo_em "$1"), esperado $2: $(corpo_em "$1" | cut -c 1-300)"; }
+# O corpo de uma resposta só vai para a saída quando é um erro do app: os demais podem trazer dados de pessoas.
+erro_em() { [[ "$1" != '{"erro"'* ]] || echo ": $1"; }
+exigir() { [ "$(codigo_em "$1")" = "$2" ] || falhar "$3 devolveu $(codigo_em "$1"), esperado $2$(erro_em "$(corpo_em "$1")")"; }
 # gravar <Bearer> <seção> <corpo> <Plano-Base>
 gravar() { pedir "$1" PATCH "/api/plans/$id/sections/$2" -H "Idempotency-Key: smoke-$(openssl rand -hex 16)" -H "Plano-Base: $4" -d "$3"; }
 # Endereço da réplica que respondeu: a API atende na porta 8000 e o Next.js, na 3000.
@@ -185,9 +188,9 @@ envelopes=$(psql_stack "select count(*), count(*) filter (where pii_envelope is 
 # Perfil e trilha: a leitura devolve o que foi gravado, e o banco guarda só o envelope cifrado.
 jornada='{"perfil":{"nome":"Smoke Pessoa","startup":"Smoke Startup","papel":"Smoke Papel","cidade":"Smoke Cidade","telefone":"(85) 90000-0000","maiorDeIdade":true},"trilha":"tracao"}'
 resposta=$(curl -s -w '\n%{http_code}' -X PUT "$BASE/api/jornada" -H "$BEARER" -H "Origin: $BASE" -H 'content-type: application/json' -d "$jornada")
-[ "$resposta" = "$jornada"$'\n'200 ] || falhar "PUT /api/jornada devolveu $resposta"
+[ "$resposta" = "$jornada"$'\n'200 ] || falhar "PUT /api/jornada com código ou conteúdo diferente do esperado: ${resposta##*$'\n'}$(erro_em "${resposta%$'\n'*}")"
 resposta=$(curl -s -w '\n%{http_code}' -H "$BEARER" "$BASE/api/jornada")
-[ "$resposta" = "{\"jornada\":$jornada,\"nomeSugerido\":null,\"equipe\":null}"$'\n'200 ] || falhar "GET /api/jornada devolveu $resposta"
+[ "$resposta" = "{\"jornada\":$jornada,\"nomeSugerido\":null,\"equipe\":null}"$'\n'200 ] || falhar "GET /api/jornada com código ou conteúdo diferente do esperado: ${resposta##*$'\n'}$(erro_em "${resposta%$'\n'*}")"
 envelopes=$(psql_stack "select count(*), count(*) filter (where pii_envelope is null
     or to_jsonb(j)::text ~ 'Smoke|90000-0000|tracao'
     or exists (select from unnest(array['Smoke', '90000-0000', 'tracao']) texto where position(convert_to(texto, 'UTF8') in pii_envelope) > 0)
@@ -201,7 +204,7 @@ logins=$(psql_stack "select string_agg(distinct usename, ',') from pg_stat_activ
 
 # Sem consentimento, nada é enviado à OpenAI, com ou sem a chave dela.
 resposta=$(curl -s -w '\n%{http_code}' -H "$BEARER" "$BASE/api/assistente")
-[[ "$resposta" == *'"consentido":false}'$'\n'200 ]] || falhar "GET /api/assistente devolveu $resposta"
+[[ "$resposta" == *'"consentido":false}'$'\n'200 ]] || falhar "GET /api/assistente com código ou conteúdo diferente do esperado: ${resposta##*$'\n'}$(erro_em "${resposta%$'\n'*}")"
 codigo=$(codigo_de -X POST "$BASE/api/plans/$id/sugestoes" -H "$BEARER" -H "Origin: $BASE" -H 'content-type: application/json' -d '{"bloco":"promocao","rascunho":{}}')
 esperado=403
 [[ "$resposta" == *'"disponivel":true'* ]] || esperado=404
@@ -251,7 +254,7 @@ exigir "$(gravar "$ana" sumario '{"resumoNegocio":"Smoke Texto da Ana"}' "$base"
 exigir "$(gravar "$bia" parecer '{"texto":"Smoke Texto da Bia"}' "$base")" 200 "a gravação de outra seção, a partir da mesma versão"
 resposta=$(gravar "$bia" sumario '{"resumoNegocio":"Smoke Texto Perdido"}' "$base")
 exigir "$resposta" 409 "a gravação do sumário já mudado pela colega"
-grep -qF '"motivo":"secao_alterada"' <<<"$resposta" || falhar "o conflito veio sem o motivo: $(corpo_em "$resposta")"
+grep -qF '"motivo":"secao_alterada"' <<<"$resposta" || falhar "o conflito veio sem o motivo$(erro_em "$(corpo_em "$resposta")")"
 lida=$(pedir "$bia" GET "/api/plans/$id")
 { grep -qF 'Smoke Texto da Ana' <<<"$lida" && grep -qF 'Smoke Texto da Bia' <<<"$lida"; } || falhar "o plano não reúne os textos das duas"
 ! grep -qF 'Smoke Texto Perdido' <<<"$lida" || falhar "a gravação recusada mudou o plano"
