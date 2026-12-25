@@ -389,8 +389,8 @@ async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID) -> int  #
 
 **Decisões**
 - Com a linha travada, nesta ordem:
-  1. Sem `Plano-Base`: grava, exceto quando a pessoa já saiu de uma equipe e não tem outra ativa, caso em que recebe `fora_da_equipe`. Comentário no código: `shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3`.
-  2. Seção atual igual à recebida: grava.
+  1. Sem `Plano-Base`: grava, exceto quando a pessoa já saiu de uma equipe, tenha ou não outra ativa, caso em que recebe `fora_da_equipe`. Comentário no código: `shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3`.
+  2. Base de outro documento, que não o atual nem o original dele (item 4): `secao_alterada`, mesmo com texto igual. Nos demais casos, seção atual igual à recebida: grava.
   3. A versão de referência é a maior entre a base e as versões gravadas pelas chaves pendentes que tiveram sucesso neste documento, lidas de `idempotency.keys`.
   4. A base vale se o `entity_id` é o do documento atual, ou o original dele em `equipe_passagens` de uma participação ativa da própria pessoa.
   5. Seção atual igual à da versão de referência: grava. Diferente, ou versão inexistente: `Recusa("secao_alterada", 409)`.
@@ -421,13 +421,13 @@ salvarSecao(id, secao, dados, opcoes?: { keepalive?: boolean; base?: string }): 
 
 // usePlanStore.ts
 bases: Partial<Record<ChaveSalvavel, string>>
-conflitos: Partial<Record<ChaveSalvavel, { motivo: ConflitoError["motivo"]; meu?: unknown }>>
+conflitos: Partial<Record<ChaveSalvavel, { motivo: ConflitoError["motivo"] | "outro_documento"; meu?: unknown }>>
 revisao: number // key do conteúdo: muda quando o texto da tela precisa ser refeito a partir da store
 ```
 
 **Decisões**
 - **A base é por seção.** Abrir o plano define todas; gravar uma seção atualiza só a dela. Uma base única faria a gravação da seção A validar um texto antigo da B.
-- `cliente-planos.ts` guarda, por seção, as chaves enviadas sem resposta confirmada e as manda em `Plano-Pendentes`. Uma confirmação esvazia a lista.
+- `cliente-planos.ts` guarda, por seção, as chaves enviadas sem resposta confirmada e as manda em `Plano-Pendentes`, que é omitido com a lista vazia. Uma confirmação ou uma releitura do plano esvazia a lista.
 - Dado relido do servidor só entra na store quando alguma seção difere, nada está pendente nem inválido e nenhum campo está em foco. Aí `hidratar` refaz bases e soma 1 em `revisao`. Fora disso, espera a próxima leitura.
 - Seção em conflito continua em `dirty`, para o aviso do navegador ao fechar, e sai da gravação automática e de `descarregar`. `salvarPendentes` falha com conflito aberto, como já faz com rascunho inválido.
 - Aviso, com `role="alert"`, no topo da tela do plano:
@@ -436,9 +436,10 @@ revisao: number // key do conteúdo: muda quando o texto da tela precisa ser ref
 |---|---|---|
 | Seção alterada | "Esta seção mudou em outra janela ou por um colega. O seu texto está na tela e ainda não foi salvo." | "Ver o texto do colega", "Manter o meu" |
 | Vendo o outro texto | "Este é o texto salvo. O seu continua guardado nesta aba." | "Usar este texto", "Voltar ao meu" |
+| Outro documento | "O seu plano agora está em outro endereço. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 | Fora da equipe | "Você não participa mais desta equipe. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 
-- "Ver o texto do colega" relê o plano, guarda o texto da pessoa em `meu` e mostra o do servidor. "Manter o meu" relê só para obter a base nova e grava. Se a releitura falhar, o conflito e o texto permanecem, com a explicação.
+- "Ver o texto do colega" relê o plano, guarda o texto da pessoa em `meu` e mostra o do servidor. "Manter o meu" relê só para obter a base nova e grava. Nos dois casos, se a releitura traz outro documento (a parte da `Plano-Versao` antes do ponto difere da base da seção), nada é trocado nem gravado, e o aviso passa ao estado "Outro documento". Se a releitura falhar, o conflito e o texto permanecem, com a explicação.
 - `SaveStatus` ganha o estado `conflito`: "Não salvo, escolha o texto".
 
 - [ ] Testes: as duas escolhas e a volta ao próprio texto; falha de rede na releitura mantém o texto; `colega_muda_b_enquanto_gravo_a_e_minha_b_antiga_e_enviada_com_a_base_antiga`; `resposta_perdida_e_nova_edicao_enviam_a_chave_pendente`; plano relido sem foco atualiza a tela, e com foco não a muda; fechar a aba com conflito pede confirmação; aba de quem saiu mostra o aviso; protótipo sem cabeçalhos continua a gravar
