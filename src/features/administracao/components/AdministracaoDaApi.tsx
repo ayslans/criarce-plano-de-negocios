@@ -17,16 +17,19 @@ export function AdministracaoDaApi() {
   const fila = useRef<Promise<unknown>>(Promise.resolve())
 
   // Uma por vez, na ordem: a releitura de uma ação, mais lenta, não traz de volta o que a seguinte já mudou.
-  function atualizar(mudar: () => Promise<(lido: DadosAdministracao) => DadosAdministracao>): Promise<void> {
-    const vez = fila.current.then(async () => {
+  function naFila(tarefa: () => Promise<void>): Promise<void> {
+    const vez = fila.current.then(tarefa)
+    fila.current = vez.catch(() => undefined)
+    return vez
+  }
+
+  const atualizar = (mudar: () => Promise<(lido: DadosAdministracao) => DadosAdministracao>) =>
+    naFila(async () => {
       // Uma leitura pedida antes da gravação traria o dado antigo de volta.
       await queryClient.cancelQueries({ queryKey })
       const novo = await mudar()
       queryClient.setQueryData<DadosAdministracao>(queryKey, (lido) => lido && novo(lido))
     })
-    fila.current = vez.catch(() => undefined)
-    return vez
-  }
 
   const guardar = (convite: Convite) => atualizar(async () => (lido) => ({ ...lido, convites: comConvite(lido.convites, convite) }))
 
@@ -55,11 +58,11 @@ export function AdministracaoDaApi() {
     }
   }
 
-  // Um vínculo aparece em mais de uma lista: a ação só termina com todas relidas. Se a releitura falhar, a pessoa repete,
-  // e a API reconhece a repetição.
+  // Um vínculo aparece em mais de uma lista: a ação só termina com todas relidas. Se a releitura falhar, o que está na tela
+  // já não vale: a leitura recomeça do zero, com a espera e a falha de sempre no lugar da tela.
   async function agir(pedido: Promise<unknown>, equipeId?: string) {
     await relerSeRecusar(pedido, equipeId)
-    await reler(equipeId)
+    await reler(equipeId).catch(() => naFila(() => queryClient.resetQueries({ queryKey })))
   }
 
   if (!leitura.data) return <EsperaDaLeitura leitura={leitura} variante="criarce" falha="Não foi possível carregar a administração." />

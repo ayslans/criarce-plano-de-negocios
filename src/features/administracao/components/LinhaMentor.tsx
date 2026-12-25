@@ -22,7 +22,7 @@ export function LinhaMentor({ mentor: { id, nome, email, ativo, startups }, ence
         <p className="text-texto-suave">{ativo ? `${email}, ${acompanha(startups)}` : email}</p>
       </div>
       {ativo ? (
-        <Button variant="outline" className="min-h-11" aria-label={`Encerrar acesso: ${nome}`} onClick={(e) => setEncerrando(e.currentTarget)}>
+        <Button variant="outline" className="min-h-11" aria-label={`Encerrar acesso: ${nome}, ${email}`} onClick={(e) => setEncerrando(e.currentTarget)}>
           Encerrar acesso
         </Button>
       ) : (
@@ -30,7 +30,7 @@ export function LinhaMentor({ mentor: { id, nome, email, ativo, startups }, ence
       )}
       {encerrando && (
         <Confirmacao
-          titulo={`Encerrar o acesso de ${nome}?`}
+          titulo={`Encerrar o acesso de ${nome}, ${email}?`}
           efeito="As sessões e os vínculos terminam agora. Os registros permanecem."
           acao="Encerrar acesso"
           // O convite em aberto dela também terminou: um erro anterior naquela linha não vale mais.

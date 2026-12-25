@@ -18,5 +18,9 @@ ALTER TABLE "vinculos" ADD CONSTRAINT "vinculos_encerrado_por_users_id_fk" FOREI
 --> statement-breakpoint
 CREATE UNIQUE INDEX "vinculos_ativo_idx" ON "vinculos" ("equipe_id") WHERE "encerrado_em" is null;
 --> statement-breakpoint
+-- A permissão abaixo aceitaria `encerrado_em = null`: um vínculo encerrado não reabre nem muda.
+CREATE TRIGGER trg_vinculos_encerrado BEFORE UPDATE ON public.vinculos
+  FOR EACH ROW WHEN (OLD.encerrado_em IS NOT NULL) EXECUTE FUNCTION security.block_mutation();
+--> statement-breakpoint
 -- Depois de criado, um vínculo só pode ser encerrado: o mentor e a equipe não mudam, e a linha não se apaga.
 GRANT SELECT, INSERT, UPDATE (encerrado_por, encerrado_em) ON public.vinculos TO criarce_app;

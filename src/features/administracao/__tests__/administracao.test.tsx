@@ -467,6 +467,8 @@ const startup = (id: string, nome: string, mudanca: Partial<Startup> = {}): Star
 const HELENA = mentora("helena", "Helena Prado")
 const IGOR = mentora("igor", "Igor Lemos")
 const acompanhada = (mudanca: Partial<Startup> = {}) => startup("mare", "Maré Clara", { pessoas: 2, mentor: { id: "helena", nome: "Helena Prado" }, vinculoId: "v-mare", ...mudanca })
+const ACESSO_HELENA = "Encerrar acesso: Helena Prado, helena@exemplo.com"
+const LEITURA_FALHOU = "Não foi possível carregar a administração."
 const SEM_PESSOA = "Escolha um mentor."
 const JA_TEM = "Esta startup já tem mentor. Encerre o vínculo atual antes de criar outro."
 const DESFEITA = "Esta equipe foi desfeita."
@@ -510,7 +512,7 @@ describe("mentores", () => {
     await userEvent.click(botao("Reenviar: helena@exemplo.com"))
     await screen.findByRole("alert")
     fetchMock.mockImplementation(atender)
-    const dialogo = await confirmarPorTeclado("Encerrar acesso: Helena Prado", "Encerrar o acesso de Helena Prado?", "Encerrar acesso")
+    const dialogo = await confirmarPorTeclado(ACESSO_HELENA, "Encerrar o acesso de Helena Prado, helena@exemplo.com?", "Encerrar acesso")
     expect(dialogo).toHaveAccessibleDescription("As sessões e os vínculos terminam agora. Os registros permanecem.")
     await userEvent.keyboard("{Enter}")
     expect(await screen.findByText("Acesso encerrado")).toBeInTheDocument()
@@ -523,13 +525,33 @@ describe("mentores", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
+  it("a lista tem nome próprio, e mentores de mesmo nome se distinguem pelo e-mail", async () => {
+    await abrirCom([HELENA, mentora("helena2", "Helena Prado")], [])
+    expect(screen.getByRole("heading", { level: 3, name: "Contas de mentor" })).toBeInTheDocument()
+    await userEvent.click(botao("Encerrar acesso: Helena Prado, helena2@exemplo.com"))
+    await screen.findByRole("dialog", { name: "Encerrar o acesso de Helena Prado, helena2@exemplo.com?" })
+    await userEvent.click(botao("Encerrar acesso"))
+    await waitFor(() => expect(postados()).toEqual([`${MENTORES}/helena2/encerrar`]))
+  })
+
+  it("e-mail trocado durante o encerramento: explica na confirmação, sem repetir sozinha", async () => {
+    await abrirCom([HELENA], [])
+    const texto = "O e-mail desta conta acabou de mudar. Tente novamente."
+    recusarVinculo(409, { erro: texto, motivo: "email_mudou" }, () => (servidor.mentores[0].email = "helena.prado@exemplo.com"))
+    await userEvent.click(botao(ACESSO_HELENA))
+    await userEvent.click(await screen.findByRole("button", { name: "Encerrar acesso" }))
+    const dialogo = await screen.findByRole("dialog", { name: "Encerrar o acesso de Helena Prado, helena.prado@exemplo.com?" })
+    expect(await within(dialogo).findByRole("alert")).toHaveTextContent(texto)
+    expect(postados()).toEqual([`${MENTORES}/helena/encerrar`])
+  })
+
   it("Esc fecha sem encerrar e devolve o foco; a falha fica na confirmação", async () => {
     await abrirCom([HELENA], [])
-    await confirmarPorTeclado("Encerrar acesso: Helena Prado", "Encerrar o acesso de Helena Prado?", "Encerrar acesso")
+    await confirmarPorTeclado(ACESSO_HELENA, "Encerrar o acesso de Helena Prado, helena@exemplo.com?", "Encerrar acesso")
     await userEvent.keyboard("{Escape}")
-    await waitFor(() => expect(botao("Encerrar acesso: Helena Prado")).toHaveFocus())
+    await waitFor(() => expect(botao(ACESSO_HELENA)).toHaveFocus())
     expect(postados()).toEqual([])
-    const dialogo = await confirmarPorTeclado("Encerrar acesso: Helena Prado", "Encerrar o acesso de Helena Prado?", "Encerrar acesso")
+    const dialogo = await confirmarPorTeclado(ACESSO_HELENA, "Encerrar o acesso de Helena Prado, helena@exemplo.com?", "Encerrar acesso")
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
     await userEvent.keyboard("{Enter}")
     expect(await within(dialogo).findByRole("alert")).toHaveTextContent(`Não foi possível concluir. ${REDE}`)
@@ -547,7 +569,7 @@ describe("startups", () => {
     await abrirCom([HELENA, xara, mentora("lia", "Lia Reis", { ativo: false })], [startup("horta", "Horta Viva"), acompanhada()])
     expect(screen.getByText("Uma startup aparece aqui depois de criar a equipe.")).toBeInTheDocument()
     expect(within(linha("Horta Viva")).getByText("1 pessoa, sem mentor")).toBeInTheDocument()
-    expect(within(linha("Maré Clara")).getByText("2 pessoas, com mentoria de Helena Prado")).toBeInTheDocument()
+    expect(within(linha("Maré Clara")).getByText("2 pessoas, com mentoria de Helena Prado, helena@exemplo.com")).toBeInTheDocument()
     expect(within(linha("Maré Clara")).queryByRole("combobox")).not.toBeInTheDocument()
     const opcoes = within(escolha("Horta Viva")).getAllByRole("option")
     expect(opcoes.map((o) => o.textContent)).toEqual(["Escolha um mentor", "Helena Prado, helena@exemplo.com", "Helena Prado, helena2@exemplo.com"])
@@ -564,7 +586,7 @@ describe("startups", () => {
     await abrirCom([HELENA, IGOR], [startup("horta", "Horta Viva"), startup("mare", "Maré Clara")])
     await userEvent.selectOptions(escolha("Horta Viva"), "igor")
     await userEvent.dblClick(botao("Vincular mentor: Horta Viva"))
-    expect(await screen.findByText("1 pessoa, com mentoria de Igor Lemos")).toBeInTheDocument()
+    expect(await screen.findByText("1 pessoa, com mentoria de Igor Lemos, igor@exemplo.com")).toBeInTheDocument()
     await naLinha("Horta Viva")
     expect(postados()).toEqual([VINCULOS])
     expect(JSON.parse(fetchMock.mock.calls.find(([url]) => url === VINCULOS)![1]!.body as string)).toEqual({ mentorId: "igor", equipeId: "horta" })
@@ -596,19 +618,37 @@ describe("startups", () => {
     expect(lidos()).toBe(0)
     fetchMock.mockImplementation(atender)
     await userEvent.click(botao("Vincular mentor: Horta Viva"))
-    expect(await screen.findByText("1 pessoa, com mentoria de Igor Lemos")).toBeInTheDocument()
+    expect(await screen.findByText("1 pessoa, com mentoria de Igor Lemos, igor@exemplo.com")).toBeInTheDocument()
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
-  it("se a releitura falhar depois de vincular, a tela pede a repetição, que não duplica", async () => {
+  it.each([
+    ["vincular", "Vincular mentor: Horta Viva", undefined, VINCULOS],
+    ["encerrar o vínculo", "Encerrar vínculo: Maré Clara", "Encerrar vínculo", `${VINCULOS}/v-mare/encerrar`],
+    ["encerrar o acesso", ACESSO_HELENA, "Encerrar acesso", `${MENTORES}/helena/encerrar`],
+  ])("ao %s, se só a releitura falhar, a confirmação fecha e a tela mostra a falha de leitura", async (_, abre, confirma, url) => {
+    await abrirCom([HELENA], [startup("horta", "Horta Viva"), acompanhada()])
+    await userEvent.selectOptions(escolha("Horta Viva"), "helena")
+    fetchMock.mockImplementation(async (pedida, init) => (init?.method === "POST" ? atender(pedida, init) : resposta(503)))
+    await userEvent.click(botao(abre))
+    if (confirma) await userEvent.click(await screen.findByRole("button", { name: confirma }))
+    expect(await screen.findByText(LEITURA_FALHOU)).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.queryByText(/Não foi possível concluir/)).not.toBeInTheDocument()
+    fetchMock.mockImplementation(atender)
+    await userEvent.click(botao("Tentar novamente"))
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Administração" })).toHaveFocus())
+    expect(screen.getByText("Contas de mentor")).toBeInTheDocument()
+    expect(postados()).toEqual([url])
+  })
+
+  it("se a ação for recusada e a releitura falhar, a recusa fica, com a lista que havia", async () => {
     await abrirCom([HELENA], [startup("horta", "Horta Viva")])
     await userEvent.selectOptions(escolha("Horta Viva"), "helena")
-    fetchMock.mockImplementation(async (url, init) => (init?.method === "POST" ? atender(url, init) : resposta(503)))
+    fetchMock.mockImplementation(async (_, init) => (init?.method === "POST" ? resposta(409, { erro: JA_TEM, motivo: "ja_tem_mentor" }) : resposta(503)))
     await userEvent.click(botao("Vincular mentor: Horta Viva"))
-    expect(await screen.findByRole("alert")).toHaveTextContent(`Não foi possível concluir. ${REDE}`)
-    fetchMock.mockImplementation(atender)
-    await userEvent.click(botao("Vincular mentor: Horta Viva"))
-    expect(await screen.findByText("1 pessoa, com mentoria de Helena Prado")).toBeInTheDocument()
+    expect(await within(linha("Horta Viva")).findByRole("alert")).toHaveTextContent(JA_TEM)
+    expect(screen.queryByText(LEITURA_FALHOU)).not.toBeInTheDocument()
   })
 
   it("se outra pessoa vinculou antes, mostra o mentor atual com a explicação, que sai ao encerrar o vínculo", async () => {
@@ -617,7 +657,7 @@ describe("startups", () => {
     recusarVinculo(409, { erro: JA_TEM, motivo: "ja_tem_mentor" }, () => (servidor.startups = [acompanhada()]))
     await userEvent.click(botao("Vincular mentor: Maré Clara"))
     const item = within(linha("Maré Clara"))
-    expect(await item.findByText("2 pessoas, com mentoria de Helena Prado")).toBeInTheDocument()
+    expect(await item.findByText("2 pessoas, com mentoria de Helena Prado, helena@exemplo.com")).toBeInTheDocument()
     expect(await item.findByRole("alert")).toHaveTextContent(JA_TEM)
     await naLinha("Maré Clara")
     fetchMock.mockImplementation(atender)
@@ -662,7 +702,7 @@ describe("startups", () => {
     await abrirCom([HELENA], [startup("mare", "Maré Clara", { pessoas: 2 })])
     await userEvent.selectOptions(escolha("Maré Clara"), "helena")
     await userEvent.click(botao("Vincular mentor: Maré Clara"))
-    await screen.findByText("2 pessoas, com mentoria de Helena Prado")
+    await screen.findByText("2 pessoas, com mentoria de Helena Prado, helena@exemplo.com")
     const dialogo = await confirmarPorTeclado("Encerrar vínculo: Maré Clara", "Encerrar o vínculo de Helena Prado com a Maré Clara?", "Encerrar vínculo")
     expect(dialogo).toHaveAccessibleDescription("Helena Prado deixa de ver a situação dos documentos da Maré Clara. Os registros permanecem.")
     await userEvent.keyboard("{Enter}")
@@ -698,12 +738,12 @@ describe("startups", () => {
     // Outra pessoa trocou o mentor enquanto a pergunta estava na tela.
     Object.assign(servidor.startups[1], { mentor: { id: "igor", nome: "Igor Lemos" }, vinculoId: "v-novo" })
     liberar()
-    expect(await screen.findByText("2 pessoas, com mentoria de Igor Lemos")).toBeInTheDocument()
+    expect(await screen.findByText("2 pessoas, com mentoria de Igor Lemos, igor@exemplo.com")).toBeInTheDocument()
     expect(screen.getByRole("dialog", { name: "Encerrar o vínculo de Helena Prado com a Maré Clara?" })).toBeInTheDocument()
     await userEvent.click(botao("Encerrar vínculo"))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(postados().at(-1)).toBe(`${VINCULOS}/v-mare/encerrar`)
-    expect(within(linha("Maré Clara")).getByText("2 pessoas, com mentoria de Igor Lemos")).toBeInTheDocument()
+    expect(within(linha("Maré Clara")).getByText("2 pessoas, com mentoria de Igor Lemos, igor@exemplo.com")).toBeInTheDocument()
   })
 })
 

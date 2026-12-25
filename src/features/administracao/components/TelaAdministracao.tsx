@@ -28,7 +28,7 @@ export function TelaAdministracao({ dados: { convites, emailConfigurado, mentore
           <FormularioConvite id="mentor" rotulo="E-mail do mentor" botao="Convidar mentor" convidar={acoes.convidar} {...comuns} />
           {mentores.length > 0 && (
             <>
-              <h3 className="font-semibold">Com acesso</h3>
+              <h3 className="font-semibold">Contas de mentor</h3>
               <ul>
                 {mentores.map((mentor) => (
                   <LinhaMentor key={mentor.id} mentor={mentor} encerrarAcesso={acoes.encerrarAcesso} aoConcluir={comuns.aoConcluir} />

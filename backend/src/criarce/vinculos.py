@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from criarce.banco import Conexao
 from criarce.convites.repositorio import travar_de_mentor
 from criarce.equipes.nome import abrir_nome
-from criarce.erros import Conflito, NaoEncontrado, em_andamento
+from criarce.erros import Conflito, NaoEncontrado
 from criarce.seguranca.canonico import ESPACOS_JS
 from criarce.seguranca.chaves import Chaves
 
@@ -146,7 +146,7 @@ async def encerrar_acesso(con: Conexao, mentor_id: UUID, autor: UUID) -> bool:
         return False
     # O login com Google pode trocar o e-mail, e os convites travados seriam os do antigo.
     if mentor["email"] != email:
-        raise em_andamento(1)
+        raise Conflito("email_mudou", "O e-mail desta conta acabou de mudar. Tente novamente.")
     await con.execute(
         "update users set acesso_encerrado_em = clock_timestamp(), updated_at = clock_timestamp() where id = $1",
         mentor_id,

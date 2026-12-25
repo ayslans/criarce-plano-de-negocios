@@ -10,8 +10,12 @@ import type { AcoesAdministracao, Mentor, Startup } from "@/features/administrac
 import { RecusaError } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
-const situacao = ({ pessoas, mentor }: Startup) =>
-  `${pessoas} ${pessoas === 1 ? "pessoa" : "pessoas"}, ${mentor ? `com mentoria de ${mentor.nome}` : "sem mentor"}`
+/** Com o e-mail, porque dois mentores podem ter o mesmo nome. */
+function situacao({ pessoas, mentor }: Startup, mentores: Mentor[]) {
+  const email = mentores.find(({ id }) => id === mentor?.id)?.email
+  const mentoria = mentor ? `com mentoria de ${[mentor.nome, email].filter(Boolean).join(", ")}` : "sem mentor"
+  return `${pessoas} ${pessoas === 1 ? "pessoa" : "pessoas"}, ${mentoria}`
+}
 
 type Props = {
   startup: Startup
@@ -60,7 +64,7 @@ export function LinhaStartup({ startup, mentores, acoes }: Props) {
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-borda py-3">
       <div ref={resumo} tabIndex={-1} className="min-w-0 flex-[1_1_220px] text-sm wrap-anywhere">
         <strong className="text-base">{nome}</strong>
-        {!desfeita && <p className="text-texto-suave">{situacao(startup)}</p>}
+        {!desfeita && <p className="text-texto-suave">{situacao(startup, mentores)}</p>}
         {desfeita && !erro && <p>Esta equipe foi desfeita.</p>}
         {!desfeita && !mentor && mentores.length === 0 && <p>Convide um mentor para definir quem acompanha.</p>}
       </div>

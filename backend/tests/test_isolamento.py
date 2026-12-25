@@ -720,6 +720,9 @@ async def test_um_vinculo_ativo_por_equipe_e_nenhuma_linha_se_apaga_nem_troca_de
     for tabela in (f"equipes where id = '{EQUIPE}'", f"users where id = '{helena}'"):
         assert await sqlstate(dados.execute(f"delete from {tabela}")) == "23503", tabela
     await dados.execute("update vinculos set encerrado_em = now()")
+    # Encerrado, não reabre nem muda de data ou de autor.
+    for mudanca in ("encerrado_em = null", "encerrado_em = now()", f"encerrado_por = '{rafael}'"):
+        assert await tentar(dados, "criarce_app", None, f"update vinculos set {mudanca}") == "42501", mudanca
     assert await sqlstate(dados.execute(outro)) == "ok"
 
 

@@ -23,7 +23,8 @@ from conftest import (
 from criarce import vinculos
 from criarce.banco import Pool, conexao
 from criarce.equipes.repositorio import desfazer_equipe
-from criarce.login.sessoes import Acesso
+from criarce.login.cripto import hash_token
+from criarce.login.sessoes import Acesso, acesso_da_sessao, criar_sessao
 from criarce.seguranca.chaves import Chaves, account_hash
 
 BASE = "/api/administracao"
@@ -402,8 +403,10 @@ async def test_email_trocado_durante_o_encerramento_pede_nova_tentativa(
     async def trocar() -> None:
         await con.execute("update users set email = 'helena.prado@exemplo.com' where id = $1", helena[1].usuario_id)
 
-    ((status, corpo),) = await em_fila(con, pool, trocar, encerrar_acesso(rafael, helena))
-    assert (status, corpo["erro"]) == (409, "Esta gravação ainda está em andamento. Tente novamente em instantes.")
+    recusa = {"erro": "O e-mail desta conta acabou de mudar. Tente novamente.", "motivo": "email_mudou"}
+    assert await em_fila(con, pool, trocar, encerrar_acesso(rafael, helena)) == [(409, recusa)]
+    assert await con.fetchval("select acesso_encerrado_em from users where id = $1", helena[1].usuario_id) is None
+    assert (await pedir(helena[0], "GET", "/api/conta"))[0] == 200 and await atos(con) == []
     assert await encerrar_acesso(rafael, helena) == FEITO
 
 
@@ -512,6 +515,36 @@ async def test_desfazer_a_equipe_e_encerrar_disputam_o_mesmo_vinculo_e_os_dois_t
     respostas = await em_fila(con, pool, segurar(con, "select from vinculos"), *pedidos)
     assert respostas == ([0, FEITO] if primeiro == "desfazer" else [FEITO, 0])
     assert await ativos(con) == [] and await con.fetchval("select count(*) from vinculos") == 1
+
+
+@pytest.mark.parametrize("primeiro", ["login", "encerrar"])
+async def test_login_durante_o_encerramento_do_acesso_nunca_deixa_sessao_ativa(
+    primeiro: str, rafael: Cliente, helena: Pessoa, mare: uuid.UUID, con: Con, pool: Pool
+) -> None:
+    await vincular(rafael, helena, mare)
+    login, encerrar = criar_sessao(pool, helena[1].usuario_id), encerrar_acesso(rafael, helena)
+    if primeiro == "login":
+        # O login para com a sessão gravada e ainda sem commit: o encerramento precisa esperar por ela para vê-la.
+        # O nome põe o gatilho depois do que confere a chave estrangeira.
+        await con.execute(
+            "create function esperar() returns trigger language plpgsql as"
+            " $$ begin perform pg_advisory_xact_lock(1); return null; end $$;"
+            "create trigger zz_esperar after insert on sessoes for each row execute function esperar()"
+        )
+        token, resposta = await em_fila(
+            con, pool, lambda: con.execute("select pg_advisory_xact_lock(1)"), login, encerrar
+        )
+    else:
+        # O encerramento para já com as sessões terminadas: o login precisa esperar por ele.
+        resposta, token = await em_fila(con, pool, segurar(con, "select from vinculos"), encerrar, login)
+    assert resposta == FEITO
+    abertas = await con.fetch(
+        "select token_hash from sessoes where user_id = $1 and encerrada_em is null", helena[1].usuario_id
+    )
+    # Quem entra depois do encerramento tem sessão, mas só para ver que a conta não está ativa.
+    assert [s["token_hash"] for s in abertas] == ([] if primeiro == "login" else [hash_token(token)])
+    acesso = await acesso_da_sessao(pool, hash_token(token))
+    assert acesso is None if primeiro == "login" else acesso and acesso.encerrado
 
 
 @pytest.mark.parametrize("ativa", [True, False])
