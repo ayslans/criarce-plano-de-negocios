@@ -2,7 +2,7 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 
 **Mentores**
 - O convite pede só o e-mail. Se o envio falhar, o que foi digitado permanece, e o erro fica junto do campo.
-- Sem o envio de e-mails configurado, o texto junto do campo é "O envio de e-mails ainda não está configurado. Os convites ficam disponíveis depois disso."
+- Sem o envio de e-mails configurado, o texto junto do campo é "O envio de e-mails ainda não está configurado. Os convites ficam disponíveis depois disso." O campo fica só para leitura, e o botão, inativo.
 - Se o endereço chegar ao limite, de um envio por minuto e cinco por hora, o erro é "Este endereço recebeu um convite há pouco. Aguarde para enviar outro."
 - "Encerrar acesso" fica junto de cada mentor. Quem já teve o acesso encerrado continua na lista, com a etiqueta "Acesso encerrado" e sem ações.
 

@@ -37,9 +37,9 @@ Toda ação que encerra algo pede confirmação, diz o efeito e traz a opção "
 | Desfazer equipe | "Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam." |
 | Cancelar convite | "O link enviado deixa de valer." |
 
-Os títulos são "Encerrar a participação de Bruna?", "Sair da equipe da Maré Clara?", "Passar a representação a Bruna?" e "Desfazer a equipe da Maré Clara?".
+Os títulos são "Encerrar a participação de Bruna Reis?", "Sair da equipe da Maré Clara?", "Passar a representação a Bruna Reis?" e "Desfazer a equipe da Maré Clara?". Títulos e avisos levam o nome completo, porque duas pessoas podem ter o mesmo primeiro nome.
 
-Criar, aceitar, sair e desfazer salvam antes o que falta. Se algo não puder ser salvo, a ação não segue, e a tela diz: "Não foi possível salvar suas alterações em Plano da Marina, e por isso nada foi mudado. Salve o texto no plano e tente novamente.", com "Abrir o plano".
+Criar, aceitar, sair e desfazer salvam antes o que falta. Se algo não puder ser salvo, a ação não segue, e a tela diz: "Não foi possível salvar suas alterações em Plano da Marina, e por isso nada foi mudado. Abra o plano, resolva o que falta e tente novamente.", com "Abrir o plano".
 
 Sem resposta do servidor: "Não foi possível confirmar. Confira a conexão e tente novamente." A equipe é lida de novo.
 
@@ -60,7 +60,7 @@ Aparecem junto da ação ou do campo quando a equipe mudou depois que a tela foi
 
 **Mudanças feitas por outra pessoa**
 
-A tela passa ao estado novo, com um aviso no topo: "Bruna agora representa a equipe.", "Você agora representa a equipe." ou "Você não participa mais da equipe que estava nesta tela."
+A tela passa ao estado novo, com um aviso no topo: "Bruna Reis agora representa a equipe.", "Você agora representa a equipe." ou "Você não participa mais da equipe que estava nesta tela."
 
 **Aviso de seção alterada**
 
