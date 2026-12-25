@@ -310,9 +310,10 @@ def abrir_nome(chaves: Chaves, equipe_id: UUID, envelope: bytes) -> str
 - `equipe_passagens`: `participacao_id`, `origem_entity_id`, `destino_entity_id` (único). Liga cada documento trazido à sua cópia, porque `entity_id` é único no banco inteiro e o id do plano pode mudar na chegada.
 - `convites` ganha `equipe_id`, com `check ((tipo = 'equipe') = (equipe_id is not null))`, e o índice de pendentes passa a `(email, tipo, equipe_id) nulls not distinct`.
 - `criarce_app` lê, insere e altera as tabelas novas. `app_agent_rw` lê só `equipe_pessoas (id, usuario_id, equipe_id, saida_em)` e `equipe_passagens`.
-- `travar_participacao` usa `pg_advisory_xact_lock_shared(hashtextextended('participacao:' || usuario_id, 0))` e relê a equipe. É a primeira instrução de `idempotencia.executar` e da gravação da jornada. Sem `usuario_id`, não faz nada.
+- `travar_participacao` usa `pg_advisory_xact_lock_shared(hashtextextended('participacao:' || usuario_id, 0))` e relê a equipe. É a primeira instrução de `idempotencia.executar` e da gravação da jornada pessoal. A jornada da equipe trava antes a linha de `equipes`. Sem `usuario_id`, não faz nada.
 - `ContaMudou` com `entrou`: o repositório reabre a conta e refaz o pedido, no máximo três vezes. Por saída, ou de uma equipe para outra: `Conflito("fora_da_equipe")`, com "Você não participa mais desta equipe. O texto não foi gravado."
-- Ordem das travas: linha de `equipes`, depois pessoas. É a mesma nas tarefas 8, 11 e 13.
+- Ordem das travas: linha de `equipes`, linha de `convites`, pessoas em ordem de id, linha de `users`. É a mesma nas tarefas 8, 11 e 13. O `equipe_id` de um convite não muda, então é lido sem trava para travar a equipe primeiro.
+- Gravação da jornada refeita porque a pessoa entrou em uma equipe: para integrante, grava só o perfil, e startup, cidade e trilha da equipe permanecem. Para representante, que acabou de criar a equipe, grava tudo.
 - Jornada: a conta pessoal guarda o formato atual. A da equipe guarda, em `entities.jornadas`, só `{cidade, trilha}`; a startup vem de `equipes`. Na leitura, startup, cidade e trilha da equipe prevalecem. Na gravação, em uma transação, os três vão à equipe, e a linha pessoal mantém os próprios, se já existirem. O perfil atualiza `perfil_envelope`.
 - `trilha: null` nunca apaga a trilha da equipe. No cliente, `gravarJornada` parte da trilha da equipe.
 - Boas-vindas de quem chega: startup e cidade já preenchidas por `equipe`.
@@ -355,8 +356,10 @@ async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID) -> int  #
 - Se a equipe já tem plano ativo com o mesmo id, a cópia recebe um id de plano novo.
 - A equipe nasce com startup, cidade, trilha e perfil da jornada pessoal. Sem perfil: `Conflito("sem_perfil")`.
 - `devolver_originais` muda para `active` os originais daquela participação.
-- `desfazer_equipe` abre as contas pessoais, trava equipe e pessoas e, se os participantes mudaram, recomeça. Cada original volta a `active` e recebe, com `gravar_plano`, o conteúdo atual da cópia, com o id do original. Os demais documentos da equipe vão para a representante, com id novo só se o dela já existir. Startup, cidade e trilha atuais também vão para a jornada pessoal da representante. Participações, convites pendentes e equipe recebem a data de encerramento.
+- `desfazer_equipe` abre as contas pessoais, trava equipe, convites pendentes e pessoas e, se os participantes mudaram, recomeça. Cada original volta a `active` e recebe, com `gravar_plano`, o conteúdo atual da cópia, com o id do original. Os demais documentos da equipe vão para a representante, com id novo só se o dela já existir. Startup, cidade e trilha atuais também vão para a jornada pessoal da representante. Participações, convites pendentes e equipe recebem a data de encerramento.
 - Comando: `npm run db:desfazer-equipe -- <e-mail de qualquer participante>`. A saída informa quantos documentos ficaram com a representante.
+- Pedido repetido com a chave usada na conta pessoal devolve o documento da equipe: o id do original é traduzido por `equipe_passagens` quando a cópia recebeu id novo.
+- `migrar`, `importar` e `vincular` recusam dono que não seja startup, com explicação, sem interromper a conversão dos demais.
 - `criar` de plano deriva o id com `uuid5` de `{usuario_id}|{chave}` quando há sessão, e devolve o plano existente se ele já estiver na conta, sem gravar.
 - `copiar` trata original `archived` como `destino_removido`, para `migrar` e `importar` não o recriarem.
 - `pessoas[].email` só vem quando `nome` é nulo. `convites` é nulo para integrante e, até a tarefa 11, lista vazia para a representante.
@@ -386,7 +389,7 @@ async def desfazer_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID) -> int  #
 
 **Decisões**
 - Com a linha travada, nesta ordem:
-  1. Sem `Plano-Base`: grava. Comentário no código: `shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3`.
+  1. Sem `Plano-Base`: grava, exceto quando a pessoa já saiu de uma equipe e não tem outra ativa, caso em que recebe `fora_da_equipe`. Comentário no código: `shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3`.
   2. Seção atual igual à recebida: grava.
   3. A versão de referência é a maior entre a base e as versões gravadas pelas chaves pendentes que tiveram sucesso neste documento, lidas de `idempotency.keys`.
   4. A base vale se o `entity_id` é o do documento atual, ou o original dele em `equipe_passagens` de uma participação ativa da própria pessoa.
