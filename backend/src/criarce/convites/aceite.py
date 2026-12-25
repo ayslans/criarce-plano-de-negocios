@@ -15,7 +15,7 @@ from criarce.seguranca.canonico import ESPACOS_JS
 from criarce.seguranca.chaves import Chaves
 
 _INDISPONIVEL = "Este convite não está mais disponível. Peça um novo a quem convidou você."
-_OUTRO_EMAIL = "Este convite foi enviado a outro e-mail. Saia e entre com o e-mail que recebeu o convite."
+_OUTRO_EMAIL = "Este convite é de outro e-mail. Para aceitar, entre com o e-mail que recebeu o convite."
 _OUTRO_USO = "Esta conta já é usada de outra forma. Entre com outro e-mail e peça um novo convite."
 
 

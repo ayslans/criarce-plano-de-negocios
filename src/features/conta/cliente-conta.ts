@@ -10,6 +10,9 @@ export const DESTINOS: Record<TipoConta, string> = { startup: "/jornada", mentor
 
 export const lerConta = async () => lerResposta<Conta>(URL_CONTA, await fetchApi(URL_CONTA))
 
+/** Devolve se a sessão terminou. */
+export const pedirSaida = () => fetch("/auth/logout", { method: "POST" }).then((r) => r.ok, () => false)
+
 /** Depois do login, de página inteira: o Next pode ter guardado o redirecionamento do proxy para a entrada. */
 export async function irParaDestino(): Promise<void> {
   const destino = await lerConta().then(

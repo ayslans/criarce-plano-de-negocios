@@ -33,8 +33,8 @@ from criarce.login.google import (
     url_de_autorizacao,
 )
 from criarce.login.senhas import conferir_senha, gravar_senha
-from criarce.login.sessoes import VALIDADE_SESSAO_S, criar_sessao, encerrar_sessao
-from criarce.login.usuarios import ContaEmConflito, gravar_login_email, gravar_login_google
+from criarce.login.sessoes import VALIDADE_SESSAO_S, Tipo, criar_sessao, encerrar_sessao
+from criarce.login.usuarios import ContaEmConflito, gravar_login_email, gravar_login_google, tipo_do_usuario
 from criarce.planos.schema import ler_json
 from criarce.seguranca.canonico import ESPACOS_JS
 
@@ -96,11 +96,11 @@ def _redirecionar(destino: str) -> Response:
     return Response(status_code=302, headers={"Location": destino})
 
 
-def _pagina(status: int, mensagem: str) -> HTMLResponse:
+def _pagina(status: int, mensagem: str, entrada: str = "/entrar") -> HTMLResponse:
     return HTMLResponse(
         '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width"><title>Entrar</title></head>'
-        f'<body><p>{mensagem}</p><p><a href="/entrar">Voltar para a entrada</a></p></body></html>',
+        f'<body><p>{mensagem}</p><p><a href="{entrada}">Voltar para a entrada</a></p></body></html>',
         status,
     )
 
@@ -113,6 +113,10 @@ async def _abrir_sessao(resposta: Response, pool: Pool, usuario_id: UUID, seguro
 
 # Google
 
+# A tela de cada `destino`. Todo redirecionamento sai destas listas, e nunca do texto recebido.
+_ENTRADAS = {"": "/entrar", "mentor": "/entrar/mentor", "convite": "/convite"}
+_AREAS: dict[Tipo, str] = {"startup": "/jornada", "mentor": "/mentor", "criarce": "/administracao"}
+
 
 @rotas.get("/auth/google")
 async def iniciar_google(request: Request) -> Response:
@@ -122,7 +126,9 @@ async def iniciar_google(request: Request) -> Response:
     state = gerar_state()
     verifier, challenge = gerar_pkce()
     resposta = _redirecionar(url_de_autorizacao(login, state, challenge))
-    valor = assinar(DadosOAuth(state, verifier), login.segredo_sessao, time.time())
+    destino = _parametro(request, "destino")
+    dados = DadosOAuth(state, verifier, destino if destino in _ENTRADAS else "")
+    valor = assinar(dados, login.segredo_sessao, time.time())
     resposta.headers["Set-Cookie"] = montar_cookie("oauth", valor, max_age=VALIDADE_OAUTH_S, seguro=login.cookie_seguro)
     return resposta
 
@@ -132,24 +138,27 @@ def _parametro(request: Request, nome: str) -> str:
     return next(iter(request.query_params.getlist(nome)), "")
 
 
-async def _concluir_google(request: Request, login: ConfigLogin, verifier: str) -> Response:
+async def _concluir_google(request: Request, login: ConfigLogin, guardado: DadosOAuth) -> Response:
+    origem = origem_do_app(login.app_url)
+    entrada = _ENTRADAS.get(guardado.destino, "/entrar")
+
     def ao_login(erro: str) -> Response:
-        return _redirecionar(f"{origem_do_app(login.app_url)}/entrar?erro={erro}")
+        return _redirecionar(f"{origem}{entrada}?erro={erro}")
 
     erro_do_google = _parametro(request, "error")
     if erro_do_google:
         return ao_login("cancelado" if erro_do_google == "access_denied" else "tente-novamente")
     code = _parametro(request, "code")
     if not code:
-        return _pagina(403, "Não foi possível confirmar este login. Comece de novo pela tela de entrada.")
+        return _pagina(403, "Não foi possível confirmar este login. Comece de novo pela tela de entrada.", entrada)
 
     pool: Pool = request.app.state.pool
     try:
-        dados = await trocar_codigo(request.app.state.http, login, code, verifier)
+        dados = await trocar_codigo(request.app.state.http, login, code, guardado.verifier)
         usuario_id = await gravar_login_google(pool, dados)
-        return await _abrir_sessao(
-            _redirecionar(f"{origem_do_app(login.app_url)}/jornada"), pool, usuario_id, login.cookie_seguro
-        )
+        # Só o convite tem volta própria: a tela usada para entrar não muda o destino da conta.
+        tela = entrada if guardado.destino == "convite" else _AREAS[await tipo_do_usuario(pool, usuario_id)]
+        return await _abrir_sessao(_redirecionar(f"{origem}{tela}"), pool, usuario_id, login.cookie_seguro)
     except CodigoInvalido:
         return ao_login("tente-novamente")
     except EmailNaoVerificado:
@@ -158,13 +167,13 @@ async def _concluir_google(request: Request, login: ConfigLogin, verifier: str) 
         return ao_login("conta")
     except GoogleIndisponivel as erro:
         log.error("%s", erro)
-        return _pagina(502, "O Google não respondeu como esperado. Tente entrar de novo em instantes.")
+        return _pagina(502, "O Google não respondeu como esperado. Tente entrar de novo em instantes.", entrada)
     except BancoIndisponivel as erro:
         log.error("Banco de dados indisponível %s", sem_mensagem(erro))
-        return _pagina(503, "O sistema está indisponível no momento. Tente entrar de novo em instantes.")
+        return _pagina(503, "O sistema está indisponível no momento. Tente entrar de novo em instantes.", entrada)
     except Exception as erro:  # noqa: BLE001
         log.error("Erro inesperado no login %s", sem_mensagem(erro))
-        return _pagina(500, "Não foi possível concluir o login. Tente entrar de novo em instantes.")
+        return _pagina(500, "Não foi possível concluir o login. Tente entrar de novo em instantes.", entrada)
 
 
 @rotas.get("/auth/google/callback")
@@ -180,7 +189,7 @@ async def voltar_do_google(request: Request) -> Response:
     if not guardado or not hmac.compare_digest(state.encode(), guardado.state.encode()):
         return _pagina(403, "Não foi possível confirmar este login. Comece de novo pela tela de entrada.")
 
-    resposta = await _concluir_google(request, login, guardado.verifier)
+    resposta = await _concluir_google(request, login, guardado)
     # `code` e `state` são de uso único: depois de conferidos, o cookie temporário é apagado.
     resposta.headers.append("Set-Cookie", montar_cookie("oauth", "", max_age=0, seguro=seguro))
     return resposta

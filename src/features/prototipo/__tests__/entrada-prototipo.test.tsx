@@ -75,6 +75,47 @@ describe("entrada do protótipo", () => {
     expect(push).toHaveBeenCalledWith(destino)
   })
 
+  it("/entrar/mentor mostra os usuários de teste, sem os links entre as entradas nem pedidos", async () => {
+    const m = await demo()
+    const pedir = vi.fn()
+    vi.stubGlobal("fetch", pedir)
+    const { default: Page } = await import("@/app/entrar/mentor/page")
+    const tela = await Page({ searchParams: Promise.resolve({}) })
+    render(<m.ComQuery>{tela}</m.ComQuery>)
+    expect(screen.getByRole("button", { name: "Entrar como Helena Prado" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /^Sou / })).not.toBeInTheDocument()
+    expect(pedir).not.toHaveBeenCalled()
+  })
+
+  it("Helena chega a Avaliações", async () => {
+    const m = await demo()
+    const { default: MentorLayout } = await import("@/app/mentor/layout")
+    const { default: MentorPage } = await import("@/app/mentor/page")
+    m.entrarComo("helena")
+    render(
+      <m.ThemeProvider>
+        <m.ComQuery>
+          <MentorLayout>
+            <MentorPage />
+          </MentorLayout>
+        </m.ComQuery>
+      </m.ThemeProvider>,
+    )
+    expect(screen.getByRole("heading", { level: 1, name: "Avaliações" })).toBeInTheDocument()
+    expect(screen.getByText("Os documentos que aguardam o seu parecer vêm primeiro.")).toBeInTheDocument()
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it("o convite explica que faz parte do app com servidor, sem pedidos", async () => {
+    const m = await demo()
+    const pedir = vi.fn()
+    vi.stubGlobal("fetch", pedir)
+    const { default: Page } = await import("@/app/convite/page")
+    render(<m.ComQuery>{await Page({ searchParams: Promise.resolve({}) })}</m.ComQuery>)
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Esta tela faz parte do app com servidor.")
+    expect(pedir).not.toHaveBeenCalled()
+  })
+
   it("sem o modo demonstração, não mostra usuários de teste", () => {
     render(
       <ComQuery>

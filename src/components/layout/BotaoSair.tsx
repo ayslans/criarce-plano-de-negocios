@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useState, type ReactNode } from "react"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { pedirSaida } from "@/features/conta/cliente-conta"
 import { irParaEntrada, modoDemo } from "@/features/plano/cliente-planos"
 import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
 import { RascunhoInvalidoError, salvarPendentes } from "@/features/plano/hooks"
@@ -78,7 +79,7 @@ export function BotaoSair() {
   }
 
   async function encerrarSessao(): Promise<boolean> {
-    const saiu = await fetch("/auth/logout", { method: "POST" }).then((r) => r.ok, () => false)
+    const saiu = await pedirSaida()
     if (!saiu) falhar("Não foi possível sair. Tente novamente.")
     return saiu
   }

@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from criarce.banco import Pool, conexao
+from criarce.login.sessoes import Tipo
 
 _PROVEDOR = "google"
 
@@ -20,6 +21,12 @@ class LoginGoogle:
 class ContaEmConflito(Exception):
     def __init__(self) -> None:
         super().__init__("Este e-mail já está vinculado a outra conta Google.")
+
+
+async def tipo_do_usuario(pool: Pool, usuario_id: UUID) -> Tipo:
+    async with conexao(pool) as con:
+        tipo: Tipo = await con.fetchval("select tipo from users where id = $1", usuario_id)
+    return tipo
 
 
 # Quem chama já conferiu o código enviado ao e-mail, o que prova a posse dele.

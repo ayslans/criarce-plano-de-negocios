@@ -14,8 +14,8 @@ afterEach(() => {
 })
 
 describe("proxy", () => {
-  it("só cobre as telas de planos, da jornada e da administração", () => {
-    expect(config.matcher).toEqual(["/planos/:path*", "/jornada/:path*", "/administracao/:path*"])
+  it("só cobre as telas de planos, da jornada, da administração e do mentor", () => {
+    expect(config.matcher).toEqual(["/planos/:path*", "/jornada/:path*", "/administracao/:path*", "/mentor/:path*"])
   })
 
   it("sem cookie de sessão redireciona para /entrar na origem de APP_FRONTEND_URL", () => {
@@ -26,6 +26,10 @@ describe("proxy", () => {
 
   it("sem sessão, /administracao também leva a /entrar", () => {
     expect(proxy(pedido(undefined, "/administracao")).headers.get("location")).toBe("http://localhost:3000/entrar")
+  })
+
+  it("sem sessão, /mentor leva à entrada do mentor", () => {
+    expect(proxy(pedido(undefined, "/mentor")).headers.get("location")).toBe("http://localhost:3000/entrar/mentor")
   })
 
   it("com o cookie segue adiante", () => {

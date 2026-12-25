@@ -98,6 +98,27 @@ describe("TelaEntrada", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(mensagem)
   })
 
+  it("a entrada da startup leva à do mentor, e a do mentor volta", () => {
+    const { unmount } = render(<TelaEntrada comEmail />)
+    expect(screen.getByRole("link", { name: "Sou mentor" })).toHaveAttribute("href", "/entrar/mentor")
+    unmount()
+    render(<TelaEntrada comEmail perfil="mentor" />)
+    expect(screen.getByRole("link", { name: "Sou de uma startup" })).toHaveAttribute("href", "/entrar")
+    expect(screen.queryByRole("link", { name: "Sou mentor" })).not.toBeInTheDocument()
+  })
+
+  it("a entrada do mentor tem título próprio, as mesmas opções, a marca e o portfólio", () => {
+    render(<TelaEntrada comEmail perfil="mentor" erro="cancelado" />)
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Acesso do mentor")
+    expect(screen.getByText("Para mentores convidados pelo CriarCE.")).toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent("Login cancelado.")
+    expect(screen.getByRole("link", { name: "Entrar com Google" })).toHaveAttribute("href", "/auth/google?destino=mentor")
+    for (const nome of ["Entrar", "Criar ou trocar senha", "Entrar com código"]) expect(screen.getByRole("button", { name: nome })).toBeInTheDocument()
+    expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: /startups do portfólio/i })).toBeInTheDocument()
+    expect(screen.queryByText(/plano de negócios da sua startup/)).not.toBeInTheDocument()
+  })
+
   it.each(["outro", "toString"])("erro=%s não mostra nada", (erro) => {
     render(<TelaEntrada erro={erro} />)
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
@@ -131,6 +152,12 @@ describe("TelaEntrada com alterações não salvas", () => {
       expect(link).toHaveAttribute("rel", "noopener")
     }
     expect(screen.getByRole("link", { name: "Voltar ao plano" })).toHaveAttribute("href", "/planos/p1/capa")
+  })
+
+  it("na entrada do mentor, a outra aba também leva o destino", () => {
+    editarSemSalvar(usePlanStore)
+    render(<TelaEntrada perfil="mentor" />)
+    expect(screen.getByRole("link", { name: "Entrar em outra aba" })).toHaveAttribute("href", "/auth/google?destino=mentor")
   })
 
   it("o HTML do servidor não depende da store, para a hidratação não divergir", () => {

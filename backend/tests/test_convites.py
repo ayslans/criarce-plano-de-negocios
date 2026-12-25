@@ -22,6 +22,7 @@ CONVITES = "/api/administracao/convites"
 HELENA = "helena@exemplo.com"
 NOME = "Helena Prado"
 INDISPONIVEL = "Este convite não está mais disponível. Peça um novo a quem convidou você."
+OUTRO_EMAIL = "Este convite é de outro e-mail. Para aceitar, entre com o e-mail que recebeu o convite."
 OUTRO_USO = "Esta conta já é usada de outra forma. Entre com outro e-mail e peça um novo convite."
 LIMITE = "Este endereço recebeu um convite há pouco. Aguarde para enviar outro."
 
@@ -149,10 +150,8 @@ async def test_outro_email_ou_email_sem_confirmar_nao_aceita_nem_ve_o_endereco_c
     cliente, acesso, _ = await entrar("bia@exemplo.com" if caso == "outra pessoa" else HELENA)
     if caso == "sem confirmar":
         await con.execute("update users set email_verified = false where id = $1", acesso.usuario_id)
-    consulta, aceite = await consultar(cliente, token), await aceitar(cliente, token)
-    assert consulta == (200, {"situacao": "outro-email"})
-    assert (aceite[0], aceite[1]["motivo"]) == (409, "outro_email")
-    assert HELENA not in str(aceite)
+    assert await consultar(cliente, token) == (200, {"situacao": "outro-email"})
+    assert await aceitar(cliente, token) == (409, {"erro": OUTRO_EMAIL, "motivo": "outro_email"})
     assert await pessoa(con, acesso) == ("startup", None, True)
     assert await con.fetchval("select aceito_em from convites") is None
 

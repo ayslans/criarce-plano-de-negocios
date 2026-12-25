@@ -6,8 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import AdministracaoLayout from "@/app/administracao/layout"
 import JornadaLayout from "@/app/jornada/layout"
+import MentorLayout from "@/app/mentor/layout"
+import MentorPage from "@/app/mentor/page"
 import { irParaDestino } from "@/features/conta/cliente-conta"
 import { GuardaConta } from "@/features/conta/GuardaConta"
+import { LevarQuemEntrou } from "@/features/conta/LevarQuemEntrou"
 import { atender, servidor } from "@/features/jornada/__tests__/api-falsa"
 import { comToken, expirarSessao, pedidoDeConta, responderConta, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
@@ -121,6 +124,52 @@ describe("guarda da administração", () => {
     responderConta(401)
     abrir(<AdministracaoLayout>conteúdo</AdministracaoLayout>)
     await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar"))
+  })
+})
+
+describe("área do mentor no app com servidor", () => {
+  it("mostra Avaliações, ainda sem documentos, na barra do mentor", async () => {
+    responderConta(200, { tipo: "mentor" })
+    abrir(
+      <MentorLayout>
+        <MentorPage />
+      </MentorLayout>,
+    )
+    expect(await screen.findByRole("heading", { level: 1, name: "Avaliações" })).toBeInTheDocument()
+    expect(screen.getByText("Nenhum documento aguarda o seu parecer agora.")).toBeInTheDocument()
+    expect(screen.getByText("Mentor")).toBeInTheDocument()
+    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Avaliações"])
+  })
+
+  it.each([
+    ["startup", "/jornada"],
+    ["criarce", "/administracao"],
+  ] as const)("leva a conta %s a %s, sem mostrar a tela", async (tipo, destino) => {
+    responderConta(200, { tipo })
+    abrir(<MentorLayout>conteúdo</MentorLayout>)
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith(destino))
+    expect(screen.queryByText("conteúdo")).not.toBeInTheDocument()
+  })
+})
+
+describe("quem já entrou e abre a entrada do mentor", () => {
+  it.each([
+    ["startup", "/jornada"],
+    ["mentor", "/mentor"],
+  ] as const)("a conta %s vai a %s", async (tipo, destino) => {
+    responderConta(200, { tipo })
+    abrir(<LevarQuemEntrou />)
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith(destino))
+  })
+
+  it.each([401, 503])("com a resposta %i, a entrada fica", async (status) => {
+    if (status === 401) expirarSessao()
+    responderConta(status)
+    abrir(<LevarQuemEntrou />)
+    await waitFor(() => expect(pedidoDeConta).toHaveBeenCalled())
+    await assentar()
+    expect(replace).not.toHaveBeenCalled()
+    expect(assign).not.toHaveBeenCalled()
   })
 })
 
