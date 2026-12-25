@@ -7,6 +7,7 @@ import { TelaAdministracao } from "@/features/administracao/components/TelaAdmin
 import { comAcionada, type AcoesAdministracao, type DadosAdministracao } from "@/features/administracao/tipos"
 import { EsperaDaLeitura, useLeitura } from "@/features/conta/leitura"
 import { comConvite, NAO_SAIU, type Convite } from "@/features/convite/enviados"
+import { repetirConsulta } from "@/features/plano/cliente-planos"
 import { RecusaError } from "@/lib/api"
 
 const queryKey = ["administracao"]
@@ -17,28 +18,29 @@ export function AdministracaoDaApi() {
   const fila = useRef<Promise<unknown>>(Promise.resolve())
 
   // Uma por vez, na ordem: a releitura de uma ação, mais lenta, não traz de volta o que a seguinte já mudou.
-  function naFila(tarefa: () => Promise<void>): Promise<void> {
-    const vez = fila.current.then(tarefa)
+  function atualizar(mudar: () => unknown): Promise<void> {
+    const vez = fila.current.then(async () => {
+      // Uma leitura pedida antes da gravação traria o dado antigo de volta.
+      await queryClient.cancelQueries({ queryKey })
+      await mudar()
+    })
     fila.current = vez.catch(() => undefined)
     return vez
   }
 
-  const atualizar = (mudar: () => Promise<(lido: DadosAdministracao) => DadosAdministracao>) =>
-    naFila(async () => {
-      // Uma leitura pedida antes da gravação traria o dado antigo de volta.
-      await queryClient.cancelQueries({ queryKey })
-      const novo = await mudar()
-      queryClient.setQueryData<DadosAdministracao>(queryKey, (lido) => lido && novo(lido))
-    })
-
-  const guardar = (convite: Convite) => atualizar(async () => (lido) => ({ ...lido, convites: comConvite(lido.convites, convite) }))
+  const guardar = (convite: Convite) =>
+    atualizar(() => queryClient.setQueryData<DadosAdministracao>(queryKey, (lido) => lido && { ...lido, convites: comConvite(lido.convites, convite) }))
 
   /** `equipeId`: a startup em que a pessoa agiu, que continua na tela se a equipe foi desfeita. */
-  const reler = (equipeId?: string) =>
-    atualizar(async () => {
-      const novos = await api.lerAdministracao()
-      return (lido) => ({ ...novos, startups: comAcionada(lido.startups, novos.startups, equipeId) })
-    })
+  async function lerDepoisDeAgir(equipeId?: string) {
+    const novos = await api.lerAdministracao()
+    const antes = queryClient.getQueryData<DadosAdministracao>(queryKey)?.startups ?? []
+    return { ...novos, startups: comAcionada(antes, novos.startups, equipeId) }
+  }
+
+  /** Enquanto lê e repete, a tela continua como está, com o que foi digitado e escolhido. */
+  const reler = (equipeId?: string, retry: typeof repetirConsulta | false = false) =>
+    atualizar(() => queryClient.fetchQuery({ queryKey, queryFn: () => lerDepoisDeAgir(equipeId), retry, staleTime: 0, networkMode: "always" }))
 
   // A API grava o convite mesmo quando o e-mail não sai: a lista mostra a linha, e quem enviou vê a falha.
   async function enviar(pedido: Promise<Convite>) {
@@ -58,11 +60,11 @@ export function AdministracaoDaApi() {
     }
   }
 
-  // Um vínculo aparece em mais de uma lista: a ação só termina com todas relidas. Se a releitura falhar, o que está na tela
-  // já não vale: a leitura recomeça do zero, com a espera e a falha de sempre no lugar da tela.
+  // Um vínculo aparece em mais de uma lista: a ação só termina com todas relidas. Se a última tentativa falhar, o que foi
+  // lido já não vale: sem ele, a falha da leitura toma o lugar da tela, e quem voltar depois lê de novo.
   async function agir(pedido: Promise<unknown>, equipeId?: string) {
     await relerSeRecusar(pedido, equipeId)
-    await reler(equipeId).catch(() => naFila(() => queryClient.resetQueries({ queryKey })))
+    await reler(equipeId, repetirConsulta).catch(() => queryClient.getQueryCache().find({ queryKey })?.setState({ data: undefined }))
   }
 
   if (!leitura.data) return <EsperaDaLeitura leitura={leitura} variante="criarce" falha="Não foi possível carregar a administração." />

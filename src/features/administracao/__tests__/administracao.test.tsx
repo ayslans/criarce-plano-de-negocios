@@ -136,6 +136,8 @@ describe("leitura", () => {
     )
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar a administração.")
     expect(screen.queryByRole("heading", { name: "Mentores" })).not.toBeInTheDocument()
+    // Ao abrir a página, a falha não move o foco.
+    expect(document.body).toHaveFocus()
     fetchMock.mockImplementation(atender)
     await userEvent.click(botao("Tentar novamente"))
     expect(await screen.findByText("eletronica@exemplo.com")).toBeInTheDocument()
@@ -484,6 +486,13 @@ const recusarVinculo = (status: number, corpo: object, mudar: () => void = () =>
   mudar()
   fetchMock.mockImplementation(async (url, init) => (init?.method === "POST" ? resposta(status, corpo) : atender(url, init)))
 }
+/** Leituras com a demora da rede, para a tela desenhar cada passo. `falha` diz se a leitura da vez cai. */
+const lerDevagar = (falha: (url: string) => boolean) =>
+  fetchMock.mockImplementation(async (url, init) => {
+    if (init?.method === "POST") return atender(url, init)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    return falha(url) ? resposta(503) : atender(url, init)
+  })
 /** Só com o teclado: abre a confirmação pelo botão e a confirma. */
 async function confirmarPorTeclado(abre: string, titulo: string, acao: string) {
   botao(abre).focus()
@@ -629,17 +638,100 @@ describe("startups", () => {
   ])("ao %s, se só a releitura falhar, a confirmação fecha e a tela mostra a falha de leitura", async (_, abre, confirma, url) => {
     await abrirCom([HELENA], [startup("horta", "Horta Viva"), acompanhada()])
     await userEvent.selectOptions(escolha("Horta Viva"), "helena")
-    fetchMock.mockImplementation(async (pedida, init) => (init?.method === "POST" ? atender(pedida, init) : resposta(503)))
+    lerDevagar(() => true)
+    const antes = lidos()
     await userEvent.click(botao(abre))
     if (confirma) await userEvent.click(await screen.findByRole("button", { name: confirma }))
     expect(await screen.findByText(LEITURA_FALHOU)).toBeInTheDocument()
+    // Uma tentativa e as três repetições do app, uma vez só.
+    expect(lidos()).toBe(antes + 4)
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(screen.queryByText(/Não foi possível concluir/)).not.toBeInTheDocument()
+    await waitFor(() => expect(botao("Tentar novamente")).toHaveFocus())
     fetchMock.mockImplementation(atender)
     await userEvent.click(botao("Tentar novamente"))
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Administração" })).toHaveFocus())
     expect(screen.getByText("Contas de mentor")).toBeInTheDocument()
     expect(postados()).toEqual([url])
+  })
+
+  it("uma falha breve na releitura não tira nada da tela: o digitado, o escolhido e as recusas ficam", async () => {
+    await abrirCom([HELENA, IGOR], [startup("duna", "Duna Azul"), startup("horta", "Horta Viva"), acompanhada()], convite("eletronica", "pendente"))
+    recusarVinculo(409, { erro: JA_TEM, motivo: "ja_tem_mentor" })
+    await userEvent.selectOptions(escolha("Duna Azul"), "igor")
+    await userEvent.click(botao("Vincular mentor: Duna Azul"))
+    await within(linha("Duna Azul")).findByRole("alert")
+    await userEvent.selectOptions(escolha("Horta Viva"), "igor")
+    await userEvent.type(campo(), "novo@exemplo.com")
+
+    let falhas = 0
+    lerDevagar((url) => url === STARTUPS && falhas++ === 0)
+    const lento = fetchMock.getMockImplementation()!
+    let recusar = () => {}
+    const espera = new Promise<void>((resolve) => (recusar = resolve))
+    fetchMock.mockImplementation(async (url, init) => {
+      if (!url.endsWith("/reenviar")) return lento(url, init)
+      await espera
+      return resposta(429, { erro: LIMITE })
+    })
+    await userEvent.click(botao("Reenviar: eletronica@exemplo.com"))
+    await userEvent.click(botao("Encerrar vínculo: Maré Clara"))
+    await userEvent.click(await screen.findByRole("button", { name: "Encerrar vínculo" }))
+    expect(await screen.findByText("2 pessoas, sem mentor")).toBeInTheDocument()
+    expect(falhas).toBe(2)
+    recusar()
+    expect(await within(linha("eletronica@exemplo.com")).findByRole("alert")).toHaveTextContent(LIMITE)
+    expect(campo()).toHaveValue("novo@exemplo.com")
+    expect(escolha("Horta Viva")).toHaveValue("igor")
+    expect(escolha("Duna Azul")).toHaveValue("igor")
+    expect(within(linha("Duna Azul")).getByRole("alert")).toHaveTextContent(JA_TEM)
+    await naLinha("Maré Clara")
+  })
+
+  it("depois de sair numa falha e voltar, a falha duradoura da releitura ainda traz Tentar novamente", async () => {
+    Object.assign(servidor, { mentores: [structuredClone(HELENA)], startups: [acompanhada()] })
+    const cliente = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+    const tela = () =>
+      render(
+        <QueryClientProvider client={cliente}>
+          <AdministracaoDaApi />
+        </QueryClientProvider>,
+      )
+    lerDevagar(() => true)
+    const primeira = tela()
+    await screen.findByText(LEITURA_FALHOU)
+    primeira.unmount()
+    lerDevagar(() => false)
+    tela()
+    await screen.findByText("Contas de mentor")
+    lerDevagar(() => true)
+    await userEvent.click(botao("Encerrar vínculo: Maré Clara"))
+    await userEvent.click(await screen.findByRole("button", { name: "Encerrar vínculo" }))
+    expect(await screen.findByText(LEITURA_FALHOU)).toBeInTheDocument()
+    expect(botao("Tentar novamente")).toBeInTheDocument()
+  })
+
+  it("quem sai durante a releitura que falha não encontra a lista antiga ao voltar", async () => {
+    Object.assign(servidor, { mentores: [structuredClone(HELENA)], startups: [acompanhada()] })
+    const cliente = new QueryClient({ defaultOptions: { queries: { retryDelay: 0, staleTime: 30_000 } } })
+    const tela = () =>
+      render(
+        <QueryClientProvider client={cliente}>
+          <AdministracaoDaApi />
+        </QueryClientProvider>,
+      )
+    const primeira = tela()
+    await screen.findByText("Contas de mentor")
+    lerDevagar(() => true)
+    const antes = lidos()
+    await userEvent.click(botao("Encerrar vínculo: Maré Clara"))
+    await userEvent.click(await screen.findByRole("button", { name: "Encerrar vínculo" }))
+    await waitFor(() => expect(lidos()).toBeGreaterThan(antes))
+    primeira.unmount()
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    fetchMock.mockImplementation(atender)
+    tela()
+    expect(await screen.findByText("2 pessoas, sem mentor")).toBeInTheDocument()
   })
 
   it("se a ação for recusada e a releitura falhar, a recusa fica, com a lista que havia", async () => {
