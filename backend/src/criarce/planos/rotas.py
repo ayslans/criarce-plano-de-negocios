@@ -29,7 +29,7 @@ class NovoPlano(BaseModel):
 
 
 # Um surrogate solto, que o schema aceita, quebraria o `JSONResponse`; aqui sai escapado, como no `JSON.stringify`.
-def _json(conteudo: Any, status: int = 200) -> Response:
+def resposta_json(conteudo: Any, status: int = 200) -> Response:
     return Response(json_js(conteudo), status, media_type="application/json")
 
 
@@ -63,7 +63,7 @@ def _issues(erro: ValidationError, secao: str = "") -> list[dict[str, Any]]:
 
 @rotas.get("/api/plans")
 async def listar(request: Request, acesso: AcessoStartup) -> Response:
-    return _json(await _repositorio(request, acesso).listar())
+    return resposta_json(await _repositorio(request, acesso).listar())
 
 
 @rotas.post("/api/plans")
@@ -75,8 +75,8 @@ async def criar(request: Request, acesso: AcessoStartup) -> Response:
     except (JsonInvalido, ValidationError) as erro:
         issues = _issues(erro) if isinstance(erro, ValidationError) else [{"path": [], "message": "JSON inválido"}]
         await repo.recusar("plano.criar", "corpo_invalido", chave)
-        return _json({"issues": issues}, 400)
-    return _json(serializar(await repo.criar(nome, chave)), 201)
+        return resposta_json({"issues": issues}, 400)
+    return resposta_json(serializar(await repo.criar(nome, chave)), 201)
 
 
 @rotas.get("/api/plans/{plano_id}")
@@ -84,7 +84,7 @@ async def obter(plano_id: str, request: Request, acesso: AcessoStartup) -> Respo
     plano = await _repositorio(request, acesso).obter(plano_id)
     if not plano:
         raise HTTPException(404, "Plano não encontrado")
-    return _json(serializar(plano))
+    return resposta_json(serializar(plano))
 
 
 @rotas.patch("/api/plans/{plano_id}/sections/{secao}")
@@ -100,8 +100,8 @@ async def salvar_secao(plano_id: str, secao: str, request: Request, acesso: Aces
     except (JsonInvalido, ValidationError) as erro:
         issues = _issues(erro, secao) if isinstance(erro, ValidationError) else [{"message": "JSON inválido"}]
         await repo.recusar("plano.salvar_secao", "corpo_invalido", chave)
-        return _json({"issues": issues}, 400)
+        return resposta_json({"issues": issues}, 400)
     try:
-        return _json(serializar(await repo.salvar_secao(plano_id, secao, dados, chave)))
+        return resposta_json(serializar(await repo.salvar_secao(plano_id, secao, dados, chave)))
     except PlanoNaoEncontrado:
         raise HTTPException(404, "Plano não encontrado") from None

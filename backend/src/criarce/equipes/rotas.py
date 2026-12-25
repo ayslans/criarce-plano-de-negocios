@@ -6,15 +6,9 @@ from criarce.equipes.repositorio import criar_equipe, ler_equipe
 from criarce.login.dependencias import AcessoStartup
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import RepositorioPlanos
-from criarce.planos.rotas import chaves_do_app
-from criarce.seguranca.canonico import json_js
+from criarce.planos.rotas import chaves_do_app, resposta_json
 
 rotas = APIRouter()
-
-
-# Como nas rotas de planos: um surrogate solto no nome quebraria o `JSONResponse`.
-def _json(conteudo: object, status: int = 200) -> Response:
-    return Response(json_js(conteudo), status, media_type="application/json")
 
 
 # Sem login, não há equipe.
@@ -30,7 +24,7 @@ async def ler(request: Request, acesso: AcessoStartup) -> Response:
     pessoa, pool, chaves = _exigir(acesso), request.app.state.pool, chaves_do_app(request.app)
     equipe = await ler_equipe(pool, chaves, pessoa)
     documentos = await RepositorioPlanos(pool, chaves, pessoa).listar()
-    return _json(
+    return resposta_json(
         {
             "equipe": equipe and equipe.model_dump(mode="json"),
             "documentos": [{"id": documento["id"], "nome": documento["nome"]} for documento in documentos],
@@ -42,4 +36,4 @@ async def ler(request: Request, acesso: AcessoStartup) -> Response:
 async def criar(request: Request, acesso: AcessoStartup) -> Response:
     pessoa = _exigir(acesso)
     equipe, nova = await criar_equipe(request.app.state.pool, chaves_do_app(request.app), pessoa)
-    return _json(equipe.model_dump(mode="json"), 201 if nova else 200)
+    return resposta_json(equipe.model_dump(mode="json"), 201 if nova else 200)

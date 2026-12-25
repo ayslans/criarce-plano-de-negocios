@@ -11,7 +11,7 @@ from conftest import Con, deixar_a_equipe, entrar_na_equipe, esperar_travas, par
 from criarce.banco import Pool, com_conta
 from criarce.equipes import passagem
 from criarce.equipes.repositorio import criar_equipe, desfazer_equipe
-from criarce.erros import BancoIndisponivel, Conflito
+from criarce.erros import BancoIndisponivel, Conflito, ErroOperacional
 from criarce.jornada.repositorio import RepositorioJornada
 from criarce.jornada.schema import Jornada
 from criarce.login.sessoes import Acesso
@@ -33,6 +33,9 @@ CAIO = UUID("2d0f6a52-6a0e-4c43-9a2c-0d9f1f0b7a33")
 DE_ANA, DE_BIA, DE_CAIO = (Acesso(id_, letra * 64) for id_, letra in ((ANA, "a"), (BIA, "b"), (CAIO, "c")))
 CHAVE = "chave-de-teste-0001"
 RECUSA = "A conta é de mentor ou da equipe do CriarCE, e só contas de startup guardam documentos. Nada foi gravado."
+DE_COLEGA = (
+    "A equipe já tem um plano com este id, e ele não veio desta pessoa. Nada foi gravado, e o plano continua na origem."
+)
 
 type Repo = Callable[[Acesso], RepositorioPlanos]
 
@@ -294,6 +297,92 @@ async def test_migrar_e_importar_repetidos_nao_recriam_o_que_foi_para_a_equipe(
     await deixar_a_equipe(pool, chaves, DE_BIA)
     assert await repetir() == ignorados
     assert await planos(repo(DE_BIA)) == {legado.id: legado, arquivo.id: arquivo}
+
+
+# Ana já tem `p1` na equipe, e Bia tem outro `p1`, ainda na origem dela.
+@pytest.mark.parametrize("data", ["2026-05-01T10:00:00.000Z", "2026-05-02T10:00:00.123Z", "2026-05-03T10:00:00.000Z"])
+@pytest.mark.parametrize("trazido", [True, False], ids=["trazido", "convertido na equipe"])
+async def test_o_plano_de_um_colega_com_o_mesmo_id_nao_e_tocado_e_o_da_pessoa_conta_como_falha(
+    trazido: bool,
+    data: str,
+    repo: Repo,
+    equipe_id: UUID,
+    pool: Pool,
+    chaves: Chaves,
+    con: Con,
+    inserir_legado: Legado,
+    sem_login: RepositorioPlanos,
+) -> None:
+    de_ana, de_bia = plano("p1", "De Ana"), plano("p1", "De Bia", data)
+
+    async def importar(documento: Plano, usuario_id: UUID | None) -> Resultado:
+        async def obter(_: str) -> Plano:
+            return documento
+
+        return await importar_planos(pool, chaves, [documento.id], obter, usuario_id)
+
+    if trazido:
+        await desfazer_equipe(pool, chaves, equipe_id)
+    assert await importar(de_ana, ANA) == Resultado(inseridos=1)
+    if trazido:
+        equipe_id = (await criar_equipe(pool, chaves, DE_ANA))[0].id
+    await entrar_na_equipe(pool, chaves, equipe_id, DE_BIA)
+    await inserir_legado(de_bia, BIA)
+    await importar(de_bia, None)
+    antes = await tabela(con, "entities.entity_versions")
+
+    falha = Resultado(falhas=[("p1", DE_COLEGA)])
+    for _ in range(2):
+        assert await migrar_legados(pool, chaves) == falha
+        assert await importar(de_bia, BIA) == falha
+        with pytest.raises(ErroOperacional, match=f"^{DE_COLEGA}$"):
+            await vincular_plano(pool, chaves, "bia@exemplo.com", "p1")
+    assert await tabela(con, "entities.entity_versions") == antes
+    assert await planos(repo(DE_BIA)) == {"p1": de_ana}
+    assert await planos(sem_login) == {"p1": de_bia}
+    # O de Ana continua reconhecido como dela.
+    assert await importar(de_ana, ANA) == Resultado(ignorados=1)
+
+    # A saída do roteiro: com a equipe desfeita, o plano de Bia chega à conta dela.
+    await desfazer_equipe(pool, chaves, equipe_id)
+    assert await migrar_legados(pool, chaves) == Resultado(inseridos=1)
+    assert await planos(repo(DE_BIA)) == {"p1": de_bia}
+    assert await planos(repo(DE_ANA)) == {"p1": de_ana}
+
+
+async def test_o_plano_convertido_na_equipe_continua_reconhecido_depois_da_edicao_de_um_colega(
+    repo: Repo, equipe_id: UUID, pool: Pool, chaves: Chaves, con: Con, inserir_legado: Legado
+) -> None:
+    await entrar_na_equipe(pool, chaves, equipe_id, DE_BIA)
+    await inserir_legado(plano("p1", "Do banco antigo"), ANA)
+    assert await migrar_legados(pool, chaves) == Resultado(inseridos=1)
+    assert await migrar_legados(pool, chaves) == Resultado(ignorados=1)
+    editado = await editar(repo(DE_BIA), "p1", "Editado por Bia")
+
+    # Uma data nova dá uma chave nova: só a origem registrada diz que o plano é de Ana.
+    await con.execute("update planos set atualizado_em = '2026-05-03T10:00:00Z'")
+    for _ in range(2):
+        assert await migrar_legados(pool, chaves) == Resultado(ignorados=1)
+        assert await planos(repo(DE_ANA)) == {"p1": editado}
+    await con.execute("update planos set atualizado_em = '2099-01-01T00:00:00Z'")
+    assert await migrar_legados(pool, chaves) == Resultado(atualizados=1)
+    lido = await repo(DE_ANA).obter("p1")
+    assert lido and lido.capa.empresa == "Do banco antigo"
+
+
+async def test_o_plano_vinculado_na_equipe_e_reconhecido_pelos_outros_comandos(
+    repo: Repo, equipe_id: UUID, pool: Pool, chaves: Chaves, inserir_legado: Legado
+) -> None:
+    vinculado = plano("p1", "Sem dono")
+    await inserir_legado(vinculado)
+    await migrar_legados(pool, chaves)
+    assert await vincular_plano(pool, chaves, EMAIL, "p1") == "vinculado"
+
+    async def obter(_: str) -> Plano:
+        return plano("p1", "Do arquivo", "2026-05-01T10:00:00.000Z")
+
+    assert await importar_planos(pool, chaves, ["p1"], obter, ANA) == Resultado(ignorados=1)
+    assert await planos(repo(DE_ANA)) == {"p1": vinculado}
 
 
 async def test_original_arquivado_na_propria_conta_nao_e_recriado(

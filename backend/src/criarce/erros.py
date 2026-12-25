@@ -77,6 +77,14 @@ class ContaDeOutroTipo(ErroOperacional):
         )
 
 
+class PlanoDeColega(ErroOperacional):
+    def __init__(self) -> None:
+        super().__init__(
+            "A equipe já tem um plano com este id, e ele não veio desta pessoa. "
+            "Nada foi gravado, e o plano continua na origem."
+        )
+
+
 class CopiaDivergente(ErroOperacional):
     def __init__(self) -> None:
         super().__init__("A cópia de um documento não ficou igual ao original. Nada foi alterado.")

@@ -174,8 +174,14 @@ Ao criar uma equipe, os planos da pessoa são copiados para a conta da equipe, e
 **Roteiro de atualização**
 
 1. Faça o [backup](#containers) do banco e das chaves. Guarde os dois juntos.
-2. Atualize o app: `docker compose up -d --build --wait` na stack Docker, ou `npm run db:migrar` antes de iniciar a API local. Confira que a conversão terminou com `0 com falha`.
-3. A passagem não tem comando: ela acontece quando a pessoa cria a equipe no app. Um plano das tabelas antigas que não converteu antes disso vai para a equipe no próximo `db:migrar`.
+2. Atualize o app: `docker compose up -d --build --wait` na stack Docker, ou `npm run db:migrar` antes de iniciar a API local.
+3. Confira que a conversão terminou com `0 com falha`. Na stack Docker, o resultado está em `docker compose logs migrar`; localmente, na saída do comando. Se houver falha, veja abaixo.
+4. A passagem não tem comando: ela acontece quando a pessoa cria a equipe no app. Um plano das tabelas antigas que não converteu antes disso vai para a equipe no próximo `db:migrar`.
+
+**Planos com falha.** O plano continua na origem e é tentado de novo a cada execução. Não esvazie as [tabelas antigas](#banco-de-dados) enquanto houver falha. Duas causas pedem uma decisão:
+
+- **A conta do dono é de mentor ou do CriarCE.** Só contas de startup guardam planos. Se a pessoa deveria ser startup e virou administradora por engano, use `db:administrador` com `--retirar` e repita o `db:migrar`. Se ela usa outro e-mail para a startup, deixe o plano sem dono com `update planos set usuario_id = null where id = 'ID_DO_PLANO'`, rode o `db:migrar` e passe o plano ao outro e-mail com `db:vincular`.
+- **A equipe já tem um plano com o mesmo id, que não veio dessa pessoa.** O plano do colega não é alterado. Para converter o dela, desfaça a equipe com o comando abaixo e rode o `db:migrar`: o plano vai para a conta da pessoa. Se a equipe for criada de novo, os dois entram nela, e o segundo recebe outro id. **Se o plano com falha for da representante, não desfaça a equipe antes de tratá-lo:** o plano do colega pode ir para a conta dela com o mesmo id, e o `db:migrar` seguinte manteria só o mais novo dos dois. Deixe antes o plano dela sem dono, com o `update` acima, e não o vincule enquanto a conta dela tiver o do colega.
 
 **Volta.** O comando aceita o e-mail de qualquer participante e desfaz a equipe inteira:
 
@@ -187,11 +193,20 @@ Na stack Docker: `docker compose run --rm migrar python -m criarce.operacao desf
 
 A resposta diz quantos planos ficaram com a representante por não terem dono presente. A startup, a cidade e a trilha atuais também voltam para a jornada dela, e os convites pendentes da equipe são cancelados. Se o comando falhar no meio, nada muda, e ele pode ser repetido. Depois, a pessoa pode criar outra equipe.
 
-**Antes de voltar a uma versão do app sem equipes, desfaça todas.** Essa versão só lê a conta de cada pessoa, onde os planos levados estão guardados e não aparecem. Esta consulta traz um e-mail de cada equipe ativa:
+Um plano das tabelas antigas convertido quando o dono já estava na equipe conta como criado nela: ao desfazer, a versão atual fica com a representante. No `db:migrar` seguinte, que a stack Docker roda a cada subida, o dono volta a ver a versão antiga, a das tabelas antigas. Se ele precisar do texto atual, a representante o tem.
 
-```sql
-select min(u.email) from equipe_pessoas p join users u on u.id = p.usuario_id where p.saida_em is null group by p.equipe_id;
-```
+**Antes de voltar a uma versão do app sem equipes, desfaça todas.** Essa versão só lê a conta de cada pessoa, onde os planos levados estão guardados e não aparecem.
+
+1. Pare a API, para ninguém criar uma equipe nem gravar durante a volta: `docker compose stop api` na stack Docker, ou encerre o `npm run dev:api`.
+2. Liste um e-mail de cada equipe ativa:
+
+   ```bash
+   docker compose exec postgres psql -U criarce -c "select min(u.email) from equipe_pessoas p join users u on u.id = p.usuario_id where p.saida_em is null group by p.equipe_id"
+   ```
+
+3. Rode o `desfazer-equipe` para cada e-mail da lista.
+4. Repita a consulta. Se ainda houver linhas, volte ao passo 3.
+5. Só com a consulta vazia, troque a versão do app e inicie a API.
 
 Prefira o comando a restaurar o backup: a restauração perde tudo o que foi escrito depois dele, em todas as contas.
 

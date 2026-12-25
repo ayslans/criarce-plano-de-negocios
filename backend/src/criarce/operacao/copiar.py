@@ -17,6 +17,7 @@ from criarce.erros import (
     IdempotenciaError,
     JsonInvalido,
     ParticipacaoMudou,
+    PlanoDeColega,
     sem_mensagem,
 )
 from criarce.idempotencia import Efeito, Gravado, Pedido, Recusa, executar
@@ -37,9 +38,9 @@ _JA_ATUAL = Recusa("destino_atual", 409)
 # Recriar um plano removido devolveria a `sem-login` o que já foi vinculado a uma pessoa, e um arquivado, à conta
 # pessoal o que já está na equipe.
 _REMOVIDO = Recusa("destino_removido", 409)
-# Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON, conta suspensa ou de outro tipo e
-# equipe que mudou.
-_DO_PLANO = (ValidationError, JsonInvalido, ContaInativaError, ContaDeOutroTipo, ParticipacaoMudou)
+# Só estes erros são de um plano: conteúdo fora do schema, arquivo que não é JSON, conta suspensa ou de outro tipo,
+# equipe que mudou e id já usado por um colega.
+_DO_PLANO = (ValidationError, JsonInvalido, ContaInativaError, ContaDeOutroTipo, ParticipacaoMudou, PlanoDeColega)
 
 
 def descrever(erro: BaseException) -> str:
@@ -91,7 +92,22 @@ def pedido_da_versao(conta: Conta, prefixo: str, operacao: str, plano: Plano, ve
     conteudo: dict[str, object] = {"id": plano.id, "atualizadoEm": plano.atualizadoEm}
     if versao is not None:
         conteudo["versao"] = versao
+    # A conta da equipe é de várias pessoas, e duas podem ter planos com o mesmo id e a mesma data.
+    if conta.equipe_id:
+        conteudo["dono"] = str(conta.usuario_id)
     return Pedido(operacao, f"{prefixo}:{hash_requisicao(conta.dek, operacao, conteudo)}", conteudo)
+
+
+# O ledger guarda de quem era o plano que um destes comandos gravou na equipe, e não muda com as edições seguintes.
+async def _veio_da_pessoa(con: Conexao, conta: Conta, entity_id: UUID) -> bool:
+    veio: bool = await con.fetchval(
+        "select exists (select from ledger.transactions where account_hash = $1 and entity_id = $2"
+        " and status = 'committed' and payload_delta->>'dono' = $3)",
+        conta.account_hash,
+        entity_id,
+        str(conta.usuario_id),
+    )
+    return veio
 
 
 async def copiar(
@@ -113,6 +129,9 @@ async def copiar(
         # Na equipe, o mesmo id pode ser o de outro plano: vale primeiro o que a própria pessoa trouxe.
         trazido = await ler_trazido(con, conta, chaves, plano.id)
         lido = trazido or await ler_plano(con, conta, chaves, plano.id, travar=True)
+        # É erro, e não recusa, para a chave não guardar o resultado: a equipe pode mudar.
+        if conta.equipe_id and lido and not trazido and not await _veio_da_pessoa(con, conta, lido.entity_id):
+            raise PlanoDeColega
         atual = lido.plano if lido else None
         # A data não diz qual vale, e o vínculo removeria a origem.
         # É erro, e não recusa, para a chave não guardar o resultado.
@@ -133,7 +152,8 @@ async def copiar(
             return _REMOVIDO
         # Com alias, o conteúdo vai para o plano canônico e mantém o id dele.
         novo = plano.model_copy(update={"id": atual.id}) if atual else plano
-        return await gravar_plano(con, conta, chaves, novo, 200 if atual else 201)
+        gravado = await gravar_plano(con, conta, chaves, novo, 200 if atual else 201)
+        return replace(gravado, delta={"dono": str(conta.usuario_id)}) if conta.equipe_id else gravado
 
     r = await executar(pool, conta, pedido_da_versao(conta, prefixo, _OPERACOES[prefixo], plano, versao), efeito)
     if isinstance(r, Gravado) and r.tipo == "executado":
