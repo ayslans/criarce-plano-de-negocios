@@ -11,6 +11,7 @@ import asyncpg
 import pytest
 from conftest import (
     Con,
+    SemVersao,
     deixar_a_equipe,
     entrar_na_equipe,
     esperar_travas,
@@ -19,7 +20,6 @@ from conftest import (
     sair_da_equipe,
     tabela,
 )
-from conftest import SemVersao as RepositorioPlanos
 
 from criarce.banco import Pool, com_conta, url_do_app
 from criarce.equipes import passagem, repositorio
@@ -28,7 +28,7 @@ from criarce.erros import Conflito, ContaDeOutroTipo, CopiaDivergente, Idempoten
 from criarce.jornada.repositorio import RepositorioJornada
 from criarce.jornada.schema import Jornada
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import gravar_plano
+from criarce.planos.repositorio import Base, gravar_plano
 from criarce.planos.schema import Plano, plano_padrao
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import Conta, abrir_conta, abrir_conta_pessoal, travar_participacao
@@ -61,20 +61,22 @@ async def pessoas(con: Con, pool: Pool, chaves: Chaves) -> None:
 
 
 @pytest.fixture
-def de_ana(pool: Pool, chaves: Chaves) -> RepositorioPlanos:
-    return RepositorioPlanos(pool, chaves, ANA)
+def de_ana(pool: Pool, chaves: Chaves) -> SemVersao:
+    return SemVersao(pool, chaves, ANA)
 
 
 @pytest.fixture
-def de_bia(pool: Pool, chaves: Chaves) -> RepositorioPlanos:
-    return RepositorioPlanos(pool, chaves, BIA)
+def de_bia(pool: Pool, chaves: Chaves) -> SemVersao:
+    return SemVersao(pool, chaves, BIA)
 
 
-async def editar(repo: RepositorioPlanos, plano_id: str, empresa: str, chave: str | None = None) -> Plano:
-    return await repo.salvar_secao(plano_id, "capa", {"empresa": empresa}, chave)
+async def editar(
+    repo: SemVersao, plano_id: str, empresa: str, chave: str | None = None, base: Base | None = None
+) -> Plano:
+    return await repo.salvar_secao(plano_id, "capa", {"empresa": empresa}, chave, base)
 
 
-async def planos(repo: RepositorioPlanos) -> dict[str, Plano | None]:
+async def planos(repo: SemVersao) -> dict[str, Plano | None]:
     return {p["id"]: await repo.obter(p["id"]) for p in await repo.listar()}
 
 
@@ -105,7 +107,7 @@ async def estado(con: Con) -> list[Any]:
 
 
 async def test_a_copia_tem_o_mesmo_conteudo_e_a_mesma_versao_e_nada_aparece_em_dobro(
-    pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
+    pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao
 ) -> None:
     um, dois = await de_ana.criar("Um"), await de_ana.criar("Dois \ud800")
     await editar(de_ana, um.id, "Primeira")
@@ -163,7 +165,7 @@ async def test_a_equipe_nasce_com_a_jornada_o_perfil_e_a_auditoria_so_com_identi
 
 
 async def test_falha_no_segundo_documento_nao_deixa_efeito(
-    pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos, monkeypatch: pytest.MonkeyPatch
+    pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for nome in ("Um", "Dois", "Três"):
         await de_ana.criar(nome)
@@ -189,7 +191,7 @@ async def test_falha_no_segundo_documento_nao_deixa_efeito(
 
 @pytest.mark.parametrize("campo", ["current_version = new.current_version + 1", "pii_envelope = '\\x00'"])
 async def test_copia_diferente_do_original_desfaz_tudo(
-    campo: str, pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
+    campo: str, pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao
 ) -> None:
     await de_ana.criar("Um")
     antes = await estado(con)
@@ -217,9 +219,7 @@ async def test_repetir_devolve_a_mesma_equipe_a_quem_participa_em_qualquer_papel
     assert await estado(con) == antes
 
 
-async def test_pedidos_simultaneos_criam_uma_so(
-    pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
-) -> None:
+async def test_pedidos_simultaneos_criam_uma_so(pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao) -> None:
     plano = await de_ana.criar("Um")
     async with con.transaction():
         await repositorio.travar_pessoas(con, [ANA.usuario_id])
@@ -233,7 +233,7 @@ async def test_pedidos_simultaneos_criam_uma_so(
 
 
 async def test_sem_a_trava_o_indice_unico_ainda_impede_a_segunda_equipe(
-    pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos, monkeypatch: pytest.MonkeyPatch
+    pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     plano = await de_ana.criar("Um")
 
@@ -248,7 +248,7 @@ async def test_sem_a_trava_o_indice_unico_ainda_impede_a_segunda_equipe(
 
 
 async def test_a_gravacao_em_curso_termina_antes_e_vai_junto(
-    pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
+    pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao
 ) -> None:
     plano = await de_ana.criar("Um")
     editado = plano.model_copy(update={"capa": plano.capa.model_copy(update={"empresa": "Em curso"})})
@@ -264,7 +264,7 @@ async def test_a_gravacao_em_curso_termina_antes_e_vai_junto(
 
 
 async def test_criar_e_desfazer_usam_uma_conexao_por_vez(
-    url_app: str, pasta_de_chaves: Path, chaves: Chaves, de_ana: RepositorioPlanos
+    url_app: str, pasta_de_chaves: Path, chaves: Chaves, de_ana: SemVersao
 ) -> None:
     plano = await de_ana.criar("Um")
     async with (
@@ -291,7 +291,7 @@ async def test_sem_perfil_ou_com_outro_tipo_de_conta_nao_ha_equipe(pool: Pool, c
 
 
 async def test_a_saida_devolve_o_estado_do_dia_da_entrada_e_a_equipe_fica_com_o_seu(
-    pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos, de_bia: RepositorioPlanos
+    pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao, de_bia: SemVersao
 ) -> None:
     equipe = await criar(pool, chaves)
     trazido = await editar(de_bia, (await de_bia.criar("Da Bia")).id, "Na entrada")
@@ -307,7 +307,7 @@ async def test_a_saida_devolve_o_estado_do_dia_da_entrada_e_a_equipe_fica_com_o_
 
 
 async def test_quem_sai_edita_e_volta_traz_um_documento_novo_e_mantem_o_da_equipe(
-    pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos, de_bia: RepositorioPlanos
+    pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao, de_bia: SemVersao
 ) -> None:
     equipe = await criar(pool, chaves)
     trazido = await de_bia.criar("Da Bia", CHAVE)
@@ -338,7 +338,7 @@ async def test_quem_sai_edita_e_volta_traz_um_documento_novo_e_mantem_o_da_equip
 
 
 async def test_a_devolucao_se_limita_aos_originais_da_participacao(
-    pool: Pool, chaves: Chaves, con: Con, de_bia: RepositorioPlanos
+    pool: Pool, chaves: Chaves, con: Con, de_bia: SemVersao
 ) -> None:
     equipe = await criar(pool, chaves)
     primeiro = await de_bia.criar("Primeiro")
@@ -358,7 +358,7 @@ async def test_a_devolucao_se_limita_aos_originais_da_participacao(
 
 
 async def test_a_secao_gravada_durante_a_volta_a_equipe_vai_para_o_documento_que_a_pessoa_trouxe(
-    pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos, de_bia: RepositorioPlanos
+    pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao, de_bia: SemVersao
 ) -> None:
     equipe = await criar(pool, chaves)
     trazido = await de_bia.criar("Da Bia")
@@ -376,13 +376,14 @@ async def test_a_secao_gravada_durante_a_volta_a_equipe_vai_para_o_documento_que
         )
         assert await passagem.levar_documentos(con, chaves, pessoal, da_equipe, participacao_id) == 1
 
-    salvo = await mudar_durante(con, BIA.usuario_id, editar(de_bia, trazido.id, "Durante"), voltar)
+    pedido = editar(de_bia, trazido.id, "Durante", base=await de_bia.base(trazido.id))
+    salvo = await mudar_durante(con, BIA.usuario_id, pedido, voltar)
     assert (salvo.id != trazido.id, salvo.capa.empresa) == (True, "Durante")
     assert await planos(de_ana) == {trazido.id: na_equipe, salvo.id: salvo}
 
 
 async def test_dois_colegas_com_o_mesmo_id_de_plano_ficam_com_dois_documentos(
-    pool: Pool, chaves: Chaves, de_ana: RepositorioPlanos, de_bia: RepositorioPlanos
+    pool: Pool, chaves: Chaves, de_ana: SemVersao, de_bia: SemVersao
 ) -> None:
     for acesso, nome in ((ANA, "Da Ana"), (BIA, "Da Bia")):
         conta = await abrir_conta(pool, chaves, acesso)
@@ -399,7 +400,7 @@ async def test_dois_colegas_com_o_mesmo_id_de_plano_ficam_com_dois_documentos(
 
 
 async def test_criacao_reenviada_depois_da_passagem_devolve_o_mesmo_plano(
-    pool: Pool, chaves: Chaves, de_ana: RepositorioPlanos
+    pool: Pool, chaves: Chaves, de_ana: SemVersao
 ) -> None:
     plano = await de_ana.criar("Padaria", CHAVE)
     equipe = await criar(pool, chaves)
@@ -414,7 +415,7 @@ async def test_criacao_reenviada_depois_da_passagem_devolve_o_mesmo_plano(
 
 
 async def test_o_id_vem_da_pessoa_e_da_chave_e_nunca_substitui_outro_conteudo(
-    pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos, de_bia: RepositorioPlanos
+    pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao, de_bia: SemVersao
 ) -> None:
     da_ana, da_bia = await de_ana.criar("Padaria", CHAVE), await de_bia.criar("Padaria", CHAVE)
     assert da_ana.id != da_bia.id

@@ -342,27 +342,27 @@ async def _conferir_saida(
 ) -> None:
     """Lança `fora_da_equipe` se o texto pode ser o de uma equipe que a pessoa deixou."""
     deixadas = await con.fetch(
-        "select distinct equipe_id from equipe_pessoas where usuario_id = $1 and saida_em is not null"
-        " and equipe_id is distinct from $2",
+        "select distinct equipe_id from equipe_pessoas where usuario_id = $1 and saida_em is not null",
         conta.usuario_id,
-        conta.equipe_id,
     )
     if not deixadas:
         return
-    if not conta.equipe_id and not (atual and base and base.entity_id == atual.entity_id):
+    if not base or (not conta.equipe_id and not (atual and base.entity_id == atual.entity_id)):
         raise fora_da_equipe()
-    # Só identificadores, na conta de cada equipe deixada: o documento da base, ou esta chave, é de lá?
+    # Só identificadores, na conta de cada equipe deixada: o documento da base, ou uma destas chaves, é de lá?
     for linha in deixadas:
+        if linha["equipe_id"] == conta.equipe_id:
+            continue
         da_equipe = account_hash(chaves, sujeito_da_equipe(linha["equipe_id"]))
         await assumir_conta(con, "app_agent_rw", da_equipe)
         if await con.fetchval(
             "select exists (select from entities.entity_registry where account_hash = $1 and entity_id = $2)"
             " or exists (select from idempotency.keys where account_hash = $1 and operation = $3"
-            " and idempotency_key = $4)",
+            " and idempotency_key = any($4))",
             da_equipe,
-            base and base.entity_id,
+            base.entity_id,
             _SALVAR_SECAO,
-            chave,
+            [chave, *base.pendentes],
         ):
             raise fora_da_equipe()
     await assumir_conta(con, "app_agent_rw", conta.account_hash)
@@ -389,16 +389,19 @@ def _dados(plano: Plano, secao: str) -> dict[str, Any]:
 
 
 async def _segue_da_base(
-    con: Conexao, conta: Conta, pessoal: Conta | None, atual: PlanoLido, secao: str, base: Base
+    con: Conexao, conta: Conta, pessoal: Conta | None, atual: PlanoLido, secao: str, recebido: object, base: Base
 ) -> bool:
-    """Se a seção ainda está como na versão de referência: a maior entre a base e as pendentes que gravaram."""
+    """Se a seção já tem o texto recebido, ou está como na maior versão entre a base e as pendentes que gravaram."""
     documentos = [(conta, atual.entity_id)]
     # Até a versão copiada, o histórico do que a pessoa trouxe nesta participação está na conta pessoal dela, com a
     # mesma contagem.
     if pessoal and (original := await _original(con, conta, atual.entity_id)):
         documentos.append((pessoal, original))
+    # Antes de comparar o texto: a resposta traz a versão deste documento, e a aba de outro passaria a gravar aqui.
     if base.entity_id not in [entity_id for _, entity_id in documentos]:
         return False
+    if _dados(atual.plano, secao) == recebido:
+        return True
 
     maior, referencia = 0, None
     for dona, entity_id in documentos:
@@ -523,8 +526,8 @@ class RepositorioPlanos:
             if not atual:
                 return _NAO_ENCONTRADO
             # shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3
-            igual = _dados(atual.plano, secao) == recebido
-            if base and not igual and not await _segue_da_base(con, conta, pessoal, atual, secao, base):
+            # Só de quem nunca saiu de uma equipe: `_conferir_saida` já recusou as demais sem base.
+            if base and not await _segue_da_base(con, conta, pessoal, atual, secao, recebido, base):
                 raise Conflito(
                     "secao_alterada", "Esta seção mudou depois que você a abriu. O seu texto não foi gravado."
                 )

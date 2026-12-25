@@ -11,8 +11,7 @@ from uuid import UUID
 
 import asyncpg
 import pytest
-from conftest import Con, formar_equipe, mudar_durante, sair_da_equipe, tabela
-from conftest import SemVersao as RepositorioPlanos
+from conftest import Con, SemVersao, formar_equipe, mudar_durante, sair_da_equipe, tabela
 from cryptography.exceptions import InvalidTag
 from pydantic import ValidationError
 
@@ -43,45 +42,45 @@ CHAVE, CHAVE2 = "chave-de-teste-0001", "chave-de-teste-0002"
 
 
 @pytest.fixture
-def repo(pool: Pool, chaves: Chaves) -> RepositorioPlanos:
-    return RepositorioPlanos(pool, chaves)
+def repo(pool: Pool, chaves: Chaves) -> SemVersao:
+    return SemVersao(pool, chaves)
 
 
 @pytest.fixture
-def de_ana(pool: Pool, chaves: Chaves) -> RepositorioPlanos:
-    return RepositorioPlanos(pool, chaves, ANA)
+def de_ana(pool: Pool, chaves: Chaves) -> SemVersao:
+    return SemVersao(pool, chaves, ANA)
 
 
 @pytest.fixture
-def de_bia(pool: Pool, chaves: Chaves) -> RepositorioPlanos:
-    return RepositorioPlanos(pool, chaves, BIA)
+def de_bia(pool: Pool, chaves: Chaves) -> SemVersao:
+    return SemVersao(pool, chaves, BIA)
 
 
-async def obter(repo: RepositorioPlanos, plano_id: str) -> Plano:
+async def obter(repo: SemVersao, plano_id: str) -> Plano:
     plano = await repo.obter(plano_id)
     assert plano
     return plano
 
 
-async def ids(repo: RepositorioPlanos) -> list[str]:
+async def ids(repo: SemVersao) -> list[str]:
     return [p["id"] for p in await repo.listar()]
 
 
 # contrato-repositorio.ts
 
 
-async def test_cria_e_obtem_um_plano(repo: RepositorioPlanos) -> None:
+async def test_cria_e_obtem_um_plano(repo: SemVersao) -> None:
     criado = await repo.criar("Padaria")
     assert criado.nome == "Padaria"
     assert await repo.obter(criado.id) == criado
 
 
-async def test_devolve_none_para_plano_inexistente_ou_id_invalido(repo: RepositorioPlanos) -> None:
+async def test_devolve_none_para_plano_inexistente_ou_id_invalido(repo: SemVersao) -> None:
     for plano_id in ("inexistente", "../segredo", "a/b"):
         assert await repo.obter(plano_id) is None
 
 
-async def test_salva_uma_secao_e_atualiza_atualizado_em(repo: RepositorioPlanos) -> None:
+async def test_salva_uma_secao_e_atualiza_atualizado_em(repo: SemVersao) -> None:
     criado = await repo.criar("Padaria")
     salvo = await repo.salvar_secao(criado.id, "capa", {"empresa": "Padaria Sol"})
     assert salvo.capa.empresa == "Padaria Sol"
@@ -90,7 +89,7 @@ async def test_salva_uma_secao_e_atualiza_atualizado_em(repo: RepositorioPlanos)
 
 
 async def test_cada_gravacao_avanca_atualizado_em_mesmo_no_mesmo_instante_ou_adiante_do_relogio(
-    repo: RepositorioPlanos, monkeypatch: pytest.MonkeyPatch
+    repo: SemVersao, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     agora = datetime.fromisoformat("2026-12-22T12:00:00.500+00:00")
 
@@ -107,13 +106,13 @@ async def test_cada_gravacao_avanca_atualizado_em_mesmo_no_mesmo_instante_ou_adi
     assert datas == [f"2026-12-22T12:00:00.50{n}Z" for n in range(3)]
 
 
-async def test_salva_as_avaliacoes_do_plano(repo: RepositorioPlanos) -> None:
+async def test_salva_as_avaliacoes_do_plano(repo: SemVersao) -> None:
     criado = await repo.criar("Padaria")
     await repo.salvar_secao(criado.id, "avaliacoes", {"capa.empresa": "Ótimo"})
     assert (await obter(repo, criado.id)).avaliacoes == {"capa.empresa": "Ótimo"}
 
 
-async def test_rejeita_secao_invalida_e_plano_inexistente(repo: RepositorioPlanos) -> None:
+async def test_rejeita_secao_invalida_e_plano_inexistente(repo: SemVersao) -> None:
     criado = await repo.criar("Padaria")
     with pytest.raises(ValidationError):
         await repo.salvar_secao(criado.id, "capa", {"empresa": 42})
@@ -122,7 +121,7 @@ async def test_rejeita_secao_invalida_e_plano_inexistente(repo: RepositorioPlano
             await repo.salvar_secao(plano_id, "capa", {})
 
 
-async def test_secao_invalida_nao_grava_nada(repo: RepositorioPlanos) -> None:
+async def test_secao_invalida_nao_grava_nada(repo: SemVersao) -> None:
     criado = await repo.criar("Padaria")
     antes = await repo.salvar_secao(criado.id, "fofa", {"forcas": ["Marca forte"]})
     with pytest.raises(ValidationError):
@@ -131,7 +130,7 @@ async def test_secao_invalida_nao_grava_nada(repo: RepositorioPlanos) -> None:
     assert antes.fofa.forcas == ["Marca forte"]
 
 
-async def test_lista_planos_com_id_nome_e_atualizado_em(repo: RepositorioPlanos) -> None:
+async def test_lista_planos_com_id_nome_e_atualizado_em(repo: SemVersao) -> None:
     a, b = await repo.criar("A"), await repo.criar("B")
     lista = await repo.listar()
     assert {p["id"]: p for p in lista} == {
@@ -139,14 +138,14 @@ async def test_lista_planos_com_id_nome_e_atualizado_em(repo: RepositorioPlanos)
     }
 
 
-async def test_lista_o_plano_pelo_nome_da_empresa_ou_pelo_de_criacao(repo: RepositorioPlanos) -> None:
+async def test_lista_o_plano_pelo_nome_da_empresa_ou_pelo_de_criacao(repo: SemVersao) -> None:
     com_empresa, sem_empresa = await repo.criar("Novo plano"), await repo.criar("Novo plano")
     await repo.salvar_secao(com_empresa.id, "capa", {"empresa": "  Jangada Robótica  "})
     nomes = {p["id"]: p["nome"] for p in await repo.listar()}
     assert nomes == {com_empresa.id: "Jangada Robótica", sem_empresa.id: "Novo plano"}
 
 
-async def test_lista_do_mais_recente_para_o_mais_antigo(repo: RepositorioPlanos) -> None:
+async def test_lista_do_mais_recente_para_o_mais_antigo(repo: SemVersao) -> None:
     a = await repo.criar("A")
     await repo.criar("B")
     await asyncio.sleep(0.02)
@@ -161,7 +160,7 @@ async def test_lista_do_mais_recente_para_o_mais_antigo(repo: RepositorioPlanos)
 
 
 async def test_capa_e_sumario_salvos_ao_mesmo_tempo_nenhum_se_perde_e_fica_o_maior_horario(
-    repo: RepositorioPlanos,
+    repo: SemVersao,
 ) -> None:
     criado = await repo.criar("A")
     salvos = await asyncio.gather(
@@ -175,7 +174,7 @@ async def test_capa_e_sumario_salvos_ao_mesmo_tempo_nenhum_se_perde_e_fica_o_mai
 
 
 async def test_nome_empresa_e_conteudo_nao_aparecem_em_texto_claro_em_nenhuma_tabela_nova(
-    repo: RepositorioPlanos, con: Con
+    repo: SemVersao, con: Con
 ) -> None:
     marca = "Marca-Sigilosa"
     criado = await repo.criar(f"{marca} nome")
@@ -197,9 +196,7 @@ async def test_nome_empresa_e_conteudo_nao_aparecem_em_texto_claro_em_nenhuma_ta
 
 
 # A compressão já esconde o texto: só abrir o envelope prova que ele está cifrado.
-async def test_sem_a_dek_da_conta_nenhum_envelope_abre(
-    repo: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
-) -> None:
+async def test_sem_a_dek_da_conta_nenhum_envelope_abre(repo: SemVersao, pool: Pool, chaves: Chaves, con: Con) -> None:
     criado = await repo.criar("Padaria")
     conta = await abrir_conta(pool, chaves, None)
     (entidade,) = await tabela(con, ENTIDADES)
@@ -214,7 +211,7 @@ async def test_sem_a_dek_da_conta_nenhum_envelope_abre(
 
 
 async def test_envelope_da_versao_1_nao_abre_no_lugar_da_versao_2_no_registro_nem_no_historico(
-    repo: RepositorioPlanos, con: Con
+    repo: SemVersao, con: Con
 ) -> None:
     criado = await repo.criar("Padaria")
     await repo.salvar_secao(criado.id, "capa", {"empresa": "Nova"}, CHAVE)
@@ -236,20 +233,20 @@ async def test_envelope_da_versao_1_nao_abre_no_lugar_da_versao_2_no_registro_ne
         await repo.salvar_secao(criado.id, "capa", {"empresa": "Nova"}, CHAVE)
 
 
-async def test_criar_duas_vezes_com_a_mesma_chave_devolve_o_mesmo_plano_e_lista_so_um(repo: RepositorioPlanos) -> None:
+async def test_criar_duas_vezes_com_a_mesma_chave_devolve_o_mesmo_plano_e_lista_so_um(repo: SemVersao) -> None:
     a, b = await asyncio.gather(repo.criar("Padaria", CHAVE), repo.criar("Padaria", CHAVE))
     assert a == b == await repo.criar("Padaria", CHAVE)
     assert await ids(repo) == [a.id]
 
 
-async def test_nomes_iguais_com_chaves_diferentes_criam_dois_planos(repo: RepositorioPlanos) -> None:
+async def test_nomes_iguais_com_chaves_diferentes_criam_dois_planos(repo: SemVersao) -> None:
     await repo.criar("Padaria", CHAVE)
     await repo.criar("Padaria", CHAVE2)
     assert [p["nome"] for p in await repo.listar()] == ["Padaria", "Padaria"]
 
 
 async def test_mesma_chave_com_outro_conteudo_lanca_idempotencia_error_409_e_nao_grava(
-    repo: RepositorioPlanos,
+    repo: SemVersao,
 ) -> None:
     await repo.criar("Padaria", CHAVE)
     with pytest.raises(IdempotenciaError) as erro:
@@ -258,7 +255,7 @@ async def test_mesma_chave_com_outro_conteudo_lanca_idempotencia_error_409_e_nao
     assert len(await repo.listar()) == 1
 
 
-async def test_replay_de_uma_gravacao_antiga_devolve_a_resposta_daquela_versao(repo: RepositorioPlanos) -> None:
+async def test_replay_de_uma_gravacao_antiga_devolve_a_resposta_daquela_versao(repo: SemVersao) -> None:
     plano_id = (await repo.criar("Padaria")).id
     primeira = await repo.salvar_secao(plano_id, "capa", {"empresa": "Primeira"}, CHAVE)
     segunda = await repo.salvar_secao(plano_id, "capa", {"empresa": "Segunda"}, CHAVE2)
@@ -266,14 +263,14 @@ async def test_replay_de_uma_gravacao_antiga_devolve_a_resposta_daquela_versao(r
     assert await repo.obter(plano_id) == segunda
 
 
-async def test_replay_de_um_plano_nao_encontrado_continua_nao_encontrado(repo: RepositorioPlanos) -> None:
+async def test_replay_de_um_plano_nao_encontrado_continua_nao_encontrado(repo: SemVersao) -> None:
     for _ in range(2):
         with pytest.raises(PlanoNaoEncontrado):
             await repo.salvar_secao("nao-existe", "capa", {}, CHAVE)
 
 
 async def test_alias_leva_o_id_antigo_ao_plano_canonico_em_obter_e_salvar_secao(
-    repo: RepositorioPlanos, chaves: Chaves, con: Con
+    repo: SemVersao, chaves: Chaves, con: Con
 ) -> None:
     canonico, antigo = await repo.criar("Canônico"), await repo.criar("Antigo")
 
@@ -302,7 +299,7 @@ async def test_alias_leva_o_id_antigo_ao_plano_canonico_em_obter_e_salvar_secao(
     assert (await entidade_de(canonico.id))["current_version"] == 2
 
 
-async def test_plano_removido_nao_e_listado_obtido_nem_alterado(repo: RepositorioPlanos, con: Con) -> None:
+async def test_plano_removido_nao_e_listado_obtido_nem_alterado(repo: SemVersao, con: Con) -> None:
     criado = await repo.criar("Removido")
     await con.execute(f"update {ENTIDADES} set status = 'tombstoned', tombstone_reason = 'teste'")
     assert await repo.listar() == []
@@ -311,11 +308,9 @@ async def test_plano_removido_nao_e_listado_obtido_nem_alterado(repo: Repositori
         await repo.salvar_secao(criado.id, "capa", {})
 
 
-async def test_chave_mestra_diferente_da_do_banco_lanca_em_listar_sem_lista_vazia(
-    repo: RepositorioPlanos, pool: Pool
-) -> None:
+async def test_chave_mestra_diferente_da_do_banco_lanca_em_listar_sem_lista_vazia(repo: SemVersao, pool: Pool) -> None:
     await repo.criar("Padaria")
-    com_outra = RepositorioPlanos(pool, derivar_chaves(b"\x02" * 32))
+    com_outra = SemVersao(pool, derivar_chaves(b"\x02" * 32))
     with pytest.raises(ChaveMestraError):
         await com_outra.listar()
     with pytest.raises(ChaveMestraError):
@@ -323,7 +318,7 @@ async def test_chave_mestra_diferente_da_do_banco_lanca_em_listar_sem_lista_vazi
 
 
 async def test_plano_gravado_antes_de_existir_a_secao_marketing_recebe_os_padroes_do_schema(
-    repo: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+    repo: SemVersao, pool: Pool, chaves: Chaves, con: Con
 ) -> None:
     criado = await repo.criar("Antigo")
     conta = await abrir_conta(pool, chaves, None)
@@ -335,7 +330,7 @@ async def test_plano_gravado_antes_de_existir_a_secao_marketing_recebe_os_padroe
 
 
 # No lugar da equivalência com o repositório em arquivo, que não existe aqui: todas as seções voltam como foram.
-async def test_obter_de_um_plano_completo_devolve_todas_as_secoes_salvas(repo: RepositorioPlanos) -> None:
+async def test_obter_de_um_plano_completo_devolve_todas_as_secoes_salvas(repo: SemVersao) -> None:
     criado = await repo.criar("Padaria")
     padrao = serializar(criado)
     secoes: dict[str, Any] = {
@@ -358,9 +353,7 @@ async def test_obter_de_um_plano_completo_devolve_todas_as_secoes_salvas(repo: R
 # planos por usuário
 
 
-async def test_cada_usuario_so_lista_abre_e_altera_os_proprios_planos(
-    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos
-) -> None:
+async def test_cada_usuario_so_lista_abre_e_altera_os_proprios_planos(de_ana: SemVersao, de_bia: SemVersao) -> None:
     plano = await de_ana.criar("Da Ana")
     assert await de_bia.listar() == []
     assert await de_bia.obter(plano.id) is None
@@ -370,7 +363,7 @@ async def test_cada_usuario_so_lista_abre_e_altera_os_proprios_planos(
 
 
 async def test_gravacao_recusada_de_outro_usuario_nao_muda_secao_avaliacoes_nem_horario(
-    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, repo: RepositorioPlanos
+    de_ana: SemVersao, de_bia: SemVersao, repo: SemVersao
 ) -> None:
     plano_id = (await de_ana.criar("Da Ana")).id
     antes = await de_ana.salvar_secao(plano_id, "avaliacoes", {"mercado": "Bom"})
@@ -381,7 +374,7 @@ async def test_gravacao_recusada_de_outro_usuario_nao_muda_secao_avaliacoes_nem_
     assert await de_ana.obter(plano_id) == antes
 
 
-async def test_plano_sem_dono_nao_aparece_para_quem_entrou(repo: RepositorioPlanos, de_ana: RepositorioPlanos) -> None:
+async def test_plano_sem_dono_nao_aparece_para_quem_entrou(repo: SemVersao, de_ana: SemVersao) -> None:
     antigo = await repo.criar("Antigo")
     assert await de_ana.obter(antigo.id) is None
     assert await de_ana.listar() == []
@@ -389,23 +382,23 @@ async def test_plano_sem_dono_nao_aparece_para_quem_entrou(repo: RepositorioPlan
         await de_ana.salvar_secao(antigo.id, "capa", {})
 
 
-async def test_sem_usuario_enxerga_so_os_planos_sem_dono(repo: RepositorioPlanos, de_ana: RepositorioPlanos) -> None:
+async def test_sem_usuario_enxerga_so_os_planos_sem_dono(repo: SemVersao, de_ana: SemVersao) -> None:
     da_ana, antigo = await de_ana.criar("Da Ana"), await repo.criar("Antigo")
     assert await ids(repo) == [antigo.id]
     assert await repo.obter(da_ana.id) is None
 
 
-async def test_criar_grava_o_plano_na_conta_de_quem_criou(de_ana: RepositorioPlanos, chaves: Chaves, con: Con) -> None:
+async def test_criar_grava_o_plano_na_conta_de_quem_criou(de_ana: SemVersao, chaves: Chaves, con: Con) -> None:
     await de_ana.criar("Da Ana")
     contas = [e["account_hash"] for e in await tabela(con, ENTIDADES)]
     assert contas == [account_hash(chaves, str(USUARIO_ANA))]
 
 
 async def test_cada_gravacao_cria_uma_versao_e_uma_transacao_com_o_hash_da_sessao_que_a_fez(
-    de_ana: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+    de_ana: SemVersao, pool: Pool, chaves: Chaves, con: Con
 ) -> None:
     plano_id = (await de_ana.criar("Da Ana")).id
-    depois = RepositorioPlanos(pool, chaves, ANA2)
+    depois = SemVersao(pool, chaves, ANA2)
     assert await ids(depois) == [plano_id]
     await depois.salvar_secao(plano_id, "capa", {"empresa": "Nova"})
     await de_ana.salvar_secao(plano_id, "avaliacoes", {"mercado": "Bom"})
@@ -425,7 +418,7 @@ async def test_cada_gravacao_cria_uma_versao_e_uma_transacao_com_o_hash_da_sessa
 
 
 async def test_plano_de_outra_conta_deixa_transacao_rejected_na_conta_de_quem_tentou(
-    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, chaves: Chaves, con: Con
+    de_ana: SemVersao, de_bia: SemVersao, chaves: Chaves, con: Con
 ) -> None:
     plano_id = (await de_ana.criar("Da Ana")).id
     with pytest.raises(PlanoNaoEncontrado):
@@ -441,7 +434,7 @@ async def test_o_mesmo_conteudo_em_duas_contas_tem_hashes_diferentes_e_nenhum_e_
 ) -> None:
     plano = plano_padrao("Padaria")
     for acesso in (ANA, BIA):
-        await RepositorioPlanos(pool, chaves, acesso).criar("Padaria")
+        await SemVersao(pool, chaves, acesso).criar("Padaria")
         conta = await abrir_conta(pool, chaves, acesso)
         await con.execute(f"update {ENTIDADES} set status = 'tombstoned' where account_hash = $1", conta.account_hash)
         async with com_conta(pool, conta.account_hash) as tx:
@@ -459,7 +452,7 @@ async def test_o_mesmo_conteudo_em_duas_contas_tem_hashes_diferentes_e_nenhum_e_
         assert sha256(prefixo + canonicalizar(sem_datas)) not in impressoes
 
 
-async def test_secao_invalida_nao_abre_transacao_no_ledger(de_ana: RepositorioPlanos, con: Con) -> None:
+async def test_secao_invalida_nao_abre_transacao_no_ledger(de_ana: SemVersao, con: Con) -> None:
     plano_id = (await de_ana.criar("Da Ana")).id
     with pytest.raises(ValidationError):
         await de_ana.salvar_secao(plano_id, "capa", {"empresa": 42})
@@ -467,7 +460,7 @@ async def test_secao_invalida_nao_abre_transacao_no_ledger(de_ana: RepositorioPl
 
 
 async def test_recusar_deixa_auditoria_denied_na_conta_de_quem_pediu(
-    de_ana: RepositorioPlanos, chaves: Chaves, con: Con
+    de_ana: SemVersao, chaves: Chaves, con: Con
 ) -> None:
     await de_ana.recusar("plano.criar", "corpo_invalido", CHAVE)
     (linha,) = await tabela(con, "audit.agent_action_log")
@@ -476,12 +469,10 @@ async def test_recusar_deixa_auditoria_denied_na_conta_de_quem_pediu(
     assert tuple(linha[c] for c in campos) == (conta, "plano.criar", "denied", CHAVE, {"motivo": "corpo_invalido"})
 
 
-async def test_se_o_registro_falhar_a_alteracao_e_desfeita(
-    de_ana: RepositorioPlanos, pool: Pool, chaves: Chaves
-) -> None:
+async def test_se_o_registro_falhar_a_alteracao_e_desfeita(de_ana: SemVersao, pool: Pool, chaves: Chaves) -> None:
     criado = await de_ana.criar("Da Ana")
     # O Postgres recusa o byte nulo no ator da versão e da transação.
-    sem_registro = RepositorioPlanos(pool, chaves, Acesso(USUARIO_ANA, "\0"))
+    sem_registro = SemVersao(pool, chaves, Acesso(USUARIO_ANA, "\0"))
     with pytest.raises(asyncpg.CharacterNotInRepertoireError):
         await sem_registro.salvar_secao(criado.id, "capa", {"empresa": "Nova"})
     with pytest.raises(asyncpg.CharacterNotInRepertoireError):
@@ -490,7 +481,7 @@ async def test_se_o_registro_falhar_a_alteracao_e_desfeita(
     assert len(await de_ana.listar()) == 1
 
 
-async def test_com_o_login_desativado_o_ator_e_system_e_sem_login(repo: RepositorioPlanos, con: Con) -> None:
+async def test_com_o_login_desativado_o_ator_e_system_e_sem_login(repo: SemVersao, con: Con) -> None:
     plano_id = (await repo.criar("Local")).id
     assert (await repo.salvar_secao(plano_id, "capa", {"empresa": "Nova"})).capa.empresa == "Nova"
     atores = [(t["actor_type"], t["actor_id"]) for t in await tabela(con, LEDGER)]
@@ -515,7 +506,7 @@ async def linhas_da(con: Con, conta: Conta) -> dict[str, list[Any]]:
 
 
 async def test_colegas_listam_abrem_e_gravam_os_mesmos_planos(
-    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+    de_ana: SemVersao, de_bia: SemVersao, pool: Pool, chaves: Chaves, con: Con
 ) -> None:
     so_da_ana = await de_ana.criar("Só da Ana")
     await formar_equipe(con, pool, chaves, ANA.usuario_id, BIA.usuario_id)
@@ -532,7 +523,7 @@ async def test_colegas_listam_abrem_e_gravam_os_mesmos_planos(
 
 
 async def test_entrada_durante_o_pedido_grava_na_equipe(
-    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+    de_ana: SemVersao, de_bia: SemVersao, pool: Pool, chaves: Chaves, con: Con
 ) -> None:
     pessoal = await abrir_conta(pool, chaves, ANA)
     criado = await mudar_durante(
@@ -550,7 +541,7 @@ async def test_entrada_durante_o_pedido_grava_na_equipe(
 
 
 async def test_entrada_durante_a_gravacao_de_uma_secao_grava_na_copia_da_equipe(
-    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+    de_ana: SemVersao, de_bia: SemVersao, pool: Pool, chaves: Chaves, con: Con
 ) -> None:
     plano = await de_ana.criar("Padaria")
     pessoal = await abrir_conta(pool, chaves, ANA)
@@ -570,7 +561,7 @@ async def test_entrada_durante_a_gravacao_de_uma_secao_grava_na_copia_da_equipe(
 
 @pytest.mark.parametrize("destino", ["nenhuma equipe", "outra equipe"])
 async def test_saida_durante_o_pedido_recusa_e_nao_grava_na_conta_pessoal(
-    destino: str, de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+    destino: str, de_ana: SemVersao, de_bia: SemVersao, pool: Pool, chaves: Chaves, con: Con
 ) -> None:
     plano = await de_ana.criar("Padaria")
     equipe_id = await formar_equipe(con, pool, chaves, ANA.usuario_id, BIA.usuario_id)
@@ -593,7 +584,7 @@ async def test_saida_durante_o_pedido_recusa_e_nao_grava_na_conta_pessoal(
     assert await de_bia.obter(plano.id) == plano
 
 
-async def test_a_gravacao_espera_a_trava_exclusiva_de_outra_conexao(de_ana: RepositorioPlanos, con: Con) -> None:
+async def test_a_gravacao_espera_a_trava_exclusiva_de_outra_conexao(de_ana: SemVersao, con: Con) -> None:
     async def conferir() -> None:
         assert await tabela(con, LEDGER) == []
 
@@ -602,7 +593,7 @@ async def test_a_gravacao_espera_a_trava_exclusiva_de_outra_conexao(de_ana: Repo
 
 
 async def test_quem_entrou_e_repete_o_pedido_com_a_mesma_chave_nao_conflita_nem_mistura_as_contas(
-    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+    de_ana: SemVersao, de_bia: SemVersao, pool: Pool, chaves: Chaves, con: Con
 ) -> None:
     # Gravados na conta pessoal, com as respostas perdidas.
     plano = await de_ana.criar("Padaria", CHAVE)
@@ -664,7 +655,7 @@ async def test_abre_reconhece_e_regrava_o_que_o_typescript_gravou(pool: Pool, co
         comando = f"insert into {nome} select * from jsonb_populate_recordset(null::{nome}, $1)"
         await con.execute(comando, json.dumps(linhas))
     acesso = Acesso(UUID(gravacao["acesso"]["usuarioId"]), gravacao["acesso"]["sessaoHash"])
-    repo = RepositorioPlanos(pool, chaves, acesso)
+    repo = SemVersao(pool, chaves, acesso)
     criado, secoes = gravacao["criado"], gravacao["secoes"]
     plano_id, ultimo = criado["resposta"]["id"], secoes[-1]["resposta"]
 

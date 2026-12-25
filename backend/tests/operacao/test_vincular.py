@@ -6,8 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import Con, formar_equipe, mudar_durante, sair_da_equipe, tabela
-from conftest import SemVersao as RepositorioPlanos
+from conftest import Con, SemVersao, formar_equipe, mudar_durante, sair_da_equipe, tabela
 
 from criarce.banco import Pool, com_conta, criar_pool
 from criarce.config import Config
@@ -96,7 +95,7 @@ async def gravar_na_origem(pool: Pool, chaves: Chaves) -> None:
 
 
 async def test_o_plano_passa_para_a_pessoa_com_o_mesmo_id_e_fica_tombstoned_em_sem_login(
-    importar: Importar, pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos, sem_login: RepositorioPlanos
+    importar: Importar, pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao, sem_login: SemVersao
 ) -> None:
     await importar(DADO)
     assert await vincular_plano(pool, chaves, f" {EMAIL.upper()} ", "p1") == "vinculado"
@@ -122,7 +121,7 @@ async def test_o_plano_passa_para_a_pessoa_com_o_mesmo_id_e_fica_tombstoned_em_s
 
 
 async def test_email_ou_plano_desconhecido_nao_muda_nada(
-    importar: Importar, pool: Pool, chaves: Chaves, de_ana: RepositorioPlanos, sem_login: RepositorioPlanos
+    importar: Importar, pool: Pool, chaves: Chaves, de_ana: SemVersao, sem_login: SemVersao
 ) -> None:
     await importar(DADO)
     assert await vincular_plano(pool, chaves, "ninguem@exemplo.com", "p1") == "usuario_inexistente"
@@ -138,8 +137,8 @@ async def test_importar_ou_migrar_de_novo_nao_recria_em_sem_login_o_plano_ja_vin
     pool: Pool,
     chaves: Chaves,
     con: Con,
-    de_ana: RepositorioPlanos,
-    sem_login: RepositorioPlanos,
+    de_ana: SemVersao,
+    sem_login: SemVersao,
 ) -> None:
     await inserir_legado(DADO)
     await migrar_legados(pool, chaves)
@@ -154,7 +153,7 @@ async def test_importar_ou_migrar_de_novo_nao_recria_em_sem_login_o_plano_ja_vin
 
 
 async def test_nao_sobrescreve_a_versao_mais_nova_que_a_pessoa_ja_tem(
-    importar: Importar, vincular_p1: Vincular, de_ana: RepositorioPlanos, sem_login: RepositorioPlanos
+    importar: Importar, vincular_p1: Vincular, de_ana: SemVersao, sem_login: SemVersao
 ) -> None:
     mais_novo = plano("p1", "Da Ana", MAIS_NOVA)
     await importar(mais_novo, ANA)
@@ -165,7 +164,7 @@ async def test_nao_sobrescreve_a_versao_mais_nova_que_a_pessoa_ja_tem(
 
 
 async def test_queda_entre_a_copia_e_a_remocao_o_plano_fica_nas_duas_contas_e_repetir_conclui(
-    importar: Importar, vincular_p1: Vincular, con: Con, de_ana: RepositorioPlanos, sem_login: RepositorioPlanos
+    importar: Importar, vincular_p1: Vincular, con: Con, de_ana: SemVersao, sem_login: SemVersao
 ) -> None:
     await importar(DADO)
     await cair_antes_de_remover(con, vincular_p1)
@@ -182,8 +181,8 @@ async def test_edicao_entre_a_copia_e_a_remocao_chega_a_pessoa(
     importar: Importar,
     vincular_p1: Vincular,
     monkeypatch: pytest.MonkeyPatch,
-    de_ana: RepositorioPlanos,
-    sem_login: RepositorioPlanos,
+    de_ana: SemVersao,
+    sem_login: SemVersao,
 ) -> None:
     await importar(com(atualizadoEm=atualizado_em))
     editar_no_meio(monkeypatch, lambda: sem_login.salvar_secao("p1", "capa", {"empresa": "Durante"}))
@@ -194,7 +193,7 @@ async def test_edicao_entre_a_copia_e_a_remocao_chega_a_pessoa(
 
 
 async def test_edicao_em_sem_login_depois_da_queda_e_antes_de_repetir_chega_a_pessoa(
-    importar: Importar, vincular_p1: Vincular, con: Con, de_ana: RepositorioPlanos, sem_login: RepositorioPlanos
+    importar: Importar, vincular_p1: Vincular, con: Con, de_ana: SemVersao, sem_login: SemVersao
 ) -> None:
     await importar(com(atualizadoEm=FUTURO))
     await cair_antes_de_remover(con, vincular_p1)
@@ -205,7 +204,7 @@ async def test_edicao_em_sem_login_depois_da_queda_e_antes_de_repetir_chega_a_pe
 
 
 async def test_plano_adiante_do_relogio_nas_duas_contas_a_edicao_de_sem_login_chega_a_pessoa(
-    importar: Importar, vincular_p1: Vincular, de_ana: RepositorioPlanos, sem_login: RepositorioPlanos
+    importar: Importar, vincular_p1: Vincular, de_ana: SemVersao, sem_login: SemVersao
 ) -> None:
     await importar(com(atualizadoEm=FUTURO))
     await importar(com(atualizadoEm=FUTURO), ANA)
@@ -218,7 +217,7 @@ async def test_plano_adiante_do_relogio_nas_duas_contas_a_edicao_de_sem_login_ch
 
 
 async def test_recusa_sem_remover_nem_sobrescrever_e_volta_a_funcionar_depois_que_a_pessoa_edita(
-    importar: Importar, vincular_p1: Vincular, de_ana: RepositorioPlanos, sem_login: RepositorioPlanos
+    importar: Importar, vincular_p1: Vincular, de_ana: SemVersao, sem_login: SemVersao
 ) -> None:
     await importar(DADO)
     await importar(OUTRO, ANA)
@@ -239,7 +238,7 @@ async def test_a_versao_e_nao_a_data_revela_a_mudanca_da_origem_entre_a_copia_e_
     pool: Pool,
     chaves: Chaves,
     monkeypatch: pytest.MonkeyPatch,
-    sem_login: RepositorioPlanos,
+    sem_login: SemVersao,
 ) -> None:
     await importar(DADO)
     editar_no_meio(monkeypatch, lambda: gravar_na_origem(pool, chaves))
@@ -254,7 +253,7 @@ async def test_a_mudanca_da_origem_depois_de_uma_queda_nao_repete_o_resultado_an
     pool: Pool,
     chaves: Chaves,
     con: Con,
-    sem_login: RepositorioPlanos,
+    sem_login: SemVersao,
 ) -> None:
     await importar(DADO)
     await cair_antes_de_remover(con, vincular_p1)
@@ -268,17 +267,17 @@ async def test_a_mudanca_da_origem_depois_de_uma_queda_nao_repete_o_resultado_an
 
 
 @pytest.fixture
-def de_bia(pool: Pool, chaves: Chaves) -> RepositorioPlanos:
-    return RepositorioPlanos(pool, chaves, Acesso(BIA, SESSAO))
+def de_bia(pool: Pool, chaves: Chaves) -> SemVersao:
+    return SemVersao(pool, chaves, Acesso(BIA, SESSAO))
 
 
 async def test_vinculos_simultaneos_para_pessoas_diferentes_entregam_o_plano_a_uma_so(
     importar: Importar,
     pool: Pool,
     chaves: Chaves,
-    de_ana: RepositorioPlanos,
-    de_bia: RepositorioPlanos,
-    sem_login: RepositorioPlanos,
+    de_ana: SemVersao,
+    de_bia: SemVersao,
+    sem_login: SemVersao,
 ) -> None:
     await importar(DADO)
     resultados = await asyncio.gather(*(vincular_plano(pool, chaves, email, "p1") for email in (EMAIL, EMAIL_BIA)))
@@ -309,8 +308,8 @@ async def test_importar_durante_o_vinculo_nao_devolve_o_plano_a_conta_sem_dono(
     pool: Pool,
     chaves: Chaves,
     monkeypatch: pytest.MonkeyPatch,
-    de_ana: RepositorioPlanos,
-    sem_login: RepositorioPlanos,
+    de_ana: SemVersao,
+    sem_login: SemVersao,
 ) -> None:
     # A versão nova chega entre a cópia e a remoção: acompanha o plano.
     await importar(DADO)
@@ -349,8 +348,8 @@ async def test_falha_depois_da_copia_manda_repetir_com_o_mesmo_email_e_solta_a_t
     vincular_p1: Vincular,
     con: Con,
     monkeypatch: pytest.MonkeyPatch,
-    de_ana: RepositorioPlanos,
-    sem_login: RepositorioPlanos,
+    de_ana: SemVersao,
+    sem_login: SemVersao,
 ) -> None:
     original = vincular.copiar
 
@@ -383,7 +382,7 @@ async def test_falha_antes_da_copia_nao_manda_repetir(
 
 
 async def test_entrada_em_equipe_durante_o_vinculo_leva_o_plano_a_ela(
-    importar: Importar, vincular_p1: Vincular, pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
+    importar: Importar, vincular_p1: Vincular, pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao
 ) -> None:
     await importar(DADO)
     entrar = lambda: formar_equipe(con, pool, chaves, ANA)
@@ -394,7 +393,7 @@ async def test_entrada_em_equipe_durante_o_vinculo_leva_o_plano_a_ela(
 
 
 async def test_saida_da_equipe_durante_o_vinculo_nao_diz_que_ele_parou_no_meio(
-    importar: Importar, vincular_p1: Vincular, pool: Pool, chaves: Chaves, con: Con, sem_login: RepositorioPlanos
+    importar: Importar, vincular_p1: Vincular, pool: Pool, chaves: Chaves, con: Con, sem_login: SemVersao
 ) -> None:
     await importar(DADO)
     await formar_equipe(con, pool, chaves, ANA)
@@ -405,7 +404,7 @@ async def test_saida_da_equipe_durante_o_vinculo_nao_diz_que_ele_parou_no_meio(
 
 
 async def test_entrada_em_equipe_durante_a_importacao_leva_o_plano_a_ela(
-    importar: Importar, pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
+    importar: Importar, pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao
 ) -> None:
     entrar = lambda: formar_equipe(con, pool, chaves, ANA)
     assert await mudar_durante(con, ANA, importar(DADO, ANA), entrar) == Resultado(inseridos=1)
@@ -415,7 +414,7 @@ async def test_entrada_em_equipe_durante_a_importacao_leva_o_plano_a_ela(
 async def test_comando_vincula_e_explica_cada_recusa_sem_repetir_os_argumentos(
     banco: str,
     importar: Importar,
-    de_ana: RepositorioPlanos,
+    de_ana: SemVersao,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:

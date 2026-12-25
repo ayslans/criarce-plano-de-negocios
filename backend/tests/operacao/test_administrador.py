@@ -4,8 +4,7 @@ import asyncio
 from pathlib import Path
 
 import pytest
-from conftest import Con, esperar_travas, formar_equipe, sair_da_equipe
-from conftest import SemVersao as RepositorioPlanos
+from conftest import Con, SemVersao, esperar_travas, formar_equipe, sair_da_equipe
 
 from criarce.banco import Pool, com_conta, conexao, criar_pool
 from criarce.config import Config
@@ -44,7 +43,7 @@ async def test_usuario_inexistente(pool: Pool, chaves: Chaves) -> None:
     assert await definir_administrador(pool, chaves, "ninguem@exemplo.com") == "usuario_inexistente"
 
 
-async def test_tem_documentos(pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos) -> None:
+async def test_tem_documentos(pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao) -> None:
     await de_ana.criar("Plano")
     assert await definir_administrador(pool, chaves, EMAIL) == "tem_documentos"
     assert await tipo(con) == "startup"
@@ -101,9 +100,7 @@ async def test_retirar_encerra_as_sessoes(pool: Pool, chaves: Chaves, con: Con) 
     assert [linha["user_id"] for linha in abertas] == [BIA]
 
 
-async def test_perfil_sem_documentos_nao_impede(
-    pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos
-) -> None:
+async def test_perfil_sem_documentos_nao_impede(pool: Pool, chaves: Chaves, con: Con, de_ana: SemVersao) -> None:
     # Conta aberta, um plano já removido e um registro de outro tipo.
     plano = await de_ana.criar("Plano")
     await con.execute(f"update {ENTIDADES} set status = 'tombstoned'")
@@ -118,7 +115,7 @@ async def test_perfil_sem_documentos_nao_impede(
 # Como criarce_app, que as rotas usam: a mesma transação lê a conta, volta ao app e grava em `users`.
 async def test_tem_documentos_devolve_a_conexao_ao_app(url_app: str, chaves: Chaves, pasta_de_chaves: Path) -> None:
     async with criar_pool(Config(url_app, None, False, str(pasta_de_chaves))) as app:
-        await RepositorioPlanos(app, chaves, Acesso(ANA, SESSAO)).criar("Plano")
+        await SemVersao(app, chaves, Acesso(ANA, SESSAO)).criar("Plano")
         await abrir_conta(app, chaves, Acesso(BIA, SESSAO))
         async with conexao(app) as con, con.transaction():
             assert await tem_documentos(con, chaves, ANA)
@@ -131,7 +128,7 @@ async def test_tem_documentos_devolve_a_conexao_ao_app(url_app: str, chaves: Cha
 async def test_mensagem_nao_repete_o_email(
     banco: str,
     con: Con,
-    de_ana: RepositorioPlanos,
+    de_ana: SemVersao,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:

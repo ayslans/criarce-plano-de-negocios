@@ -262,13 +262,13 @@ As três rotas de login por e-mail respondem 404 sem `RESEND_API_KEY`. A `Idempo
 | Cabeçalho | Onde | Valor |
 | --- | --- | --- |
 | `Plano-Versao` | Resposta ao criar, abrir e gravar | Identificador do documento e número da versão do texto devolvido, separados por ponto |
-| `Plano-Base` | Pedido de gravação de seção | A `Plano-Versao` em que o texto daquela seção se baseou. Sem ele, a gravação é aceita, exceto a de quem saiu de uma equipe e não está em outra |
+| `Plano-Base` | Pedido de gravação de seção | A `Plano-Versao` em que o texto daquela seção se baseou. Sem ele, a gravação é aceita, exceto a de quem já saiu de uma equipe |
 | `Plano-Pendentes` | Pedido de gravação de seção, opcional | Até 20 `Idempotency-Key`, separadas por vírgula, das gravações dessa seção ainda sem resposta |
 
 Um cabeçalho malformado recebe 400. Duas recusas respondem 409 com `motivo`, sem gravar nada e sem ocupar a `Idempotency-Key`:
 
-- `secao_alterada`: a seção mudou depois daquela versão. Mudanças em outras seções não impedem a gravação.
-- `fora_da_equipe`: a pessoa não participa mais da equipe em que o texto foi aberto.
+- `secao_alterada`: a seção mudou depois daquela versão, ou a versão é de outro documento, mesmo com o texto igual. Mudanças em outras seções não impedem a gravação.
+- `fora_da_equipe`: a pessoa não participa mais da equipe em que o texto foi aberto, ou já saiu de uma equipe e não enviou `Plano-Base`. Uma chave usada naquela equipe tem a mesma resposta, também em `Plano-Pendentes`.
 
 **Documentação interativa.** Com `npm run dev:api`, o Swagger abre em `http://127.0.0.1:8000/docs`, e o esquema OpenAPI, em `/openapi.json`. Os dois ficam desligados nos containers. O "Try it out" grava no banco definido em `DATABASE_URL`.
 

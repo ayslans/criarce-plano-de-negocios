@@ -843,6 +843,8 @@ async def test_mesma_versao_de_outra_conta_nao_e_aceita(entrar: Entrar) -> None:
     # Nem a de outro plano da mesma conta.
     outro = await bia.criar({"nome": "C"})
     assert resposta(await capa(bia, plano_id, "Sol", base=versao(outro))) == ALTERADA
+    # Mesmo que o texto seja igual ao gravado.
+    assert resposta(await capa(bia, plano_id, "", base=versao(outro))) == ALTERADA
     # Uma gravação própria deste plano não valida a base de outro.
     await capa(bia, plano_id, "Mar", CHAVE)
     assert resposta(await capa(bia, plano_id, "Sol", base=versao(outro), pendentes=CHAVE)) == ALTERADA
@@ -875,26 +877,38 @@ async def test_aba_de_quem_saiu_recebe_fora_da_equipe(presente: bool, equipe: Eq
         assert resposta(await bia.abrir(plano_id)) == NAO_ENCONTRADO
         return
 
-    # Relido na conta pessoal, o plano volta a gravar. A chave da equipe continua recusada, e como pendente é ignorada.
+    # Relido na conta pessoal, o plano volta a gravar. A chave da equipe continua recusada, também como pendente: o
+    # texto que a segue foi escrito lá.
     propria = versao(await bia.abrir(plano_id))
     assert resposta(await capa(bia, plano_id, "Da equipe", CHAVE, base=propria)) == FORA
+    assert resposta(await capa(bia, plano_id, "Só minha", base=propria, pendentes=f"{CHAVE2},{CHAVE}")) == FORA
     assert await empresa(bia, plano_id) == ""
-    assert (await capa(bia, plano_id, "Só minha", base=propria, pendentes=CHAVE)).status_code == 200
+    assert (await capa(bia, plano_id, "Só minha", base=propria, pendentes=CHAVE2)).status_code == 200
     assert await empresa(equipe.ana, plano_id) == "Da equipe"
 
 
-async def test_quem_sai_edita_e_volta_nao_grava_pela_aba_antiga_na_copia_anterior(equipe: Equipe) -> None:
+async def test_quem_sai_edita_e_volta_nao_grava_pela_aba_antiga_na_copia_anterior(equipe: Equipe, con: Con) -> None:
     bia = equipe.bia
     plano_id = (await bia.criar({"nome": "Da Bia"})).json()["id"]
     await equipe.bia_entra()
     await equipe.bia_sai()
     fora = await capa(bia, plano_id, "Fora", base=versao(await bia.abrir(plano_id)))
     await equipe.bia_entra()
+    antes = await gravados(con)
     # O endereço da aba é o da primeira cópia, e a base é a do original, que agora tem outra.
-    assert resposta(await capa(bia, plano_id, "Fora, mais", base=versao(fora))) == ALTERADA
-    # Nem em uma seção que está igual nas duas: o documento é outro.
-    assert resposta(await bia.salvar(plano_id, "parecer", {"texto": "Bom"}, base=versao(fora))) == ALTERADA
-    assert await empresa(equipe.ana, plano_id) == ""
+    recusadas = [
+        await capa(bia, plano_id, "Fora, mais", base=versao(fora)),
+        # Nem em uma seção que está igual nas duas: o documento é outro.
+        await bia.salvar(plano_id, "parecer", {"texto": "Bom"}, base=versao(fora)),
+        # Nem com o texto que já está lá: a resposta traria a versão da cópia, e a gravação seguinte passaria.
+        await capa(bia, plano_id, "", base=versao(fora)),
+    ]
+    assert [resposta(r) for r in recusadas] == [ALTERADA] * 3
+    # Sem a base, não há como saber de qual documento é o texto.
+    assert resposta(await capa(bia, plano_id, "Fora, mais")) == FORA
+    assert await gravados(con) == antes
+    # Relida, a cópia anterior grava como qualquer plano da equipe.
+    assert (await capa(bia, plano_id, "Da equipe", base=versao(await bia.abrir(plano_id)))).status_code == 200
 
 
 async def test_quem_trocou_de_equipe_nao_leva_o_texto_da_anterior(equipe: Equipe, entrar: Entrar, con: Con) -> None:
@@ -916,9 +930,11 @@ async def test_quem_trocou_de_equipe_nao_leva_o_texto_da_anterior(equipe: Equipe
         await capa(bia, plano_id, "Da primeira, mais", base=antiga),
         await capa(bia, plano_id, "", base=antiga),
         await capa(bia, plano_id, "Da primeira", CHAVE, base=nova),
+        await capa(bia, plano_id, "Da primeira, mais", base=nova, pendentes=CHAVE),
+        await capa(bia, plano_id, "Da primeira, mais"),
         await capa(bia, so_na_primeira, "De Ana, mais", base=de_ana),
     ]
-    assert [resposta(r) for r in recusadas] == [FORA] * 4
+    assert [resposta(r) for r in recusadas] == [FORA] * 6
     assert await gravados(con) == antes
     # Na equipe atual, tudo segue como para qualquer pessoa.
     assert (await capa(bia, plano_id, "Da segunda", base=nova)).status_code == 200

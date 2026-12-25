@@ -6,8 +6,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
-from conftest import Con, deixar_a_equipe, entrar_na_equipe, esperar_travas, participar, tabela
-from conftest import SemVersao as RepositorioPlanos
+from conftest import Con, SemVersao, deixar_a_equipe, entrar_na_equipe, esperar_travas, participar, tabela
 
 from criarce.banco import Pool, com_conta
 from criarce.equipes import passagem
@@ -21,7 +20,7 @@ from criarce.operacao.copiar import Resultado
 from criarce.operacao.importar import importar_planos
 from criarce.operacao.legados import migrar_legados
 from criarce.operacao.vincular import vincular_plano
-from criarce.planos.repositorio import gravar_plano
+from criarce.planos.repositorio import Base, gravar_plano
 from criarce.planos.schema import Plano
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import abrir_conta, abrir_conta_pessoal, travar_pessoas
@@ -38,7 +37,7 @@ DE_COLEGA = (
     "A equipe já tem um plano com este id, e ele não veio desta pessoa. Nada foi gravado, e o plano continua na origem."
 )
 
-type Repo = Callable[[Acesso], RepositorioPlanos]
+type Repo = Callable[[Acesso], SemVersao]
 
 
 def jornada(startup: str, cidade: str = "Fortaleza", trilha: str = "tracao", nome: str = "Caio Torres") -> Jornada:
@@ -48,7 +47,7 @@ def jornada(startup: str, cidade: str = "Fortaleza", trilha: str = "tracao", nom
 
 @pytest.fixture
 def repo(pool: Pool, chaves: Chaves) -> Repo:
-    return lambda acesso: RepositorioPlanos(pool, chaves, acesso)
+    return lambda acesso: SemVersao(pool, chaves, acesso)
 
 
 @pytest.fixture
@@ -59,11 +58,11 @@ async def equipe_id(pool: Pool, chaves: Chaves, con: Con) -> UUID:
     return (await criar_equipe(pool, chaves, DE_ANA))[0].id
 
 
-async def editar(repo: RepositorioPlanos, plano_id: str, empresa: str) -> Plano:
-    return await repo.salvar_secao(plano_id, "capa", {"empresa": empresa})
+async def editar(repo: SemVersao, plano_id: str, empresa: str, base: Base | None = None) -> Plano:
+    return await repo.salvar_secao(plano_id, "capa", {"empresa": empresa}, base=base)
 
 
-async def planos(repo: RepositorioPlanos) -> dict[str, Plano | None]:
+async def planos(repo: SemVersao) -> dict[str, Plano | None]:
     return {p["id"]: await repo.obter(p["id"]) for p in await repo.listar()}
 
 
@@ -215,7 +214,8 @@ async def test_depois_de_desfeita_a_pessoa_cria_outra_equipe_com_os_mesmos_docum
         nova, criada = await criar_equipe(pool, chaves, DE_ANA)
         assert criada and nova.id != equipe_id
         assert await planos(repo(DE_ANA)) == {documento.id: documento}
-        documento = await editar(repo(DE_ANA), documento.id, f"Volta {volta}")
+        relida = await repo(DE_ANA).base(documento.id)
+        documento = await editar(repo(DE_ANA), documento.id, f"Volta {volta}", relida)
         equipe_id = nova.id
 
 
@@ -333,7 +333,7 @@ async def test_o_plano_de_um_colega_com_o_mesmo_id_nao_e_tocado_e_o_da_pessoa_co
     chaves: Chaves,
     con: Con,
     inserir_legado: Legado,
-    sem_login: RepositorioPlanos,
+    sem_login: SemVersao,
 ) -> None:
     de_ana, de_bia = plano("p1", "De Ana"), plano("p1", "De Bia", data)
 
@@ -517,7 +517,7 @@ async def test_dono_que_nao_e_startup_e_recusado_sem_interromper_os_demais(
     )
     with pytest.raises(Exception, match=RECUSA):
         await vincular_plano(pool, chaves, EMAIL, "c-sem-dono")
-    assert list(await planos(RepositorioPlanos(pool, chaves))) == ["c-sem-dono"]
+    assert list(await planos(SemVersao(pool, chaves))) == ["c-sem-dono"]
     assert await planos(repo(DE_ANA)) == {}
 
 
