@@ -9,3 +9,6 @@ export type LeituraJornada = { jornada: Jornada | null; nomeSugerido: string | n
 
 /** O Ivo chama a pessoa pelo primeiro nome. */
 export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0]
+
+/** "Marina, o seu plano" ou, sem o nome, "O seu plano". */
+export const chamar = (nome: string | null, frase: string) => (nome ? `${primeiroNome(nome)}, ${frase}` : frase.charAt(0).toUpperCase() + frase.slice(1))

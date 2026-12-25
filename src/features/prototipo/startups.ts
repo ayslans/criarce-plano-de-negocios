@@ -7,6 +7,12 @@ export const nomeStartup = (id: StartupId, { perfil }: Jornada) => perfil?.start
 export const startupsPorNome = (jornadas: Record<StartupId, Jornada>) =>
   (Object.keys(planoDaStartup) as StartupId[]).map((id) => ({ id, nome: nomeStartup(id, jornadas[id]) })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
 
+/** Onde cada documento é editado e lido. Fora do plano, é a mesma tela. */
+export function enderecos(id: StartupId, tipo: TipoDocumento) {
+  const plano = `/planos/${planoDaStartup[id]}`
+  return tipo === "plano" ? { editar: `${plano}/capa`, ler: `${plano}/relatorio` } : { editar: `/documentos/${tipo}`, ler: `/documentos/${tipo}` }
+}
+
 /** Os documentos de uma startup, no formato da API. */
 export const documentosPara = ({ documentos }: Jornada, tipos = Object.keys(nomesDocumento) as TipoDocumento[]): StartupDoMentor["documentos"] =>
   tipos.map((tipo) => {

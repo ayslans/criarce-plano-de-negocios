@@ -11,7 +11,7 @@ import { GuardaPrototipo } from "@/features/prototipo/components/GuardaPrototipo
 import { AvaliacoesDoPrototipo } from "@/features/prototipo/components/AvaliacoesDoPrototipo"
 import { AvaliarDoPrototipo } from "@/features/prototipo/components/AvaliarDoPrototipo"
 import { EnvioDoPrototipo } from "@/features/prototipo/components/EnvioDoPrototipo"
-import { TelaParecer } from "@/features/prototipo/components/TelaParecer"
+import { ParecerDoPrototipo } from "@/features/prototipo/components/ParecerDoPrototipo"
 import { TelaPreenchimento } from "@/features/prototipo/components/TelaPreenchimento"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
 import { SECOES } from "@/features/prototipo/secoes-documentos"
@@ -84,7 +84,7 @@ describe("percurso completo", () => {
     lista.unmount()
 
     entrarComo("marina")
-    const parecer = abrir(<TelaParecer tipo="requisitos" />)
+    const parecer = abrir(<ParecerDoPrototipo tipo="requisitos" />)
     expect(screen.getByText("Detalhe a bateria.")).toBeInTheDocument()
     expect(screen.getByText(/Faça os ajustes até/)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Fazer ajustes" })).toHaveAttribute("href", "/documentos/requisitos")
@@ -94,7 +94,7 @@ describe("percurso completo", () => {
     await avaliar("Aceito", "Pode seguir.")
 
     entrarComo("marina")
-    abrir(<TelaParecer tipo="requisitos" />)
+    abrir(<ParecerDoPrototipo tipo="requisitos" />)
     expect(screen.getByText(/Seu Documento de Requisitos foi aceito/)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Voltar à jornada" })).toHaveAttribute("href", "/jornada")
     const anteriores = screen.getByRole("region", { name: "Pareceres anteriores" })

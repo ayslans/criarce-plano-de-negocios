@@ -9,7 +9,7 @@ import { TelaTrilha } from "@/features/jornada/components/TelaTrilha"
 import type { Perfil } from "@/features/jornada/tipos"
 import { GuardaPrototipo } from "@/features/prototipo/components/GuardaPrototipo"
 import { JornadaDoPrototipo } from "@/features/prototipo/components/JornadaDoPrototipo"
-import { TelaDocumentos } from "@/features/prototipo/components/TelaDocumentos"
+import { DocumentosDoPrototipo } from "@/features/prototipo/components/DocumentosDoPrototipo"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
 import { entrarComo, enviar, escolherTrilha, recomecar, registrarParecer, responder, salvarPerfil, usePrototipo } from "@/features/prototipo/store"
 import { formatarDataExtenso } from "@/lib/formatters"
@@ -186,11 +186,11 @@ describe("mapa", () => {
 
 describe("meus documentos", () => {
   const cartao = (nome: string) => screen.getByRole("heading", { name: nome }).closest("article")!
-  const acao = (documento: string) => within(cartao(documento)).getByRole("link")
+  const acao = (documento: string) => within(cartao(documento)).getAllByRole("link")[0]
 
   it("primeiro acesso: quatro cartões na ordem, Começar e a Lista de Compras sem ação", () => {
     entrarComo("marina")
-    abrir(<TelaDocumentos />)
+    abrir(<DocumentosDoPrototipo />)
     expect(screen.getAllByRole("heading", { level: 2 }).map((t) => t.textContent)).toEqual([
       "Plano de Negócios",
       "Documento de Requisitos",
@@ -207,7 +207,7 @@ describe("meus documentos", () => {
 
   it("parecer com prazo vem primeiro, com o prazo por extenso", () => {
     entrarComo("caio")
-    abrir(<TelaDocumentos />)
+    abrir(<DocumentosDoPrototipo />)
     expect(fala()).toHaveTextContent(
       `Caio, o parecer do seu Plano de Negócios chegou. Vale começar por ele, porque os ajustes têm prazo até ${formatarDataExtenso(hojeMais(10))}.`,
     )
@@ -221,14 +221,14 @@ describe("meus documentos", () => {
   it("em preenchimento vem antes de não iniciado", () => {
     entrarComo("marina")
     responder("marina", "levantamento", "contexto", "Texto")
-    abrir(<TelaDocumentos />)
+    abrir(<DocumentosDoPrototipo />)
     expect(fala()).toHaveTextContent("Marina, o seu Levantamento Técnico está em preenchimento.")
   })
 
   it("com o plano enviado, aponta o próximo não iniciado e abre o relatório", () => {
     entrarComo("marina")
     enviar("marina", "plano")
-    abrir(<TelaDocumentos />)
+    abrir(<DocumentosDoPrototipo />)
     expect(fala()).toHaveTextContent("Marina, o próximo é o Documento de Requisitos. Vamos começar?")
     expect(acao("Plano de Negócios")).toHaveAttribute("href", "/planos/prototipo-marina/relatorio")
   })
@@ -237,8 +237,8 @@ describe("meus documentos", () => {
     entrarComo("marina")
     for (const tipo of ["plano", "requisitos", "levantamento"] as const) enviar("marina", tipo)
     registrarParecer("marina", "plano", { resultado: "aceito", orientacao: "Muito bom.", prazo: null })
-    abrir(<TelaDocumentos />)
-    expect(fala()).toHaveTextContent("Seus documentos estão em dia. Enquanto a mentoria avalia, você pode rever o mapa da jornada.")
+    abrir(<DocumentosDoPrototipo />)
+    expect(fala()).toHaveTextContent("Seus documentos estão em dia. Enquanto isso, você pode rever o mapa da jornada.")
     expect(acao("Plano de Negócios")).toHaveAccessibleName("Ver documento: Plano de Negócios")
     expect(acao("Plano de Negócios")).toHaveAttribute("href", "/documentos/plano/parecer")
   })

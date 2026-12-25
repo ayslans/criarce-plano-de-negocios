@@ -1,10 +1,16 @@
-import type { DocumentoDaJornada, Documentos } from "@/features/documentos/tipos"
+import type { DocumentoDaJornada, Documentos, Parecer } from "@/features/documentos/tipos"
 import { lerResposta } from "@/features/plano/cliente-planos"
 import { fetchApi, RecusaError } from "@/lib/api"
 
 const URL_DOCUMENTOS = "/api/documentos"
 
 export const lerDocumentos = async () => lerResposta<Documentos>(URL_DOCUMENTOS, await fetchApi(URL_DOCUMENTOS))
+
+/** Do mais novo ao mais antigo. */
+export async function lerPareceres(tipo: "plano"): Promise<Parecer[]> {
+  const url = `${URL_DOCUMENTOS}/${tipo}/pareceres`
+  return (await lerResposta<{ pareceres: Parecer[] }>(url, await fetchApi(url))).pareceres
+}
 
 /**
  * Pedido com efeito único por `chave`. Só a recusa definitiva vira `RecusaError`: qualquer outra falha pode ter dado certo,

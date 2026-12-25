@@ -51,5 +51,5 @@ export function EquipeDoPrototipo() {
     sair: trocar(deixarEquipe),
     desfazer: trocar(deixarEquipe),
   }
-  return <TelaEquipe key={vez} dados={dados} acoes={acoes} />
+  return <TelaEquipe key={vez} dados={dados} acoes={acoes} comEnvios={Object.values(jornada.documentos).some(({ enviadoEm }) => enviadoEm)} />
 }

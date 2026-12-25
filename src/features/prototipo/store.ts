@@ -202,13 +202,18 @@ export const registrarParecer = (id: StartupId, tipo: TipoDocumento, parecer: Pi
   mudarDocumento(id, tipo, { situacao: resultado, pareceres: [...pareceres, { id: novaChave(), resultado, orientacao, prazo, autoria, data: hojeMais(0) }] })
 }
 
-// Os documentos do exemplo não mudam com a equipe, e o vínculo termina com ela.
+// O vínculo termina com a equipe.
 const mudarEquipe = (id: StartupId, equipe: EquipeDaStartup | null) => usePrototipo.setState(({ equipes }) => ({ equipes: { ...equipes, [id]: equipe } }))
 
 export const criarEquipe = (id: StartupId) => mudarEquipe(id, { colega: null, mentoria: false })
 
-/** Sair ou desfazer. */
-export const deixarEquipe = (id: StartupId) => mudarEquipe(id, null)
+/** Sair ou desfazer. O envio e os pareceres ficam com a equipe: os documentos voltam a ser preenchidos. */
+export const deixarEquipe = (id: StartupId) => {
+  const { documentos } = usePrototipo.getState().startups[id]
+  for (const tipo of Object.keys(documentos) as TipoDocumento[])
+    if (documentos[tipo].enviadoEm) mudarDocumento(id, tipo, { situacao: "em-preenchimento", enviadoEm: null, pareceres: [] })
+  mudarEquipe(id, null)
+}
 
 /** Nulo encerra a participação de Bruna. */
 export const mudarColega = (id: StartupId, colega: EquipeDaStartup["colega"]) => {

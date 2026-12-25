@@ -143,14 +143,12 @@ describe("equipe e administração", () => {
     expect(usePrototipo.getState()).toMatchObject({ equipes: { marina: null, caio: { colega: "integrante", mentoria: true } }, mentoraAtiva: true })
   })
 
-  it("criar, sair e desfazer mudam as pessoas e o vínculo, e os documentos ficam", async () => {
+  it("criar, sair e desfazer mudam as pessoas e o vínculo", async () => {
     const { criarEquipe, deixarEquipe, usePrototipo } = await carregar()
-    const { startups } = usePrototipo.getState()
     deixarEquipe("caio")
     expect(usePrototipo.getState().equipes.caio).toBeNull()
     criarEquipe("caio")
     expect(usePrototipo.getState().equipes.caio).toEqual({ colega: null, mentoria: false })
-    expect(usePrototipo.getState().startups).toEqual(startups)
   })
 
   it("quem já saiu da equipe não volta por uma ação pedida antes", async () => {
@@ -166,6 +164,16 @@ describe("equipe e administração", () => {
     encerrarAcesso()
     definirMentoria("marina", true)
     expect(usePrototipo.getState()).toMatchObject({ mentoraAtiva: false, equipes: { marina: { mentoria: false } } })
+  })
+
+  it("sem a equipe, os documentos enviados voltam ao preenchimento, sem os pareceres", async () => {
+    const { deixarEquipe, usePrototipo } = await carregar()
+    const antes = usePrototipo.getState().startups.caio.documentos
+    deixarEquipe("caio")
+    const { plano, requisitos, levantamento } = usePrototipo.getState().startups.caio.documentos
+    expect(plano).toEqual({ ...antes.plano, situacao: "em-preenchimento", enviadoEm: null, pareceres: [] })
+    expect(requisitos).toMatchObject({ situacao: "em-preenchimento", respostas: antes.requisitos.respostas })
+    expect(levantamento).toEqual(antes.levantamento)
   })
 
   it("a mudança feita em outra aba chega a esta", async () => {

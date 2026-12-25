@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { PlanoCarregado } from "@/features/plano/components/PlanoCarregado"
 import { irParaEntrada } from "@/features/plano/cliente-planos"
-import { ListaPlanos } from "@/features/plano/ListaPlanos"
+import { DocumentosDaApi } from "@/features/documentos/components/DocumentosDaApi"
 import { planoPadrao } from "@/features/plano/schema"
 import { comToken, expirarSessao, pedidoDeToken, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
@@ -22,12 +22,13 @@ const resposta = (status: number, corpo: unknown = {}) => ({ ok: status < 400, s
 const renderizar = (tela: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{tela}</QueryClientProvider>)
 
 beforeEach(async () => {
-  vi.stubGlobal("fetch", comToken(fetchMock))
+  // O nome, para a fala do Ivo, é outra leitura de Meus documentos.
+  vi.stubGlobal("fetch", comToken((url, init) => (url === "/api/jornada" ? resposta(200, { jornada: null, nomeSugerido: null, equipe: null }) : fetchMock(url, init))))
   // O token ainda vale no relógio do navegador, mas a sessão já acabou no servidor.
   responderToken(200)
   await renovarToken()
   expirarSessao()
-  vi.stubGlobal("location", { assign, reload })
+  vi.stubGlobal("location", { assign, reload, href: "http://localhost/planos" })
   fetchMock.mockReset()
   assign.mockReset()
   reload.mockReset()
@@ -40,7 +41,7 @@ afterEach(() => {
 describe("sessão expirada", () => {
   it("na lista de planos, 401 leva a /entrar sem repetir a consulta", async () => {
     fetchMock.mockResolvedValue(resposta(401))
-    renderizar(<ListaPlanos />)
+    renderizar(<DocumentosDaApi />)
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/entrar"))
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
@@ -53,7 +54,7 @@ describe("sessão expirada", () => {
 
   it("ao criar um plano, 401 leva a /entrar", async () => {
     fetchMock.mockResolvedValueOnce(resposta(200, [])).mockResolvedValue(resposta(401))
-    renderizar(<ListaPlanos />)
+    renderizar(<DocumentosDaApi />)
     await userEvent.click(await screen.findByRole("button", { name: "Começar" }))
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/entrar"))
     expect(push).not.toHaveBeenCalled()
@@ -89,7 +90,7 @@ describe("sessão expirada", () => {
   ])("%s, com alterações pendentes avisa em vez de navegar", async (caso, responder) => {
     editarSemSalvar()
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => responder(url, init))
-    renderizar(<ListaPlanos />)
+    renderizar(<DocumentosDaApi />)
     if (caso === "ao criar um plano") await userEvent.click(await screen.findByRole("button", { name: "Começar" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -104,7 +105,7 @@ describe("sessão expirada", () => {
   })
 
   it.each([
-    ["na lista", () => <ListaPlanos />],
+    ["na lista", () => <DocumentosDaApi />],
     ["ao abrir um terceiro plano", () => <PlanoCarregado>conteudo</PlanoCarregado>],
   ])("%s, o texto por salvar de um plano deixado antes também impede a navegação", async (caso, tela) => {
     usePlanStore.getState().hidratar({ ...planoPadrao("Deixado"), id: "p3" })
