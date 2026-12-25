@@ -28,9 +28,10 @@ const CAMPOS: readonly CampoDef[] = [
 ]
 
 export function TelaBoasVindas() {
-  const { jornada, nomeSugerido, salvar } = useJornada()
+  const { jornada, nomeSugerido, equipe, salvar } = useJornada()
   const router = useRouter()
-  const formulario = useForm<Perfil>({ resolver: zodResolver(perfilSchema), defaultValues: jornada?.perfil ?? { ...VAZIO, nome: nomeSugerido ?? "" } })
+  const inicial = { ...VAZIO, nome: nomeSugerido ?? "", startup: equipe?.startup ?? "", cidade: equipe?.cidade ?? "" }
+  const formulario = useForm<Perfil>({ resolver: zodResolver(perfilSchema), defaultValues: jornada?.perfil ?? inicial })
   // Muda ao sair do campo: a cada letra, o leitor de tela repetiria a fala inteira.
   const [nome, setNome] = useState(primeiroNome(jornada?.perfil.nome ?? ""))
 

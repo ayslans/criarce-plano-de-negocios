@@ -159,7 +159,7 @@ jornada='{"perfil":{"nome":"Smoke Pessoa","startup":"Smoke Startup","papel":"Smo
 resposta=$(curl -s -w '\n%{http_code}' -X PUT "$BASE/api/jornada" -H "$BEARER" -H "Origin: $BASE" -H 'content-type: application/json' -d "$jornada")
 [ "$resposta" = "$jornada"$'\n'200 ] || falhar "PUT /api/jornada devolveu $resposta"
 resposta=$(curl -s -w '\n%{http_code}' -H "$BEARER" "$BASE/api/jornada")
-[ "$resposta" = "{\"jornada\":$jornada,\"nomeSugerido\":null}"$'\n'200 ] || falhar "GET /api/jornada devolveu $resposta"
+[ "$resposta" = "{\"jornada\":$jornada,\"nomeSugerido\":null,\"equipe\":null}"$'\n'200 ] || falhar "GET /api/jornada devolveu $resposta"
 envelopes=$(psql_stack "select count(*), count(*) filter (where pii_envelope is null
     or to_jsonb(j)::text ~ 'Smoke|90000-0000|tracao'
     or exists (select from unnest(array['Smoke', '90000-0000', 'tracao']) texto where position(convert_to(texto, 'UTF8') in pii_envelope) > 0)

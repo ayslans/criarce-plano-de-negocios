@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 import pytest
-from conftest import ENV, ORIGEM, Cliente, Con, Entrar, Externo, Subir, tabela
+from conftest import ENV, ORIGEM, Cliente, Con, Entrar, Externo, Subir, formar_equipe, mudar_durante, tabela
 
 from criarce.banco import Pool, conexao
 from criarce.convites.repositorio import convidar as reservar_convite
@@ -110,7 +110,13 @@ async def test_convite_vale_uma_vez_e_repetir_pela_mesma_pessoa_da_o_mesmo_resul
 
 @pytest.mark.parametrize("caso", ["vencido", "cancelado", "substituido", "desconhecido", "de equipe"])
 async def test_convite_que_nao_vale_mais_recebe_sempre_a_mesma_resposta(
-    caso: str, rafael: Cliente, helena: tuple[Cliente, Acesso], externo: Externo, con: Con
+    caso: str,
+    rafael: Cliente,
+    helena: tuple[Cliente, Acesso],
+    externo: Externo,
+    con: Con,
+    pool: Pool,
+    chaves: Chaves,
 ) -> None:
     cliente, acesso = helena
     token = await receber(rafael, externo)
@@ -125,7 +131,8 @@ async def test_convite_que_nao_vale_mais_recebe_sempre_a_mesma_resposta(
     elif caso == "desconhecido":
         token = "x" * 43
     else:
-        await con.execute("update convites set tipo = 'equipe'")
+        equipe_id = await formar_equipe(con, pool, chaves)
+        await con.execute("update convites set tipo = 'equipe', equipe_id = $1", equipe_id)
     assert await consultar(cliente, token) == (200, {"situacao": "indisponivel"})
     assert await aceitar(cliente, token) == (409, {"erro": INDISPONIVEL, "motivo": "indisponivel"})
     assert await pessoa(con, acesso) == ("startup", None, True)
@@ -179,13 +186,21 @@ async def test_dois_aceites_simultaneos_deixam_um_efeito(
     assert len(aceites) == 1
 
 
-@pytest.mark.parametrize("caso", ["com documentos", "criarce"])
+@pytest.mark.parametrize("caso", ["com documentos", "criarce", "em equipe"])
 async def test_conta_usada_de_outra_forma_e_recusada_com_explicacao(
-    caso: str, rafael: Cliente, helena: tuple[Cliente, Acesso], externo: Externo, con: Con
+    caso: str,
+    rafael: Cliente,
+    helena: tuple[Cliente, Acesso],
+    externo: Externo,
+    con: Con,
+    pool: Pool,
+    chaves: Chaves,
 ) -> None:
     cliente, acesso = helena
     if caso == "criarce":
         await con.execute("update users set tipo = 'criarce' where id = $1", acesso.usuario_id)
+    elif caso == "em equipe":
+        await formar_equipe(con, pool, chaves, acesso.usuario_id)
     else:
         assert (await cliente.criar({"nome": "Plano"})).status_code == 201
     antes = await pessoa(con, acesso)
@@ -194,6 +209,31 @@ async def test_conta_usada_de_outra_forma_e_recusada_com_explicacao(
     assert await aceitar(cliente, token) == (409, {"erro": OUTRO_USO, "motivo": "recusado"})
     assert await pessoa(con, acesso) == antes
     assert await con.fetchval("select aceito_em from convites") is None
+
+
+async def test_aceite_espera_a_pessoa_que_esta_entrando_em_uma_equipe(
+    rafael: Cliente, helena: tuple[Cliente, Acesso], externo: Externo, con: Con, pool: Pool, chaves: Chaves
+) -> None:
+    cliente, acesso = helena
+    token = await receber(rafael, externo)
+    resultado = await mudar_durante(
+        con,
+        acesso.usuario_id,
+        aceitar(cliente, token),
+        lambda: formar_equipe(con, pool, chaves, acesso.usuario_id),
+    )
+    assert resultado == (409, {"erro": OUTRO_USO, "motivo": "recusado"})
+    assert await pessoa(con, acesso) == ("startup", None, True)
+
+
+async def test_ato_administrativo_e_auditado_na_conta_da_pessoa_e_nao_na_da_equipe(
+    rafael: Cliente, con: Con, pool: Pool, chaves: Chaves
+) -> None:
+    rafael_id = await con.fetchval("select id from users where email = 'rafael@exemplo.com'")
+    await formar_equipe(con, pool, chaves, rafael_id)
+    assert (await convidar(rafael))[0] == 201
+    atos = [a for a in await tabela(con, "audit.agent_action_log") if a["action_name"].startswith("convite.")]
+    assert atos and {a["account_hash"] for a in atos} == {account_hash(chaves, str(rafael_id))}
 
 
 async def test_conta_encerrada_e_reativada_so_por_um_convite_novo(

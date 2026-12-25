@@ -26,8 +26,14 @@ def _repositorio(request: Request, acesso: Acesso | None) -> RepositorioJornada:
 @rotas.get("/api/jornada")
 async def ler(request: Request, acesso: AcessoStartup) -> Response:
     repo = _repositorio(request, acesso)
-    jornada = await repo.ler()
-    return _json({"jornada": jornada and jornada.model_dump(), "nomeSugerido": await repo.nome_sugerido()})
+    lida = await repo.ler()
+    return _json(
+        {
+            "jornada": lida.jornada and lida.jornada.model_dump(),
+            "nomeSugerido": await repo.nome_sugerido(),
+            "equipe": lida.equipe and lida.equipe.model_dump(),
+        }
+    )
 
 
 @rotas.put("/api/jornada")

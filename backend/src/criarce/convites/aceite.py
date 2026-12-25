@@ -13,6 +13,7 @@ from criarce.login.cripto import hash_token
 from criarce.login.papeis import tem_documentos
 from criarce.seguranca.canonico import ESPACOS_JS
 from criarce.seguranca.chaves import Chaves
+from criarce.seguranca.conta import travar_pessoas
 
 _INDISPONIVEL = "Este convite não está mais disponível. Peça um novo a quem convidou você."
 _OUTRO_EMAIL = "Este convite é de outro e-mail. Para aceitar, entre com o e-mail que recebeu o convite."
@@ -28,7 +29,8 @@ class _Valido:
     ja_aceito: bool
 
 
-# A recusa sai como `Conflito`. Ao aceitar, trava o convite e depois a pessoa, e tudo é conferido com as linhas travadas.
+# A recusa sai como `Conflito`. Ao aceitar, trava o convite, a participação e a linha da pessoa, nesta ordem, e só
+# então confere: um documento ou uma equipe que esteja chegando aparece aqui.
 async def _conferir(con: Conexao, chaves: Chaves, usuario_id: UUID, token: str, *, travar: bool = False) -> _Valido:
     trava = " for update" if travar else ""
     convite = await con.fetchrow(
@@ -38,6 +40,8 @@ async def _conferir(con: Conexao, chaves: Chaves, usuario_id: UUID, token: str, 
     )
     if not convite or convite["tipo"] != "mentor":
         raise Conflito("indisponivel", _INDISPONIVEL)
+    if travar:
+        await travar_pessoas(con, [usuario_id])
     pessoa = await con.fetchrow(
         f"select email, email_verified, name, tipo, acesso_encerrado_em from users where id = $1{trava}", usuario_id
     )

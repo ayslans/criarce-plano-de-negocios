@@ -15,7 +15,7 @@ beforeEach(() => {
   responderToken(200)
   fetchMock.mockReset().mockImplementation(atender)
   replace.mockReset()
-  Object.assign(servidor, { jornada: { ...jornada, trilha: "ideacao" }, nomeSugerido: null })
+  Object.assign(servidor, { jornada: { ...jornada, trilha: "ideacao" }, nomeSugerido: null, equipe: null })
 })
 afterEach(() => {
   vi.unstubAllGlobals()

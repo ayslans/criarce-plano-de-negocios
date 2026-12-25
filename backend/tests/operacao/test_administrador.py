@@ -4,19 +4,19 @@ import asyncio
 from pathlib import Path
 
 import pytest
-from conftest import Con
+from conftest import Con, esperar_travas, formar_equipe, sair_da_equipe
 
-from criarce.banco import Pool, conexao, criar_pool
+from criarce.banco import Pool, com_conta, conexao, criar_pool
 from criarce.config import Config
 from criarce.login.papeis import tem_documentos
 from criarce.login.sessoes import Acesso, criar_sessao
 from criarce.operacao.__main__ import main
 from criarce.operacao.administrador import definir_administrador
-from criarce.planos.repositorio import RepositorioPlanos
+from criarce.planos.repositorio import RepositorioPlanos, gravar_plano
 from criarce.seguranca.chaves import Chaves
-from criarce.seguranca.conta import abrir_conta
+from criarce.seguranca.conta import abrir_conta, travar_participacao
 
-from .conftest import ANA, BIA, EMAIL, ENTIDADES, SESSAO
+from .conftest import ANA, BIA, EMAIL, ENTIDADES, SESSAO, plano
 
 pytestmark = pytest.mark.usefixtures("pessoas")
 
@@ -46,6 +46,28 @@ async def test_usuario_inexistente(pool: Pool, chaves: Chaves) -> None:
 async def test_tem_documentos(pool: Pool, chaves: Chaves, con: Con, de_ana: RepositorioPlanos) -> None:
     await de_ana.criar("Plano")
     assert await definir_administrador(pool, chaves, EMAIL) == "tem_documentos"
+    assert await tipo(con) == "startup"
+
+
+async def test_quem_participa_de_uma_equipe_nao_vira_administrador(pool: Pool, chaves: Chaves, con: Con) -> None:
+    await formar_equipe(con, pool, chaves, ANA)
+    assert await definir_administrador(pool, chaves, EMAIL) == "tem_documentos"
+    assert await tipo(con) == "startup"
+    await sair_da_equipe(con, ANA)
+    assert await definir_administrador(pool, chaves, EMAIL) == "definido"
+
+
+async def test_a_mudanca_de_tipo_espera_o_documento_que_esta_sendo_gravado(
+    pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    conta = await abrir_conta(pool, chaves, Acesso(ANA, SESSAO))
+    async with com_conta(pool, conta.account_hash) as gravando:
+        await travar_participacao(gravando, conta)
+        await gravar_plano(gravando, conta, chaves, plano("p1", "Plano"), 201)
+        mudanca = asyncio.create_task(definir_administrador(pool, chaves, EMAIL))
+        await esperar_travas(con)
+        assert not mudanca.done()
+    assert await asyncio.wait_for(mudanca, 10) == "tem_documentos"
     assert await tipo(con) == "startup"
 
 

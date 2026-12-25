@@ -7,7 +7,13 @@ from criarce.seguranca.chaves import Chaves, account_hash
 
 
 # Na transação de quem chama. Só o registro é consultado: não cria a conta nem abre envelope.
+# Para mudar o tipo com a resposta, chame antes `travar_pessoas`: sem ela, uma gravação em curso não aparece.
 async def tem_documentos(con: Conexao, chaves: Chaves, usuario_id: UUID) -> bool:
+    # Quem participa de uma equipe tem os documentos dela.
+    if await con.fetchval(
+        "select exists (select from equipe_pessoas where usuario_id = $1 and saida_em is null)", usuario_id
+    ):
+        return True
     conta = account_hash(chaves, str(usuario_id))
     await assumir_conta(con, "app_agent_rw", conta)
     existe: bool = await con.fetchval(

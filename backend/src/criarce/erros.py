@@ -59,6 +59,10 @@ class IdempotenciaError(Exception):
         self.esperar_s = esperar_s
 
 
+def em_andamento(esperar_s: int) -> IdempotenciaError:
+    return IdempotenciaError(409, "Esta gravação ainda está em andamento. Tente novamente em instantes.", esperar_s)
+
+
 class ContaInativaError(Exception):
     def __init__(self) -> None:
         super().__init__("A conta não está ativa")

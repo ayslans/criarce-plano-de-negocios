@@ -39,7 +39,8 @@ _ADMINISTRADO = {
 _NAO_ADMINISTRADO = {
     "usuario_inexistente": "Nenhum usuário com esse e-mail. A pessoa precisa entrar no app uma vez antes.",
     "tem_documentos": (
-        "Essa conta já tem documentos. Peça à pessoa que entre no app com outro e-mail e repita o comando com ele."
+        "Essa conta já tem documentos ou participa de uma equipe. "
+        "Peça à pessoa que entre no app com outro e-mail e repita o comando com ele."
     ),
     "outro_tipo": "Essa conta é de mentor e não muda por este comando. Confira o e-mail ou use outro.",
 }

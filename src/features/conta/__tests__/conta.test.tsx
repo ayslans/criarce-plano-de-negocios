@@ -30,7 +30,7 @@ beforeEach(async () => {
   for (const espiao of [assign, push, replace]) espiao.mockReset()
   pedidoDeConta.mockClear()
   responderConta(200)
-  Object.assign(servidor, { jornada: null, nomeSugerido: null })
+  Object.assign(servidor, { jornada: null, nomeSugerido: null, equipe: null })
   usePlanStore.setState(usePlanStore.getInitialState())
 })
 afterEach(() => {

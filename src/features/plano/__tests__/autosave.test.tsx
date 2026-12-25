@@ -89,6 +89,21 @@ describe("autosave", () => {
     expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
   })
 
+  it("409 de quem saiu da equipe: o texto continua na tela, por salvar, e não é reenviado sozinho", async () => {
+    const erro = "Você não participa mais desta equipe. O texto não foi gravado."
+    fetchMock.mockResolvedValue({ ok: false, status: 409, headers: new Headers(), json: async () => ({ erro, motivo: "fora_da_equipe" }) })
+    const plano = usePlanStore.getState().plano!
+    renderHook(() => useAutosave(plano.id), { wrapper: wrapper() })
+
+    editar("Texto da equipe")
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(usePlanStore.getState().estadoSalvamento).toBe("erro")
+    expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
+    expect(usePlanStore.getState().plano?.capa.empresa).toBe("Texto da equipe")
+  })
+
   it("401 não navega: estado erro, seção segue dirty e sem repetir o envio", async () => {
     const assign = vi.fn()
     vi.stubGlobal("location", { assign })

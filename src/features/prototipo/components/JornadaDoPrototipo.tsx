@@ -13,6 +13,7 @@ export function JornadaDoPrototipo({ children }: { children: ReactNode }) {
   const fonte: FonteJornada = {
     jornada: perfil && { perfil, trilha },
     nomeSugerido: null,
+    equipe: null,
     async salvar(mudanca) {
       if (mudanca.perfil) salvarPerfil(id, mudanca.perfil)
       if (mudanca.trilha) escolherTrilha(id, mudanca.trilha)

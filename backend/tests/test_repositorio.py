@@ -11,19 +11,27 @@ from uuid import UUID
 
 import asyncpg
 import pytest
-from conftest import Con, tabela
+from conftest import Con, formar_equipe, mudar_durante, sair_da_equipe, tabela
 from cryptography.exceptions import InvalidTag
 from pydantic import ValidationError
 
 from criarce.banco import Pool, com_conta
-from criarce.erros import ChaveMestraError, IdempotenciaError, PlanoNaoEncontrado
+from criarce.erros import ChaveMestraError, Conflito, IdempotenciaError, PlanoNaoEncontrado
 from criarce.login.sessoes import Acesso
 from criarce.planos import schema
 from criarce.planos.repositorio import RepositorioPlanos, gravar_plano
 from criarce.planos.schema import Plano, plano_padrao, serializar
 from criarce.seguranca.canonico import canonicalizar
 from criarce.seguranca.chaves import Chaves, account_hash, derivar_chaves, impressao_da_chave, natural_key_hash
-from criarce.seguranca.conta import SEM_LOGIN, abrir_conta
+from criarce.seguranca.conta import (
+    SEM_LOGIN,
+    Conta,
+    ContaMudou,
+    abrir_conta,
+    abrir_conta_da_equipe,
+    abrir_conta_pessoal,
+    na_conta_atual,
+)
 from criarce.seguranca.envelope import abrir_json, selar_json
 
 ENTIDADES, VERSOES, LEDGER = "entities.entity_registry", "entities.entity_versions", "ledger.transactions"
@@ -486,6 +494,143 @@ async def test_com_o_login_desativado_o_ator_e_system_e_sem_login(repo: Reposito
     assert (await repo.salvar_secao(plano_id, "capa", {"empresa": "Nova"})).capa.empresa == "Nova"
     atores = [(t["actor_type"], t["actor_id"]) for t in await tabela(con, LEDGER)]
     assert atores == [("system", SEM_LOGIN)] * 2
+
+
+# planos da equipe
+
+FORA = "Você não participa mais desta equipe. O texto não foi gravado."
+
+
+# A cópia que a passagem vai deixar na conta da equipe: o mesmo plano, com o mesmo id.
+async def copiar_para_a_equipe(pool: Pool, chaves: Chaves, equipe_id: UUID, plano: Plano) -> None:
+    conta = await abrir_conta_da_equipe(pool, chaves, equipe_id, ANA)
+    async with com_conta(pool, conta.account_hash) as tx:
+        await gravar_plano(tx, conta, chaves, plano, 201)
+
+
+async def linhas_da(con: Con, conta: Conta) -> dict[str, list[Any]]:
+    tabelas = (ENTIDADES, VERSOES, LEDGER, "idempotency.keys", "audit.agent_action_log")
+    return {t: [x for x in await tabela(con, t) if x["account_hash"] == conta.account_hash] for t in tabelas}
+
+
+async def test_colegas_listam_abrem_e_gravam_os_mesmos_planos(
+    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    so_da_ana = await de_ana.criar("Só da Ana")
+    await formar_equipe(con, pool, chaves, ANA.usuario_id, BIA.usuario_id)
+    plano = await de_ana.criar("Da equipe")
+    salvo = await de_bia.salvar_secao(plano.id, "capa", {"empresa": "Maré Clara"})
+    assert await de_ana.obter(plano.id) == await de_bia.obter(plano.id) == salvo
+    assert await ids(de_ana) == await ids(de_bia) == [plano.id]
+    atores = [t["actor_id"] for t in await tabela(con, LEDGER)]
+    assert atores == [ANA.sessao_hash, ANA.sessao_hash, BIA.sessao_hash]
+    # Quem sai volta à própria conta no pedido seguinte.
+    await sair_da_equipe(con, ANA.usuario_id)
+    assert await ids(de_ana) == [so_da_ana.id]
+    assert await de_ana.obter(plano.id) is None
+
+
+async def test_entrada_durante_o_pedido_grava_na_equipe(
+    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    pessoal = await abrir_conta(pool, chaves, ANA)
+    criado = await mudar_durante(
+        con,
+        ANA.usuario_id,
+        de_ana.criar("Padaria", CHAVE),
+        lambda: formar_equipe(con, pool, chaves, ANA.usuario_id, BIA.usuario_id),
+    )
+    assert await de_bia.obter(criado.id) == criado
+    # A primeira tentativa não deixa nada na conta pessoal, nem a chave.
+    assert await linhas_da(con, pessoal) == {t: [] for t in await linhas_da(con, pessoal)}
+    da_equipe = await linhas_da(con, await abrir_conta(pool, chaves, ANA))
+    assert [len(da_equipe[t]) for t in (ENTIDADES, VERSOES, LEDGER, "idempotency.keys")] == [1, 1, 1, 1]
+    assert await de_ana.criar("Padaria", CHAVE) == criado
+
+
+@pytest.mark.parametrize("destino", ["nenhuma equipe", "outra equipe"])
+async def test_saida_durante_o_pedido_recusa_e_nao_grava_na_conta_pessoal(
+    destino: str, de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    plano = await de_ana.criar("Padaria")
+    equipe_id = await formar_equipe(con, pool, chaves, ANA.usuario_id, BIA.usuario_id)
+    # O mesmo id nas duas contas: sem a conferência, o texto da equipe cairia no plano pessoal.
+    await copiar_para_a_equipe(pool, chaves, equipe_id, plano)
+    pessoal, da_equipe = await abrir_conta_pessoal(pool, chaves, ANA), await abrir_conta(pool, chaves, ANA)
+    antes = [await linhas_da(con, pessoal), await linhas_da(con, da_equipe)]
+
+    async def mudar() -> None:
+        await sair_da_equipe(con, ANA.usuario_id)
+        if destino == "outra equipe":
+            await formar_equipe(con, pool, chaves, ANA.usuario_id)
+
+    with pytest.raises(Conflito, match=FORA) as erro:
+        await mudar_durante(
+            con, ANA.usuario_id, de_ana.salvar_secao(plano.id, "capa", {"empresa": "Texto da equipe"}, CHAVE), mudar
+        )
+    assert erro.value.motivo == "fora_da_equipe"
+    assert [await linhas_da(con, pessoal), await linhas_da(con, da_equipe)] == antes
+    assert await de_bia.obter(plano.id) == plano
+
+
+async def test_a_gravacao_espera_a_trava_exclusiva_de_outra_conexao(de_ana: RepositorioPlanos, con: Con) -> None:
+    async def conferir() -> None:
+        assert await tabela(con, LEDGER) == []
+
+    criado = await mudar_durante(con, ANA.usuario_id, de_ana.criar("Padaria"), conferir)
+    assert await ids(de_ana) == [criado.id]
+
+
+async def test_quem_entrou_e_repete_o_pedido_com_a_mesma_chave_nao_conflita_nem_mistura_as_contas(
+    de_ana: RepositorioPlanos, de_bia: RepositorioPlanos, pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    # Gravados na conta pessoal, com as respostas perdidas.
+    plano = await de_ana.criar("Padaria", CHAVE)
+    salvo = await de_ana.salvar_secao(plano.id, "capa", {"empresa": "Sol"}, CHAVE2)
+    pessoal = await abrir_conta(pool, chaves, ANA)
+    antes = await linhas_da(con, pessoal)
+    equipe_id = await formar_equipe(con, pool, chaves, ANA.usuario_id, BIA.usuario_id)
+    await copiar_para_a_equipe(pool, chaves, equipe_id, salvo)
+
+    colega = await de_bia.salvar_secao(plano.id, "capa", {"empresa": "Lua"})
+    na_equipe = await linhas_da(con, await abrir_conta(pool, chaves, ANA))
+
+    # Nem um segundo plano, nem a edição da colega desfeita.
+    assert await de_ana.criar("Padaria", CHAVE) == plano
+    assert await de_ana.salvar_secao(plano.id, "capa", {"empresa": "Sol"}, CHAVE2) == salvo
+    assert await de_ana.obter(plano.id) == colega
+    assert await linhas_da(con, await abrir_conta(pool, chaves, ANA)) == na_equipe
+    depois = await linhas_da(con, pessoal)
+    auditoria = "audit.agent_action_log"
+    assert [a["outcome"] for a in depois.pop(auditoria)[len(antes.pop(auditoria)) :]] == ["replayed"] * 2
+    assert depois == antes
+
+    # Com outro conteúdo é outro pedido: a chave da conta pessoal não o impede.
+    assert (await de_ana.salvar_secao(plano.id, "capa", {"empresa": "Mar"}, CHAVE2)).capa.empresa == "Mar"
+
+    # Fora da equipe, cada chave continua com o que ela fez na conta pessoal.
+    await sair_da_equipe(con, ANA.usuario_id)
+    assert await de_ana.criar("Padaria", CHAVE) == plano
+    assert await de_ana.salvar_secao(plano.id, "capa", {"empresa": "Sol"}, CHAVE2) == salvo
+    assert await ids(de_ana) == [plano.id]
+
+
+async def test_se_a_conta_nao_para_de_mudar_a_gravacao_desiste_na_terceira_e_pode_ser_repetida(
+    pool: Pool, chaves: Chaves
+) -> None:
+    aberturas = 0
+
+    async def abrir() -> Conta:
+        nonlocal aberturas
+        aberturas += 1
+        return await abrir_conta(pool, chaves, ANA)
+
+    async def gravar(_: Conta) -> None:
+        raise ContaMudou(entrou=True)
+
+    with pytest.raises(IdempotenciaError, match="Tente novamente em instantes") as erro:
+        await na_conta_atual(abrir, gravar)
+    assert (aberturas, erro.value.status, erro.value.esperar_s) == (3, 409, 1)
 
 
 # O que o repositório em TypeScript, já removido, gravou.

@@ -7,14 +7,14 @@ beforeEach(() => {
   vi.stubGlobal("fetch", comToken(fetchMock))
   responderToken(200)
   fetchMock.mockReset().mockImplementation(atender)
-  Object.assign(servidor, { jornada, nomeSugerido: "Marina Lopes" })
+  Object.assign(servidor, { jornada, nomeSugerido: "Marina Lopes", equipe: null })
 })
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
 it("lê a jornada e o nome sugerido", async () => {
-  expect(await lerJornada()).toEqual({ jornada, nomeSugerido: "Marina Lopes" })
+  expect(await lerJornada()).toEqual({ jornada, nomeSugerido: "Marina Lopes", equipe: null })
 })
 
 it("trocar a trilha relê a jornada e envia o perfil mais novo", async () => {
@@ -32,6 +32,12 @@ it("editar o perfil mantém a trilha, e o primeiro perfil sai sem trilha", async
   servidor.jornada = null
   await gravarJornada({ perfil: jornada.perfil })
   expect(enviados()).toEqual([{ ...jornada, trilha: "tracao" }, jornada])
+})
+
+it("na equipe, o primeiro perfil parte da trilha dela", async () => {
+  Object.assign(servidor, { jornada: null, equipe: { startup: "Maré Clara", cidade: "Fortaleza", trilha: "tracao" } })
+  await gravarJornada({ perfil: jornada.perfil })
+  expect(enviados()).toEqual([{ ...jornada, trilha: "tracao" }])
 })
 
 it("se a releitura falhar, nada é enviado", async () => {

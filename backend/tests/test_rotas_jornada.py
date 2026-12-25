@@ -1,19 +1,30 @@
 """Rotas `/api/jornada`: perfil e trilha de cada conta."""
 
+import asyncio
 import logging
 from typing import Any
 
 import httpx
 import pytest
-from conftest import Cliente, Con, Entrar, Subir, tabela
+from conftest import (
+    Cliente,
+    Con,
+    Entrar,
+    Subir,
+    formar_equipe,
+    mudar_durante,
+    sair_da_equipe,
+    tabela,
+)
 
 from criarce.banco import Pool
+from criarce.login.sessoes import Acesso
 from criarce.seguranca.chaves import Chaves
-from criarce.seguranca.conta import abrir_conta
+from criarce.seguranca.conta import abrir_conta, travar_pessoas
 from criarce.seguranca.envelope import abrir_json, selar_json
 
 FORA_DO_AR = "postgres://x:y@127.0.0.1:1/x?connect_timeout=1"
-VAZIA = {"jornada": None, "nomeSugerido": None}
+VAZIA = {"jornada": None, "nomeSugerido": None, "equipe": None}
 PERFIL = {
     "nome": "Marina Lopes",
     "startup": "Horta Viva",
@@ -62,10 +73,10 @@ async def test_quem_ainda_nao_gravou_le_jornada_nula(ana: Cliente) -> None:
 
 async def test_o_que_foi_gravado_volta_igual_e_a_troca_substitui_tudo(ana: Cliente) -> None:
     assert await gravar(ana, JORNADA) == (200, JORNADA)
-    assert await ler(ana) == (200, {"jornada": JORNADA, "nomeSugerido": None})
+    assert await ler(ana) == (200, {"jornada": JORNADA, "nomeSugerido": None, "equipe": None})
     outra = {"perfil": {**PERFIL, "cidade": "Crato", "telefone": ""}, "trilha": None}
     assert await gravar(ana, outra) == (200, outra)
-    assert await ler(ana) == (200, {"jornada": outra, "nomeSugerido": None})
+    assert await ler(ana) == (200, {"jornada": outra, "nomeSugerido": None, "equipe": None})
 
 
 async def test_repetir_o_pedido_mantem_uma_linha_e_o_mesmo_conteudo(ana: Cliente, con: Con) -> None:
@@ -80,7 +91,7 @@ async def test_com_o_login_desativado_le_e_grava_sem_nome_sugerido(subir: Subir)
     api = Cliente(await subir(AUTH_DESATIVADA="1"))
     assert await ler(api) == (200, VAZIA)
     assert await gravar(api, JORNADA) == (200, JORNADA)
-    assert await ler(api) == (200, {"jornada": JORNADA, "nomeSugerido": None})
+    assert await ler(api) == (200, {"jornada": JORNADA, "nomeSugerido": None, "equipe": None})
 
 
 @pytest.mark.parametrize(
@@ -201,6 +212,139 @@ async def test_jornada_gravada_que_nao_abre_ou_nao_confere_responde_500_sem_leva
     assert [valor for valor in SIGILOSOS if valor in caplog.text] == []
 
 
+# Na equipe
+
+EQUIPE = {"startup": "Maré Clara", "cidade": "Fortaleza", "trilha": "tracao"}
+DA_EQUIPE = {"perfil": {**PERFIL, "startup": "Maré Clara", "cidade": "Fortaleza"}, "trilha": "tracao"}
+DE_BIA = {"nome": "Bia Rocha", "papel": "Vendas", "telefone": ""}
+FORA = (
+    409,
+    {"erro": "Você não participa mais desta equipe. O texto não foi gravado.", "motivo": "fora_da_equipe"},
+)
+
+type Pessoa = tuple[Cliente, Acesso]
+
+
+@pytest.fixture
+async def dupla(entrar: Entrar) -> list[Pessoa]:
+    return [(await entrar(f"{nome}@exemplo.com"))[:2] for nome in ("ana", "bia")]
+
+
+async def test_na_equipe_a_startup_a_cidade_e_a_trilha_sao_as_mesmas_e_o_nome_e_o_papel_de_cada_pessoa(
+    dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    (ana, de_ana), (bia, de_bia) = dupla
+    await gravar(ana, JORNADA)
+    await formar_equipe(con, pool, chaves, de_ana.usuario_id, de_bia.usuario_id)
+    assert await ler(ana) == (200, {"jornada": DA_EQUIPE, "nomeSugerido": None, "equipe": EQUIPE})
+    # Quem chega sem perfil vê os dados da equipe para começar por eles.
+    assert await ler(bia) == (200, {"jornada": None, "nomeSugerido": None, "equipe": EQUIPE})
+
+    nova = {"startup": "Maré Nova", "cidade": "Crato"}
+    da_bia = {"perfil": {**PERFIL, **DE_BIA, **nova}, "trilha": "ideacao"}
+    assert await gravar(bia, da_bia) == (200, da_bia)
+    equipe = {**nova, "trilha": "ideacao"}
+    da_ana = {"perfil": {**PERFIL, **nova}, "trilha": "ideacao"}
+    assert await ler(bia) == (200, {"jornada": da_bia, "nomeSugerido": None, "equipe": equipe})
+    assert await ler(ana) == (200, {"jornada": da_ana, "nomeSugerido": None, "equipe": equipe})
+
+
+async def test_primeiro_perfil_na_equipe_mantem_a_trilha(
+    dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    (ana, de_ana), (bia, de_bia) = dupla
+    await gravar(ana, JORNADA)
+    await formar_equipe(con, pool, chaves, de_ana.usuario_id, de_bia.usuario_id)
+    perfil = {**PERFIL, **DE_BIA, "startup": "Maré Clara", "cidade": "Fortaleza"}
+    assert await gravar(bia, {"perfil": perfil, "trilha": None}) == (200, {"perfil": perfil, "trilha": "tracao"})
+    assert (await ler(ana))[1]["equipe"] == (await ler(bia))[1]["equipe"] == EQUIPE
+
+
+async def test_quem_sai_volta_a_startup_a_cidade_e_a_trilha_proprias_com_o_nome_atualizado(
+    dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    (ana, de_ana), (bia, de_bia) = dupla
+    await gravar(ana, JORNADA)
+    await formar_equipe(con, pool, chaves, de_ana.usuario_id, de_bia.usuario_id)
+    renomeada = {"perfil": {**PERFIL, "nome": "Marina L.", "startup": "Maré Nova"}, "trilha": "tracao"}
+    await gravar(ana, renomeada)
+    await gravar(bia, renomeada)
+    for acesso in (de_ana, de_bia):
+        await sair_da_equipe(con, acesso.usuario_id)
+    propria = {**JORNADA, "perfil": {**PERFIL, "nome": "Marina L."}}
+    assert await ler(ana) == (200, {"jornada": propria, "nomeSugerido": None, "equipe": None})
+    # Sem jornada anterior, fica o que ela confirmou na equipe.
+    assert await ler(bia) == (200, {"jornada": renomeada, "nomeSugerido": None, "equipe": None})
+
+
+async def test_na_equipe_ficam_so_a_cidade_e_a_trilha_e_do_perfil_so_o_nome_e_a_funcao_todos_cifrados(
+    dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    (ana, acesso), _ = dupla
+    await formar_equipe(con, pool, chaves, acesso.usuario_id)
+    await gravar(ana, JORNADA)
+    await ler(ana)
+    conta = await abrir_conta(pool, chaves, acesso)
+    jornadas = {j["account_hash"]: j["pii_envelope"] for j in await tabela(con, "entities.jornadas")}
+    da_equipe = abrir_json(jornadas[conta.account_hash], conta.dek, f"{conta.account_hash}|jornada")
+    assert da_equipe == {"cidade": "Sobral", "trilha": "ideacao"}
+    participacao = await con.fetchval("select perfil_envelope from equipe_pessoas")
+    perfil = abrir_json(participacao, conta.dek, f"{conta.account_hash}|pessoa|{acesso.usuario_id}")
+    assert perfil == {"nome": "Marina Lopes", "papel": "Fundadora"}
+    gravados = [*jornadas.values(), participacao, await con.fetchval("select nome_envelope from equipes")]
+    assert [v for v in SIGILOSOS if v in caplog.text or any(v.encode() in g for g in gravados)] == []
+
+
+async def estado(con: Con) -> list[Any]:
+    return [await con.fetch(f"select * from {t}") for t in ("entities.jornadas", "equipes", "equipe_pessoas")]
+
+
+async def test_entrada_durante_a_gravacao_leva_a_jornada_a_equipe(
+    dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    (ana, de_ana), (bia, de_bia) = dupla
+    enviada = {**JORNADA, "trilha": None}
+    entrar_na_equipe = lambda: formar_equipe(con, pool, chaves, de_bia.usuario_id, de_ana.usuario_id)
+    gravada = await mudar_durante(con, de_ana.usuario_id, gravar(ana, enviada), entrar_na_equipe)
+    assert gravada == (200, {**JORNADA, "trilha": "tracao"})
+    assert (await ler(bia))[1]["equipe"] == {"startup": "Horta Viva", "cidade": "Sobral", "trilha": "tracao"}
+
+
+async def test_saida_durante_a_gravacao_recusa_e_nao_muda_a_jornada_de_ninguem(
+    dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    (ana, de_ana), _ = dupla
+    await gravar(ana, JORNADA)
+    await formar_equipe(con, pool, chaves, de_ana.usuario_id)
+    antes = await estado(con)
+    sair = lambda: sair_da_equipe(con, de_ana.usuario_id)
+    outra = com(nome="Texto da equipe", startup="Outra")
+    assert await mudar_durante(con, de_ana.usuario_id, gravar(ana, outra), sair) == FORA
+    depois = await estado(con)
+    assert depois[:2] == antes[:2]
+    assert depois[2][0]["perfil_envelope"] is None
+
+
+async def test_a_gravacao_na_equipe_trava_a_equipe_antes_da_pessoa(
+    dupla: list[Pessoa], pool: Pool, chaves: Chaves, con: Con
+) -> None:
+    (ana, de_ana), _ = dupla
+    await formar_equipe(con, pool, chaves, de_ana.usuario_id)
+    # Como a saída e o aceite: a linha da equipe, depois as pessoas. Na ordem inversa, as duas se travariam.
+    async with asyncio.timeout(10):
+        async with con.transaction():
+            await con.execute("select from equipes for update")
+            gravacao = asyncio.create_task(gravar(ana, JORNADA))
+            while not await pool.fetchval(
+                "select count(*) from pg_stat_activity"
+                " where datname = current_database() and usename = 'criarce_app' and wait_event_type = 'Lock'"
+            ):
+                await asyncio.sleep(0.02)
+            await travar_pessoas(con, [de_ana.usuario_id])
+        assert (await gravacao)[0] == 200
+
+
 @pytest.mark.parametrize(
     ("nome", "sugerido"),
     [(" Marina Lopes ", "Marina Lopes"), ("a" * 200, "a" * 120), (" \u2003\ufeff ", None), ("", None), (None, None)],
@@ -209,4 +353,4 @@ async def test_nome_sugerido_vem_da_conta_aparado_e_cortado(
     nome: str | None, sugerido: str | None, ana: Cliente, con: Con
 ) -> None:
     await con.execute("update users set name = $1", nome)
-    assert await ler(ana) == (200, {"jornada": None, "nomeSugerido": sugerido})
+    assert await ler(ana) == (200, {"jornada": None, "nomeSugerido": sugerido, "equipe": None})

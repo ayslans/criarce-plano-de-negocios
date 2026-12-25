@@ -11,7 +11,7 @@ from typing import Literal
 from criarce.banco import Conexao, Pool, com_conta
 from criarce.erros import sem_mensagem
 from criarce.seguranca.canonico import hash_requisicao
-from criarce.seguranca.conta import Conta
+from criarce.seguranca.conta import Conta, ContaMudou, travar_participacao
 
 
 @dataclass(frozen=True)
@@ -225,14 +225,41 @@ async def _reivindicar(con: Conexao, ctx: _Contexto, efeito: Executar) -> Result
     return await (_concluir if nova else _reencontrar)(con, ctx, efeito)
 
 
-async def executar(pool: Pool, conta: Conta, pedido: Pedido, efeito: Executar) -> Resultado:
-    """O efeito usa só a conexão recebida: pedir outra pode travar o pool."""
+def _do_pedido(conta: Conta, pedido: Pedido) -> _Contexto:
     if not FORMATO_CHAVE.fullmatch(pedido.chave):
         raise ValueError("Chave de idempotência fora do formato")
-    ctx = _Contexto(conta, pedido, hash_requisicao(conta.dek, pedido.operacao, pedido.conteudo))
+    return _Contexto(conta, pedido, hash_requisicao(conta.dek, pedido.operacao, pedido.conteudo))
+
+
+async def ja_gravado(pool: Pool, conta: Conta, pedido: Pedido) -> Gravado | None:
+    """O que a mesma chave, com o mesmo conteúdo, já gravou nesta conta. Não executa nada."""
+    ctx = _do_pedido(conta, pedido)
+    async with com_conta(pool, conta.account_hash) as con:
+        chave = await con.fetchrow(
+            f"select response_status, response_body from idempotency.keys where {_DA_CHAVE}"
+            " and request_hash = $4 and state = 'succeeded'",
+            *ctx.chave,
+            ctx.request_hash,
+        )
+        if not chave:
+            return None
+        await _auditar(con, ctx, "replayed")
+    corpo = json.loads(chave["response_body"])
+    return Gravado("repetido", chave["response_status"], uuid.UUID(corpo["entityId"]), corpo["versao"])
+
+
+async def executar(pool: Pool, conta: Conta, pedido: Pedido, efeito: Executar) -> Resultado:
+    """O efeito usa só a conexão recebida: pedir outra pode travar o pool.
+
+    Lança `ContaMudou`, sem gravar nada, se a participação da pessoa mudou depois de a conta ser aberta.
+    """
+    ctx = _do_pedido(conta, pedido)
     try:
         async with com_conta(pool, conta.account_hash) as con:
+            await travar_participacao(con, conta)
             return await _reivindicar(con, ctx, efeito)
+    except ContaMudou:
+        raise
     except Exception as erro:
         # Só o código: a mensagem do banco pode citar os valores da consulta.
         dados = sem_mensagem(erro)

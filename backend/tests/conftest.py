@@ -18,12 +18,15 @@ from pydantic import BaseModel
 from criarce.app import criar_app
 from criarce.banco import Pool, criar_pool
 from criarce.config import ler_config
+from criarce.equipes.nome import selar_nome
 from criarce.login.bearer import emitir_token
 from criarce.login.cripto import hash_token
 from criarce.login.sessoes import Acesso, criar_sessao
 from criarce.operacao.migrar import migrar
 from criarce.operacao.preparar import preparar_chaves, preparar_login_do_app
 from criarce.seguranca.chaves import Chaves
+from criarce.seguranca.conta import abrir_conta_da_equipe, travar_pessoas
+from criarce.seguranca.envelope import selar_json
 
 RAIZ = Path(__file__).parents[2]
 PADRAO = "postgres://criarce:criarce@127.0.0.1:55432/criarce_test"
@@ -252,6 +255,66 @@ async def entrar(subir: Subir, pool: Pool, con: Con) -> Entrar:
         return Cliente(http, emitir_token(acesso, SEGREDO, datetime.now(UTC))), acesso, sessao
 
     return _entrar
+
+
+# Uma equipe gravada direto no banco, como a criação e o aceite do convite vão deixá-la.
+async def formar_equipe(
+    con: Con,
+    pool: Pool,
+    chaves: Chaves,
+    *pessoas: uuid.UUID,
+    startup: str = "Maré Clara",
+    trilha: str | None = "tracao",
+) -> uuid.UUID:
+    equipe_id = uuid.uuid4()
+    await con.execute(
+        "insert into equipes (id, nome_envelope) values ($1, $2)", equipe_id, selar_nome(chaves, equipe_id, startup)
+    )
+    conta = await abrir_conta_da_equipe(pool, chaves, equipe_id, None)
+    await con.execute(
+        "insert into entities.jornadas (account_hash, pii_envelope) values ($1, $2)",
+        conta.account_hash,
+        selar_json({"cidade": "Fortaleza", "trilha": trilha}, conta.dek, f"{conta.account_hash}|jornada"),
+    )
+    for n, pessoa in enumerate(pessoas):
+        await participar(con, equipe_id, pessoa, "integrante" if n else "representante")
+    return equipe_id
+
+
+async def participar(con: Con, equipe_id: uuid.UUID, usuario_id: uuid.UUID, papel: str = "integrante") -> None:
+    await con.execute(
+        "insert into users (id, email) values ($1, $2) on conflict do nothing", usuario_id, f"{usuario_id}@exemplo.com"
+    )
+    await con.execute(
+        "insert into equipe_pessoas (equipe_id, usuario_id, papel) values ($1, $2, $3)", equipe_id, usuario_id, papel
+    )
+
+
+async def sair_da_equipe(con: Con, usuario_id: uuid.UUID) -> None:
+    await con.execute(
+        "update equipe_pessoas set saida_em = now() where usuario_id = $1 and saida_em is null", usuario_id
+    )
+
+
+# Até que `quantas` conexões deste banco estejam à espera de uma trava consultiva.
+async def esperar_travas(con: Con, quantas: int = 1) -> None:
+    async with asyncio.timeout(10):
+        while quantas > await con.fetchval(
+            "select count(*) from pg_locks where locktype = 'advisory' and not granted"
+            " and database = (select oid from pg_database where datname = current_database())"
+        ):
+            await asyncio.sleep(0.02)
+
+
+# Muda a participação no meio do pedido: ele já abriu a conta e espera a trava, que outra conexão segura.
+async def mudar_durante[T](con: Con, pessoa: uuid.UUID, pedido: Awaitable[T], mudar: Callable[[], Awaitable[Any]]) -> T:
+    async with con.transaction():
+        await travar_pessoas(con, [pessoa])
+        tarefa = asyncio.ensure_future(pedido)
+        await esperar_travas(con)
+        await mudar()
+        assert not tarefa.done()
+    return await asyncio.wait_for(tarefa, 10)
 
 
 # As linhas de uma tabela, da mais antiga para a mais nova, vistas pelo superusuário.

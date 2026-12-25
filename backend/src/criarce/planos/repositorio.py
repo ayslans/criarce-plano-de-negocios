@@ -8,7 +8,7 @@ from typing import Any
 import asyncpg
 
 from criarce.banco import Conexao, Pool, com_conta
-from criarce.erros import IdempotenciaError, PlanoNaoEncontrado
+from criarce.erros import IdempotenciaError, PlanoNaoEncontrado, em_andamento
 from criarce.idempotencia import (
     Divergente,
     Efeito,
@@ -19,6 +19,7 @@ from criarce.idempotencia import (
     Recusa,
     auditar_recusa,
     executar,
+    ja_gravado,
 )
 from criarce.login.sessoes import Acesso
 from criarce.planos.schema import (
@@ -32,7 +33,7 @@ from criarce.planos.schema import (
 )
 from criarce.seguranca.canonico import hash_entidade
 from criarce.seguranca.chaves import Chaves, natural_key_hash
-from criarce.seguranca.conta import Conta, abrir_conta, conferir_chave_mestra
+from criarce.seguranca.conta import Conta, abrir_conta, abrir_conta_pessoal, conferir_chave_mestra, na_conta_atual
 from criarce.seguranca.envelope import abrir_json, selar_json
 
 _TIPO = "plano"
@@ -165,8 +166,7 @@ def _erro(r: Recusa | Pendente | EmAndamento | Divergente) -> Exception:
     if isinstance(r, Pendente):
         return IdempotenciaError(202, "Esta gravação aguarda aprovação.")
     if isinstance(r, EmAndamento):
-        mensagem = "Esta gravação ainda está em andamento. Tente novamente em instantes."
-        return IdempotenciaError(409, mensagem, r.esperar_s)
+        return em_andamento(r.esperar_s)
     if isinstance(r, Divergente):
         return IdempotenciaError(409, "Esta chave de idempotência já foi usada com outro conteúdo.")
     if r.motivo == _NAO_ENCONTRADO.motivo:
@@ -185,10 +185,21 @@ class RepositorioPlanos:
         return await abrir_conta(self._pool, self._chaves, self._acesso)
 
     async def _gravar(self, pedido: Pedido, efeito: Callable[[Conexao, Conta], Awaitable[Efeito | Recusa]]) -> Plano:
-        conta = await self._entrar()
-        r = await executar(self._pool, conta, pedido, lambda con: efeito(con, conta))
-        if not isinstance(r, Gravado):
-            raise _erro(r)
+        async def na_conta(conta: Conta) -> Plano:
+            # Reenvio de quem entrou na equipe com a resposta perdida: a passagem já levou o que a chave gravou
+            # na conta pessoal, e executar de novo daria outro plano ou desfaria a edição de um colega.
+            if conta.equipe_id:
+                pessoal = await abrir_conta_pessoal(self._pool, self._chaves, self._acesso)
+                if feito := await ja_gravado(self._pool, pessoal, pedido):
+                    return await self._resposta(pessoal, feito)
+            r = await executar(self._pool, conta, pedido, lambda con: efeito(con, conta))
+            if not isinstance(r, Gravado):
+                raise _erro(r)
+            return await self._resposta(conta, r)
+
+        return await na_conta_atual(self._entrar, na_conta)
+
+    async def _resposta(self, conta: Conta, r: Gravado) -> Plano:
         async with com_conta(self._pool, conta.account_hash) as con:
             return await _ler_versao(con, conta, r.entity_id, r.versao)
 

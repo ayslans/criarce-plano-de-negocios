@@ -16,7 +16,7 @@ from criarce.login.rotas import ler_corpo
 from criarce.login.sessoes import Acesso
 from criarce.planos.rotas import chaves_do_app
 from criarce.seguranca.canonico import ESPACOS_JS
-from criarce.seguranca.conta import Conta, abrir_conta, conferir_chave_mestra
+from criarce.seguranca.conta import Conta, abrir_conta_pessoal, conferir_chave_mestra
 
 rotas = APIRouter()
 
@@ -45,11 +45,12 @@ class PedidoDeAceite(PedidoDeConsulta):
     nome: Annotated[str, AfterValidator(_nome)] = ""
 
 
+# A pessoal, mesmo com equipe: a auditoria do ato é de quem o fez.
 # Antes da transação do ato: abrir a conta usa conexões próprias.
 async def conta_de_quem_age(request: Request, acesso: Acesso) -> Conta:
     chaves = chaves_do_app(request.app)
     await conferir_chave_mestra(request.app.state.pool, chaves)
-    return await abrir_conta(request.app.state.pool, chaves, acesso)
+    return await abrir_conta_pessoal(request.app.state.pool, chaves, acesso)
 
 
 def exigir_envio(request: Request) -> tuple[ConfigLogin, str]:
