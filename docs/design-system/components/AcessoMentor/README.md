@@ -25,6 +25,12 @@ Entrada própria do mentor, em `/entrar/mentor`, e aceite dos convites de mentor
 
 - O nome da startup aparece só depois de confirmado o e-mail da pessoa convidada.
 - "Sair e entrar com outro e-mail" pode ocupar duas linhas no celular.
+- Nas duas situações de "Recusado", a ação é "Ir para a minha conta", que leva à área da pessoa. É ali que ela sai da equipe ou da conta.
+- Quem já entrou e abre `/entrar/mentor` segue direto para a sua área.
+- Os títulos de "Recusado" e de falha de rede repetem "Você recebeu um convite".
+- Falha ao abrir: "Não foi possível abrir o convite. Confira a conexão e tente novamente."
+- Falha ao aceitar: "Não foi possível aceitar o convite. Confira a conexão e tente novamente."
+- No protótipo navegável, `/convite` mostra "Esta tela faz parte do app com servidor."
 
 **E-mails do convite**
 
