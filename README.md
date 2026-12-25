@@ -235,6 +235,11 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/administracao/convites` | Convidar um mentor, com `{ "email": "..." }` | Bearer da equipe do CriarCE |
 | `POST /api/administracao/convites/{convite_id}/reenviar` | Enviar um link novo, que invalida o anterior | Bearer da equipe do CriarCE |
 | `POST /api/administracao/convites/{convite_id}/cancelar` | Cancelar o convite | Bearer da equipe do CriarCE |
+| `GET /api/administracao/mentores` | Listar os mentores, com e sem acesso, e quantas startups cada um acompanha | Bearer da equipe do CriarCE |
+| `POST /api/administracao/mentores/{mentor_id}/encerrar` | Encerrar o acesso: as sessões, os vínculos e o convite em aberto terminam juntos | Bearer da equipe do CriarCE |
+| `GET /api/administracao/startups` | Listar as startups com equipe, o número de pessoas e o mentor atual | Bearer da equipe do CriarCE |
+| `POST /api/administracao/vinculos` | Vincular um mentor a uma startup, com `{ "mentorId": "...", "equipeId": "..." }`. Repetir devolve o mesmo vínculo | Bearer da equipe do CriarCE |
+| `POST /api/administracao/vinculos/{vinculo_id}/encerrar` | Encerrar o vínculo | Bearer da equipe do CriarCE |
 | `GET /api/plans` | Listar os planos da conta | Bearer |
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
 | `GET /api/plans/{plano_id}` | Abrir um plano. Devolve `Plano-Versao` | Bearer |

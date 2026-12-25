@@ -4,6 +4,7 @@ Guia de configuração, banco, containers, backup e restauração. A visão gera
 
 - [Login com Google](#login-com-google)
 - [Administrador do CriarCE](#administrador-do-criarce)
+- [Mentores e vínculos](#mentores-e-vínculos)
 - [Login com e-mail](#login-com-e-mail)
 - [Banco de dados](#banco-de-dados)
 - [Equipes](#equipes)
@@ -74,6 +75,16 @@ Na stack Docker: `docker compose run --rm migrar python -m criarce.operacao admi
 
 Uma conta com planos ou de mentor não vira administradora: use outro e-mail. Para retirar o acesso, acrescente `--retirar`: a conta volta a ser de startup, e as sessões abertas são encerradas.
 
+## Mentores e vínculos
+
+Quem administra o CriarCE convida mentores e define quem acompanha cada startup em `/administracao`. Uma startup aparece ali depois de criar a [equipe](#equipes) e tem um mentor por vez.
+
+**Trocar o mentor de uma startup.** Escolha **Encerrar vínculo** na linha da startup e depois vincule a outra pessoa. O mentor anterior perde a visão daquela startup no pedido seguinte, mesmo com a tela aberta.
+
+**Encerrar o acesso de um mentor.** Terminam juntos, ou nada muda se houver falha: as sessões abertas, todos os vínculos e o convite em aberto para o mesmo e-mail. A pessoa ainda consegue entrar, mas só vê que a conta não está ativa. Para ela voltar, envie um novo convite: o aceite reativa o acesso, e os vínculos precisam ser criados de novo.
+
+Nenhuma linha é apagada: `vinculos` guarda quem criou e quem encerrou cada vínculo, e quando. Se a equipe for desfeita, o vínculo termina com ela.
+
 ## Login com e-mail
 
 Opção ao lado do Google: a pessoa entra com e-mail e senha ou com um código de 6 números enviado pelo [Resend](https://resend.com). No primeiro acesso por código a conta é criada. Para criar, trocar ou recuperar a senha, ela escolhe **Criar ou trocar senha**, confirma o e-mail com o código e define a senha. Quem usa o mesmo e-mail no Google, na senha e no código entra na mesma conta e vê os mesmos planos.
@@ -136,6 +147,7 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m
 - `entities.entity_registry` guarda cada plano, com nome, empresa e conteúdo cifrados, e `entities.entity_versions`, todas as suas versões. Um plano com `status` igual a `archived` está guardado, e não aparece no app: foi para uma equipe, ou era de uma equipe desfeita.
 - `entities.jornadas` guarda, cifrados, o perfil e a trilha de cada pessoa e a cidade e a trilha de cada equipe, em uma linha por conta.
 - `equipes`, `equipe_pessoas` e `equipe_passagens` guardam cada equipe, quem participa ou participou dela e qual plano da equipe veio de qual plano da pessoa. Os nomes ficam cifrados.
+- `vinculos` guarda qual mentor acompanha ou acompanhou cada equipe, só com identificadores e datas.
 - `idempotency.keys`, `ledger.transactions` e `audit.agent_action_log` guardam as chaves de reenvio, as alterações e a auditoria, sem o conteúdo dos planos.
 - `security.accounts` guarda uma conta por pessoa e uma por equipe, cada uma com a sua chave cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem a API, ou com a tabela vazia, a tela usa a lista padrão do código.
@@ -191,7 +203,7 @@ npm run db:desfazer-equipe -- pessoa@exemplo.com
 
 Na stack Docker: `docker compose run --rm migrar python -m criarce.operacao desfazer-equipe pessoa@exemplo.com`.
 
-A resposta diz quantos planos ficaram com a representante por não terem dono presente. A startup, a cidade e a trilha atuais também voltam para a jornada dela, e os convites pendentes da equipe são cancelados. Se o comando falhar no meio, nada muda, e ele pode ser repetido. Depois, a pessoa pode criar outra equipe.
+A resposta diz quantos planos ficaram com a representante por não terem dono presente. A startup, a cidade e a trilha atuais também voltam para a jornada dela, os convites pendentes da equipe são cancelados, e o vínculo com o mentor termina. Se o comando falhar no meio, nada muda, e ele pode ser repetido. Depois, a pessoa pode criar outra equipe.
 
 Um plano das tabelas antigas convertido quando o dono já estava na equipe conta como criado nela: ao desfazer, a versão atual fica com a representante. No `db:migrar` seguinte, que a stack Docker roda a cada subida, o dono volta a ver a versão antiga, a das tabelas antigas. Se ele precisar do texto atual, a representante o tem.
 

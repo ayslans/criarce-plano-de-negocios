@@ -38,6 +38,10 @@ class ConviteNaoEncontrado(Exception):
         super().__init__("Convite não encontrado")
 
 
+class NaoEncontrado(Exception):
+    """A mensagem vai para a tela."""
+
+
 class NomeInvalido(Exception):
     def __init__(self) -> None:
         super().__init__("Nome ausente ou longo demais")

@@ -585,6 +585,7 @@ async def test_criarce_app_nao_e_superusuario_nao_ignora_rls_e_nao_le_planos(dad
         "public.startups_portfolio:SELECT",
         *(f"public.sugestoes_ia:{p}" for p in ("INSERT", "SELECT")),
         *(f"public.users:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
+        *(f"public.vinculos:{p}" for p in ("INSERT", "SELECT", "UPDATE(encerrado_em,encerrado_por)")),
         "security.chave_mestra:SELECT",
     ]
     membros = await dados.fetch(
@@ -696,6 +697,30 @@ async def test_convite_de_equipe_exige_a_equipe_e_ha_um_aberto_por_endereco_tipo
     assert [await convidar("mentor", EQUIPE), await convidar("equipe", None)] == ["23514"] * 2
     for tipo, equipe in (("mentor", None), ("equipe", EQUIPE), ("equipe", OUTRA_EQUIPE)):
         assert [await convidar(tipo, equipe), await convidar(tipo, equipe)] == ["ok", "23505"], (tipo, equipe)
+
+
+async def test_um_vinculo_ativo_por_equipe_e_nenhuma_linha_se_apaga_nem_troca_de_mentor(
+    dados: Conexao, equipes: list[str]
+) -> None:
+    helena, igor, rafael = equipes
+    vincular = f"insert into vinculos (mentor_id, equipe_id, criado_por) values ('{helena}', '{EQUIPE}', '{rafael}')"
+    outro = vincular.replace(str(helena), str(igor))
+    assert await sqlstate(dados.execute(vincular)) == "ok"
+    # O mesmo par e outro mentor; em outra equipe, o mentor pode ter mais um.
+    assert [await sqlstate(dados.execute(c)) for c in (vincular, outro)] == ["23505"] * 2
+    assert await sqlstate(dados.execute(vincular.replace(EQUIPE, OUTRA_EQUIPE))) == "ok"
+    for comando in (
+        "delete from vinculos",
+        f"update vinculos set mentor_id = '{igor}'",
+        f"update vinculos set equipe_id = '{OUTRA_EQUIPE}'",
+    ):
+        assert await tentar(dados, "criarce_app", None, comando) == "42501", comando
+    for papel in ("app_agent_rw", "app_provisioning_rw", "app_outbox_worker"):
+        assert await tentar(dados, papel, A, "select 1 from vinculos") == "42501", papel
+    for tabela in (f"equipes where id = '{EQUIPE}'", f"users where id = '{helena}'"):
+        assert await sqlstate(dados.execute(f"delete from {tabela}")) == "23503", tabela
+    await dados.execute("update vinculos set encerrado_em = now()")
+    assert await sqlstate(dados.execute(outro)) == "ok"
 
 
 async def test_security_chave_mestra_aceita_uma_unica_impressao_em_64_hex(con: Conexao) -> None:

@@ -60,6 +60,17 @@ async def _travar_email(con: Conexao, email: str) -> None:
     await con.execute("select pg_advisory_xact_lock(hashtext($1))", f"convites:{email}")
 
 
+async def travar_de_mentor(con: Conexao, email: str) -> list[UUID]:
+    """O convite de mentor em aberto deste endereço, se houver. Até o fim da transação, ele não muda nem nasce outro."""
+    await _travar_email(con, email)
+    linhas = await con.fetch(
+        "select id from convites where email = $1 and equipe_id is null and aceito_em is null and cancelado_em is null"
+        " for update",
+        email,
+    )
+    return [linha["id"] for linha in linhas]
+
+
 # Sem `equipe_id`, só os convites de mentor.
 async def _travar_convite(con: Conexao, convite_id: UUID, equipe_id: UUID | None) -> asyncpg.Record:
     linha = await con.fetchrow(
