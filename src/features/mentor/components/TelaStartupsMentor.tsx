@@ -1,10 +1,14 @@
 import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
 import { TituloTela } from "@/components/layout/TituloTela"
-import type { StartupDoMentor } from "@/features/mentor/cliente-mentor"
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
-import { nomesDocumento } from "@/features/prototipo/tipos"
+import { nomesDocumento, type Situacao } from "@/features/prototipo/tipos"
 
-export function TelaStartupsMentor({ startups }: { startups: StartupDoMentor[] }) {
+/** A API só tem as duas situações anteriores ao envio. As demais existem no protótipo. */
+type Props = { startups: { id: string; nome: string; documentos: { tipo: "plano"; situacao: Situacao }[] }[] }
+
+const antesDoEnvio = (situacao: Situacao) => situacao === "nao-iniciado" || situacao === "em-preenchimento"
+
+export function TelaStartupsMentor({ startups }: Props) {
   return (
     <>
       <BarraJornada variante="mentor" atual="startups" />
@@ -26,7 +30,9 @@ export function TelaStartupsMentor({ startups }: { startups: StartupDoMentor[] }
                     <EtiquetaSituacao situacao={situacao} />
                   </div>
                 ))}
-                <p className="text-sm text-texto-suave">O conteúdo aparece aqui quando a startup enviar o documento.</p>
+                {documentos.some(({ situacao }) => antesDoEnvio(situacao)) && (
+                  <p className="text-sm text-texto-suave">O conteúdo aparece aqui quando a startup enviar o documento.</p>
+                )}
               </li>
             ))}
           </ul>

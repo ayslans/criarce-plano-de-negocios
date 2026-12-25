@@ -288,9 +288,9 @@ describe("rotas da jornada", () => {
         </JornadaLayout>
       </ComQuery>,
     )
-    // A equipe depende do servidor.
     expect(screen.getByRole("link", { name: "Trocar trilha" })).toBeInTheDocument()
-    expect(screen.queryByRole("link", { name: "Equipe" })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Equipe" })).toHaveAttribute("href", "/equipe")
+    expect(screen.getByText("A trilha vale para toda a equipe.")).toBeInTheDocument()
     expect(screen.getByText("Trilha atual")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Seguir em Ideação" }))
     await waitFor(() => expect(push).toHaveBeenCalledWith("/jornada"))

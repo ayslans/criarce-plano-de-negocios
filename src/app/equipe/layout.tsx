@@ -1,7 +1,8 @@
 import type { ReactNode } from "react"
 import { GuardaConta } from "@/features/conta/GuardaConta"
 import { modoDemo } from "@/features/plano/cliente-planos"
+import { GuardaPrototipo } from "@/features/prototipo/components/GuardaPrototipo"
 
 export default function EquipeLayout({ children }: { children: ReactNode }) {
-  return modoDemo ? children : <GuardaConta tipo="startup">{children}</GuardaConta>
+  return modoDemo ? <GuardaPrototipo papel="startup">{children}</GuardaPrototipo> : <GuardaConta tipo="startup">{children}</GuardaConta>
 }

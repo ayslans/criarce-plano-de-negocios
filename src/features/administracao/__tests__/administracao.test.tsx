@@ -848,22 +848,4 @@ describe("página", () => {
     )
     expect(await screen.findByRole("heading", { name: "Mentores" })).toBeInTheDocument()
   })
-
-  it("no protótipo, explica e não faz pedidos", async () => {
-    vi.stubEnv("NEXT_PUBLIC_MODO_DEMO", "1")
-    vi.resetModules()
-    const { default: Layout } = await import("@/app/administracao/layout")
-    const { default: Page } = await import("@/app/administracao/page")
-    const { ComQuery } = await import("@/features/__tests__/com-query")
-    render(
-      <ComQuery>
-        <Layout>
-          <Page />
-        </Layout>
-      </ComQuery>,
-    )
-    expect(screen.getByText("Esta tela faz parte do app com servidor.")).toBeInTheDocument()
-    expect(fetchMock).not.toHaveBeenCalled()
-    vi.unstubAllEnvs()
-  })
 })

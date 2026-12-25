@@ -1,4 +1,5 @@
 import type { Convite } from "@/features/convite/enviados"
+import type { TipoDocumento } from "@/features/prototipo/tipos"
 
 /** `id` é o da participação: quem sai e volta recebe outro. `email` só vem de quem ainda não tem nome gravado. */
 export type Pessoa = { id: string; nome: string | null; email: string | null; funcao: string | null; papel: "representante" | "integrante"; voce: boolean }
@@ -14,8 +15,8 @@ export type Equipe = {
   emailConfigurado: boolean
 }
 
-/** Sem equipe, `documentos` são os que a pessoa levaria a uma, e `startup` é a do perfil dela. */
-export type LeituraEquipe = { equipe: Equipe | null; documentos: { id: string; nome: string }[]; temPerfil: boolean; startup: string | null }
+/** Sem equipe, `documentos` são os que a pessoa levaria a uma, e `startup` é a do perfil dela. Sem `tipo`, como na API, o documento é um plano. */
+export type LeituraEquipe = { equipe: Equipe | null; documentos: { id: string; nome: string; tipo?: TipoDocumento }[]; temPerfil: boolean; startup: string | null }
 
 /** Cada ação termina com os dados já atualizados, ou falha com o texto para a tela. As que trocam a conta usada recarregam a página. */
 export type AcoesEquipe = {

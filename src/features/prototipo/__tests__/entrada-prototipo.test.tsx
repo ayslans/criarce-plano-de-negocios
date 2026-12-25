@@ -45,14 +45,14 @@ const demo = async () => {
 }
 
 describe("entrada do protótipo", () => {
-  it("mostra os três usuários, sem e-mail nem senha, e a marca Jornada Hard", async () => {
+  it("mostra os quatro usuários, sem e-mail nem senha, e a marca Jornada Hard", async () => {
     const m = await demo()
     const { container } = render(
       <m.ComQuery>
         <m.TelaEntrada />
       </m.ComQuery>,
     )
-    for (const nome of ["Marina Lopes", "Caio Torres", "Helena Prado"]) expect(screen.getByRole("button", { name: `Entrar como ${nome}` })).toBeInTheDocument()
+    for (const nome of ["Marina Lopes", "Caio Torres", "Helena Prado", "Rafael Nunes"]) expect(screen.getByRole("button", { name: `Entrar como ${nome}` })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Escolha um usuário de teste" })).toBeInTheDocument()
     expect(screen.getByText("Jornada Hard")).toBeInTheDocument()
     expect(container.querySelector("input")).toBeNull()
@@ -63,6 +63,7 @@ describe("entrada do protótipo", () => {
     ["Marina Lopes", "marina", "/jornada"],
     ["Caio Torres", "caio", "/jornada"],
     ["Helena Prado", "helena", "/mentor"],
+    ["Rafael Nunes", "rafael", "/administracao"],
   ])("%s entra com um clique", async (nome, id, destino) => {
     const m = await demo()
     render(
@@ -168,7 +169,7 @@ describe("guarda das rotas", () => {
     expect(replace).toHaveBeenCalledWith("/entrar")
   })
 
-  it.each([null, "helena" as const])("sessão %s não vê a área da startup e volta à entrada", async (id) => {
+  it.each([null, "helena" as const, "rafael" as const])("sessão %s não vê a área da startup e volta à entrada", async (id) => {
     const m = await demo()
     if (id) m.entrarComo(id)
     render(<m.GuardaPrototipo papel="startup">conteúdo</m.GuardaPrototipo>)
@@ -225,9 +226,14 @@ describe("barra da jornada", () => {
     )
     const { rerender } = render(barra({ variante: "mentor", atual: "avaliacoes" }))
     expect(screen.getByText("Mentor")).toBeInTheDocument()
+    // Com etiqueta, o nome dá lugar a ela no celular.
+    expect(screen.getByText("Jornada Hard")).toHaveClass("max-sm:sr-only")
     expect(screen.getByRole("link", { name: "Avaliações" })).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
+    rerender(barra({ variante: "criarce", atual: "administracao" }))
+    expect(screen.getByText("Jornada Hard")).toHaveClass("max-sm:sr-only")
     rerender(barra({ variante: "passo", passo: 2 }))
+    expect(screen.getByText("Jornada Hard")).not.toHaveClass("max-sm:sr-only")
     expect(screen.getByText("Passo 2 de 2")).toBeInTheDocument()
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()

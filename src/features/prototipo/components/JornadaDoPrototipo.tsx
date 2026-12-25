@@ -7,13 +7,13 @@ import { escolherTrilha, iniciarPlano, salvarPerfil } from "@/features/prototipo
 import { planoDaStartup } from "@/features/prototipo/tipos"
 
 export function JornadaDoPrototipo({ children }: { children: ReactNode }) {
-  const { id, jornada } = useStartupAtual()
+  const { id, jornada, equipe } = useStartupAtual()
   const { perfil, trilha } = jornada
 
   const fonte: FonteJornada = {
     jornada: perfil && { perfil, trilha },
     nomeSugerido: null,
-    equipe: null,
+    equipe: equipe && perfil && { startup: perfil.startup, cidade: perfil.cidade, trilha },
     async salvar(mudanca) {
       if (mudanca.perfil) salvarPerfil(id, mudanca.perfil)
       if (mudanca.trilha) escolherTrilha(id, mudanca.trilha)

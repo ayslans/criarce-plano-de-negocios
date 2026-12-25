@@ -14,6 +14,7 @@ import { Personagem } from "@/components/ui/personagem"
 import { FormularioConvite, ListaConvites, useConcluidas } from "@/features/convite/components/ConvitesEnviados"
 import { FORA_DA_EQUIPE, type AcoesEquipe, type Equipe, type LeituraEquipe, type Pessoa } from "@/features/equipe/tipos"
 import { primeiroNome } from "@/features/jornada/tipos"
+import { nomesDocumento } from "@/features/prototipo/tipos"
 
 type Props = { dados: LeituraEquipe; acoes: AcoesEquipe }
 
@@ -115,9 +116,9 @@ function SemEquipe({ startup, documentos, criar }: Pick<LeituraEquipe, "startup"
           ) : (
             <>
               <ul className="grid gap-3">
-                {documentos.map(({ id, nome }) => (
+                {documentos.map(({ id, nome, tipo = "plano" }) => (
                   <Item key={id} icone={FileText}>
-                    Plano de Negócios: {nome}
+                    {nomesDocumento[tipo]}: {nome}
                   </Item>
                 ))}
               </ul>

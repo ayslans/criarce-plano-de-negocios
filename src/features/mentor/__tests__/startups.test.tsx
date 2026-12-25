@@ -157,7 +157,7 @@ describe("no protótipo", () => {
     const { default: MentorPage } = await import("@/app/mentor/page")
     const { default: StartupsPage } = await import("@/app/mentor/startups/page")
     const { ComQuery } = await import("@/features/__tests__/com-query")
-    const { entrarComo, iniciarPlano } = await import("@/features/prototipo/store")
+    const { criarEquipe, definirMentoria, entrarComo, iniciarPlano } = await import("@/features/prototipo/store")
     entrarComo("helena")
     const tela = (pagina: React.ReactNode) => (
       <ComQuery>
@@ -167,12 +167,22 @@ describe("no protótipo", () => {
     const { rerender } = render(tela(<MentorPage />))
     expect(screen.getByRole("link", { name: "Startups" })).toHaveAttribute("href", "/mentor/startups")
     rerender(tela(<StartupsPage />))
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Horta Viva", "Maré Clara"])
-    expect((await cartao("Horta Viva")).getByText("Não iniciado")).toBeInTheDocument()
-    // O desenho só tem duas situações: os ajustes pedidos ao Caio contam como plano iniciado.
-    expect((await cartao("Maré Clara")).getByText("Em preenchimento")).toBeInTheDocument()
+    const nomes = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)
+    expect(nomes()).toEqual(["Maré Clara"])
+    // Já enviado: a situação de "Avaliações", sem a frase sobre o envio.
+    expect((await cartao("Maré Clara")).getByText("Ajustes solicitados")).toBeInTheDocument()
+    expect((await cartao("Maré Clara")).queryByText(AVISO)).not.toBeInTheDocument()
+
+    act(() => criarEquipe("marina"))
+    expect(nomes()).toEqual(["Maré Clara"])
+    act(() => definirMentoria("marina", true))
+    expect(nomes()).toEqual(["Horta Viva", "Maré Clara"])
+    for (const texto of ["Não iniciado", AVISO]) expect((await cartao("Horta Viva")).getByText(texto)).toBeInTheDocument()
     act(() => iniciarPlano("marina"))
-    expect((await cartao("Horta Viva")).getByText("Em preenchimento")).toBeInTheDocument()
+    for (const texto of ["Em preenchimento", AVISO]) expect((await cartao("Horta Viva")).getByText(texto)).toBeInTheDocument()
+
+    act(() => definirMentoria("caio", false))
+    expect(nomes()).toEqual(["Horta Viva"])
     expect(pedir).not.toHaveBeenCalled()
   })
 })
