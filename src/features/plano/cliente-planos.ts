@@ -20,7 +20,7 @@ export interface ClientePlanos {
   salvarSecao(id: string, secao: SecaoSalvavel, dados: unknown, opcoes?: OpcoesGravacao): Promise<PlanoAberto>
 }
 
-const MOTIVOS = ["secao_alterada", "outro_documento", "fora_da_equipe"] as const
+const MOTIVOS = ["secao_alterada", "outro_documento", "fora_da_equipe", "documento_em_avaliacao", "documento_aceito"] as const
 
 /** O servidor recusou a seção sem gravar nada: o texto se baseou em uma versão que não vale mais. */
 export class ConflitoError extends Error {
@@ -28,6 +28,9 @@ export class ConflitoError extends Error {
     super("Gravação recusada")
   }
 }
+
+/** O documento está com o mentor ou já foi aceito: nenhuma seção é gravada até a edição voltar. */
+export const motivoDaPausa = (motivo?: ConflitoError["motivo"]) => motivo === "documento_em_avaliacao" || motivo === "documento_aceito"
 
 export class PlanoNaoEncontradoError extends Error {}
 

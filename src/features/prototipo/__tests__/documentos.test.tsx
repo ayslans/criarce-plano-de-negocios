@@ -133,7 +133,7 @@ describe("preenchimento e envio", () => {
   it("em avaliação, o documento fica só para leitura", () => {
     entrarComo("caio")
     abrir(<TelaPreenchimento tipo="requisitos" />)
-    expect(screen.getByRole("textbox", { name: "Objetivos" })).toBeDisabled()
+    expect(screen.getByRole("textbox", { name: "Objetivos" })).toHaveAttribute("readonly")
     expect(screen.getByText("Este documento está em avaliação. A edição volta quando o parecer chegar.")).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Enviar ao mentor" })).not.toBeInTheDocument()
   })
@@ -221,11 +221,11 @@ describe("plano travado", () => {
     expect(capa()).toEqual(antes)
   })
 
-  it("mostra o aviso e desliga os campos", async () => {
+  it("mostra o aviso e deixa os campos só para leitura", async () => {
     enviar("caio", "plano")
     entrarComo("caio")
     abrirPlano("prototipo-caio")
-    expect(await screen.findByRole("textbox", { name: /empresa/i })).toBeDisabled()
+    expect(await screen.findByRole("textbox", { name: /empresa/i })).toHaveAttribute("readonly")
     expect(screen.getByText("Este documento está em avaliação. A edição volta quando o parecer chegar.")).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Enviar ao mentor" })).not.toBeInTheDocument()
   })
@@ -234,12 +234,10 @@ describe("plano travado", () => {
     enviar("caio", "plano")
     entrarComo("caio")
     abrirPlano("prototipo-caio", <FormularioSazonalidade />)
-    // O user-event trata como desligado tudo o que está no fieldset; o navegador só desliga controles nativos.
     fireEvent.click(await screen.findByRole("tab", { name: "Ano 2" }))
     expect(screen.getByRole("tab", { name: "Ano 2" })).toHaveAttribute("aria-selected", "true")
-    for (const campo of screen.getAllByRole("textbox")) expect(campo).toBeDisabled()
+    for (const campo of screen.getAllByRole("textbox")) expect(campo).toHaveAttribute("readonly")
     const ajuda = screen.getByRole("button", { name: "Como preencher: Projeção por ano" })
-    expect(ajuda.tagName).toBe("SPAN")
     fireEvent.click(ajuda)
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
   })

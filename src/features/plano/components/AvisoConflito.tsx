@@ -6,6 +6,8 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { trechoNaoEnviado } from "@/features/documentos/trecho"
+import { motivoDaPausa, type PlanoAberto } from "@/features/plano/cliente-planos"
 import { manterMeuTexto, verTextoSalvo, voltarAoMeuTexto } from "@/features/plano/hooks"
 import { analisarCaminho, ETAPAS, telaPorSlug, type ChaveSalvavel } from "@/lib/etapas"
 import { cn } from "@/lib/utils"
@@ -41,11 +43,13 @@ export function AvisosConflito({ id, aoResolver }: { id: string; aoResolver: () 
   const doDocumento = (["fora_da_equipe", "outro_documento"] as const).find((motivo) => secoes.some(([, c]) => c.motivo === motivo))
   // Fora da equipe não há texto a ler. Quem já via o outro ainda precisa voltar ao próprio, para copiá-lo.
   const escolhas = secoes.filter(([, { motivo, meu }]) => motivo === "secao_alterada" && (doDocumento !== "fora_da_equipe" || meu !== undefined))
+  const naoEnviadas = secoes.filter(([, { motivo }]) => motivoDaPausa(motivo)).map(([secao]) => secao)
   if (secoes.length === 0) return null
 
   return (
     <div className="mb-6 flex flex-col gap-3 print:hidden">
       {doDocumento && <AvisoDocumento id={id} motivo={doDocumento} />}
+      {naoEnviadas.length > 0 && <AvisoPausa id={id} secoes={naoEnviadas} />}
       {escolhas.map(([secao, { meu }]) => (
         <AvisoSecao
           key={secao}
@@ -104,6 +108,56 @@ function AvisoDocumento({ id, motivo }: { id: string; motivo: keyof typeof DO_DO
       <Link href="/planos" onNavigate={esquecer} className={buttonVariants({ variant: "outline", className: "min-h-11 self-start" })}>
         Ver meus documentos
       </Link>
+    </Quadro>
+  )
+}
+
+/** O envio de um colega pausou a edição antes de o texto ser salvo. Ele fica aqui para copiar, e nada é gravado sozinho depois. */
+function AvisoPausa({ id, secoes }: { id: string; secoes: ChaveSalvavel[] }) {
+  const plano = usePlanStore((s) => s.plano)
+  const conflitos = usePlanStore((s) => s.conflitos)
+  const queryClient = useQueryClient()
+  const [copia, setCopia] = useState<string>()
+
+  const trechos = secoes.map((secao) => {
+    const meu = conflitos[secao]?.meu
+    // Até o texto enviado chegar, a comparação é com o último que o servidor confirmou.
+    const salvo = queryClient.getQueryData<PlanoAberto>(["plan", id])
+    return { secao, linhas: meu === undefined ? trechoNaoEnviado(plano?.[secao], salvo?.[secao]) : trechoNaoEnviado(meu, plano?.[secao]) }
+  })
+
+  async function copiar() {
+    const texto = trechos.filter(({ linhas }) => linhas.length > 0).map(({ secao, linhas }) => [nomeDaSecao(secao).nome, ...linhas].join("\n")).join("\n\n")
+    try {
+      await navigator.clipboard.writeText(texto)
+      setCopia("Texto copiado.")
+    } catch {
+      setCopia("Não foi possível copiar. Selecione o texto acima e copie.")
+    }
+  }
+
+  return (
+    <Quadro
+      titulo={<p className="font-semibold">O que você escreveu e não entrou no envio</p>}
+      texto="A edição foi pausada antes de este texto ser salvo. Ele continua guardado nesta aba."
+    >
+      {trechos.map(({ secao, linhas }) => (
+        <div key={secao} className="min-w-0">
+          <LinkDaSecao id={id} secao={secao} className="font-semibold" />
+          {linhas.length === 0 && <p>Só houve texto apagado, e não há o que copiar.</p>}
+          {linhas.map((linha) => (
+            <p key={linha} className="break-words whitespace-pre-line">
+              {linha}
+            </p>
+          ))}
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="outline" className="min-h-11" disabled={trechos.every(({ linhas }) => linhas.length === 0)} onClick={copiar}>
+          Copiar texto
+        </Button>
+        <p role="status">{copia}</p>
+      </div>
     </Quadro>
   )
 }

@@ -5,6 +5,7 @@ import { hashKey } from "@tanstack/react-query"
 import { useCallback, useEffect, useState } from "react"
 import { useForm, type FieldValues, type Resolver, type UseFormReturn } from "react-hook-form"
 import type { ZodType } from "zod"
+import { useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { secaoSchemas } from "@/features/plano/schema"
 import type { SecaoPlano } from "@/lib/etapas"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -27,7 +28,7 @@ export type TelaFormulario<V extends FieldValues> = {
   form: UseFormReturn<V>
   /** Grava na store o que já é válido para a seção; chamado ao sair de um campo. */
   salvarRascunho: () => void
-  /** A tela mostra o texto salvo por outra pessoa, à espera da escolha: nada pode ser digitado. */
+  /** O documento está em pausa, ou a tela mostra o texto salvo por outra pessoa, à espera da escolha: nada pode ser digitado. */
   somenteLeitura: boolean
 }
 
@@ -50,7 +51,9 @@ export function useFormularioSecao<S extends SecaoPlano, V extends FieldValues =
 }: Opcoes<S, V>): TelaFormulario<V> {
   const atualizarSecao = usePlanStore((s) => s.atualizarSecao)
   const registrar = useSalvarTela((s) => s.registrar)
-  const somenteLeitura = usePlanStore((s) => s.conflitos[secao]?.meu !== undefined)
+  const vendoSalvo = usePlanStore((s) => s.conflitos[secao]?.meu !== undefined)
+  const pausado = useSomenteLeitura()
+  const somenteLeitura = vendoSalvo || pausado
   const [guardado] = useState(() => rascunhoGuardado(secao))
   const [valoresIniciais] = useState(() => guardado ?? paraFormulario(usePlanStore.getState().plano![secao]))
   const form = useForm<V>({

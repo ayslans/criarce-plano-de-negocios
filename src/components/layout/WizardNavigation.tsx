@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight } from "@phosphor-icons/react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { usePausado } from "@/features/documentos/situacao"
 import { proximaTela, telaAnterior } from "@/lib/etapas"
 import { travaPlano } from "@/stores/trava-plano"
 
@@ -13,7 +14,8 @@ export function WizardNavigation({ slug, planId, aoSalvar }: Props) {
   const router = useRouter()
   const anterior = telaAnterior(slug)
   const proxima = proximaTela(slug)
-  const travado = travaPlano.travado(planId)
+  const pausado = usePausado(planId)
+  const travado = pausado || travaPlano.travado(planId)
   const rotuloFinal = travado ? "Concluir leitura" : "Salvar"
   const rotuloProxima = travado ? "Continuar" : "Salvar e continuar"
 

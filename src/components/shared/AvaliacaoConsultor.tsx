@@ -2,6 +2,7 @@
 
 import { useId } from "react"
 import { estiloMarcaLeitura } from "@/components/shared/CampoFormulario"
+import { useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { AVALIACOES } from "@/features/plano/schema"
 import { cn } from "@/lib/utils"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -17,7 +18,8 @@ const DESCRICOES: Record<Avaliacao, string> = {
 export function AvaliacaoConsultor({ blocoId }: { blocoId: string }) {
   const nome = useId()
   const atual = usePlanStore((s) => s.plano?.avaliacoes[blocoId])
-  const somenteLeitura = usePlanStore((s) => s.conflitos.avaliacoes?.meu !== undefined)
+  const vendoSalvo = usePlanStore((s) => s.conflitos.avaliacoes?.meu !== undefined)
+  const pausado = useSomenteLeitura()
 
   const avaliar = (valor: Avaliacao) => {
     const { plano, atualizarSecao } = usePlanStore.getState()
@@ -25,7 +27,7 @@ export function AvaliacaoConsultor({ blocoId }: { blocoId: string }) {
   }
 
   return (
-    <fieldset disabled={somenteLeitura} className="flex flex-col gap-3 rounded-[var(--raio-card)] border border-borda bg-superficie p-5">
+    <fieldset disabled={vendoSalvo || pausado} className="flex flex-col gap-3 rounded-[var(--raio-card)] border border-borda bg-superficie p-5">
       <legend className="px-1 font-heading text-lg font-semibold text-texto">Avaliação do consultor</legend>
       <div className="flex flex-col gap-2 sm:flex-row">
         {AVALIACOES.map((valor) => (

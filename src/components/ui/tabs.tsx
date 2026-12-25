@@ -22,9 +22,6 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
-      // Não é <button>: o <fieldset disabled> do texto só para leitura a desligaria, e trocar de aba é leitura.
-      nativeButton={false}
-      render={<div />}
       className={cn(
         "cursor-pointer select-none rounded-full px-4 py-1.5 text-sm font-semibold uppercase tracking-wide text-texto-suave outline-none",
         "transition-colors duration-150 ease-padrao motion-reduce:transition-none",

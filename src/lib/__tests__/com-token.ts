@@ -37,13 +37,21 @@ const respostaDeConta = (status: number, conta: Partial<Conta> = {}) => ({
 export const pedidoDeConta = vi.fn(async () => respostaDeConta(200))
 export const responderConta = (status: number, conta?: Partial<Conta>) => pedidoDeConta.mockImplementation(async () => respostaDeConta(status, conta))
 
+const semEnvio = { tipo: "plano", situacao: "em-preenchimento", planoId: null, enviadoEm: null, prazo: null, mentor: null, representante: null, impedimento: "sem_equipe" }
+
+/** Resposta de `/api/documentos`, lida nas telas do plano. Sem ajuste, nada foi enviado. */
+export const pedidoDeDocumentos = vi.fn(async (): Promise<unknown> => ({ ok: true, status: 200, json: async () => ({ documentos: [semEnvio], avisoPorEmail: false }) }))
+export const responderDocumento = (documento: object = {}, avisoPorEmail = false) =>
+  pedidoDeDocumentos.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({ documentos: [{ ...semEnvio, ...documento }], avisoPorEmail }) }))
+
 /**
- * Separa `/auth/token` e `/api/conta` do mock do teste, que segue contando só os outros pedidos.
+ * Separa `/auth/token`, `/api/conta` e `/api/documentos` do mock do teste, que segue contando só os outros pedidos.
  * Como em toda resposta de verdade, há cabeçalhos mesmo quando o teste não os informa.
  */
 export const comToken = (outros: Fetch): Fetch => async (url, init) => {
   if (url === "/auth/token") return pedidoDeToken(init)
   if (url === "/api/conta") return pedidoDeConta()
+  if (url === "/api/documentos") return pedidoDeDocumentos()
   const resposta = await outros(url, init)
   return resposta instanceof Response ? resposta : { headers: new Headers(), ...(resposta as object) }
 }

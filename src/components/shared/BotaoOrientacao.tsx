@@ -79,9 +79,6 @@ export function BotaoOrientacao({ titulo, orientacao }: { titulo: string; orient
     <Popover.Root open={aberto} onOpenChange={mudarAbertura}>
       <Popover.Trigger
         ref={gatilho}
-        // Não é <button>: o <fieldset disabled> do texto só para leitura o desligaria, e a ajuda é leitura.
-        nativeButton={false}
-        render={<span />}
         openOnHover
         delay={150}
         closeDelay={200}

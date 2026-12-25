@@ -1,7 +1,8 @@
+import { hashKey } from "@tanstack/react-query"
 import { create } from "zustand"
 import { ZodError } from "zod"
 import { calcularPlano, type ResultadoPlano } from "@/engine"
-import { versaoPosterior, type ConflitoError, type PlanoAberto } from "@/features/plano/cliente-planos"
+import { motivoDaPausa, versaoPosterior, type ConflitoError, type PlanoAberto } from "@/features/plano/cliente-planos"
 import { schemasSalvaveis } from "@/features/plano/secoes-salvaveis"
 import type { ChaveSalvavel } from "@/lib/etapas"
 import { travaPlano } from "@/stores/trava-plano"
@@ -49,6 +50,10 @@ type PlanState = Aberto & {
   marcarConflito: (id: string, secao: ChaveSalvavel, motivo: Conflito["motivo"], base?: string) => void
   /** `rascunho`, só quando a seção está no formulário aberto. */
   mostrarSalvo: (secao: ChaveSalvavel, lido: PlanoAberto, rascunho?: RascunhoDaTela) => void
+  /** Na pausa, a tela mostra o texto enviado. O que a pessoa escreveu e não entrou no envio fica em `meu`. */
+  mostrarEnviado: (lido: PlanoAberto) => void
+  /** A edição voltou: o que não entrou no envio espera uma escolha, como qualquer seção alterada. */
+  retomarEscolhas: () => void
   voltarAoMeu: (secao: ChaveSalvavel, naTela: boolean) => void
   usarSalvo: (secao: ChaveSalvavel) => void
   /** O texto da pessoa passa a valer sobre esta versão. */
@@ -177,6 +182,41 @@ export const usePlanStore = create<PlanState>()((set) => ({
       bases: { ...s.bases, [secao]: lido.versao },
       conflitos: { ...s.conflitos, [secao]: { motivo: "secao_alterada", meu: s.plano?.[secao], rascunho } },
       revisao: s.revisao + Number(Boolean(rascunho)),
+    })),
+
+  mostrarEnviado: (lido) =>
+    set((s) => {
+      if (!s.plano) return s
+      const conflitos = { ...s.conflitos }
+      const dirty = new Set(s.dirty)
+      const bases = { ...s.bases }
+      const plano = { ...s.plano }
+      let mudou = false
+      for (const secao of SECOES) {
+        const conflito = conflitos[secao]
+        const naPausa = motivoDaPausa(conflito?.motivo)
+        // Ainda sem resposta do servidor, ou à espera de uma escolha: segue como está.
+        if (dirty.has(secao) && !naPausa) continue
+        const meu = naPausa ? (conflito?.meu ?? s.plano[secao]) : undefined
+        if (hashKey([plano[secao]]) !== hashKey([lido[secao]])) mudou = true
+        Object.assign(plano, { [secao]: lido[secao] })
+        bases[secao] = lido.versao
+        if (!conflito || !naPausa) continue
+        if (hashKey([meu]) !== hashKey([lido[secao]])) conflitos[secao] = { motivo: conflito.motivo, meu }
+        else {
+          delete conflitos[secao]
+          dirty.delete(secao)
+        }
+      }
+      const estadoSalvamento = dirty.size === 0 ? "salvo" : s.estadoSalvamento
+      return { plano, resultado: calcular(plano, s.resultado), bases, conflitos, dirty, estadoSalvamento, revisao: s.revisao + Number(mudou) }
+    }),
+
+  retomarEscolhas: () =>
+    set((s) => ({
+      conflitos: Object.fromEntries(
+        Object.entries(s.conflitos).map(([secao, conflito]) => [secao, motivoDaPausa(conflito.motivo) ? { ...conflito, motivo: "secao_alterada" as const } : conflito]),
+      ),
     })),
 
   voltarAoMeu: (secao, naTela) =>

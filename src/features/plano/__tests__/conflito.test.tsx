@@ -103,14 +103,14 @@ describe("aviso de seção alterada", () => {
 
     expect(await screen.findByText(SALVO)).toBeInTheDocument()
     expect(empresa()).toHaveValue("Texto do colega")
-    expect(empresa()).toBeDisabled()
+    expect(empresa()).toHaveAttribute("readonly")
     // O foco vai para a ação que não descarta nada.
     expect(botao("Voltar ao meu")).toHaveFocus()
 
     await user.keyboard("{Enter}")
     expect(await screen.findByText(ALTERADA)).toBeInTheDocument()
     expect(empresa()).toHaveValue("Meu texto")
-    expect(empresa()).toBeEnabled()
+    expect(empresa()).not.toHaveAttribute("readonly")
     expect(botao("Ver o texto do colega")).toHaveFocus()
 
     await user.keyboard("{Enter}")
@@ -119,7 +119,7 @@ describe("aviso de seção alterada", () => {
     await user.keyboard("{Enter}")
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(empresa()).toHaveValue("Texto do colega")
-    expect(empresa()).toBeEnabled()
+    expect(empresa()).not.toHaveAttribute("readonly")
     expect(document.activeElement).toContainElement(empresa())
     expect(screen.getByRole("status")).toHaveTextContent("Salvo")
     expect(envios()).toHaveLength(1)
@@ -144,7 +144,7 @@ describe("aviso de seção alterada", () => {
     expect(ano2).toHaveAttribute("aria-selected", "true")
     const campo = screen.getByRole("textbox", { name: "Variação do custo fixo, Ano 2" })
     expect(campo).toHaveDisplayValue(/^7/)
-    expect(campo).toBeDisabled()
+    expect(campo).toHaveAttribute("readonly")
 
     const ajuda = botao("Como preencher: Projeção por ano")
     act(() => ajuda.focus())
@@ -205,7 +205,7 @@ describe("aviso de seção alterada", () => {
 
     await user.click(botao("Ver o texto do colega"))
     await screen.findByText(SALVO)
-    expect(campo()).toBeDisabled()
+    expect(campo()).toHaveAttribute("readonly")
     expect(campo()).not.toHaveValue(exibido)
     await user.click(botao("Voltar ao meu"))
 
@@ -243,7 +243,7 @@ describe("aviso de seção alterada", () => {
     await user.click(screen.getAllByRole("button", { name: "Ver o texto do colega" })[1])
     await screen.findByText(SALVO)
     expect(empresa()).toBe(campo)
-    expect(campo).toBeEnabled()
+    expect(campo).not.toHaveAttribute("readonly")
   })
 })
 

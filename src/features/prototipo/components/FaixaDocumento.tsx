@@ -1,24 +1,17 @@
 "use client"
 
 import Link from "next/link"
-import { useParams, usePathname, useRouter } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { useEffect, type ReactNode } from "react"
 import { ESTILO_LINK } from "@/components/layout/BarraJornada"
+import { ProvedorLeitura } from "@/components/shared/contexto-rascunho"
 import { buttonVariants } from "@/components/ui/button"
+import { FaixaSituacao } from "@/features/documentos/components/FaixaSituacao"
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
 import { iniciarPlano } from "@/features/prototipo/store"
-import { editavel, planoDaStartup, type Situacao } from "@/features/prototipo/tipos"
+import { editavel, planoDaStartup } from "@/features/prototipo/tipos"
 import { usePlanStore } from "@/stores/usePlanStore"
-
-export function AvisoLeitura({ situacao }: { situacao: Situacao }) {
-  if (editavel(situacao)) return null
-  return (
-    <p className="rounded-card border border-borda bg-superficie p-4 text-sm">
-      {situacao === "aceito" ? "Este documento foi aceito e fica só para leitura." : "Este documento está em avaliação. A edição volta quando o parecer chegar."}
-    </p>
-  )
-}
 
 /** Telas do plano no protótipo: só o plano da startup atual, com a situação no topo e travado fora da edição. */
 export function PlanoDoPrototipo({ children }: { children: ReactNode }) {
@@ -27,7 +20,7 @@ export function PlanoDoPrototipo({ children }: { children: ReactNode }) {
   const router = useRouter()
   const proprio = planoId === planoDaStartup[id]
   const editado = usePlanStore((s) => s.plano?.id === planoDaStartup[id] && s.dirty.size > 0)
-  const { situacao } = jornada.documentos.plano
+  const { situacao, pareceres } = jornada.documentos.plano
 
   useEffect(() => {
     if (!proprio) router.replace("/planos")
@@ -52,25 +45,13 @@ export function PlanoDoPrototipo({ children }: { children: ReactNode }) {
           </Link>
         )}
       </div>
-      <div className="print:hidden">
-        <AvisoLeitura situacao={situacao} />
-        {editavel(situacao) && (
-          <p className="text-sm text-texto-suave">
-            No protótipo, você experimenta a sugestão da IA no Documento de Requisitos e no Levantamento Técnico.
-          </p>
-        )}
-      </div>
-      <Conteudo travado={!editavel(situacao)}>{children}</Conteudo>
+      <FaixaSituacao situacao={situacao} prazo={pareceres.at(-1)?.prazo ?? null} />
+      {editavel(situacao) && (
+        <p className="text-sm text-texto-suave print:hidden">
+          No protótipo, você experimenta a sugestão da IA no Documento de Requisitos e no Levantamento Técnico.
+        </p>
+      )}
+      <ProvedorLeitura value={!editavel(situacao)}>{children}</ProvedorLeitura>
     </div>
-  )
-}
-
-function Conteudo({ travado, children }: { travado: boolean; children: ReactNode }) {
-  // O relatório não tem campos, e precisa continuar imprimível.
-  const relatorio = usePathname().includes("/relatorio")
-  return (
-    <fieldset disabled={travado && !relatorio} className="min-w-0">
-      {children}
-    </fieldset>
   )
 }

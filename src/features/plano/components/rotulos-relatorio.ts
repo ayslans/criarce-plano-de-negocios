@@ -10,6 +10,8 @@ const rotulaveis = Object.values({ ...camposMercado, ...camposMarketing })
 /** Rótulos de campo vindos das definições dos formulários, mais as telas que as definem localmente. */
 export const ROTULOS_CAMPO: Record<string, string> = {
   ...Object.fromEntries(rotulaveis.filter((r) => r.nome).map((r) => [r.nome, r.rotulo])),
+  empresa: "Nome da empresa",
+  cliente: "Nome do empreendedor",
   resumoNegocio: "Resumo do negócio",
   dadosEmpresarios: "Dados dos empreendedores",
   setor: "Setor de atividade",

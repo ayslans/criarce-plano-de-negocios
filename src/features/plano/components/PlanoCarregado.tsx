@@ -4,7 +4,10 @@ import { WarningCircle } from "@phosphor-icons/react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { Fragment, useEffect, useState, type ReactNode } from "react"
+import { ProvedorLeitura, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { buttonVariants } from "@/components/ui/button"
+import { FaixaSituacao } from "@/features/documentos/components/FaixaSituacao"
+import { usePausado, useSituacaoDoPlano } from "@/features/documentos/situacao"
 import { irParaEntrada, modoDemo } from "@/features/plano/cliente-planos"
 import { useAutosave, usePlano } from "@/features/plano/hooks"
 import { manterToken, SessaoExpiradaError } from "@/lib/api"
@@ -22,6 +25,10 @@ export function PlanoCarregado({ children }: { children: ReactNode }) {
   const [comTexto, setComTexto] = useState(false)
   if (porSalvar && !comTexto) setComTexto(true)
   useAutosave(id)
+  const documento = useSituacaoDoPlano(id)
+  // No protótipo, quem pausa é a moldura do plano.
+  const pausadoAcima = useSomenteLeitura()
+  const pausado = usePausado(id) || pausadoAcima
 
   // A demonstração não tem servidor nem token.
   useEffect(() => (modoDemo ? undefined : manterToken()), [])
@@ -45,5 +52,14 @@ export function PlanoCarregado({ children }: { children: ReactNode }) {
     )
   }
   if ((isPending && !comTexto) || !hidratado) return <p className="text-texto-suave">Carregando plano</p>
-  return <Fragment key={revisao}>{children}</Fragment>
+  return (
+    <ProvedorLeitura value={pausado}>
+      {documento && (
+        <div className="mb-6 empty:hidden print:hidden">
+          <FaixaSituacao {...documento} />
+        </div>
+      )}
+      <Fragment key={revisao}>{children}</Fragment>
+    </ProvedorLeitura>
+  )
 }
