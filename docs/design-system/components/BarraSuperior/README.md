@@ -6,7 +6,7 @@ Identifica o app no topo de todas as telas, com as quatro cores do logo. Evolui 
 - No acesso do CriarCE, a etiqueta é "CriarCE", e a barra tem uma opção, "Administração". Chega na entrega 2.
 - O logo fica à esquerda, com 64 px (a imagem tem margem transparente), seguido de "Jornada Hard".
 - Nas boas-vindas e na trilha, o passo atual ocupa o lugar da navegação.
-- No celular, a navegação e o passo atual passam para uma segunda linha.
+- No celular, a navegação e o passo atual passam para uma segunda linha. Quando há etiqueta, "Mentor" ou "CriarCE", o nome "Jornada Hard" aparece só para leitores de tela, para a barra caber em duas linhas.
 - O controle de tema e "Sair" ficam à direita em todas as telas da jornada, inclusive nas boas-vindas e na trilha, para que a pessoa possa encerrar a sessão a qualquer momento.
 - Nas telas do plano, a barra traz o logo, "Jornada Hard", a trilha de navegação e "Sair". O controle de tema fica no menu de etapas. No celular, o nome aparece só para leitores de tela, e o logo identifica o app.
 - A página atual é indicada por sublinhado e peso, e não só por cor.

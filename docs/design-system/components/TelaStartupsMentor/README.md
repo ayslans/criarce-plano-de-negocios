@@ -1,7 +1,7 @@
 As startups que o mentor acompanha, em `/mentor/startups`. Desenho da entrega 2, com exemplos fictícios.
 
 - Mostra só as startups vinculadas ao mentor. No exemplo, Horta Viva aparece depois que o CriarCE cria o vínculo.
-- No protótipo, só esta tela segue os vínculos. "Avaliações" continua com os documentos de Marina e de Caio.
+- No protótipo, só esta tela segue os vínculos. "Avaliações" continua com os documentos de Marina e de Caio. Um documento já enviado mostra ali a situação real, a mesma de "Avaliações", e sem a frase sobre o envio.
 - Cada cartão traz o nome da startup e a situação do Plano de Negócios, em uma Etiqueta: "Não iniciado" ou "Em preenchimento".
 - O texto "O conteúdo aparece aqui quando a startup enviar o documento." ocupa o lugar da ação. Não há botão de abrir.
 - Título, nome do plano e conteúdo nunca aparecem.
