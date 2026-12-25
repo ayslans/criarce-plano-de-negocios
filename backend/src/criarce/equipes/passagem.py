@@ -72,6 +72,16 @@ async def repartir_documentos(
     await assumir_conta(con, "app_agent_rw", equipe.account_hash)
     documentos = await ler_ativos(con, equipe)
     await arquivar(con, equipe, documentos)
+    # O que os comandos de operação gravaram na equipe a partir da origem de outra pessoa.
+    convertidos = await con.fetch(
+        "select entity_id from ledger.transactions where account_hash = $1 and status = 'committed'"
+        " and payload_delta->>'dono' <> $2",
+        equipe.account_hash,
+        str(representante.usuario_id),
+    )
+    de_colegas = {linha["entity_id"] for linha in convertidos} | {
+        passagem["destino_entity_id"] for passagem in passagens if passagem["usuario_id"] != representante.usuario_id
+    }
 
     sem_dono = 0
     for documento in documentos:
@@ -83,7 +93,8 @@ async def repartir_documentos(
             await atualizar_original(con, destino, chaves, passagem["origem_entity_id"], documento)
         else:
             # Também o que a pessoa trouxe em uma participação anterior: o original já recebe a cópia da atual.
-            await receber_copia(con, destino, chaves, documento)
+            # Com o id de um colega, o documento seria tomado por um plano antigo da representante.
+            await receber_copia(con, destino, chaves, documento, id_novo=documento.entity_id in de_colegas)
         sem_dono += dono is None
     await voltar_ao_app(con)
     return sem_dono

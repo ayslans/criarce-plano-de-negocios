@@ -169,7 +169,7 @@ Ao criar uma equipe, os planos da pessoa são copiados para a conta da equipe, e
 | Situação | O que acontece com os planos |
 | --- | --- |
 | Uma pessoa sai da equipe | Ela volta a ver os seus planos como estavam no dia em que entrou. As cópias ficam na equipe |
-| A equipe é desfeita por este comando | Cada pessoa que ainda participa recebe os planos que trouxe, com o texto atual. Os criados na equipe, e os trazidos por quem já saiu, ficam com a representante |
+| A equipe é desfeita por este comando | Cada pessoa que ainda participa recebe os planos que trouxe, com o texto atual. Os criados na equipe, e os trazidos por quem já saiu, ficam com a representante. Entre estes, os que vieram de outra pessoa mudam de endereço |
 
 **Roteiro de atualização**
 
@@ -181,7 +181,7 @@ Ao criar uma equipe, os planos da pessoa são copiados para a conta da equipe, e
 **Planos com falha.** O plano continua na origem e é tentado de novo a cada execução. Não esvazie as [tabelas antigas](#banco-de-dados) enquanto houver falha. Duas causas pedem uma decisão:
 
 - **A conta do dono é de mentor ou do CriarCE.** Só contas de startup guardam planos. Se a pessoa deveria ser startup e virou administradora por engano, use `db:administrador` com `--retirar` e repita o `db:migrar`. Se ela usa outro e-mail para a startup, deixe o plano sem dono com `update planos set usuario_id = null where id = 'ID_DO_PLANO'`, rode o `db:migrar` e passe o plano ao outro e-mail com `db:vincular`.
-- **A equipe já tem um plano com o mesmo id, que não veio dessa pessoa.** O plano do colega não é alterado. Para converter o dela, desfaça a equipe com o comando abaixo e rode o `db:migrar`: o plano vai para a conta da pessoa. Se a equipe for criada de novo, os dois entram nela, e o segundo recebe outro id. **Se o plano com falha for da representante, não desfaça a equipe antes de tratá-lo:** o plano do colega pode ir para a conta dela com o mesmo id, e o `db:migrar` seguinte manteria só o mais novo dos dois. Deixe antes o plano dela sem dono, com o `update` acima, e não o vincule enquanto a conta dela tiver o do colega.
+- **A equipe já tem um plano com o mesmo id, que não veio dessa pessoa.** O plano do colega não é alterado. Para converter o dela, desfaça a equipe com o comando abaixo e rode o `db:migrar`: o plano vai para a conta da pessoa. Se a equipe for criada de novo, os dois entram nela, e o segundo recebe outro id.
 
 **Volta.** O comando aceita o e-mail de qualquer participante e desfaz a equipe inteira:
 

@@ -111,7 +111,8 @@ async def test_documento_de_quem_ja_saiu_vai_para_a_representante_e_nao_muda_na_
     antes = await conta_de(con, da_bia)
 
     assert await desfazer_equipe(pool, chaves, equipe_id) == 1
-    assert await planos(repo(DE_ANA)) == {trazido.id: na_equipe}
+    ((novo_id, recebido),) = (await planos(repo(DE_ANA))).items()
+    assert novo_id != trazido.id and recebido == na_equipe.model_copy(update={"id": novo_id})
     assert await planos(repo(DE_BIA)) == {trazido.id: trazido}
     assert await conta_de(con, da_bia) == antes
 
@@ -135,7 +136,7 @@ async def test_quem_saiu_e_voltou_recebe_os_dois_documentos_que_trouxe(
     assert outro == da_primeira.model_copy(update={"id": novo_id})
 
 
-async def test_o_id_so_muda_se_a_representante_ja_tiver_um_documento_com_ele(
+async def test_o_que_veio_de_outra_pessoa_chega_a_representante_sempre_com_id_novo(
     repo: Repo, equipe_id: UUID, pool: Pool, chaves: Chaves
 ) -> None:
     async def gravar(acesso: Acesso, *documentos: Plano) -> None:
@@ -153,7 +154,8 @@ async def test_o_id_so_muda_se_a_representante_ja_tiver_um_documento_com_ele(
     await deixar_a_equipe(pool, chaves, DE_BIA)
     assert await desfazer_equipe(pool, chaves, nova) == 2
     empresas = {plano_id: p.capa.empresa for plano_id, p in (await planos(repo(DE_ANA))).items() if p}
-    assert (empresas.pop("p1"), empresas.pop("p2"), list(empresas.values())) == ("De Ana", "Só de Bia", ["De Bia"])
+    assert empresas.pop("p1") == "De Ana" and "p2" not in empresas
+    assert sorted(empresas.values()) == ["De Bia", "Só de Bia"]
 
 
 async def test_a_jornada_atual_volta_com_a_representante_e_os_convites_pendentes_terminam(
@@ -208,7 +210,7 @@ async def test_falha_no_meio_nao_deixa_efeito(
     estado = lambda: asyncio.gather(*(pool.fetch(f"select * from {n} t order by t::text") for n in nomes))
     antes = await estado()
 
-    async def cair(*_: Any) -> None:
+    async def cair(*_: Any, **__: Any) -> None:
         raise ConnectionResetError("queda")
 
     with monkeypatch.context() as m, pytest.raises(BancoIndisponivel):
@@ -348,6 +350,64 @@ async def test_o_plano_de_um_colega_com_o_mesmo_id_nao_e_tocado_e_o_da_pessoa_co
     assert await migrar_legados(pool, chaves) == Resultado(inseridos=1)
     assert await planos(repo(DE_BIA)) == {"p1": de_bia}
     assert await planos(repo(DE_ANA)) == {"p1": de_ana}
+
+
+# Ana é a representante, e o `p1` dela ficou na tabela antiga por causa do `p1` de Bia.
+@pytest.mark.parametrize("data", ["2026-05-01T10:00:00.000Z", "2026-05-02T10:00:00.123Z", "2026-05-03T10:00:00.000Z"])
+@pytest.mark.parametrize("caso", ["trazido por quem saiu", "trazido por quem ficou", "convertido na equipe"])
+async def test_desfeita_a_equipe_o_plano_pendente_da_representante_nao_se_mistura_com_o_do_colega(
+    caso: str,
+    data: str,
+    repo: Repo,
+    equipe_id: UUID,
+    pool: Pool,
+    chaves: Chaves,
+    con: Con,
+    inserir_legado: Legado,
+) -> None:
+    async def obter(_: str) -> Plano:
+        return plano("p1", "De Bia")
+
+    async def importar() -> None:
+        assert await importar_planos(pool, chaves, ["p1"], obter, BIA) == Resultado(inseridos=1)
+
+    convertido = caso == "convertido na equipe"
+    if not convertido:
+        await importar()
+    await entrar_na_equipe(pool, chaves, equipe_id, DE_BIA)
+    if convertido:
+        await importar()
+    await inserir_legado(plano("p1", "De Ana", data), ANA)
+    assert await migrar_legados(pool, chaves) == Resultado(falhas=[("p1", DE_COLEGA)])
+    editado = await editar(repo(DE_ANA), "p1", "De Bia, editado")
+    if caso == "trazido por quem saiu":
+        await deixar_a_equipe(pool, chaves, DE_BIA)
+
+    ficou = caso == "trazido por quem ficou"
+    assert await desfazer_equipe(pool, chaves, equipe_id) == (0 if ficou else 1)
+    assert await migrar_legados(pool, chaves) == Resultado(inseridos=1)
+    de_ana = await planos(repo(DE_ANA))
+    assert await migrar_legados(pool, chaves) == Resultado(ignorados=1)
+    assert await planos(repo(DE_ANA)) == de_ana
+
+    assert de_ana.pop("p1") == plano("p1", "De Ana", data)
+    if ficou:
+        # Quem trouxe e continua na equipe recebe o texto atual com o id de origem.
+        assert (de_ana, await planos(repo(DE_BIA))) == ({}, {"p1": editado})
+        return
+    ((novo_id, recebido),) = de_ana.items()
+    assert recebido == editado.model_copy(update={"id": novo_id})
+
+
+async def test_o_plano_da_representante_convertido_na_equipe_volta_a_ela_com_o_mesmo_id(
+    repo: Repo, equipe_id: UUID, pool: Pool, chaves: Chaves, inserir_legado: Legado
+) -> None:
+    await inserir_legado(plano("p1", "De Ana"), ANA)
+    await migrar_legados(pool, chaves)
+    editado = await editar(repo(DE_ANA), "p1", "Editado na equipe")
+    assert await desfazer_equipe(pool, chaves, equipe_id) == 1
+    assert await migrar_legados(pool, chaves) == Resultado(ignorados=1)
+    assert await planos(repo(DE_ANA)) == {"p1": editado}
 
 
 async def test_o_plano_convertido_na_equipe_continua_reconhecido_depois_da_edicao_de_um_colega(

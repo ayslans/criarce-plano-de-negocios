@@ -254,10 +254,12 @@ async def _conferir(con: Conexao, conta: Conta, esperado: Documento) -> None:
         raise CopiaDivergente
 
 
-async def receber_copia(con: Conexao, conta: Conta, chaves: Chaves, documento: Documento) -> uuid.UUID:
-    """Copia o documento para esta conta, com a mesma versão. O id do plano só muda se já houver um ativo com ele."""
+async def receber_copia(
+    con: Conexao, conta: Conta, chaves: Chaves, documento: Documento, *, id_novo: bool = False
+) -> uuid.UUID:
+    """Copia o documento para esta conta, com a mesma versão. O id do plano também muda se já houver um ativo com ele."""
     plano_id = documento.conteudo["id"]
-    if await _localizar(con, conta.account_hash, chaves, plano_id, travar=False):
+    if id_novo or await _localizar(con, conta.account_hash, chaves, plano_id, travar=False):
         plano_id = str(uuid.uuid4())
     natural = natural_key_hash(chaves, _TIPO, plano_id)
     copia = Documento(uuid.uuid4(), documento.versao, {**documento.conteudo, "id": plano_id})
