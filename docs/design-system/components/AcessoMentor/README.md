@@ -30,6 +30,7 @@ Entrada própria do mentor, em `/entrar/mentor`, e aceite dos convites de mentor
 - Os títulos de "Recusado" e de falha de rede repetem "Você recebeu um convite".
 - Falha ao abrir: "Não foi possível abrir o convite. Confira a conexão e tente novamente."
 - Falha ao aceitar: "Não foi possível aceitar o convite. Confira a conexão e tente novamente."
+- Falha ao ler a conta, depois de "Ir para a minha conta": "Não foi possível carregar sua conta. Confira a conexão e tente novamente."
 - No protótipo navegável, `/convite` mostra "Esta tela faz parte do app com servidor."
 
 **E-mails do convite**

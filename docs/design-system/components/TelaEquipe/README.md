@@ -48,8 +48,11 @@ Aparece no topo da tela do documento, com `role="alert"` e sem o Ivo, quando a m
 |---|---|---|
 | Seção alterada | "Esta seção mudou em outra janela ou por um colega. O seu texto está na tela e ainda não foi salvo." | "Ver o texto do colega", "Manter o meu" |
 | Vendo o outro texto | "Este é o texto salvo. O seu continua guardado nesta aba." | "Usar este texto", "Voltar ao meu" |
+| Outro documento | "O seu plano agora está em outro endereço. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 | Fora da equipe | "Você não participa mais desta equipe. O texto não foi gravado. Copie o que precisar antes de sair desta tela." | "Ver meus documentos" |
 
 "Ver o texto do colega" e "Manter o meu" leem de novo o texto salvo. Se essa leitura falhar, o conflito e o texto da pessoa permanecem na tela, com a explicação "Não foi possível ler o texto salvo. O seu continua na tela. Tente novamente."
+
+"Outro documento" aparece quando essa leitura traz um plano diferente do que estava aberto, porque o da pessoa passou para a equipe com outro endereço. Nenhum dos dois é alterado.
 
 Enquanto a escolha não é feita, a situação do salvamento é "Não salvo, escolha o texto".
