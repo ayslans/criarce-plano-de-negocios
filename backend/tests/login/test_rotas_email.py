@@ -141,13 +141,13 @@ async def test_apaga_os_codigos_vencidos_de_outras_pessoas(
     [
         (
             httpx.Response(403, json={"name": "validation_error", "statusCode": 403, "message": f"só para {EMAIL}"}),
-            "O Resend recusou o envio do código {'name': 'validation_error', 'status': 403}",
+            "O Resend recusou o envio do e-mail {'name': 'validation_error', 'status': 403}",
         ),
         (
             httpx.Response(500, json={"name": f"para {EMAIL}"}),
-            "O Resend recusou o envio do código {'name': None, 'status': 500}",
+            "O Resend recusou o envio do e-mail {'name': None, 'status': 500}",
         ),
-        (httpx.Response(502, text=EMAIL), "O Resend recusou o envio do código {'name': None, 'status': 502}"),
+        (httpx.Response(502, text=EMAIL), "O Resend recusou o envio do e-mail {'name': None, 'status': 502}"),
         (httpx.ConnectError(f"falhou {EMAIL}"), "Falha ao falar com o Resend {'name': 'ConnectError'}"),
         (httpx.ReadTimeout("tempo"), "Falha ao falar com o Resend {'name': 'ReadTimeout'}"),
     ],

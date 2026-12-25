@@ -1,4 +1,3 @@
-import json
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AsyncExitStack
@@ -9,7 +8,7 @@ from uuid import UUID
 
 import httpx
 import pytest
-from conftest import ENV, ORIGEM, SEGREDO, Con
+from conftest import ENV, ORIGEM, SEGREDO, Con, Externo, simular_externos
 
 from criarce.app import criar_app
 from criarce.banco import Pool
@@ -24,33 +23,6 @@ TOKEN_GOOGLE = "token-de-acesso-sigiloso"
 FORA_DO_AR = "postgres://x:y@127.0.0.1:1/x"
 
 type Subir = Callable[..., Awaitable[httpx.AsyncClient]]
-
-
-class Externo:
-    """Google e Resend: responde o que o teste enfileirou e guarda os pedidos."""
-
-    def __init__(self) -> None:
-        self.pedidos: list[httpx.Request] = []
-        self.respostas: list[httpx.Response | Exception] = []
-
-    def __call__(self, pedido: httpx.Request) -> httpx.Response:
-        self.pedidos.append(pedido)
-        if not self.respostas:
-            assert pedido.url.host == "api.resend.com", "chamada inesperada"
-            return httpx.Response(200, json={"id": "envio-1"})
-        resposta = self.respostas.pop(0)
-        if isinstance(resposta, Exception):
-            raise resposta
-        return resposta
-
-    @property
-    def email(self) -> Any:
-        return json.loads(self.pedidos[-1].content)
-
-
-@pytest.fixture
-def externo() -> Externo:
-    return Externo()
 
 
 @pytest.fixture
@@ -77,9 +49,7 @@ async def subir(url_app: str, pasta_de_chaves: Path, externo: Externo) -> AsyncI
                 raise RuntimeError("falha da tarefa")
 
             await pilha.enter_async_context(app.router.lifespan_context(app))
-            app.state.http = await pilha.enter_async_context(
-                httpx.AsyncClient(transport=httpx.MockTransport(externo), timeout=app.state.http.timeout)
-            )
+            await simular_externos(pilha, app, externo)
             # Sem guardar cookies: cada teste diz o que o navegador mandaria.
             # O Host chega sem a porta, como o Nginx encaminha: nenhum destino pode sair da URL do pedido.
             sem_cookies = CookieJar(DefaultCookiePolicy(allowed_domains=[]))

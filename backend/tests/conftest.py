@@ -188,13 +188,48 @@ type Subir = Callable[..., Awaitable[httpx.AsyncClient]]
 type Entrar = Callable[[str], Awaitable[tuple[Cliente, Acesso, str]]]
 
 
+class Externo:
+    """Google e Resend: responde o que o teste enfileirou e guarda os pedidos."""
+
+    def __init__(self) -> None:
+        self.pedidos: list[httpx.Request] = []
+        self.respostas: list[httpx.Response | Exception] = []
+
+    def __call__(self, pedido: httpx.Request) -> httpx.Response:
+        self.pedidos.append(pedido)
+        if not self.respostas:
+            assert pedido.url.host == "api.resend.com", "chamada inesperada"
+            return httpx.Response(200, json={"id": "envio-1"})
+        resposta = self.respostas.pop(0)
+        if isinstance(resposta, Exception):
+            raise resposta
+        return resposta
+
+    @property
+    def email(self) -> Any:
+        return json.loads(self.pedidos[-1].content)
+
+
 @pytest.fixture
-async def subir(url_app: str, chaves: Chaves, pasta_de_chaves: Path) -> AsyncIterator[Subir]:
+def externo() -> Externo:
+    return Externo()
+
+
+# Nenhum teste fala com a rede: do cliente do app, só o tempo limite é mantido.
+async def simular_externos(pilha: AsyncExitStack[bool | None], app: FastAPI, externo: Externo) -> None:
+    app.state.http = await pilha.enter_async_context(
+        httpx.AsyncClient(transport=httpx.MockTransport(externo), timeout=app.state.http.timeout)
+    )
+
+
+@pytest.fixture
+async def subir(url_app: str, chaves: Chaves, pasta_de_chaves: Path, externo: Externo) -> AsyncIterator[Subir]:
     async with AsyncExitStack() as pilha:
 
         async def _subir(**env: str) -> httpx.AsyncClient:
             app = criar_app(ler_config({**ENV, "DATABASE_URL": url_app, "CHAVES_DIR": str(pasta_de_chaves), **env}))
             await pilha.enter_async_context(app.router.lifespan_context(app))
+            await simular_externos(pilha, app, externo)
             transporte = httpx.ASGITransport(app=app)
             return await pilha.enter_async_context(httpx.AsyncClient(transport=transporte, base_url="http://localhost"))
 
@@ -207,7 +242,10 @@ async def entrar(subir: Subir, pool: Pool, con: Con) -> Entrar:
 
     async def _entrar(email: str) -> tuple[Cliente, Acesso, str]:
         usuario = await con.fetchval(
-            "insert into users (email) values ($1) on conflict (email) do update set email = $1 returning id", email
+            # Só quem confirmou o e-mail abre sessão.
+            "insert into users (email, email_verified) values ($1, true)"
+            " on conflict (email) do update set email = $1 returning id",
+            email,
         )
         sessao = await criar_sessao(pool, usuario)
         acesso = Acesso(usuario, hash_token(sessao))

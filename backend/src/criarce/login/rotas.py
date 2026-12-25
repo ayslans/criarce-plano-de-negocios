@@ -237,7 +237,7 @@ def _login_por_email(request: Request) -> tuple[ConfigLogin, str] | None:
     return login, login.resend_api_key
 
 
-async def _ler[T: BaseModel](request: Request, modelo: type[T], erro: str) -> T:
+async def ler_corpo[T: BaseModel](request: Request, modelo: type[T], erro: str) -> T:
     try:
         return modelo.model_validate(ler_json(await request.body()))
     except (ValidationError, JsonInvalido):
@@ -251,7 +251,7 @@ async def pedir_codigo(request: Request) -> Response:
     if not config:
         return Response(status_code=404)
     login, chave = config
-    email = (await _ler(request, PedidoDeCodigo, "Informe um e-mail válido.")).email
+    email = (await ler_corpo(request, PedidoDeCodigo, "Informe um e-mail válido.")).email
     pool: Pool = request.app.state.pool
     codigo = await criar_codigo(pool, email, login.segredo_sessao)
     if not codigo:
@@ -271,7 +271,7 @@ async def verificar_codigo(request: Request) -> Response:
         return Response(status_code=404)
     login, _ = config
     formato = "Informe os 6 números do código e, se for criar uma senha, use de 8 a 128 caracteres."
-    dados = await _ler(request, PedidoDeVerificacao, formato)
+    dados = await ler_corpo(request, PedidoDeVerificacao, formato)
     pool: Pool = request.app.state.pool
     if not await consumir_codigo(pool, dados.email, dados.codigo, login.segredo_sessao):
         return _erro(400, "Código incorreto ou expirado. Confira os números ou peça um novo código.")
@@ -288,7 +288,7 @@ async def entrar_com_senha(request: Request) -> Response:
     if not config:
         return Response(status_code=404)
     login, _ = config
-    dados = await _ler(request, PedidoComSenha, "Informe um e-mail válido e a senha.")
+    dados = await ler_corpo(request, PedidoComSenha, "Informe um e-mail válido e a senha.")
     pool: Pool = request.app.state.pool
     usuario_id = await conferir_senha(pool, dados.email, dados.senha)
     if usuario_id:

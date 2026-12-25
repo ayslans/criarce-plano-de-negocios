@@ -37,7 +37,7 @@ async def gravar_login_email(pool: Pool, email: str) -> UUID:
     return id_
 
 
-# Quem chama já recusou e-mail não verificado pelo Google.
+# Quem chama já recusou e-mail não verificado pelo Google. O nome que o mentor confirmou no aceite permanece.
 async def gravar_login_google(pool: Pool, login: LoginGoogle) -> UUID:
     email = login.email.lower()
     agora = datetime.now(UTC)
@@ -51,7 +51,8 @@ async def gravar_login_google(pool: Pool, login: LoginGoogle) -> UUID:
             # O e-mail da conta Google pode mudar: acompanha, a menos que o novo já seja de outro usuário.
             outro_dono = await con.fetchval("select id from users where email = $1 and id <> $2", email, candidato)
             await con.execute(
-                "update users set name = $2, avatar_url = $3, updated_at = $4, email = coalesce($5, email) where id = $1",
+                "update users set name = case when tipo = 'startup' then $2 else name end, avatar_url = $3,"
+                " updated_at = $4, email = coalesce($5, email) where id = $1",
                 candidato,
                 login.nome,
                 login.avatar_url,
@@ -65,7 +66,8 @@ async def gravar_login_google(pool: Pool, login: LoginGoogle) -> UUID:
                 """
                 insert into users (email, email_verified, name, avatar_url, updated_at) values ($1, true, $2, $3, $4)
                 on conflict (email) do update
-                set name = excluded.name, avatar_url = excluded.avatar_url, updated_at = excluded.updated_at
+                set name = case when users.tipo = 'startup' then excluded.name else users.name end,
+                  avatar_url = excluded.avatar_url, updated_at = excluded.updated_at
                 where users.email_verified = true
                 returning id
                 """,
