@@ -34,3 +34,18 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 - Se a leitura falhar, a tela explica e traz "Tentar novamente". Uma falha nunca aparece como lista vazia.
 - A faixa da prévia separa a confirmação e não faz parte da tela.
 - O Ivo não aparece na administração.
+
+**Mensagens**
+
+| Situação | Texto |
+|---|---|
+| Convite enviado | "Convite enviado." |
+| E-mail fora do formato | "Informe um e-mail válido." |
+| Pergunta ao cancelar | "Cancelar o convite de {e-mail}?" |
+| Falha de rede ao convidar | "Não foi possível enviar o convite. Confira a conexão e tente novamente." |
+| Falha de rede nas outras ações | "Não foi possível concluir. Confira a conexão e tente novamente." |
+| Falha ao ler a tela | "Não foi possível carregar a administração." |
+| Falha ao ler a conta, em qualquer área | "Não foi possível carregar sua conta." |
+
+- As linhas de convite aceito e cancelado trazem a data: "Aceito em" ou "Cancelado em", por extenso.
+- Uma ação recusada relê a lista, para a linha mostrar a situação atual.
