@@ -98,7 +98,7 @@ class Acesso:
     encerrado: bool = False
 
 # login/dependencias.py
-AcessoAtual    # como hoje, qualquer tipo, inclusive encerrado: só /api/conta e /api/convites
+AcessoAtual    # como hoje, qualquer tipo, inclusive encerrado: só /api/conta, /api/convites e a retirada do consentimento de IA
 AcessoStartup  # Annotated[Acesso | None, ...]; None só com o login desativado
 AcessoMentor   # Annotated[Acesso, ...]
 AcessoCriarce  # Annotated[Acesso, ...]
