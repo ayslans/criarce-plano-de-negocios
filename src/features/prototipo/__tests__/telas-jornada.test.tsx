@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -100,6 +100,17 @@ describe("boas-vindas", () => {
     abrir(<TelaBoasVindas />)
     expect(screen.getByRole("textbox", { name: "Nome da startup" })).toHaveValue("Maré Clara")
     expect(screen.getByRole("checkbox")).toBeChecked()
+  })
+
+  it("grava só o que mudou neste formulário", async () => {
+    entrarComo("marina")
+    salvarPerfil("marina", perfil)
+    abrir(<TelaBoasVindas />)
+    await userEvent.type(screen.getByRole("textbox", { name: "Telefone" }), "85999990000")
+    // Outra aba trocou o nome da startup.
+    act(() => salvarPerfil("marina", { ...perfil, startup: "Horta Alta" }))
+    await userEvent.click(screen.getByRole("button", { name: "Continuar" }))
+    expect(marina().perfil).toEqual({ ...perfil, startup: "Horta Alta", telefone: "85999990000" })
   })
 })
 

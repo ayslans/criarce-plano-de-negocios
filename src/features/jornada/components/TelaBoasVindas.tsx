@@ -41,7 +41,12 @@ export function TelaBoasVindas() {
 
   // Sem conexão, o padrão do Query deixaria a gravação em espera, sem avisar.
   const gravacao = useMutation({ mutationFn: salvar, networkMode: "always" })
-  const continuar = (perfil: Perfil) => gravacao.mutate({ perfil }, { onSuccess: () => router.push(equipeComTrilha ? "/jornada" : "/jornada/trilha") })
+  const { defaultValues } = formulario.formState
+  function continuar(perfil: Perfil) {
+    // A jornada pode ter mudado com o formulário aberto. Compara o perfil já sem espaços nas pontas, o que `dirtyFields` não faz.
+    const alterados: Partial<Perfil> = Object.fromEntries(Object.entries(perfil).filter(([campo, valor]) => valor !== defaultValues?.[campo as keyof Perfil]))
+    gravacao.mutate({ perfil, alterados }, { onSuccess: () => router.push(equipeComTrilha ? "/jornada" : "/jornada/trilha") })
+  }
 
   return (
     <>

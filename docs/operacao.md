@@ -211,6 +211,8 @@ Um plano das tabelas antigas convertido quando o dono já estava na equipe conta
 
 **Antes de voltar a uma versão do app sem equipes, desfaça todas.** Essa versão só lê a conta de cada pessoa, onde os planos levados estão guardados e não aparecem.
 
+Ela também não conhece o tipo da conta: mentores, equipe do CriarCE e contas com acesso encerrado entram em uma área de startup vazia e podem criar planos, que ficam fora do alcance deles depois de atualizar de novo. Avise essas pessoas para não criarem planos enquanto a versão anterior estiver no ar.
+
 1. Pare a API, para ninguém criar uma equipe nem gravar durante a volta: `docker compose stop api` na stack Docker, ou encerre o `npm run dev:api`.
 2. Liste um e-mail de cada equipe ativa:
 

@@ -15,8 +15,8 @@ export function JornadaDoPrototipo({ children }: { children: ReactNode }) {
     nomeSugerido: null,
     equipe: equipe && perfil && { startup: perfil.startup, cidade: perfil.cidade, trilha },
     async salvar(mudanca) {
-      if (mudanca.perfil) salvarPerfil(id, mudanca.perfil)
-      if (mudanca.trilha) escolherTrilha(id, mudanca.trilha)
+      if ("perfil" in mudanca) salvarPerfil(id, { ...mudanca.perfil, ...perfil, ...mudanca.alterados })
+      else escolherTrilha(id, mudanca.trilha)
     },
     abrirFase: (slug) => ({
       href: `/planos/${planoDaStartup[id]}/${slug}`,
