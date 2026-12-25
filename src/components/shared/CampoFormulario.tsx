@@ -19,8 +19,8 @@ export type CampoDef = {
 
 type Props = CampoDef & { rotuloOculto?: boolean; tabIndex?: number }
 
-/** Só para leitura: sem fundo e com contorno tracejado. O texto fica na cor plena e inteiro, porque o teclado não rola um campo desabilitado. */
-export const estiloLeitura = "disabled:field-sizing-content disabled:border-dashed disabled:bg-transparent disabled:opacity-100"
+/** Só para leitura: sem fundo e com contorno tracejado. O texto fica na cor plena. */
+export const estiloLeitura = "disabled:border-dashed disabled:bg-transparent disabled:opacity-100"
 
 /** Caixas e opções só para leitura: o navegador as apaga. O sinal é texto, porque o fundo não sai na impressão. */
 export const estiloMarcaLeitura =
@@ -69,7 +69,8 @@ export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = 
           {ajuda}
         </p>
       )}
-      {tipo === "area" && <textarea rows={3} {...comum} {...register(nome)} className={cn(estiloControle, "disabled:min-h-[5.625rem]")} />}
+      {/* Só para leitura, mostra o texto inteiro: o teclado não rola um campo desabilitado. */}
+      {tipo === "area" && <textarea rows={3} {...comum} {...register(nome)} className={cn(estiloControle, "disabled:field-sizing-content disabled:min-h-[5.625rem]")} />}
       {tipo === "linha" && <input type="text" list={list} {...comum} {...register(nome)} />}
       {tipo === "telefone" && <input type="tel" autoComplete="tel-national" {...comum} {...register(nome)} />}
       {tipo === "data" && <input type="date" {...comum} {...register(nome)} />}

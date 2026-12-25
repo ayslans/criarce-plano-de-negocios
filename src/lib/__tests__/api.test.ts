@@ -145,6 +145,18 @@ describe("fetchApi", () => {
   })
 })
 
+describe("postarApi", () => {
+  it("aceita a resposta sem corpo", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
+    await expect(api.postarApi("/api/equipe/sair", { equipe: "e-1" })).resolves.toBeUndefined()
+  })
+
+  it("lê o corpo nas outras", async () => {
+    fetchMock.mockResolvedValue(Response.json({ id: "e-1" }, { status: 201 }))
+    await expect(api.postarApi("/api/equipe")).resolves.toEqual({ id: "e-1" })
+  })
+})
+
 describe("conta da página", () => {
   const vencer = () => vi.setSystemTime(Date.now() + 10 * MINUTO)
 

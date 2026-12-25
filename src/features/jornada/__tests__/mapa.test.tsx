@@ -53,6 +53,7 @@ it("cumprimenta pelo nome, mostra a startup e a trilha, e permite editar as duas
   expect(screen.getByText(/Horta Viva, na trilha Ideação e Desenvolvimento\./)).toBeInTheDocument()
   expect(screen.getByRole("link", { name: "Editar perfil" })).toHaveAttribute("href", "/jornada/boas-vindas")
   expect(screen.getByRole("link", { name: "Trocar trilha" })).toHaveAttribute("href", "/jornada/trilha")
+  expect(screen.getByRole("link", { name: "Equipe" })).toHaveAttribute("href", "/equipe")
   expect(replace).not.toHaveBeenCalled()
 })
 

@@ -1,6 +1,6 @@
 import { businessPlanSchema, planoPadrao } from "@/features/plano/schema"
 import { resumoDoPlano, schemasSalvaveis, type ResumoPlano, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
-import { fetchApi, SessaoExpiradaError } from "@/lib/api"
+import { fetchApi, RecusaError, SessaoExpiradaError } from "@/lib/api"
 import { armazenamentoLocal } from "@/lib/armazenamento"
 import { travaPlano } from "@/stores/trava-plano"
 import type { BusinessPlan } from "@/types/business-plan"
@@ -31,21 +31,36 @@ export class ConflitoError extends Error {
 
 export class PlanoNaoEncontradoError extends Error {}
 
+/** A ação parou porque há texto que só existe nesta aba, no plano `planoId`. */
+export class TextoNaoSalvoError extends RecusaError {
+  constructor(
+    mensagem: string,
+    readonly planoId: string,
+  ) {
+    super(mensagem)
+  }
+}
+
 export const documentoDaVersao = (versao?: string) => versao?.split(".")[0]
 
 /** Do mesmo documento, e mais nova que a outra. */
 export const versaoPosterior = (versao: string, outra?: string) =>
   documentoDaVersao(versao) === documentoDaVersao(outra) && Number(versao.split(".")[1]) > Number(outra?.split(".")[1])
 
-/** Navegação de página inteira: descarta o cache do Query e a store, para a próxima pessoa não ver os planos desta conta. */
-export function irParaEntrada() {
+/**
+ * Navegação de página inteira: descarta o cache do Query e a store, para que nada da conta anterior apareça ou seja gravado na próxima.
+ * Não termina: quem espera por ela continua inativo até a página sair.
+ */
+export function trocarDePagina(destino: string): Promise<never> {
   // O botão voltar não pode restaurar da memória (bfcache) a tela da conta anterior.
   window.addEventListener("pageshow", (evento) => {
     if (evento.persisted) window.location.reload()
   })
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/entrar")
+  window.location.assign(destino)
+  return new Promise(() => {})
 }
+
+export const irParaEntrada = () => void trocarDePagina("/entrar")
 
 /** O padrão do Query (3 repetições), menos quando a sessão acabou. */
 export const repetirConsulta = (falhas: number, erro: Error) => !(erro instanceof SessaoExpiradaError) && falhas < 3

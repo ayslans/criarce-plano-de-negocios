@@ -5,7 +5,11 @@ export type TipoConvite = "mentor" | "equipe"
 
 /** O que impede o aceite. Em "sem-sessao", a API disse que não há sessão: falha de rede é erro, e não situação. */
 export type Impedimento = { situacao: "sem-sessao" | "outro-email" | "indisponivel" } | { situacao: "recusado"; texto: string }
-export type Consulta = Impedimento | { situacao: "valido"; tipo: TipoConvite; nomeSugerido: string | null }
+/** `documentos`: os da pessoa, que os colegas passam a ver. */
+export type Consulta =
+  | Impedimento
+  | { situacao: "valido"; tipo: "mentor"; nomeSugerido: string | null }
+  | { situacao: "valido"; tipo: "equipe"; startup: string; documentos: { id: string; nome: string }[] }
 export type Aceite = Impedimento | { situacao: "aceito"; tipo: TipoConvite }
 
 const CHAVE = "criarce:convite"
@@ -53,8 +57,8 @@ export async function consultar(token: string): Promise<Consulta> {
   return consulta
 }
 
-/** Repetir pela mesma pessoa devolve o mesmo resultado. */
-export async function aceitar(token: string, nome: string): Promise<Aceite> {
+/** Repetir pela mesma pessoa devolve o mesmo resultado. `nome`, só no convite de mentor. */
+export async function aceitar(token: string, nome?: string): Promise<Aceite> {
   const aceite = await postarApi<{ tipo: TipoConvite }>("/api/convites/aceitar", { token, nome }).then(
     ({ tipo }): Aceite => ({ situacao: "aceito", tipo }),
     impedimento,

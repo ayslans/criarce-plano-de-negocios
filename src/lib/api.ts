@@ -70,9 +70,10 @@ export async function fetchApi(url: string, init?: Pedido, conferir?: () => void
   return repetida
 }
 
-/** POST com JSON. A recusa que traz texto da API vira `RecusaError`. */
+/** POST com JSON. Sem corpo na resposta (204), devolve `undefined`. A recusa que traz texto da API vira `RecusaError`. */
 export async function postarApi<T>(url: string, dados?: unknown): Promise<T> {
   const resposta = await fetchApi(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(dados) })
+  if (resposta.status === 204) return undefined as T
   if (resposta.ok) return resposta.json() as Promise<T>
   // O proxy pode responder com uma página HTML no lugar do JSON da API.
   const corpo = (await resposta.json().catch(() => null)) as { erro?: string; motivo?: string } | null

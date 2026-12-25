@@ -9,11 +9,13 @@ import {
   GravacaoSuperadaError,
   PlanoNaoEncontradoError,
   repetirConsulta,
+  TextoNaoSalvoError,
   versaoPosterior,
   type PlanoAberto,
 } from "@/features/plano/cliente-planos"
 import { calcularProgresso } from "@/features/plano/progresso"
-import { schemasSalvaveis } from "@/features/plano/secoes-salvaveis"
+import { resumoDoPlano, schemasSalvaveis } from "@/features/plano/secoes-salvaveis"
+import { SessaoExpiradaError } from "@/lib/api"
 import type { ChaveSalvavel } from "@/lib/etapas"
 import { planosPorSalvar, usePlanStore } from "@/stores/usePlanStore"
 import { useSalvarTela } from "@/stores/useSalvarTela"
@@ -125,6 +127,22 @@ export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
     if (falha) throw falha.reason
   }
 }
+
+/** Entrar em uma equipe ou sair dela muda a conta usada: o que falta salvar vai antes, ou a troca não segue. */
+export async function salvarAntesDeTrocar(queryClient: QueryClient): Promise<void> {
+  try {
+    await salvarPendentes(queryClient)
+  } catch (erro) {
+    const planos = planosPorSalvar(usePlanStore.getState()).map(({ plano }) => resumoDoPlano(plano))
+    if (erro instanceof SessaoExpiradaError || planos.length === 0) throw erro
+    const nomes = new Intl.ListFormat("pt-BR").format(planos.map(({ nome }) => nome))
+    throw new TextoNaoSalvoError(
+      `Não foi possível salvar suas alterações em ${nomes}, e por isso nada foi mudado. Salve o texto no plano e tente novamente.`,
+      planos[0].id,
+    )
+  }
+}
+
 /**
  * O formulário só grava na store quando o campo perde o foco, e recarregar a página não tira o foco dele.
  * O evento percorre o mesmo caminho da saída normal do campo, inclusive a conversão dos numéricos, sem mover o cursor.

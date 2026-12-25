@@ -1,5 +1,6 @@
 "use client"
 
+import { FileText } from "@phosphor-icons/react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { TituloTela } from "@/components/layout/TituloTela"
@@ -7,10 +8,11 @@ import { AvisoFalha } from "@/components/shared/AvisoFalha"
 import { Button } from "@/components/ui/button"
 import { DESTINOS, lerConta, pedirSaida } from "@/features/conta/cliente-conta"
 import { useLeitura } from "@/features/conta/leitura"
-import { aceitar, consultar, receberToken, type Consulta } from "@/features/convite/cliente-convite"
+import { aceitar, consultar, receberToken, type Aceite, type Consulta } from "@/features/convite/cliente-convite"
 import { estiloCampo, estiloCartao, estiloRotulo, estiloTitulo } from "@/features/entrada/components/estilos"
 import { OpcoesEntrada } from "@/features/entrada/components/OpcoesEntrada"
-import { repetirConsulta } from "@/features/plano/cliente-planos"
+import { repetirConsulta, trocarDePagina } from "@/features/plano/cliente-planos"
+import { salvarAntesDeTrocar } from "@/features/plano/hooks"
 import { RecusaError } from "@/lib/api"
 
 type Props = { erro?: string; comEmail: boolean }
@@ -68,7 +70,8 @@ function Convite({ id, token, erro, comEmail }: Props & { id: number; token: str
   if (consulta.situacao === "recusado") return <Recusado texto={consulta.texto} />
   if (consulta.situacao === "valido" && consulta.tipo === "mentor")
     return <ConfirmarMentor token={token} nomeSugerido={consulta.nomeSugerido} aoImpedir={mostrar} />
-  // Também o convite de equipe, que a API ainda responde como indisponível: a confirmação dele chega com a tela da equipe.
+  if (consulta.situacao === "valido")
+    return <ConfirmarEquipe token={token} startup={consulta.startup} documentos={consulta.documentos} aoImpedir={mostrar} />
   return (
     <Cartao key="indisponivel" titulo="Convite não disponível">
       <p>Este convite não está mais disponível. Peça um novo a quem convidou você.</p>
@@ -114,21 +117,65 @@ function Recusado({ texto }: { texto: string }) {
   )
 }
 
-type PropsMentor = { token: string; nomeSugerido: string | null; aoImpedir: (consulta: Consulta) => Promise<void> }
+type AoImpedir = (consulta: Consulta) => Promise<void>
+
+const useAceite = (mutationFn: () => Promise<Aceite>, aoImpedir: AoImpedir, onError?: () => void) =>
+  useMutation({
+    mutationFn,
+    networkMode: "always",
+    onSuccess: (aceite) => {
+      if (aceite.situacao !== "aceito") return aoImpedir(aceite)
+      // Página inteira: descarta o que foi lido antes do aceite, e a guarda da área lê o tipo novo.
+      return trocarDePagina(aceite.tipo === "mentor" ? DESTINOS.mentor : DESTINOS.startup)
+    },
+    onError,
+  })
+
+type PropsEquipe = Pick<Extract<Consulta, { tipo: "equipe" }>, "startup" | "documentos"> & { token: string; aoImpedir: AoImpedir }
+
+function ConfirmarEquipe({ token, startup, documentos, aoImpedir }: PropsEquipe) {
+  const queryClient = useQueryClient()
+  const envio = useAceite(async () => {
+    await salvarAntesDeTrocar(queryClient)
+    return aceitar(token)
+  }, aoImpedir)
+
+  return (
+    <Cartao titulo={`Convite para a equipe da ${startup}`} texto="Você passa a ver e editar a jornada e os documentos da equipe.">
+      {documentos.length === 0 ? (
+        <p>Você ainda não tem documentos para levar à equipe.</p>
+      ) : (
+        <>
+          <p>Os colegas passam a ver e editar estes documentos seus:</p>
+          <ul className="grid gap-3">
+            {documentos.map(({ id, nome }) => (
+              <li key={id} className="flex items-start gap-2">
+                <FileText size={16} aria-hidden className="mt-1 shrink-0 text-link" />
+                <span className="min-w-0 wrap-anywhere">Plano de Negócios: {nome}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-white/75">Se você sair da equipe, volta a eles como estavam no dia da entrada.</p>
+        </>
+      )}
+      <AvisoFalha erro={envio.error} acao="aceitar o convite" />
+      <Button className={BOTAO} disabled={envio.isPending} focusableWhenDisabled onClick={() => envio.mutate()}>
+        Aceitar convite
+      </Button>
+    </Cartao>
+  )
+}
+
+type PropsMentor = { token: string; nomeSugerido: string | null; aoImpedir: AoImpedir }
 
 function ConfirmarMentor({ token, nomeSugerido, aoImpedir }: PropsMentor) {
   const [nome, setNome] = useState(nomeSugerido ?? "")
   const campo = useRef<HTMLInputElement>(null)
-  const envio = useMutation({
-    mutationFn: () => aceitar(token, nome),
-    networkMode: "always",
-    onSuccess: (aceite) => {
-      if (aceite.situacao !== "aceito") return aoImpedir(aceite)
-      // Página inteira: descarta a conta lida antes do aceite, e a guarda da área lê o tipo novo.
-      window.location.assign(aceite.tipo === "mentor" ? DESTINOS.mentor : DESTINOS.startup)
-    },
-    onError: () => campo.current?.focus(),
-  })
+  const envio = useAceite(
+    () => aceitar(token, nome),
+    aoImpedir,
+    () => campo.current?.focus(),
+  )
 
   // O botão inativo continua a receber foco, e por isso o Enter no campo ainda envia o formulário.
   function enviar(evento: FormEvent) {

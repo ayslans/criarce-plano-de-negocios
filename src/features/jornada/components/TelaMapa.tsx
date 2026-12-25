@@ -10,6 +10,7 @@ import { Personagem } from "@/components/ui/personagem"
 import { useJornada } from "@/features/jornada/contexto"
 import { FASES, TRILHAS } from "@/features/jornada/fases"
 import { primeiroNome } from "@/features/jornada/tipos"
+import { modoDemo } from "@/features/plano/cliente-planos"
 
 export function TelaMapa() {
   const { jornada, abrirFase } = useJornada()
@@ -41,6 +42,11 @@ export function TelaMapa() {
             <Link href="/jornada/trilha" className={ESTILO_LINK}>
               Trocar trilha
             </Link>
+            {!modoDemo && (
+              <Link href="/equipe" className={ESTILO_LINK}>
+                Equipe
+              </Link>
+            )}
           </div>
         </div>
         <ol className="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">

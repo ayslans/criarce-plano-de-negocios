@@ -1,4 +1,5 @@
-import type { Convite, DadosAdministracao } from "@/features/administracao/tipos"
+import type { DadosAdministracao } from "@/features/administracao/tipos"
+import type { Convite } from "@/features/convite/enviados"
 import { lerResposta } from "@/features/plano/cliente-planos"
 import { fetchApi, postarApi } from "@/lib/api"
 
