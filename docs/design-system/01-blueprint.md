@@ -6,7 +6,7 @@ O blueprint mostra a Jornada Hard de ponta a ponta: o que cada pessoa faz, o que
 
 | Papel | O que busca | Onde atua |
 |---|---|---|
-| Empreendedor | Saber o próximo passo e concluir os documentos no prazo | Jornada e Meus documentos |
+| Empreendedor | Saber o próximo passo e concluir os documentos no prazo, em equipe | Jornada, Meus documentos e Equipe |
 | Mentor | Avaliar cada documento e orientar a startup com clareza | Avaliações e Startups |
 | CriarCE | Convidar mentores e vincular cada um às suas startups | Administração, ainda sem tela definida |
 | Ivo Criativo | Guiar o empreendedor com uma fala curta em cada etapa | Telas da startup |
@@ -40,6 +40,23 @@ O blueprint mostra a Jornada Hard de ponta a ponta: o que cada pessoa faz, o que
 | **Bastidores** | Salva as respostas e consulta a IA quando a pessoa pede | Pausa a edição e abre a leitura para o mentor | Registra o parecer, que não é editado depois | Reabre a edição ou conclui o documento, e avisa por e-mail |
 | **Momento de cuidado** | Não saber o que escrever | Receio de enviar algo incompleto | Critérios diferentes entre avaliações | Receber um pedido de ajuste como reprovação |
 | **Resposta do design** | Dica do Ivo, orientação "(i)" e sugestão da IA | Lista do que falta, com links, antes de confirmar | Resultado e orientação sempre obrigatórios | Fala acolhedora, texto completo do mentor e prazo por extenso |
+
+## Equipe e acompanhamento
+
+Chega na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com duas pessoas e de um mentor vinculado.
+
+| Camada | Formar a equipe | Convidar o mentor | Vincular | Encerrar |
+|---|---|---|---|---|
+| **Quem age** | Empreendedor que representa a startup | CriarCE | CriarCE | CriarCE, representante ou a própria pessoa |
+| **O que faz** | Cria a equipe e convida colegas | Envia o convite por e-mail | Escolhe o mentor da startup, um por vez | Termina uma participação, um vínculo ou um acesso |
+| **O que a tela mostra** | Pessoas, convites e "Equipe em formação" até a segunda pessoa | Convites e a situação de cada um | Startups, cada uma com o mentor atual | Confirmação com o efeito da ação |
+| **Bastidores** | Copia os documentos para a conta da equipe e guarda os originais | Guarda só o hash do convite, que vale 7 dias e uma vez | Libera ao mentor a situação dos documentos | Vale no pedido seguinte, e nenhum registro é apagado |
+| **Momento de cuidado** | Receio de perder os próprios documentos | Convite aberto com outro e-mail | Startup que ainda não criou a equipe | Encerrar por engano |
+| **Resposta do design** | Lista do que será partilhado, antes de confirmar | Explicação e opção de trocar de conta, sem mostrar o endereço convidado | Texto que explica por que ela não aparece | Confirmação antes de agir |
+
+- **Todos editam, e uma pessoa representa.** Só a representante convida, encerra participações e, na entrega 3, envia. Ela pode passar a função a um colega.
+- **Texto de colega.** Se a mesma seção mudou enquanto a pessoa escrevia, nada é substituído sem escolha.
+- **Quem sai** volta aos documentos que trouxe. O que foi escrito em conjunto fica com a equipe.
 
 ## Regras do Ivo nas telas
 
@@ -97,7 +114,7 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 
 **O que o protótipo mostra:** etapas 1 a 8, com o Plano de Negócios, o Documento de Requisitos e o Levantamento Técnico. A Lista de Compras aparece como "Aguardando o mentor".
 
-**O que fica para as entregas:** contas reais, equipe, administração do CriarCE, envio da Lista de Compras, selos, IA e e-mails de verdade.
+**O que fica para as entregas:** contas reais, equipe e administração do CriarCE, que entram no protótipo com a entrega 2, envio da Lista de Compras, selos, IA e e-mails de verdade.
 
 ## Quando cada parte chega
 
@@ -111,7 +128,7 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 | 5 | Perguntas próprias de cada trilha |
 | 6 | Etapa 5 no Plano de Negócios: as telas atuais passam para o desenho da Jornada Hard, com as mesmas respostas e os mesmos cálculos |
 
-**Situação:** a entrega 1 está implementada desde 24/12/2026 e aguarda a validação do CriarCE, que inclui o texto de finalidade dos dados.
+**Situação:** a entrega 1 está implementada desde 24/12/2026 e aguarda a validação do CriarCE, que inclui o texto de finalidade dos dados. A especificação da entrega 2 foi aprovada na mesma data.
 
 **Ordem:** o código de uma entrega começa depois da validação da entrega anterior. Especificações, decisões e desenhos podem adiantar.
 

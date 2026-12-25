@@ -1,6 +1,6 @@
 # Jornada Hard: equipes, mentores e administração do CriarCE
 
-Segunda entrega da evolução do app. Situação: proposta, aguarda a aprovação do usuário. Complementa a [especificação geral](2026-12-24-jornada-hard-design.md), seções 2.2 e 8. Tickets: [#118](https://github.com/ayslans/criarce-plano-de-negocios/issues/118) a [#130](https://github.com/ayslans/criarce-plano-de-negocios/issues/130).
+Segunda entrega da evolução do app. Situação: aprovada pelo usuário em 24/12/2026. Complementa a [especificação geral](2026-12-24-jornada-hard-design.md), seções 2.2 e 8. Tickets: [#118](https://github.com/ayslans/criarce-plano-de-negocios/issues/118) a [#130](https://github.com/ayslans/criarce-plano-de-negocios/issues/130).
 
 ## 1. Intenção
 
@@ -30,7 +30,7 @@ Uma startup trabalha em equipe, e cada equipe tem um mentor que a acompanha. Hoj
 
 ## 3. Decisões
 
-O usuário escolheu a primeira em 24/12/2026. As demais são propostas deste documento e passam a valer com a aprovação dele.
+O usuário escolheu a primeira e aprovou as demais, propostas por este documento, em 24/12/2026.
 
 | Nº | Assunto | Escolha | Motivo |
 |---|---|---|---|
@@ -270,7 +270,7 @@ Antes da parte 1, o design system recebe as regras e os desenhos (tickets 119 a 
 
 ## 14. Diferenças em relação aos tickets
 
-Com a aprovação, os tickets são ajustados nestes pontos:
+Os tickets seguem esta especificação nos pontos abaixo:
 
 - **#125:** a passagem usa uma só transação, no lugar de copiar, conferir e arquivar em etapas. Não existe estado intermediário a tratar.
 - **#119 e #129:** a escolha do plano da jornada passa ao primeiro envio, na entrega 3.

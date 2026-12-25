@@ -33,6 +33,12 @@ O mentor tem acesso próprio, avalia todos os documentos que a startup preenche 
 
 Cada documento é único e não tem versões.
 
+**Papéis na entrega 2**
+- A startup trabalha em equipe. Todos editam, e uma pessoa representante convida, encerra participações e, na entrega 3, envia.
+- Cada startup tem um mentor por vez, vinculado pelo CriarCE.
+- Cada conta tem um só tipo: startup, mentor ou CriarCE. A tela usada para entrar nunca o define.
+- Ações que encerram algo pedem confirmação e dizem o efeito.
+
 | Situação | Cor |
 |---|---|
 | Não iniciado | Contorno neutro, `borda` |
