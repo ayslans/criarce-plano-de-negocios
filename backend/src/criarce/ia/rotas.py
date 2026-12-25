@@ -13,7 +13,7 @@ from criarce.ia.consentimento import consentiu, registrar_consentimento, revogar
 from criarce.ia.contexto import CATALOGO, VERSAO_CONSENTIMENTO, montar_pedido
 from criarce.ia.limite import reservar_pedido
 from criarce.ia.sugestoes import RespostaInvalida, RespostaSugestao, ServicoSugestoes, sem_surrogate
-from criarce.login.dependencias import AcessoStartup
+from criarce.login.dependencias import AcessoAtual, AcessoStartup
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.rotas import chaves_do_app
@@ -91,7 +91,7 @@ async def consentir(request: Request, acesso: AcessoStartup) -> Estado:
 
 # Vale mesmo com a IA desligada: retirar o consentimento precisa ser sempre possível.
 @rotas.delete("/api/assistente")
-async def retirar(request: Request, acesso: AcessoStartup) -> Estado:
+async def retirar(request: Request, acesso: AcessoAtual) -> Estado:
     if acesso:
         await revogar_consentimento(request.app.state.pool, acesso.usuario_id)
     return Estado(disponivel=bool(acesso and _servico(request)), consentido=False)

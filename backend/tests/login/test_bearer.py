@@ -44,6 +44,18 @@ async def test_troca_cookie_por_bearer(cliente: httpx.AsyncClient, sessao_ana: d
     assert r.headers["cache-control"] == "no-store"
 
 
+@pytest.mark.parametrize(
+    "mudanca",
+    ["tipo = 'mentor'", "tipo = 'criarce'", "acesso_encerrado_em = now()"],
+    ids=["mentor", "criarce", "encerrada"],
+)
+async def test_token_vale_para_toda_conta(
+    mudanca: str, cliente: httpx.AsyncClient, con: Con, sessao_ana: dict[str, str]
+) -> None:
+    await con.execute(f"update users set {mudanca}")
+    assert (await cliente.post("/auth/token", headers={"origin": ORIGEM, **sessao_ana})).status_code == 200
+
+
 @pytest.mark.parametrize("origem", [{}, {"origin": "https://sub.exemplo.com"}, {"origin": "null"}])
 async def test_token_sem_origem_do_app_e_recusado(
     origem: dict[str, str], cliente: httpx.AsyncClient, sessao_ana: dict[str, str]

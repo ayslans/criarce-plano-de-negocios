@@ -14,6 +14,7 @@ from criarce.app import criar_app
 from criarce.banco import Pool
 from criarce.config import ler_config
 from criarce.erros import ChaveMestraError
+from criarce.ia.consentimento import registrar_consentimento
 from criarce.login.sessoes import encerrar_sessao
 from criarce.planos.rotas import chaves_do_app
 from criarce.seguranca.chaves import Chaves
@@ -536,9 +537,18 @@ async def test_mentor_e_criarce_recebem_403_em_planos_jornada_e_ia(tipo: str, an
         ("PUT", "/api/jornada"),
         ("GET", "/api/assistente"),
         ("POST", "/api/assistente"),
-        ("DELETE", "/api/assistente"),
         ("POST", "/api/plans/abc/sugestoes"),
     ]
     for metodo, rota in rotas:
         r = await ana.gravar(metodo, rota, {})
         assert resposta(r) == (403, {"erro": "Sua conta não tem acesso a esta área."}), (metodo, rota)
+
+
+@pytest.mark.parametrize("mudanca", ["tipo = 'mentor'", "acesso_encerrado_em = now()"], ids=["mentor", "encerrada"])
+async def test_retirar_o_consentimento_vale_para_toda_conta(mudanca: str, entrar: Entrar, pool: Pool, con: Con) -> None:
+    cliente, acesso, _ = await entrar("ana@exemplo.com")
+    await registrar_consentimento(pool, acesso.usuario_id)
+    await con.execute(f"update users set {mudanca}")
+    r = await cliente.http.delete("/api/assistente", headers=cliente.headers)
+    assert (r.status_code, r.json()["consentido"]) == (200, False)
+    assert await con.fetchval("select revogado_em is not null from consentimentos_ia")
