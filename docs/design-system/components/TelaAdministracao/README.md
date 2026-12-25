@@ -20,6 +20,7 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 **Startups**
 - Cada startup traz o nome, o número de pessoas e o mentor atual. Documentos não aparecem.
 - Sem mentor, a linha traz a escolha e "Vincular mentor". Com mentor, traz "Encerrar vínculo". Trocar é encerrar um vínculo e criar outro.
+- A escolha mostra nome e e-mail, porque duas pessoas podem ter o mesmo nome, e só traz mentores com acesso. Sem nenhum, a linha diz "Convide um mentor para definir quem acompanha." no lugar da escolha.
 - O texto "Uma startup aparece aqui depois de criar a equipe." fica sempre à vista, inclusive com a lista vazia.
 
 **Confirmações**, com a opção "Voltar"
@@ -44,6 +45,12 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 | Pergunta ao cancelar | "Cancelar o convite de {e-mail}?" |
 | Falha de rede ao convidar | "Não foi possível enviar o convite. Confira a conexão e tente novamente." |
 | Falha de rede nas outras ações | "Não foi possível concluir. Confira a conexão e tente novamente." |
+| Pergunta ao encerrar acesso | "Encerrar o acesso de {nome}?" |
+| Pergunta ao encerrar vínculo | "Encerrar o vínculo de {mentor} com a {startup}?" |
+| Vincular sem escolher | "Escolha um mentor." |
+| Startup já acompanhada | "Esta startup já tem mentor. Encerre o vínculo atual antes de criar outro." |
+| Mentor com acesso encerrado | "O acesso deste mentor foi encerrado. Escolha outro." |
+| Equipe desfeita | "Esta equipe foi desfeita." |
 | Falha ao ler a tela | "Não foi possível carregar a administração." |
 | Falha ao ler a conta, em qualquer área | "Não foi possível carregar sua conta." |
 
