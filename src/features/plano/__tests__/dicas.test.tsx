@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -166,8 +166,38 @@ describe("dica do Ivo nas telas do plano", () => {
     expect(cartao("Processo operacional").getByText("Ivo Criativo")).toBeInTheDocument()
     await user.tab()
     expect(campos[1]).toHaveFocus()
+    await waitFor(() => expect(cartao("Layout").getByText("Ivo Criativo")).toBeInTheDocument())
     expect(dicas()).toHaveLength(1)
-    expect(cartao("Layout").getByText("Ivo Criativo")).toBeInTheDocument()
+  })
+
+  it("com o botão do mouse pressionado, fica onde está: o clique em outra seção não se perde", async () => {
+    const user = userEvent.setup()
+    abrir("operacional", novo())
+    const campos = screen.getAllByRole("textbox")
+    await user.type(campos[0], "Até 200 sensores")
+    await user.pointer({ keys: "[MouseLeft>]", target: cartao("Layout").getAllByRole("textbox")[0] })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(cartao("Processo operacional").getByText("Ivo Criativo")).toBeInTheDocument()
+    await user.pointer({ keys: "[/MouseLeft]" })
+    await waitFor(() => expect(cartao("Layout").getByText("Ivo Criativo")).toBeInTheDocument())
+  })
+
+  it("ao mudar de seção, a página rola junto e o campo em foco não sai do lugar", async () => {
+    const rolar = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined)
+    const user = userEvent.setup()
+    abrir("operacional", novo())
+    const campos = screen.getAllByRole("textbox")
+    vi.spyOn(campos[1], "getBoundingClientRect").mockImplementation(() => ({ top: cartao("Layout").queryByText("Ivo Criativo") ? 380 : 500 }) as DOMRect)
+    await user.type(campos[0], "Até 200 sensores")
+    await user.tab()
+    await waitFor(() => expect(rolar).toHaveBeenCalledExactlyOnceWith({ top: -120, behavior: "instant" }))
+    rolar.mockRestore()
+  })
+
+  it("não é anunciada pelo leitor de tela, nem quando a consulta da IA muda o final", async () => {
+    ia = true
+    abrir("mercado", novo())
+    expect(await screen.findByText(/peça uma sugestão da IA/)).not.toHaveAttribute("aria-live")
   })
 
   it("com a IA, a dica indica a sugestão só nas seções que a têm", async () => {

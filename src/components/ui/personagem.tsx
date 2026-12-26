@@ -60,7 +60,8 @@ export function Personagem({ pose, tamanho = "padrao", coluna = false, children 
       </div>
       <div className={cn("min-w-0 max-w-[420px] rounded-card border border-borda bg-superficie-elevada p-4 text-texto", coluna && "sm:order-first sm:w-full")}>
         <strong className="mb-1 block text-sm">Ivo Criativo</strong>
-        <p aria-live="polite" aria-atomic="true">
+        {/* O mini acompanha uma seção: muda de lugar sozinho, e anunciar isso interromperia quem preenche. */}
+        <p aria-live={tamanho === "mini" ? undefined : "polite"} aria-atomic="true">
           {children}
         </p>
       </div>

@@ -8,6 +8,7 @@ import { TituloTela } from "@/components/layout/TituloTela"
 import { BotaoOrientacao } from "@/components/shared/BotaoOrientacao"
 import { estiloLeitura } from "@/components/shared/CampoFormulario"
 import { DicaDoIvo } from "@/components/shared/DicaDoIvo"
+import { useSemDeslocar } from "@/components/shared/useSemDeslocar"
 import { buttonVariants } from "@/components/ui/button"
 import { FaixaSituacao } from "@/features/documentos/components/FaixaSituacao"
 import { SECOES, type SecaoDocumento, type TipoDeTexto } from "@/features/documentos/secoes"
@@ -43,7 +44,7 @@ export function TelaPreenchimento({ tipo, situacao, prazo, valores, mudar, aoSai
   const vazia = SECOES[tipo].find(({ campo }) => !valores[campo]?.trim())?.campo
   // Enquanto alguém escreve, a dica não muda de lugar.
   const [fixa, setFixa] = useState<{ campo?: string } | null>(null)
-  const comDica = fixa ? fixa.campo : vazia
+  const comDica = useSemDeslocar(fixa ? fixa.campo : vazia)
 
   // Endereço aberto direto: a seção do link só existe depois da guarda e da leitura.
   useEffect(() => {

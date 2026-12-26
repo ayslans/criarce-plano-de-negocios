@@ -143,10 +143,11 @@ export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
   if (falha) throw falha.reason
 }
 
-export async function salvarPlanos(queryClient: QueryClient): Promise<void> {
+/** Com `id`, só esse plano. */
+export async function salvarPlanos(queryClient: QueryClient, id?: string): Promise<void> {
   // Repete enquanto houver edição feita durante o envio.
   for (;;) {
-    const abertos = planosPorSalvar(usePlanStore.getState())
+    const abertos = planosPorSalvar(usePlanStore.getState()).filter(({ plano }) => !id || plano.id === id)
     if (abertos.length === 0) return
     const envios = abertos.flatMap(enviosDe)
     // O que resta espera por uma escolha: sair agora o perderia.

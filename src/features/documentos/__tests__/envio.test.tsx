@@ -252,6 +252,14 @@ describe("envio na API", () => {
     useTextosStore.setState(useTextosStore.getInitialState())
   })
 
+  it("com o plano da jornada definido, o que falta salvar em outro plano não impede o envio", async () => {
+    responderDocumento({ ...ABERTO, planoId: "p1", situacao: "ajustes", prazo: "2099-01-15" })
+    usePlanStore.getState().hidratar({ ...planoCompleto("p2", "Outra"), versao: `${DOC}.3` } as never)
+    usePlanStore.getState().atualizarSecao("capa", { empresa: "Só aqui", cliente: "" })
+    comQuery(<EnvioDaApi tipo="plano" />)
+    expect(await screen.findByRole("button", { name: "Enviar ao mentor" })).toBeInTheDocument()
+  })
+
   it("o que um colega enviou aparece ao voltar para a aba", async () => {
     comQuery(<EnvioDaApi tipo="plano" />)
     await screen.findByRole("button", { name: "Enviar ao mentor" })

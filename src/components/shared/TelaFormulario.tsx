@@ -5,6 +5,7 @@ import { useMemo, type ReactNode } from "react"
 import { FormProvider, type FieldValues } from "react-hook-form"
 import { DicaOrientacao } from "@/components/shared/BotaoOrientacao"
 import { ProvedorDica, ProvedorLeitura, ProvedorRascunho } from "@/components/shared/contexto-rascunho"
+import { useSemDeslocar } from "@/components/shared/useSemDeslocar"
 import { useAssistente } from "@/features/assistente/components/DialogoAssistente"
 import { dicaDaTela } from "@/features/plano/dicas"
 import type { TelaFormulario as Tela } from "@/features/plano/useFormularioSecao"
@@ -23,7 +24,7 @@ export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao
   const { form, salvarRascunho, somenteLeitura } = tela
   const { slug } = analisarCaminho(usePathname())
   // A store só recebe o texto quando a pessoa sai do campo: enquanto ela escreve, a dica fica onde está.
-  const secao = usePlanStore(({ plano }) => (plano && !somenteLeitura ? dicaDaTela(slug, plano) : null))
+  const secao = useSemDeslocar(usePlanStore(({ plano }) => (plano && !somenteLeitura ? dicaDaTela(slug, plano) : null)))
   const comBloco = secao?.bloco !== undefined
   // Telas sem sugestão da IA não perguntam por ela.
   const comIa = useAssistente(comBloco) !== undefined && comBloco
