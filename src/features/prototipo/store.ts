@@ -2,9 +2,10 @@ import { z } from "zod"
 import { create } from "zustand"
 import { persist, type PersistStorage } from "zustand/middleware"
 import type { Perfil, Trilha } from "@/features/jornada/tipos"
+import { descartarRascunhos } from "@/features/mentor/rascunhos"
 import { modoDemo, novaChave, PREFIXO_PLANO } from "@/features/plano/cliente-planos"
 import { businessPlanSchema } from "@/features/plano/schema"
-import { equipesIniciais, hojeMais, jornadasIniciais, USUARIOS } from "@/features/prototipo/dados-iniciais"
+import { conclusoesIniciais, equipesIniciais, hojeMais, jornadasIniciais, USUARIOS } from "@/features/prototipo/dados-iniciais"
 import { planoDeExemplo } from "@/features/prototipo/plano-exemplo"
 import {
   editavel,
@@ -29,6 +30,8 @@ type Estado = {
   equipes: Record<StartupId, EquipeDaStartup | null>
   /** Falso depois que o CriarCE encerra o acesso de Helena. */
   mentoraAtiva: boolean
+  /** Dia em que o CriarCE registrou cada fase, em AAAA-MM-DD. */
+  conclusoes: Record<StartupId, Record<number, string>>
 }
 
 const parecerSchema = z.object({
@@ -58,6 +61,7 @@ const jornadaSchema = z.object({
   documentos: z.object({ plano: documentoSchema, requisitos: documentoSchema, levantamento: documentoSchema }),
 })
 const equipeSchema = z.object({ colega: z.enum(["representante", "integrante"]).nullable(), mentoria: z.boolean() }).nullable()
+const conclusoesSchema = z.record(z.string(), z.iso.date())
 const estadoSchema: z.ZodType<Estado> = z.object({
   sessao: z.enum(["marina", "caio", "helena", "rafael"]).nullable().catch(null),
   startups: z.object({ marina: jornadaSchema, caio: jornadaSchema }),
@@ -66,9 +70,18 @@ const estadoSchema: z.ZodType<Estado> = z.object({
     .object({ marina: equipeSchema.catch(() => equipesIniciais().marina), caio: equipeSchema.catch(() => equipesIniciais().caio) })
     .catch(equipesIniciais),
   mentoraAtiva: z.boolean().catch(true),
+  conclusoes: z
+    .object({ marina: conclusoesSchema.catch(() => conclusoesIniciais().marina), caio: conclusoesSchema.catch(() => conclusoesIniciais().caio) })
+    .catch(conclusoesIniciais),
 })
 
-const estadoInicial = (): Estado => ({ sessao: null, startups: jornadasIniciais(), equipes: equipesIniciais(), mentoraAtiva: true })
+const estadoInicial = (): Estado => ({
+  sessao: null,
+  startups: jornadasIniciais(),
+  equipes: equipesIniciais(),
+  mentoraAtiva: true,
+  conclusoes: conclusoesIniciais(),
+})
 
 /** `falhou`: o navegador não guardou a última alteração, que vale só até a página ser recarregada. */
 export const useGravacao = create(() => ({ falhou: false }))
@@ -147,6 +160,7 @@ export const sair = () => usePrototipo.setState({ sessao: null })
 export const recomecar = () => {
   // Antes de regravar: com um plano na store, o salvamento automático escreveria a edição antiga por cima.
   usePlanStore.setState(usePlanStore.getInitialState())
+  descartarRascunhos()
   usePrototipo.setState(estadoInicial())
   garantirPlanos(true)
 }
@@ -205,13 +219,29 @@ export const registrarParecer = (id: StartupId, tipo: TipoDocumento, parecer: Pi
 // O vínculo termina com a equipe.
 const mudarEquipe = (id: StartupId, equipe: EquipeDaStartup | null) => usePrototipo.setState(({ equipes }) => ({ equipes: { ...equipes, [id]: equipe } }))
 
+const mudarConclusoes = (id: StartupId, doDia: Record<number, string>) =>
+  usePrototipo.setState(({ conclusoes }) => ({ conclusoes: { ...conclusoes, [id]: doDia } }))
+
+/** Repetir não muda a data. */
+export const concluirFase = (id: StartupId, fase: number) => {
+  const { equipes, conclusoes } = usePrototipo.getState()
+  if (!equipes[id]) throw new RecusaError("Esta equipe foi desfeita.")
+  mudarConclusoes(id, { [fase]: hojeMais(0), ...conclusoes[id] })
+}
+
+export const desfazerFase = (id: StartupId, fase: number) => {
+  const outras = Object.entries(usePrototipo.getState().conclusoes[id]).filter(([numero]) => Number(numero) !== fase)
+  mudarConclusoes(id, Object.fromEntries(outras))
+}
+
 export const criarEquipe = (id: StartupId) => mudarEquipe(id, { colega: null, mentoria: false })
 
-/** Sair ou desfazer. O envio e os pareceres ficam com a equipe: os documentos voltam a ser preenchidos. */
+/** Sair ou desfazer. O envio, os pareceres e as conclusões ficam com a equipe: os documentos voltam a ser preenchidos. */
 export const deixarEquipe = (id: StartupId) => {
   const { documentos } = usePrototipo.getState().startups[id]
   for (const tipo of Object.keys(documentos) as TipoDocumento[])
     if (documentos[tipo].enviadoEm) mudarDocumento(id, tipo, { situacao: "em-preenchimento", enviadoEm: null, pareceres: [] })
+  mudarConclusoes(id, {})
   mudarEquipe(id, null)
 }
 

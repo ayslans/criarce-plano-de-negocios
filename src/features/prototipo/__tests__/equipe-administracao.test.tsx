@@ -6,6 +6,8 @@ import AdministracaoLayout from "@/app/administracao/layout"
 import AdministracaoPage from "@/app/administracao/page"
 import EquipeLayout from "@/app/equipe/layout"
 import EquipePage from "@/app/equipe/page"
+import JornadaLayout from "@/app/jornada/layout"
+import JornadaPage from "@/app/jornada/page"
 import MentorLayout from "@/app/mentor/layout"
 import MentorPage from "@/app/mentor/page"
 import StartupsPage from "@/app/mentor/startups/page"
@@ -41,6 +43,7 @@ type Area = [ComponentType<{ children: ReactNode }>, ComponentType]
 const EQUIPE: Area = [EquipeLayout, EquipePage]
 const ADMINISTRACAO: Area = [AdministracaoLayout, AdministracaoPage]
 const AVALIACOES: Area = [MentorLayout, MentorPage]
+const JORNADA: Area = [JornadaLayout, JornadaPage]
 const STARTUPS: Area = [MentorLayout, StartupsPage]
 
 const abrir = (id: UsuarioId, [Layout, Page]: Area) => {
@@ -116,6 +119,23 @@ describe("administração do Rafael", () => {
     startups.unmount()
     abrir("helena", AVALIACOES)
     expect(screen.getByRole("main").textContent).toBe(documentos)
+  })
+
+  it("Rafael registra uma fase, que aparece no mapa de Caio, e depois a desfaz", async () => {
+    const administracao = abrir("rafael", ADMINISTRACAO)
+    await clicar("Fases: Maré Clara")
+    expect(screen.getByText("Registrada por Rafael Nunes", { exact: false })).toBeInTheDocument()
+    await clicar("Registrar conclusão: Business Model Canvas, Maré Clara")
+    await confirmar("Registrar conclusão")
+    administracao.unmount()
+    const mapa = abrir("caio", JORNADA)
+    expect(screen.getByText("Modelo de Negócio")).toBeInTheDocument()
+    mapa.unmount()
+    abrir("rafael", ADMINISTRACAO)
+    await clicar("Fases: Maré Clara")
+    await clicar("Desfazer: Business Model Canvas, Maré Clara")
+    await confirmar("Desfazer")
+    expect(usePrototipo.getState().conclusoes.caio).not.toHaveProperty("3")
   })
 
   it("com o acesso encerrado, Helena vê o aviso com Recomeçar à mão, e Recomeçar a traz de volta", async () => {

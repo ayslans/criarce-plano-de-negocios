@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import ValidationError
 
 from criarce.erros import JsonInvalido
+from criarce.jornada.avanco import ler_avanco
 from criarce.jornada.repositorio import RepositorioJornada
 from criarce.jornada.schema import Jornada
 from criarce.login.dependencias import AcessoStartup
@@ -29,6 +30,12 @@ async def ler(request: Request, acesso: AcessoStartup) -> Response:
             "equipe": lida.equipe and lida.equipe.model_dump(),
         }
     )
+
+
+@rotas.get("/api/jornada/avanco")
+async def avanco(request: Request, acesso: AcessoStartup) -> Response:
+    lido = await ler_avanco(request.app.state.pool, chaves_do_app(request.app), acesso)
+    return resposta_json(lido.model_dump(mode="json"))
 
 
 @rotas.put("/api/jornada")

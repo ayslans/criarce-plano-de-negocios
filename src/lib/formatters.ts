@@ -8,8 +8,9 @@ export const formatarPercentual = (v: number | null, casas = 2) =>
     ? "n/d"
     : new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: casas, maximumFractionDigits: casas }).format(v)
 
+/** O dia escrito não passa pelo fuso. Um instante vira o dia de quem lê, como em `formatarDataExtenso`. */
 export const formatarData = (d: Date | string) => {
-  const iso = typeof d === "string" ? /^(\d{4})-(\d{2})-(\d{2})/.exec(d) : null
+  const iso = typeof d === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(d) : null
   if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`
   return dataBR.format(typeof d === "string" ? new Date(d) : d)
 }

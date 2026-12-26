@@ -3,6 +3,8 @@ import { writeFileSync } from "node:fs"
 import type { z } from "zod"
 import { CANAIS_DISTRIBUICAO, POSICIONAMENTOS_PRECO } from "@/features/estrategico/schema"
 import { ATIVIDADES_SIMPLES } from "@/features/financeiro/schema"
+import { FASES } from "@/features/jornada/fases"
+import { SELOS } from "@/features/jornada/selos"
 import { CICLOS_VIDA } from "@/features/mercado/schema"
 import { verificarCompletude } from "@/features/plano/completude"
 import { AVALIACOES, businessPlanSchema, secaoSchemas } from "@/features/plano/schema"
@@ -285,6 +287,8 @@ for (const [nome, corpo] of CORPOS) {
   corpos.push(JSON.stringify({ nome, corpo: corpo.toString("base64"), ...r }))
 }
 
-for (const [arquivo, linhas] of [["planos.json", casos], ["json.json", corpos], ["completude.json", incompletos]] as const)
+const fases = FASES.map(({ titulo, documento = null }, i) => JSON.stringify({ numero: i + 1, titulo, documento, ...SELOS[i] }))
+
+for (const [arquivo, linhas] of [["planos.json", casos], ["json.json", corpos], ["completude.json", incompletos], ["fases.json", fases]] as const)
   writeFileSync(new URL(`../backend/tests/paridade/${arquivo}`, import.meta.url), `[\n${linhas.join(",\n")}\n]\n`)
-console.log(`${casos.length} casos do plano, ${incompletos.length} de completude e ${corpos.length} corpos`)
+console.log(`${casos.length} casos do plano, ${incompletos.length} de completude e ${corpos.length} corpos, ${fases.length} fases`)

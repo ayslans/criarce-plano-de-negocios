@@ -127,6 +127,13 @@
       "when": 1798675200000,
       "tag": "0017_leitura_do_mentor_e_avisos",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798761600000,
+      "tag": "0018_fase_conclusoes",
+      "breakpoints": true
     }
   ]
 }

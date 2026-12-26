@@ -57,7 +57,7 @@ export function AvaliarDaApi({ startup, tipo }: { startup: string; tipo: "plano"
   }
 
   return (
-    <TelaAvaliar tipo={tipo} documento={documento} registrar={registrar}>
+    <TelaAvaliar startup={startup} tipo={tipo} documento={documento} registrar={registrar}>
       {conteudo && <PlanoEnviado plano={conteudo} />}
     </TelaAvaliar>
   )

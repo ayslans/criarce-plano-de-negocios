@@ -37,6 +37,12 @@ let aoEnviar: SituacaoConvite
 
 function atenderVinculos(url: string, init?: RequestInit) {
   const { mentores, startups } = servidor
+  const [, equipeId, numero, acao] = /^\/api\/administracao\/startups\/([^/]+)\/fases\/(\d+)\/(concluir|desfazer)$/.exec(url) ?? []
+  if (equipeId) {
+    const fase = startups.find((s) => s.id === equipeId)!.fases.find((f) => f.numero === Number(numero))!
+    Object.assign(fase, acao === "concluir" ? { concluidaEm: "2027-01-06T15:00:00Z", por: "Rafael Nunes" } : { concluidaEm: null, por: null })
+    return resposta(204)
+  }
   if (url === VINCULOS) {
     const { mentorId, equipeId } = JSON.parse(init!.body as string) as { mentorId: string; equipeId: string }
     const { id, nome } = mentores.find((m) => m.id === mentorId)!
@@ -465,7 +471,9 @@ describe("cancelar", () => {
 })
 
 const mentora = (id: string, nome: string, mudanca: Partial<Mentor> = {}): Mentor => ({ id, nome, email: `${id}@exemplo.com`, ativo: true, startups: 0, ...mudanca })
-const startup = (id: string, nome: string, mudanca: Partial<Startup> = {}): Startup => ({ id, nome, pessoas: 1, mentor: null, vinculoId: null, ...mudanca })
+/** As que o CriarCE registra. As fases 2 e 5 vêm do aceite de um documento. */
+const ABERTAS = [1, 3, 4, 6, 7, 8, 9, 10, 11].map((numero) => ({ numero, concluidaEm: null, por: null }))
+const startup = (id: string, nome: string, mudanca: Partial<Startup> = {}): Startup => ({ id, nome, pessoas: 1, mentor: null, vinculoId: null, fases: ABERTAS, ...mudanca })
 const HELENA = mentora("helena", "Helena Prado")
 const IGOR = mentora("igor", "Igor Lemos")
 const acompanhada = (mudanca: Partial<Startup> = {}) => startup("mare", "Maré Clara", { pessoas: 2, mentor: { id: "helena", nome: "Helena Prado" }, vinculoId: "v-mare", ...mudanca })
@@ -836,6 +844,83 @@ describe("startups", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(postados().at(-1)).toBe(`${VINCULOS}/v-mare/encerrar`)
     expect(within(linha("Maré Clara")).getByText("2 pessoas, com mentoria de Igor Lemos, igor@exemplo.com")).toBeInTheDocument()
+  })
+})
+
+describe("fases", () => {
+  const EFEITO = "A fase passa a constar como concluída no mapa da Maré Clara, com o selo."
+  const abrirFases = async (...startups: Startup[]) => {
+    await abrirCom([HELENA], startups)
+    await userEvent.click(botao("Fases: Maré Clara"))
+    return within(screen.getByRole("list", { name: "Fases da Maré Clara" })).getAllByRole("listitem")
+  }
+  const fase = (nome: string) => screen.getByText(nome, { selector: "strong" }).closest("li")!
+
+  it("a lista abre e fecha na própria linha, com as 11 fases, e as de documento não têm ação", async () => {
+    const fases = await abrirFases(acompanhada({ fases: [{ numero: 1, concluidaEm: "2027-01-06T15:00:00Z", por: "Rafael Nunes" }, ...ABERTAS.slice(1)] }), startup("horta", "Horta Viva"))
+    expect(botao("Fases: Maré Clara")).toHaveAttribute("aria-expanded", "true")
+    expect(botao("Fases: Horta Viva")).toHaveAttribute("aria-expanded", "false")
+    expect(linha("Maré Clara")).toContainElement(fases[0])
+    expect(fases).toHaveLength(11)
+    expect(fases[0]).toHaveTextContent("1. Desenvolvimento de HardwareRegistrada por Rafael Nunes em 6 de janeiro de 2027ConcluídaDesfazer")
+    expect(fases[1]).toHaveTextContent("2. Descoberta do problema e do clienteO aceite do Plano de Negócios conclui esta fase.")
+    expect(fases[2]).toHaveTextContent("3. Business Model CanvasEm abertoRegistrar conclusão")
+    expect(fases[4]).toHaveTextContent("5. Levantamento de RequisitosO aceite do Documento de Requisitos conclui esta fase.")
+    for (const i of [1, 4]) expect(within(fases[i]).queryByRole("button")).not.toBeInTheDocument()
+    await userEvent.click(botao("Fases: Maré Clara"))
+    expect(screen.queryByRole("list", { name: "Fases da Maré Clara" })).not.toBeInTheDocument()
+  })
+
+  it("registra com a startup e a fase na pergunta, por teclado, uma vez, e leva o foco à fase", async () => {
+    await abrirFases(acompanhada())
+    const dialogo = await confirmarPorTeclado(
+      "Registrar conclusão: Desenvolvimento de Hardware, Maré Clara",
+      "Registrar a fase 1, Desenvolvimento de Hardware, como concluída pela Maré Clara?",
+      "Registrar conclusão",
+    )
+    expect(dialogo).toHaveAccessibleDescription(EFEITO)
+    expect(postados()).toEqual([])
+    await userEvent.keyboard("{Enter}")
+    expect(await screen.findByText("Registrada por Rafael Nunes em 6 de janeiro de 2027")).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(postados()).toEqual([`${STARTUPS}/mare/fases/1/concluir`])
+    await waitFor(() => expect(fase("1. Desenvolvimento de Hardware")).toContainElement(document.activeElement as HTMLElement))
+  })
+
+  it("desfaz depois de confirmar, e a fase volta a ficar em aberto", async () => {
+    await abrirFases(acompanhada({ fases: [{ numero: 1, concluidaEm: "2027-01-06T15:00:00Z", por: "Rafael Nunes" }, ...ABERTAS.slice(1)] }))
+    await userEvent.click(botao("Desfazer: Desenvolvimento de Hardware, Maré Clara"))
+    const dialogo = await screen.findByRole("dialog", { name: "Desfazer a conclusão da fase 1, Desenvolvimento de Hardware, da Maré Clara?" })
+    expect(dialogo).toHaveAccessibleDescription("A fase volta a ficar em aberto no mapa da Maré Clara. O registro anterior permanece.")
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Desfazer" }))
+    await waitFor(() => expect(fase("1. Desenvolvimento de Hardware")).toHaveTextContent("Em aberto"))
+    expect(postados()).toEqual([`${STARTUPS}/mare/fases/1/desfazer`])
+  })
+
+  it("Voltar não registra e devolve o foco ao botão", async () => {
+    await abrirFases(acompanhada())
+    await userEvent.click(botao("Registrar conclusão: Business Model Canvas, Maré Clara"))
+    await userEvent.click(await screen.findByRole("button", { name: "Voltar" }))
+    await waitFor(() => expect(botao("Registrar conclusão: Business Model Canvas, Maré Clara")).toHaveFocus())
+    expect(postados()).toEqual([])
+  })
+
+  it("com a equipe desfeita antes, a confirmação explica, e Voltar leva o foco à linha, sem Fases", async () => {
+    await abrirFases(acompanhada())
+    fetchMock.mockImplementation(async (url, init) => {
+      if (init?.method !== "POST") return atender(url, init)
+      servidor.startups = []
+      return resposta(409, { erro: DESFEITA, motivo: "equipe_encerrada" })
+    })
+    await userEvent.click(botao("Registrar conclusão: Business Model Canvas, Maré Clara"))
+    const dialogo = await screen.findByRole("dialog")
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Registrar conclusão" }))
+    expect(await within(dialogo).findByRole("alert")).toHaveTextContent(DESFEITA)
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Voltar" }))
+    await naLinha("Maré Clara")
+    expect(within(linha("Maré Clara")).getByText(DESFEITA)).toBeInTheDocument()
+    expect(within(linha("Maré Clara")).queryByRole("button")).not.toBeInTheDocument()
+    expect(screen.queryByRole("list", { name: "Fases da Maré Clara" })).not.toBeInTheDocument()
   })
 })
 

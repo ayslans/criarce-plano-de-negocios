@@ -1,8 +1,10 @@
 import { ArrowRight } from "@phosphor-icons/react"
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
+import { Selo } from "@/components/ui/selo"
 import { CartaoParecer, Historico } from "@/features/documentos/components/CartaoParecer"
 import { editavel, nomesDocumento, type Parecer, type Situacao, type TipoDocumento } from "@/features/documentos/tipos"
+import type { FaseDoMapa } from "@/features/jornada/avanco"
 import { chamar, primeiroNome } from "@/features/jornada/tipos"
 import { TelaGuiada } from "@/features/prototipo/components/TelaGuiada"
 
@@ -15,9 +17,11 @@ type Props = {
   /** Endereços do documento, para ajustar e só para leitura. */
   editar: string
   ler: string
+  /** O da fase que o aceite conclui, quando há uma e o avanço pôde ser lido. */
+  selo?: FaseDoMapa["selo"]
 }
 
-export function TelaParecer({ tipo, nome, situacao, pareceres, editar, ler }: Props) {
+export function TelaParecer({ tipo, nome, situacao, pareceres, editar, ler, selo }: Props) {
   const [ultimo, ...anteriores] = pareceres
   const contorno = buttonVariants({ variant: "outline", className: "min-h-11" })
 
@@ -43,6 +47,7 @@ export function TelaParecer({ tipo, nome, situacao, pareceres, editar, ler }: Pr
   return (
     <TelaGuiada tipo={tipo} titulo="Parecer da mentoria" pose={aceito ? "aprovando" : "pensando"} fala={fala()}>
       <CartaoParecer parecer={ultimo} vigente={ajustar} />
+      {aceito && selo && <Selo {...selo} />}
       <div className="flex flex-wrap gap-3">
         {aceito && (
           <Link href="/jornada" className={buttonVariants({ className: "min-h-11" })}>

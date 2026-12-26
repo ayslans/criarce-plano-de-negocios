@@ -142,6 +142,7 @@ def ler_config(env: Mapping[str, str] | None = None) -> Config:
             cookie_seguro=urlsplit(lido["APP_FRONTEND_URL"]).scheme == "https",
             resend_api_key=lido.get("RESEND_API_KEY"),
             resend_from=lido.get("RESEND_FROM", _REMETENTE),
-            avisos="RESEND_API_KEY" in lido and "RESEND_FROM" in lido,
+            # O remetente de teste do Resend só entrega ao dono da conta: por isso, não conta.
+            avisos="RESEND_API_KEY" in lido and "@resend.dev" not in lido.get("RESEND_FROM", _REMETENTE).lower(),
         )
     return Config(lido["DATABASE_URL"], login, producao, env.get("CHAVES_DIR", "data/chaves"), _ler_ia(lido))

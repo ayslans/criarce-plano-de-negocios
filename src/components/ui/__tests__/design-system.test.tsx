@@ -24,6 +24,10 @@ describe("página do design system", () => {
     expect(screen.getByText("Passo 1 de 2")).toBeInTheDocument()
     for (const tom of ["Neutro", "Info", "Marca", "Alerta", "Aceito"]) expect(screen.getByText(tom)).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Prova de Conceito" })).toBeInTheDocument()
+    // Fase concluída, próximo passo e selo
+    expect(screen.getByText("Concluída")).toBeInTheDocument()
+    expect(screen.getByText("Próximo passo")).toBeInTheDocument()
+    expect(screen.getByText("Conheceu o caminho da concepção à fabricação.")).toBeInTheDocument()
 
     expect(screen.getByLabelText("Telefone")).toHaveAttribute("type", "tel")
     expect(screen.getByRole("checkbox", { name: "Tenho 18 anos ou mais" })).toBeInTheDocument()

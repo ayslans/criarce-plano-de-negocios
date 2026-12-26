@@ -11,6 +11,7 @@ import type { DocumentoDoMentor, StartupDoMentor } from "@/features/mentor/clien
 import { planoPadrao } from "@/features/plano/schema"
 import { comToken, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
+import { descartarRascunhos } from "@/features/mentor/rascunhos"
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
@@ -65,7 +66,10 @@ beforeEach(async () => {
   ler = () => json(documento)
   registrar = () => json(AJUSTES, 201)
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  descartarRascunhos()
+  vi.unstubAllGlobals()
+})
 
 const abrir = (tela: React.ReactNode) =>
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })}>{tela}</QueryClientProvider>)
@@ -279,6 +283,55 @@ describe("avaliar um documento", () => {
     await userEvent.click(botao("Enviar parecer"))
     await waitFor(() => expect(push).toHaveBeenCalled())
     expect(JSON.parse(registros()[1].body).envioId).toBe("e2")
+  })
+
+  const fechar = () => {
+    const evento = new Event("beforeunload", { cancelable: true })
+    window.dispatchEvent(evento)
+    return evento.defaultPrevented
+  }
+
+  it("o parecer por enviar continua ao ir a outra tela e voltar, e fechar a página pede confirmação até o envio", async () => {
+    await avaliar()
+    expect(fechar()).toBe(false)
+    await preencherAjustes()
+    cleanup()
+    // Em outra tela, o texto ainda está só na memória.
+    expect(fechar()).toBe(true)
+    await avaliar()
+    expect(screen.getByRole("radio", { name: "Ajustes solicitados" })).toBeChecked()
+    expect(orientacao()).toHaveValue("Rever o preço")
+    expect(prazo()).toHaveValue(EM_DIAS(5))
+    await userEvent.click(botao("Enviar parecer"))
+    await waitFor(() => expect(push).toHaveBeenCalled())
+    expect(fechar()).toBe(false)
+    cleanup()
+    await avaliar()
+    expect(orientacao()).toHaveValue("")
+  })
+
+  it("o parecer por enviar de uma startup não aparece em outra", async () => {
+    await avaliar()
+    await preencherAjustes()
+    cleanup()
+    fetchMock.mockImplementationOnce(async () => json(EM_AVALIACAO))
+    abrir(<AvaliarDaApi startup="outra" tipo="plano" />)
+    expect(await screen.findByRole("textbox", { name: "Orientação para a startup" })).toHaveValue("")
+  })
+
+  it("uma correção por enviar reabre com o texto, e Cancelar a descarta", async () => {
+    await avaliar(AJUSTES)
+    await userEvent.click(botao("Corrigir parecer"))
+    // Só abrir, sem escrever, não deixa nada por enviar.
+    expect(fechar()).toBe(false)
+    await userEvent.type(orientacao(), " E o prazo.")
+    cleanup()
+    await avaliar(AJUSTES)
+    expect(orientacao()).toHaveValue(`${PARECER.orientacao} E o prazo.`)
+    await userEvent.click(botao("Cancelar"))
+    expect(fechar()).toBe(false)
+    await userEvent.click(botao("Corrigir parecer"))
+    expect(orientacao()).toHaveValue(PARECER.orientacao)
   })
 
   it("a recusa de um campo aparece junto dele", async () => {

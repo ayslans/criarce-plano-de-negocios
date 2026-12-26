@@ -7,6 +7,7 @@ import DashboardLayout from "@/app/(dashboard)/layout"
 import { BotaoSair } from "@/components/layout/BotaoSair"
 import { SaveStatus } from "@/components/shared/SaveStatus"
 import { WizardNavigation } from "@/components/layout/WizardNavigation"
+import { descartarRascunhos, guardarRascunho, haRascunho } from "@/features/mentor/rascunhos"
 import { planoPadrao } from "@/features/plano/schema"
 import { analisarCaminho, ETAPAS, proximaTela, telaAnterior, telaPorSlug } from "@/lib/etapas"
 import { comToken, responderToken } from "@/lib/__tests__/com-token"
@@ -318,6 +319,31 @@ describe("Sair", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível sair. Tente novamente.")
     expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
     expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("com um parecer por enviar, Sair pergunta antes de encerrar, e Sair sem enviar o descarta", async () => {
+    guardarRascunho("mare/plano", { resultado: "ajustes", orientacao: "Rever o preço", prazo: "" })
+    let porEnviarAoNavegar = true
+    assign.mockImplementation(() => (porEnviarAoNavegar = haRascunho()))
+    render(<BotaoSair />)
+    await sair()
+    expect(chamadas()).toEqual([])
+    expect(screen.getByRole("alert")).toHaveTextContent("Há um parecer que ainda não foi enviado. Ao sair, o texto é descartado.")
+    await userEvent.click(screen.getByRole("button", { name: "Sair sem enviar" }))
+    expect(chamadas()).toEqual(["POST /auth/logout"])
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
+    expect(porEnviarAoNavegar).toBe(false)
+  })
+
+  it("se o logout de Sair sem enviar falhar, avisa e mantém o parecer", async () => {
+    guardarRascunho("mare/plano", { resultado: "ajustes", orientacao: "Rever o preço", prazo: "" })
+    fetchMock.mockResolvedValue(falha)
+    render(<BotaoSair />)
+    await sair()
+    await userEvent.click(screen.getByRole("button", { name: "Sair sem enviar" }))
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível sair. Tente novamente.")
+    expect(haRascunho()).toBe(true)
+    descartarRascunhos()
   })
 
   it("na demonstração continua um link para a entrada", async () => {

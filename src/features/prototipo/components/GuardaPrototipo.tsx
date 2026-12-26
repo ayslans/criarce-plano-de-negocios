@@ -31,5 +31,10 @@ export function GuardaPrototipo({ papel, children }: { papel: TipoConta; childre
 export function useStartupAtual() {
   const id = useContext(Startup)
   if (!id) throw new Error("useStartupAtual só vale dentro de GuardaPrototipo com papel startup")
-  return { id, jornada: usePrototipo((s) => s.startups[id]), equipe: usePrototipo((s) => s.equipes[id]) }
+  return {
+    id,
+    jornada: usePrototipo((s) => s.startups[id]),
+    equipe: usePrototipo((s) => s.equipes[id]),
+    conclusoes: usePrototipo((s) => s.conclusoes[id]),
+  }
 }

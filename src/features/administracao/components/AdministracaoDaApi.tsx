@@ -77,6 +77,8 @@ export function AdministracaoDaApi() {
     vincular: (mentorId, equipeId) => agir(api.vincular(mentorId, equipeId), equipeId),
     encerrarVinculo: (id) => agir(api.encerrarVinculo(id), startups.find(({ vinculoId }) => vinculoId === id)?.id),
     encerrarAcesso: (id) => agir(api.encerrarAcesso(id)),
+    concluirFase: (startupId, fase) => agir(api.concluirFase(startupId, fase), startupId),
+    desfazerFase: (startupId, fase) => agir(api.desfazerFase(startupId, fase), startupId),
   }
   return <TelaAdministracao dados={leitura.data} acoes={acoes} />
 }

@@ -103,6 +103,58 @@ async def test_cada_pessoa_da_equipe_recebe_um_aviso_sem_o_conteudo(
     assert "exemplo.com" not in caplog.text and "enseada" not in caplog.text
 
 
+async def achados(con: Con, texto: str) -> list[str]:
+    """As tabelas do banco em que o texto aparece, também dentro de uma coluna binária."""
+    tabelas = await con.fetch(
+        "select format('%I.%I', schemaname, tablename) as nome from pg_tables"
+        " where schemaname not in ('pg_catalog', 'information_schema') order by 1"
+    )
+    busca = "select exists (select from {} t where strpos(t::text, $1) > 0 or strpos(t::text, $2) > 0)"
+    return [t["nome"] for t in tabelas if await con.fetchval(busca.format(t["nome"]), texto, texto.encode().hex())]
+
+
+async def test_nada_vaza(
+    avisada: Equipe,
+    login: ConfigLogin,
+    con: Con,
+    pool: Pool,
+    http: httpx.AsyncClient,
+    externo: Externo,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Depois do percurso, com recusas e falha do Resend, o texto do plano e o do parecer só existem cifrados."""
+    do_plano, do_parecer = "marca-do-plano-7f3a", "marca-do-parecer-9c1e"
+    caplog.set_level("DEBUG")
+    ana = avisada.ana[0]
+    plano_id, _ = await completo(ana)
+    r = await ana.salvar(plano_id, "sumario", {"resumoNegocio": f"Boias {do_plano}"})
+    versao = r.headers["plano-versao"]
+    assert (await pedir_envio(ana, plano_id, versao)).status_code == 201
+    assert (await ana.salvar(plano_id, "sumario", {"resumoNegocio": f"Tarde {do_plano}"})).status_code == 409
+    assert (await dar_parecer(avisada, orientacao=do_parecer, prazo=None)).status_code == 400
+    assert (await dar_parecer(avisada, orientacao=do_parecer)).status_code == 201
+    assert (await dar_parecer(avisada, "aceito", orientacao=do_parecer)).status_code == 409
+    assert (await pedir_envio(ana, plano_id, versao)).status_code == 201
+    for resultado in ("aceito", "ajustes"):
+        assert (await dar_parecer(avisada, resultado, orientacao=do_parecer)).status_code == 201
+    assert do_plano in (await ana.abrir(plano_id)).text
+    assert [p["orientacao"] for p in (await ler_do_mentor(avisada))["pareceres"]] == [do_parecer] * 3
+    externo.respostas = [recusado("rate_limit_exceeded", 429)]
+    while await processar_um(pool, http, login):
+        pass
+    await vencer(con)
+    while await processar_um(pool, http, login):
+        pass
+    assert len(externo.pedidos) > 6
+    emails = "".join(p.content.decode() for p in externo.pedidos)
+    for marca in (do_plano, do_parecer):
+        assert await achados(con, marca) == [], marca
+        assert marca not in caplog.text + emails, marca
+    # A busca encontra o que está em texto claro.
+    assert await achados(con, "parecer.registrar") != []
+    assert await achados(con, "Prado") == ["public.users"]
+
+
 async def test_duas_replicas_ao_mesmo_tempo_enviam_uma_vez(
     avisada: Equipe, login: ConfigLogin, pool: Pool, http: httpx.AsyncClient, externo: Externo
 ) -> None:

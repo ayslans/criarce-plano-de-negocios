@@ -132,9 +132,9 @@ As funcionalidades abaixo são as do app com servidor.
 | Área | O que oferece |
 | --- | --- |
 | Entrada | Login com Google, com e-mail e senha ou com código por e-mail, ao lado das startups do portfólio [criarce.info](https://criarce.info) |
-| Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases e Meus documentos, com o Plano de Negócios |
+| Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases, com o próximo passo e os selos conquistados, e Meus documentos, com o Plano de Negócios |
 | Equipe | Convite de colegas por e-mail, edição do mesmo plano ao mesmo tempo e escolha da pessoa quando dois textos disputam uma seção |
-| Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação do plano de cada uma, sem o conteúdo |
+| Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação do plano de cada uma, e o parecer sobre a versão enviada |
 | Administração | Convites de mentores, acessos e vínculos com as startups, para a equipe do CriarCE |
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
@@ -143,7 +143,7 @@ As funcionalidades abaixo são as do app com servidor.
 | Envio e parecer | Envio do plano ao mentor, com a edição pausada durante a avaliação, parecer com orientação e prazo, e reabertura de um plano aceito |
 | Relatório | Versão para impressão, com a lista do que falta preencher |
 | Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
-| Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe |
+| Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe. O mentor vinculado lê só a versão enviada para avaliação |
 
 ### Tecnologias
 
@@ -191,7 +191,7 @@ O design system da Jornada Hard é a proposta aprovada do produto. Toda decisão
 
 As prévias abrem no navegador depois de clonar o repositório, sem instalar nada.
 
-**Onde a proposta está hoje.** O app com servidor traz as duas primeiras entregas: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios, e depois equipes, acesso do mentor e administração do CriarCE. As páginas da [fase 10](docs/fases/fase-10-jornada-hard.md) e da [fase 11](docs/fases/fase-11-equipes-e-mentores.md) registram o que foi verificado. Os outros documentos, o envio e o parecer funcionam só no protótipo e chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
+**Onde a proposta está hoje.** O app com servidor traz as três primeiras entregas: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios; depois equipes, acesso do mentor e administração do CriarCE; e agora o envio do plano, o parecer da mentoria e o avanço pelas fases, com selos. As páginas da [fase 10](docs/fases/fase-10-jornada-hard.md), da [fase 11](docs/fases/fase-11-equipes-e-mentores.md) e da [fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md) registram o que foi verificado. Os outros documentos funcionam só no protótipo e chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
@@ -241,7 +241,9 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/administracao/convites/{convite_id}/cancelar` | Cancelar o convite | Bearer da equipe do CriarCE |
 | `GET /api/administracao/mentores` | Listar os mentores, com e sem acesso, e quantas startups cada um acompanha | Bearer da equipe do CriarCE |
 | `POST /api/administracao/mentores/{mentor_id}/encerrar` | Encerrar o acesso: as sessões, os vínculos e o convite em aberto terminam juntos | Bearer da equipe do CriarCE |
-| `GET /api/administracao/startups` | Listar as startups com equipe, o número de pessoas e o mentor atual | Bearer da equipe do CriarCE |
+| `GET /api/administracao/startups` | Listar as startups com equipe, o número de pessoas, o mentor atual e as fases que o CriarCE registra | Bearer da equipe do CriarCE |
+| `POST /api/administracao/startups/{startup_id}/fases/{fase}/concluir` | Registrar a conclusão de uma fase sem documento. Repetir não muda nada | Bearer da equipe do CriarCE |
+| `POST /api/administracao/startups/{startup_id}/fases/{fase}/desfazer` | Desfazer a conclusão. O registro anterior permanece | Bearer da equipe do CriarCE |
 | `POST /api/administracao/vinculos` | Vincular um mentor a uma startup, com `{ "mentorId": "...", "equipeId": "..." }`. Repetir devolve o mesmo vínculo | Bearer da equipe do CriarCE |
 | `POST /api/administracao/vinculos/{vinculo_id}/encerrar` | Encerrar o vínculo | Bearer da equipe do CriarCE |
 | `GET /api/mentor/startups` | Listar as startups que o mentor acompanha, com a situação do Plano de Negócios, a data do envio e o prazo, sem título nem conteúdo | Bearer de mentor |
@@ -256,6 +258,7 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/documentos/{tipo}/envio` | Enviar o plano ao mentor, com `{ "planoId": "...", "versao": "..." }`, a versão recebida em `Plano-Versao`. A edição fica pausada até o parecer | Bearer da representante e `Idempotency-Key` |
 | `GET /api/documentos/{tipo}/pareceres` | Ler os pareceres do mentor, do mais novo ao mais antigo | Bearer |
 | `GET /api/jornada` | Ler o perfil e a trilha da conta, com o nome sugerido pela conta Google e, para quem está em uma equipe, a startup, a cidade e a trilha dela | Bearer |
+| `GET /api/jornada/avanco` | Ler as 11 fases, com a data e o selo das concluídas, e o próximo passo | Bearer |
 | `PUT /api/jornada` | Gravar o perfil e a trilha, substituindo os anteriores | Bearer |
 | `GET /api/equipe` | Ler a equipe, as pessoas e os documentos dela. Para quem não tem equipe, os documentos que iriam para uma | Bearer |
 | `POST /api/equipe` | Criar a equipe e levar os documentos da pessoa para ela. Quem já tem equipe recebe a mesma | Bearer |
@@ -413,8 +416,8 @@ O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FO
 - [x] Design system da Jornada Hard e protótipo navegável, com usuários de teste
 - [x] Primeira entrega da Jornada Hard no app com servidor: boas-vindas, trilha, mapa e Meus documentos ([fase 10](docs/fases/fase-10-jornada-hard.md))
 - [x] Segunda entrega da Jornada Hard: equipes, acesso do mentor e administração do CriarCE ([fase 11](docs/fases/fase-11-equipes-e-mentores.md))
-- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: envio e parecer, novos documentos, perguntas por trilha e plano no novo desenho
-- [ ] Envio do plano ao mentor ([#50](https://github.com/ayslans/criarce-plano-de-negocios/issues/50), [#51](https://github.com/ayslans/criarce-plano-de-negocios/issues/51))
+- [x] Terceira entrega da Jornada Hard: envio, parecer da mentoria, avanço e selos ([fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md))
+- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: novos documentos, perguntas por trilha e plano no novo desenho
 - [ ] Retenção de versões e troca da chave mestra ([#46](https://github.com/ayslans/criarce-plano-de-negocios/issues/46), [#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47), [#48](https://github.com/ayslans/criarce-plano-de-negocios/issues/48), [#49](https://github.com/ayslans/criarce-plano-de-negocios/issues/49))
 - [ ] Refinamento do Simples Nacional e do Fator R ([#78](https://github.com/ayslans/criarce-plano-de-negocios/issues/78), [#79](https://github.com/ayslans/criarce-plano-de-negocios/issues/79), [#80](https://github.com/ayslans/criarce-plano-de-negocios/issues/80), [#81](https://github.com/ayslans/criarce-plano-de-negocios/issues/81))
 - [ ] Revisão de acessibilidade, responsividade e desempenho ([#41](https://github.com/ayslans/criarce-plano-de-negocios/issues/41))
@@ -423,7 +426,7 @@ A lista completa está nas [issues abertas][issues-url].
 
 ### Limitações conhecidas
 
-- **Sem envio ao mentor:** ele vê a situação do plano das startups que acompanha, e a leitura do conteúdo e o parecer chegam na entrega 3.
+- **Aviso ao mentor:** ele encontra os documentos recebidos em Avaliações, e ainda não há e-mail que o avise. A equipe da startup recebe um e-mail por parecer, com o [envio configurado](docs/operacao.md#login-com-e-mail).
 - **Volta à mesma equipe:** quem sai e entra de novo leva outra vez o plano que tinha guardado, e a equipe vê dois planos com o mesmo nome.
 - **Versões sem prazo de retenção:** no banco, cada salvamento automático grava uma versão completa e cifrada do plano, e nenhuma é apagada. O banco cresce com o uso.
 - **Chave mestra sem troca:** ainda não há comando para substituí-la. Proteja o arquivo e o backup dele.

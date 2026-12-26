@@ -32,6 +32,7 @@ export function AvaliarDoPrototipo({ startup, tipo }: { startup: StartupId; tipo
   const { situacao, pareceres } = jornada.documentos[tipo]
   return (
     <TelaAvaliar
+      startup={startup}
       tipo={tipo}
       documento={{ startup: nomeStartup(startup, jornada), situacao, pareceres: pareceres.toReversed() }}
       registrar={async (avaliado) => registrarParecer(startup, tipo, avaliado)}

@@ -6,6 +6,7 @@ import Link from "next/link"
 import { useState, type ReactNode } from "react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { pedirSaida } from "@/features/conta/cliente-conta"
+import { descartarRascunhos, haRascunho } from "@/features/mentor/rascunhos"
 import { irParaEntrada, modoDemo } from "@/features/plano/cliente-planos"
 import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
 import { RascunhoInvalidoError, salvarPendentes } from "@/features/plano/hooks"
@@ -54,31 +55,35 @@ export function BotaoSair() {
     setSaindo(false)
   }
 
+  const comSaida = (mensagem: ReactNode, acao: string) => (
+    <>
+      {mensagem}
+      <Button variant="outline" className="mt-3 min-h-11 w-full" onClick={descartarESair}>
+        {acao}
+      </Button>
+    </>
+  )
+
   async function sair() {
+    if (haRascunho()) return falhar(comSaida("Há um parecer que ainda não foi enviado. Ao sair, o texto é descartado.", "Sair sem enviar"))
     setSaindo(true)
     setErro(undefined)
     // Grava antes de encerrar: depois do logout a API recusa o texto ainda pendente.
     try {
       await salvarPendentes(queryClient)
     } catch (falha) {
-      return falhar(
-        <>
-          {mensagemDeFalha(falha)}
-          <Button variant="outline" className="mt-3 min-h-11 w-full" onClick={sairSemSalvar}>
-            Sair sem salvar
-          </Button>
-        </>,
-      )
+      return falhar(comSaida(mensagemDeFalha(falha), "Sair sem salvar"))
     }
     if (await encerrarSessao()) irParaEntrada()
   }
 
-  async function sairSemSalvar() {
+  async function descartarESair() {
     setSaindo(true)
     setErro(undefined)
     if (!(await encerrarSessao())) return
     // Sem pendências o beforeunload não pede uma segunda confirmação.
     usePlanStore.setState({ dirty: new Set(), guardados: {}, rascunhoInvalido: false })
+    descartarRascunhos()
     irParaEntrada()
   }
 

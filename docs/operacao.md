@@ -13,7 +13,7 @@ Guia de configuração, banco, containers, backup e restauração. A visão gera
 
 ## Login com Google
 
-Cada pessoa entra com a conta Google e vê só os planos da própria conta ou, se participar de uma [equipe](#equipes), os da equipe. A sessão dura 7 dias. O tipo da conta (startup, mentor ou CriarCE) define a área que se abre depois da entrada, e o servidor o confere a cada pedido. **Um [mentor](#mentores-e-vínculos) vê só as startups vinculadas a ele e a situação do plano**, sem o conteúdo.
+Cada pessoa entra com a conta Google e vê só os planos da própria conta ou, se participar de uma [equipe](#equipes), os da equipe. A sessão dura 7 dias. O tipo da conta (startup, mentor ou CriarCE) define a área que se abre depois da entrada, e o servidor o confere a cada pedido. **Um [mentor](#mentores-e-vínculos) vê só as startups vinculadas a ele, a situação do plano e a versão enviada para avaliação**. O texto em edição continua só com a equipe.
 
 A API confere as variáveis ao iniciar e, se faltar alguma, encerra citando o nome dela. O Next.js só usa `APP_FRONTEND_URL` e o endereço da API (`API_URL`), e não recebe segredos:
 
@@ -83,7 +83,11 @@ Quem administra o CriarCE convida mentores e define quem acompanha cada startup 
 
 **Encerrar o acesso de um mentor.** Terminam juntos, ou nada muda se houver falha: as sessões abertas, todos os vínculos e o convite em aberto para o mesmo e-mail. A pessoa ainda consegue entrar, mas só vê que a conta não está ativa. Para ela voltar, envie um novo convite: o aceite reativa o acesso, e os vínculos precisam ser criados de novo.
 
-Nenhuma linha é apagada: `vinculos` guarda quem criou e quem encerrou cada vínculo, e quando. Se a equipe for desfeita, o vínculo termina com ela.
+**Durante uma avaliação.** Se o vínculo terminar com um plano em avaliação, ele continua assim, e os pareceres já registrados permanecem. O próximo mentor vinculado recebe o mesmo documento, com o histórico. Vincule-o logo: até o parecer dele, a equipe não edita o plano.
+
+**Registrar a conclusão de uma fase.** Escolha **Fases** na linha da startup. As fases 2 e 5 são concluídas pelo aceite do documento de cada uma. As outras nove são registradas ali e aparecem no mapa da startup com o selo. **Desfazer** devolve a fase para em aberto.
+
+Nenhuma linha é apagada: `fase_conclusoes` guarda quem registrou e quem desfez cada conclusão, e quando. `vinculos` guarda quem criou e quem encerrou cada vínculo, e quando. Se a equipe for desfeita, o vínculo termina com ela.
 
 ## Login com e-mail
 
@@ -96,7 +100,7 @@ Opção ao lado do Google: a pessoa entra com e-mail e senha ou com um código d
 
 O remetente padrão serve só para teste: o Resend entrega apenas ao e-mail da própria conta. Para enviar a outras pessoas, verifique um domínio em **Domains** e defina `RESEND_FROM` com um endereço dele. As variáveis do [login com Google](#login-com-google) continuam obrigatórias.
 
-Com as duas variáveis definidas, cada pessoa da equipe recebe um e-mail quando chega um parecer do mentor. Ele traz o nome do documento e o link para Meus documentos, sem o conteúdo. A própria API lê a fila `ledger.outbox_events` a cada 30 segundos e faz até cinco tentativas, a última em cerca de 7 horas. Um aviso que não pôde ser enviado fica na fila com o código do Resend, para consulta no pgAdmin:
+Com as duas variáveis definidas, e um remetente que não seja o de teste (`@resend.dev`), cada pessoa da equipe recebe um e-mail quando chega um parecer do mentor. Ele traz o nome do documento e o link para Meus documentos, sem o conteúdo. A própria API lê a fila `ledger.outbox_events` a cada 30 segundos e faz até cinco tentativas, a última em cerca de 7 horas. Um aviso que não pôde ser enviado fica na fila com o código do Resend, para consulta no pgAdmin:
 
 ```sql
 select created_at, attempts, last_error from ledger.outbox_events where status = 'dead_letter' order by created_at;
@@ -155,6 +159,9 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m
 - `equipes`, `equipe_pessoas` e `equipe_passagens` guardam cada equipe, quem participa ou participou dela e qual plano da equipe veio de qual plano da pessoa. Os nomes ficam cifrados.
 - `convites` guarda os convites de mentores e de colegas: o e-mail, a situação, as datas e o hash do token, nunca o link. Noventa dias depois de um convite vencer ou ser cancelado, o próximo convite criado retira o e-mail da linha.
 - `vinculos` guarda qual mentor acompanha ou acompanhou cada equipe, só com identificadores e datas.
+- `entities.documento_envios` guarda cada envio, com a versão exata que o mentor lê, e `entities.pareceres`, cada parecer, com a orientação e a autoria cifradas. Nenhum dos dois muda depois de gravado. **A versão citada por um envio não pode ser apagada**: o banco recusa. Uma rotina que retire versões antigas ([#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47)) precisa preservá-las.
+- `fase_conclusoes` guarda as fases que o CriarCE registrou para cada equipe, também as desfeitas.
+- `ledger.outbox_events` guarda os avisos de parecer, só com o identificador do parecer.
 - `idempotency.keys`, `ledger.transactions` e `audit.agent_action_log` guardam as chaves de reenvio, as alterações e a auditoria, sem o conteúdo dos planos.
 - `security.accounts` guarda uma conta por pessoa e uma por equipe, cada uma com a sua chave cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem a API, ou com a tabela vazia, a tela usa a lista padrão do código.

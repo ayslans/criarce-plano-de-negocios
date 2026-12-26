@@ -24,3 +24,5 @@ export const cancelar = (id: string) => postarApi<Convite>(`${URL_CONVITES}/${id
 export const vincular = (mentorId: string, equipeId: string) => postarApi<{ id: string }>(`${BASE}/vinculos`, { mentorId, equipeId })
 export const encerrarVinculo = (id: string) => postarApi<void>(`${BASE}/vinculos/${id}/encerrar`)
 export const encerrarAcesso = (id: string) => postarApi<void>(`${BASE}/mentores/${id}/encerrar`)
+export const concluirFase = (startupId: string, fase: number) => postarApi<void>(`${BASE}/startups/${startupId}/fases/${fase}/concluir`)
+export const desfazerFase = (startupId: string, fase: number) => postarApi<void>(`${BASE}/startups/${startupId}/fases/${fase}/desfazer`)
