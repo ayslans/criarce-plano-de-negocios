@@ -48,6 +48,13 @@ def test_sem_resend_api_key_mesmo_vazia_a_entrada_por_email_fica_desligada() -> 
     assert com_chave and com_chave.resend_api_key == "chave"
 
 
+# O remetente de teste do Resend só entrega ao dono da conta: por isso, ele não conta como configuração.
+@pytest.mark.parametrize(("chave", "remetente", "avisos"), [("", "a", False), ("c", "", False), ("c", "a", True)])
+def test_o_aviso_por_email_exige_a_chave_e_o_remetente(chave: str, remetente: str, avisos: bool) -> None:
+    login = ler_config({**VALIDO, "RESEND_API_KEY": chave, "RESEND_FROM": remetente}).login
+    assert login and login.avisos == avisos
+
+
 @pytest.mark.parametrize("nome", VALIDO)
 def test_sem_a_variavel_lanca_citando_o_nome(nome: str) -> None:
     assert f"- {nome}: ausente" in recusa({**VALIDO, nome: ""})

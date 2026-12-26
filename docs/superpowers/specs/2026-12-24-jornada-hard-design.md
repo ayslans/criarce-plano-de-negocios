@@ -17,7 +17,7 @@ O app deixa de se resumir ao plano de negócios e passa a ser a **Jornada Hard**
 | P | Protótipo navegável no GitHub Pages, com usuários de teste | Seção 13 |
 | 1 | Design system, marca, boas-vindas, trilha e mapa das fases | Este documento |
 | 2 | Equipes, com no mínimo 2 pessoas, acesso próprio do mentor, por convite, e vínculo entre mentor e startups, administrado pelo CriarCE | [Especificação própria](2026-12-24-jornada-hard-equipes-e-mentores.md) |
-| 3 | Envio de documentos ao mentor, parecer com aceite e prazo, situação de cada fase, missões e selos | Especificação própria |
+| 3 | Envio de documentos ao mentor, parecer com aceite e prazo, situação de cada fase, missões e selos | [Especificação própria](2026-12-24-envio-parecer-e-avanco.md) |
 | 4 | Documento de Requisitos e Levantamento Técnico, preenchidos em tela com ajuda da IA e exportados em PDF; Lista de Compras, criada pelo mentor e recebida pela startup; dica do Ivo no preenchimento, inclusive nas telas do Plano de Negócios | Especificação própria |
 | 5 | Perguntas próprias de cada trilha, a partir dos temas do formulário do BNDES Garagem | Especificação própria |
 | 6 | Plano de Negócios no desenho da Jornada Hard: desenho de abas, tabelas, gráficos, indicadores e painel "(i)", e passagem das telas estratégicas e financeiras, uma a uma | Seção 2.3 |
@@ -238,7 +238,6 @@ Na entrega 2, cidade, trilha e nome da startup passam à equipe, conforme a [esp
 
 - Lista oficial de entregáveis por fase, citada mas não detalhada no edital (entrega 3).
 - Outros documentos produzidos na jornada, além dos quatro da seção 2.1 (entrega 4).
-- Quem conclui as fases sem documento, como as de protótipo, e o que acontece quando um prazo vence (entrega 3).
 - Campos da Lista de Compras, como quantidade, referência, valor e situação da compra (entrega 4).
 - Alternativas de múltipla escolha e régua de avaliação do questionário de startups (entrega 5).
 - Validação do texto de finalidade dos dados pelo CriarCE ([#111](https://github.com/ayslans/criarce-plano-de-negocios/issues/111)), antes de abrir o app ao público. Até a decisão, a tela mantém o texto da seção 6.1.

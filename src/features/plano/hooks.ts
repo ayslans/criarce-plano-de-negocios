@@ -2,11 +2,14 @@
 
 import { hashKey, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
+import { pausar, usePausado, useSituacaoDoPlano } from "@/features/documentos/situacao"
+import { editavel } from "@/features/documentos/tipos"
 import {
   clientePlanos,
   ConflitoError,
   documentoDaVersao,
   GravacaoSuperadaError,
+  motivoDaPausa,
   PlanoNaoEncontradoError,
   repetirConsulta,
   TextoNaoSalvoError,
@@ -38,6 +41,14 @@ function receberLeitura(lido: PlanoAberto) {
   if (SECOES.some((secao) => hashKey([lido[secao]]) !== hashKey([plano[secao]]))) hidratar(lido)
 }
 
+/** Na pausa ninguém digita: o que estava no campo em foco vai para a store, e a tela passa ao texto enviado. */
+function receberEnviado(lido: PlanoAberto) {
+  if (usePlanStore.getState().plano?.id !== lido.id) return usePlanStore.getState().hidratar(lido)
+  gravarCampoEmFoco()
+  // Só o formulário tem um valor fora do schema: refazer a tela o perderia.
+  if (lido.versao && !usePlanStore.getState().rascunhoInvalido) usePlanStore.getState().mostrarEnviado(lido)
+}
+
 /** Relê o plano. As seções por salvar seguem na base antiga, e por isso conservam as chaves pendentes, menos a que será refeita. */
 const reler = (id: string, refeita?: ChaveSalvavel) => {
   const { plano, dirty, guardados } = usePlanStore.getState()
@@ -48,6 +59,11 @@ const reler = (id: string, refeita?: ChaveSalvavel) => {
 export function usePlano(id: string) {
   const consulta = useQuery({ queryKey: ["plan", id], queryFn: () => reler(id), retry: repetirConsulta })
   const { data, dataUpdatedAt } = consulta
+  const queryClient = useQueryClient()
+  const pausado = usePausado(id)
+  const situacao = useSituacaoDoPlano(id)?.situacao
+  const recusado = usePlanStore((s) => s.plano?.id === id && Object.values(s.conflitos).some(({ motivo }) => motivoDaPausa(motivo)))
+  const rascunhoInvalido = usePlanStore((s) => s.rascunhoInvalido)
 
   // O texto por salvar volta sem esperar a leitura, que falha para quem saiu da equipe.
   useEffect(() => {
@@ -57,9 +73,19 @@ export function usePlano(id: string) {
   }, [id])
 
   // Pela hora, e não só pelo dado: uma leitura ignorada pode se repetir igual quando a pessoa já parou de digitar.
+  // Na pausa só vale a leitura pedida depois dela: a anterior pode não ter o texto enviado.
   useEffect(() => {
-    if (data) receberLeitura(data)
-  }, [data, dataUpdatedAt])
+    if (pausado) void queryClient.invalidateQueries({ queryKey: ["plan", id] }, { cancelRefetch: false })
+  }, [pausado, queryClient, id])
+  useEffect(() => {
+    if (!data) return
+    if (!pausado) receberLeitura(data)
+    else if (!queryClient.getQueryState(["plan", id])?.isInvalidated) receberEnviado(data)
+  }, [data, dataUpdatedAt, pausado, rascunhoInvalido, queryClient, id])
+
+  useEffect(() => {
+    if (recusado && situacao && editavel(situacao)) usePlanStore.getState().retomarEscolhas()
+  }, [recusado, situacao])
 
   return consulta
 }
@@ -84,6 +110,11 @@ const envioDe = ({ plano, bases }: Pick<EstadoPlano, "plano" | "bases">, secao: 
 const enviosDe = (aberto: Pick<EstadoPlano, "plano" | "bases" | "dirty" | "conflitos">): Envio[] =>
   [...aberto.dirty].filter((secao) => !aberto.conflitos[secao]).map((secao) => envioDe(aberto, secao))
 
+function registrarRecusa(queryClient: QueryClient, id: string, secao: ChaveSalvavel, { motivo }: ConflitoError, base?: string) {
+  usePlanStore.getState().marcarConflito(id, secao, motivo, base)
+  if (motivoDaPausa(motivo)) pausar(queryClient, id, motivo)
+}
+
 /** Toda gravação de seção passa por aqui. A recusa por conflito fica registrada na store. */
 async function gravarSecao(queryClient: QueryClient, { id, secao, dados, base, keepalive }: Envio): Promise<void> {
   try {
@@ -91,7 +122,7 @@ async function gravarSecao(queryClient: QueryClient, { id, secao, dados, base, k
     guardarResposta(queryClient, id, salvo)
     usePlanStore.getState().marcarSalvo(id, secao, { dados, base, versao: salvo.versao })
   } catch (erro) {
-    if (erro instanceof ConflitoError) usePlanStore.getState().marcarConflito(id, secao, erro.motivo, base)
+    if (erro instanceof ConflitoError) registrarRecusa(queryClient, id, secao, erro, base)
     throw erro
   }
 }
@@ -270,7 +301,7 @@ async function reenviarComBaseAntiga(queryClient: QueryClient, id: string, secao
     if (!(erro instanceof ConflitoError)) throw erro
     // O documento é o da pessoa, agora na equipe.
     if (erro.motivo === "secao_alterada") return aindaEmConflito(id, secao)
-    usePlanStore.getState().marcarConflito(id, secao, erro.motivo, base)
+    registrarRecusa(queryClient, id, secao, erro, base)
     return false
   }
 }

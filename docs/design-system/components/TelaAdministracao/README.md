@@ -24,6 +24,14 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 - A escolha mostra nome e e-mail, porque duas pessoas podem ter o mesmo nome, e só traz mentores com acesso. Sem nenhum, a linha diz "Convide um mentor para definir quem acompanha." no lugar da escolha.
 - O texto "Uma startup aparece aqui depois de criar a equipe." fica sempre à vista, inclusive com a lista vazia.
 
+**Fases**, na entrega 3
+- Cada startup traz a ação "Fases", que abre a lista das 11 fases na própria linha.
+- Uma fase sem documento traz "Registrar conclusão" ou, depois de concluída, a data, quem registrou e "Desfazer".
+- As fases 2 e 5 não têm ação. O texto é "O aceite do Plano de Negócios conclui esta fase." ou "O aceite do Documento de Requisitos conclui esta fase."
+- Documentos e pareceres continuam fora desta tela.
+- Uma equipe desfeita não traz "Fases".
+- Um nome que não pode ser lido aparece como "Nome indisponível". As demais startups continuam na tela, também em TelaStartupsMentor.
+
 **Confirmações**, com a opção "Voltar"
 
 | Ação | Efeito informado |
@@ -31,10 +39,12 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 | Encerrar acesso | "As sessões e os vínculos terminam agora. Os registros permanecem." |
 | Encerrar vínculo | "Helena Prado deixa de ver a situação dos documentos da Maré Clara. Os registros permanecem." |
 | Cancelar convite | "O link enviado deixa de valer." |
+| Registrar conclusão | "A fase passa a constar como concluída no mapa da Maré Clara, com o selo." |
+| Desfazer conclusão | "A fase volta a ficar em aberto no mapa da Maré Clara. O registro anterior permanece." |
 
 - Ao abrir, o foco entra na confirmação. Esc equivale a "Voltar". Ao fechar, o foco retorna ao botão que a abriu.
 - Se a leitura falhar, a tela explica e traz "Tentar novamente". Uma falha nunca aparece como lista vazia. Se a ação foi concluída e só a releitura falhou, a confirmação fecha, e a tela mostra essa mesma falha de leitura.
-- A faixa da prévia separa a confirmação e não faz parte da tela.
+- As faixas da prévia separam as fases e a confirmação e não fazem parte da tela.
 - O Ivo não aparece na administração.
 
 **Mensagens**
@@ -48,6 +58,8 @@ Onde a equipe do CriarCE convida mentores e define quem acompanha cada startup, 
 | Falha de rede nas outras ações | "Não foi possível concluir. Confira a conexão e tente novamente." |
 | Pergunta ao encerrar acesso | "Encerrar o acesso de {nome}, {e-mail}?" |
 | E-mail alterado durante o encerramento | "O e-mail desta conta acabou de mudar. Tente novamente." |
+| Pergunta ao registrar | "Registrar a fase 1, Desenvolvimento de Hardware, como concluída pela Maré Clara?" |
+| Pergunta ao desfazer | "Desfazer a conclusão da fase 1, Desenvolvimento de Hardware, da Maré Clara?" |
 | Pergunta ao encerrar vínculo | "Encerrar o vínculo de {mentor} com a {startup}?" |
 | Vincular sem escolher | "Escolha um mentor." |
 | Startup já acompanhada | "Esta startup já tem mentor. Encerre o vínculo atual antes de criar outro." |

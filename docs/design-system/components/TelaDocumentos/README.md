@@ -5,4 +5,7 @@ Os documentos da startup, com a orientação do Ivo sobre o que fazer primeiro. 
 - Não iniciado, depois do primeiro: "Marina, o próximo é o Documento de Requisitos. Vamos começar?"
 - Editar um documento com ajustes não muda a situação: o prazo continua à vista até o novo envio.
 - Na primeira entrega há só o Plano de Negócios, sem o Ivo. Sem nenhum plano, a tela traz o texto "Seu primeiro documento é o Plano de Negócios. Vamos começar?" e a ação "Começar". O Ivo chega à tela com os demais documentos.
+- Na entrega 3, o Ivo chega à tela do app com servidor. O plano da jornada, escolhido no primeiro envio, mostra situação, prazo e a ação da vez: "Continuar", "Enviar ao mentor", "Abrir", "Ver parecer" ou "Ver documento". Os outros planos ficam em "Rascunhos", sem situação.
+- O prazo aparece no cartão enquanto houver ajustes: "Ajustes até 15 de janeiro de 2027" ou "O prazo era 15 de janeiro de 2027".
+- Com tudo em avaliação ou aceito, a fala é "Seus documentos estão em dia. Enquanto isso, você pode rever o mapa da jornada."
 - Um plano com texto não salvo nesta aba aparece em um aviso no topo: "Plano da Marina tem texto que ainda não foi salvo.", com a ação "Abrir o plano". O navegador pede confirmação antes de fechar a aba, em qualquer tela.

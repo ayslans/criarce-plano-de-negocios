@@ -24,6 +24,8 @@ class ConfigLogin:
     # Sem a chave, a entrada por e-mail não é oferecida.
     resend_api_key: str | None = field(repr=False)
     resend_from: str
+    # Se os avisos de parecer saem. O remetente de teste do Resend só entrega ao dono da conta, e não conta.
+    avisos: bool
 
 
 @dataclass(frozen=True)
@@ -140,5 +142,6 @@ def ler_config(env: Mapping[str, str] | None = None) -> Config:
             cookie_seguro=urlsplit(lido["APP_FRONTEND_URL"]).scheme == "https",
             resend_api_key=lido.get("RESEND_API_KEY"),
             resend_from=lido.get("RESEND_FROM", _REMETENTE),
+            avisos="RESEND_API_KEY" in lido and "RESEND_FROM" in lido,
         )
     return Config(lido["DATABASE_URL"], login, producao, env.get("CHAVES_DIR", "data/chaves"), _ler_ia(lido))

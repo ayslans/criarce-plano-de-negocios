@@ -1,0 +1,29 @@
+import type { DocumentoDaJornada, Documentos } from "@/features/documentos/tipos"
+import { lerResposta } from "@/features/plano/cliente-planos"
+import { fetchApi, RecusaError } from "@/lib/api"
+
+const URL_DOCUMENTOS = "/api/documentos"
+
+export const lerDocumentos = async () => lerResposta<Documentos>(URL_DOCUMENTOS, await fetchApi(URL_DOCUMENTOS))
+
+/**
+ * Pedido com efeito único por `chave`. Só a recusa definitiva vira `RecusaError`: qualquer outra falha pode ter dado certo,
+ * e a repetição usa a mesma chave.
+ */
+async function pedirUmaVez<T>(url: string, dados: unknown, chave: string): Promise<T> {
+  const resposta = await fetchApi(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": chave },
+    body: JSON.stringify(dados),
+  })
+  // Com Retry-After, o primeiro pedido ainda está em andamento.
+  if (resposta.status >= 400 && resposta.status < 500 && !resposta.headers.has("retry-after")) {
+    const corpo = (await resposta.json().catch(() => null)) as { erro?: string; motivo?: string } | null
+    if (corpo?.erro) throw new RecusaError(corpo.erro, corpo.motivo)
+  }
+  return lerResposta<T>(url, resposta)
+}
+
+/** `versao`: a da leitura que a pessoa conferiu. */
+export const enviarDocumento = (tipo: "plano", pedido: { planoId: string; versao: string }, chave: string) =>
+  pedirUmaVez<DocumentoDaJornada>(`${URL_DOCUMENTOS}/${tipo}/envio`, pedido, chave)

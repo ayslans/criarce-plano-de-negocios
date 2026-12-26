@@ -10,6 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from criarce.erros import JsonInvalido
+from criarce.planos.completude import pendencias
 from criarce.planos.schema import (
     SECOES,
     Plano,
@@ -25,6 +26,7 @@ from criarce.planos.schema import (
 PASTA = Path(__file__).parent / "paridade"
 CASOS: Any = ler_json((PASTA / "planos.json").read_bytes())
 CORPOS: Any = ler_json((PASTA / "json.json").read_bytes())
+COMPLETUDE: Any = ler_json((PASTA / "completude.json").read_bytes())
 DATA_ISO = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z")
 
 
@@ -42,6 +44,11 @@ def test_paridade_com_o_zod(caso: dict[str, Any]) -> None:
         return
     # A igualdade de dicionários também confere a presença das chaves.
     assert validar(caso["secao"], caso["entrada"]) == caso["saida"]
+
+
+@pytest.mark.parametrize("caso", COMPLETUDE, ids=lambda c: c["nome"])
+def test_o_servidor_ve_as_mesmas_pendencias_que_a_tela(caso: dict[str, Any]) -> None:
+    assert pendencias(Plano.model_validate(caso["entrada"])) == caso["pendencias"]
 
 
 @pytest.mark.parametrize("caso", CORPOS, ids=lambda c: c["nome"])

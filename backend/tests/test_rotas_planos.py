@@ -152,7 +152,7 @@ async def test_banco_indisponivel_responde_503_nas_quatro_operacoes(
         await api.listar(),
         await api.criar({"nome": "A"}),
         await api.abrir("abc"),
-        await api.salvar("abc", "capa", {"empresa": "X"}),
+        await api.salvar("abc", "capa", {"empresa": "X"}, base=None),
     ]
     assert [resposta(r) for r in respostas] == [INDISPONIVEL] * 4
     logs = registros(caplog)
@@ -440,9 +440,19 @@ async def test_20_gravacoes_simultaneas_no_mesmo_plano_preservam_todas(ana: Clie
         return especiais.get(secao) or {campos[secao]: f"v{n}"}
 
     pedidos = [(secao, n) for n, secao in enumerate((list(campos) * 3)[:20])]
-    respostas = await asyncio.wait_for(
-        asyncio.gather(*(ana.salvar(plano["id"], secao, corpo(secao, n)) for secao, n in pedidos)), 60
-    )
+
+    # Na mesma seção, cada gravação parte da anterior: sem isso, ela seria um conflito, e não uma gravação perdida.
+    async def em_serie(secao: str) -> list[tuple[str, httpx.Response]]:
+        gravadas, base = [], versao(await ana.abrir(plano["id"]))
+        for n in [n for outra, n in pedidos if outra == secao]:
+            r = await ana.salvar(plano["id"], secao, corpo(secao, n), base=base)
+            gravadas.append((secao, r))
+            base = versao(r)
+        return gravadas
+
+    listas = await asyncio.wait_for(asyncio.gather(*(em_serie(secao) for secao in campos)), 60)
+    por_secao = [gravada for lista in listas for gravada in lista]
+    respostas = [r for _, r in por_secao]
     assert [r.status_code for r in respostas] == [200] * 20
 
     # Cada resposta é a versão que o pedido gravou, com o que ele mandou; a última tem uma gravação de cada seção.
@@ -452,7 +462,7 @@ async def test_20_gravacoes_simultaneas_no_mesmo_plano_preservam_todas(ana: Clie
     assert final == por_data[-1]
     ultima = {
         secao: r.json()
-        for (secao, _), r in sorted(zip(pedidos, respostas, strict=True), key=lambda x: x[1].json()["atualizadoEm"])
+        for secao, r in sorted(por_secao, key=lambda x: x[1].json()["atualizadoEm"])
     }
     assert len(ultima) == 9
     for secao, gravado in ultima.items():
@@ -603,7 +613,7 @@ def versao(r: httpx.Response) -> str:
     return r.headers["plano-versao"]
 
 
-async def capa(c: Cliente, plano_id: str, empresa: str, chave: str = "", **cabecalhos: str) -> httpx.Response:
+async def capa(c: Cliente, plano_id: str, empresa: str, chave: str = "", **cabecalhos: Any) -> httpx.Response:
     return await c.salvar(plano_id, "capa", {"empresa": empresa}, chave, **cabecalhos)
 
 
@@ -688,7 +698,7 @@ async def test_secoes_diferentes_gravam_da_mesma_base_e_a_mesma_secao_nao(
     salvo = await capa(cliente, plano_id, "Texto sigiloso", CHAVE, base=nova)
     assert (salvo.status_code, salvo.json()["sumario"]["setor"]) == (200, "Pesca")
     for outra in (base, versao(salvo), None):
-        repetido = await capa(cliente, plano_id, "Texto sigiloso", CHAVE, **({"base": outra} if outra else {}))
+        repetido = await capa(cliente, plano_id, "Texto sigiloso", CHAVE, base=outra)
         assert (repetido.json(), versao(repetido)) == (salvo.json(), versao(salvo))
 
 
@@ -706,7 +716,7 @@ async def test_a_versao_de_um_reenvio_nunca_esconde_o_texto_de_um_colega(equipe:
     assert await empresa(equipe.ana, plano_id) == "De Bia"
 
 
-async def test_versao_inexistente_conflita_e_o_mesmo_texto_ou_a_falta_da_base_gravam(ana: Cliente) -> None:
+async def test_versao_inexistente_ou_ausente_conflita_e_o_mesmo_texto_grava(ana: Cliente) -> None:
     criado = await ana.criar({"nome": "A"})
     plano_id, base = criado.json()["id"], versao(criado)
     entity_id = base.partition(".")[0]
@@ -717,7 +727,8 @@ async def test_versao_inexistente_conflita_e_o_mesmo_texto_ou_a_falta_da_base_gr
     assert resposta(await capa(ana, plano_id, "Lua", base=de_nenhum)) == OUTRO
     # O mesmo texto dos dois lados: não há o que perder.
     assert (await capa(ana, plano_id, "Sol", base=f"{entity_id}.9")).status_code == 200
-    assert (await capa(ana, plano_id, "Sem base")).status_code == 200
+    # Sem a base, não há como saber: nem o mesmo texto passa.
+    assert [resposta(await capa(ana, plano_id, texto, base=None)) for texto in ("Sem base", "Sol")] == [ALTERADA] * 2
 
 
 async def test_a_comparacao_usa_a_forma_gravada_e_nao_a_do_pedido(ana: Cliente) -> None:
@@ -869,12 +880,12 @@ async def test_aba_de_quem_saiu_recebe_fora_da_equipe(presente: bool, equipe: Eq
     recusadas = [
         await capa(bia, plano_id, "Texto da equipe", base=base),
         await capa(bia, plano_id, "Texto da equipe", base=base, pendentes=CHAVE),
-        await capa(bia, plano_id, "Texto da equipe"),
+        await capa(bia, plano_id, "Texto da equipe", base=None),
         # O mesmo texto que já está na conta pessoal também é recusado: a aba seguiria com uma versão de lá.
         await capa(bia, plano_id, "", base=base),
         # A chave usada na equipe.
         await capa(bia, plano_id, "Da equipe", CHAVE, base=base),
-        await capa(bia, plano_id, "Da equipe", CHAVE),
+        await capa(bia, plano_id, "Da equipe", CHAVE, base=None),
     ]
     assert [resposta(r) for r in recusadas] == [FORA] * 6
     assert await gravados(con) == antes
@@ -911,7 +922,7 @@ async def test_quem_sai_edita_e_volta_nao_grava_pela_aba_antiga_na_copia_anterio
     ]
     assert [resposta(r) for r in recusadas] == [OUTRO] * 3
     # Sem a base, não há como saber de qual documento é o texto.
-    assert resposta(await capa(bia, plano_id, "Fora, mais")) == FORA
+    assert resposta(await capa(bia, plano_id, "Fora, mais", base=None)) == FORA
     assert await gravados(con) == antes
     # Relida, a cópia anterior grava como qualquer plano da equipe.
     assert (await capa(bia, plano_id, "Da equipe", base=versao(await bia.abrir(plano_id)))).status_code == 200
@@ -937,7 +948,7 @@ async def test_quem_trocou_de_equipe_nao_leva_o_texto_da_anterior(equipe: Equipe
         await capa(bia, plano_id, "", base=antiga),
         await capa(bia, plano_id, "Da primeira", CHAVE, base=nova),
         await capa(bia, plano_id, "Da primeira, mais", base=nova, pendentes=CHAVE),
-        await capa(bia, plano_id, "Da primeira, mais"),
+        await capa(bia, plano_id, "Da primeira, mais", base=None),
         await capa(bia, so_na_primeira, "De Ana, mais", base=de_ana),
     ]
     assert [resposta(r) for r in recusadas] == [FORA] * 6
@@ -967,8 +978,8 @@ async def test_equipe_desfeita_a_aba_no_plano_de_um_colega_nao_grava_no_antigo_d
     antigo = (await equipe.ana.abrir("p1")).json()
     assert antigo["nome"] == "De Ana"
 
-    for cabecalhos in ({"base": aba}, {}):
-        assert resposta(await capa(equipe.ana, "p1", "De Bia, mais", **cabecalhos)) == FORA
+    for base in (aba, None):
+        assert resposta(await capa(equipe.ana, "p1", "De Bia, mais", base=base)) == FORA
     assert (await equipe.ana.abrir("p1")).json() == antigo
 
 

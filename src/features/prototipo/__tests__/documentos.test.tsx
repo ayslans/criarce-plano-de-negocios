@@ -10,7 +10,7 @@ import { clientePlanos, lerPlanoLocal } from "@/features/plano/cliente-planos"
 import { GuardaPrototipo } from "@/features/prototipo/components/GuardaPrototipo"
 import { TelaAvaliacoes } from "@/features/prototipo/components/TelaAvaliacoes"
 import { TelaAvaliar } from "@/features/prototipo/components/TelaAvaliar"
-import { TelaEnvio } from "@/features/prototipo/components/TelaEnvio"
+import { EnvioDoPrototipo } from "@/features/prototipo/components/EnvioDoPrototipo"
 import { TelaParecer } from "@/features/prototipo/components/TelaParecer"
 import { TelaPreenchimento } from "@/features/prototipo/components/TelaPreenchimento"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
@@ -49,7 +49,7 @@ const botao = (nome: string) => screen.getByRole("button", { name: nome })
 
 async function enviarRequisitos() {
   entrarComo("marina")
-  const tela = abrir(<TelaEnvio tipo="requisitos" />)
+  const tela = abrir(<EnvioDoPrototipo tipo="requisitos" />)
   await userEvent.click(botao("Enviar ao mentor"))
   expect(await screen.findByText(/Documento enviado!/)).toBeInTheDocument()
   tela.unmount()
@@ -106,12 +106,12 @@ describe("preenchimento e envio", () => {
   it("lista o que falta, com um link por item, sem o botão de envio", () => {
     entrarComo("marina")
     responder("marina", "requisitos", "objetivos", "Irrigar")
-    const tela = abrir(<TelaEnvio tipo="requisitos" />)
+    const tela = abrir(<EnvioDoPrototipo tipo="requisitos" />)
     expect(screen.getByRole("link", { name: "Requisitos" })).toHaveAttribute("href", "/documentos/requisitos#requisitos")
     expect(screen.queryByRole("link", { name: "Objetivos" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Enviar ao mentor" })).not.toBeInTheDocument()
     tela.unmount()
-    abrir(<TelaEnvio tipo="plano" />)
+    abrir(<EnvioDoPrototipo tipo="plano" />)
     expect(screen.getByRole("link", { name: "Sumário: Resumo do negócio" })).toHaveAttribute("href", "/planos/prototipo-marina/sumario")
     expect(screen.queryByRole("button", { name: "Enviar ao mentor" })).not.toBeInTheDocument()
   })
@@ -133,7 +133,7 @@ describe("preenchimento e envio", () => {
   it("em avaliação, o documento fica só para leitura", () => {
     entrarComo("caio")
     abrir(<TelaPreenchimento tipo="requisitos" />)
-    expect(screen.getByRole("textbox", { name: "Objetivos" })).toBeDisabled()
+    expect(screen.getByRole("textbox", { name: "Objetivos" })).toHaveAttribute("readonly")
     expect(screen.getByText("Este documento está em avaliação. A edição volta quando o parecer chegar.")).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Enviar ao mentor" })).not.toBeInTheDocument()
   })
@@ -143,7 +143,7 @@ describe("foco e situação", () => {
   it("depois do envio, o foco vai para o novo título", async () => {
     entrarComo("marina")
     for (const { campo } of SECOES.requisitos) responder("marina", "requisitos", campo, "Texto")
-    abrir(<TelaEnvio tipo="requisitos" />)
+    abrir(<EnvioDoPrototipo tipo="requisitos" />)
     expect(screen.getByRole("heading", { name: "Enviar para avaliação?" })).toHaveFocus()
     await userEvent.click(botao("Enviar ao mentor"))
     expect(await screen.findByRole("heading", { name: "Documento em avaliação" })).toHaveFocus()
@@ -221,11 +221,11 @@ describe("plano travado", () => {
     expect(capa()).toEqual(antes)
   })
 
-  it("mostra o aviso e desliga os campos", async () => {
+  it("mostra o aviso e deixa os campos só para leitura", async () => {
     enviar("caio", "plano")
     entrarComo("caio")
     abrirPlano("prototipo-caio")
-    expect(await screen.findByRole("textbox", { name: /empresa/i })).toBeDisabled()
+    expect(await screen.findByRole("textbox", { name: /empresa/i })).toHaveAttribute("readonly")
     expect(screen.getByText("Este documento está em avaliação. A edição volta quando o parecer chegar.")).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Enviar ao mentor" })).not.toBeInTheDocument()
   })
@@ -234,12 +234,10 @@ describe("plano travado", () => {
     enviar("caio", "plano")
     entrarComo("caio")
     abrirPlano("prototipo-caio", <FormularioSazonalidade />)
-    // O user-event trata como desligado tudo o que está no fieldset; o navegador só desliga controles nativos.
     fireEvent.click(await screen.findByRole("tab", { name: "Ano 2" }))
     expect(screen.getByRole("tab", { name: "Ano 2" })).toHaveAttribute("aria-selected", "true")
-    for (const campo of screen.getAllByRole("textbox")) expect(campo).toBeDisabled()
+    for (const campo of screen.getAllByRole("textbox")) expect(campo).toHaveAttribute("readonly")
     const ajuda = screen.getByRole("button", { name: "Como preencher: Projeção por ano" })
-    expect(ajuda.tagName).toBe("SPAN")
     fireEvent.click(ajuda)
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
   })

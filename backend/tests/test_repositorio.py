@@ -16,6 +16,7 @@ from cryptography.exceptions import InvalidTag
 from pydantic import ValidationError
 
 from criarce.banco import Pool, com_conta
+from criarce.equipes.passagem import levar_documentos
 from criarce.erros import ChaveMestraError, Conflito, IdempotenciaError, PlanoNaoEncontrado
 from criarce.login.sessoes import Acesso
 from criarce.planos import schema
@@ -187,7 +188,7 @@ async def test_nome_empresa_e_conteudo_nao_aparecem_em_texto_claro_em_nenhuma_ta
         "select format('%I.%I', schemaname, tablename) from pg_tables"
         " where schemaname in ('security', 'entities', 'idempotency', 'ledger', 'audit')"
     )
-    assert len(novas) == 11
+    assert len(novas) == 13
     for (nome,) in novas:
         conteudo = str(await con.fetch(f"select to_jsonb(t)::text from {nome} t"))
         for forma in (marca, marca.encode().hex(), "TWFyY2EtU2lnaWxv"):
@@ -549,14 +550,19 @@ async def test_entrada_durante_a_gravacao_de_uma_secao_grava_na_copia_da_equipe(
 
     async def entrar() -> None:
         equipe_id = await formar_equipe(con, pool, chaves, ANA.usuario_id, BIA.usuario_id)
-        await copiar_para_a_equipe(pool, chaves, equipe_id, plano)
+        equipe = await abrir_conta_da_equipe(pool, chaves, equipe_id, ANA)
+        participacao = await con.fetchval("select id from equipe_pessoas where usuario_id = $1", ANA.usuario_id)
+        await levar_documentos(con, chaves, pessoal, equipe, participacao)
 
     salvo = await mudar_durante(
         con, ANA.usuario_id, de_ana.salvar_secao(plano.id, "capa", {"empresa": "Sol"}, CHAVE), entrar
     )
     assert salvo.capa.empresa == "Sol"
     assert await de_bia.obter(plano.id) == salvo
-    assert await linhas_da(con, pessoal) == antes
+    depois = await linhas_da(con, pessoal)
+    # O original só fica arquivado.
+    assert [linha["status"] for linha in depois.pop(ENTIDADES)] == ["archived"] and antes.pop(ENTIDADES)
+    assert depois == antes
 
 
 @pytest.mark.parametrize("destino", ["nenhuma equipe", "outra equipe"])

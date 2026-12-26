@@ -250,6 +250,8 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
 | `GET /api/plans/{plano_id}` | Abrir um plano. Devolve `Plano-Versao` | Bearer |
 | `PATCH /api/plans/{plano_id}/sections/{secao}` | Gravar uma seção do plano, a partir da versão em `Plano-Base`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
+| `GET /api/documentos` | Saber a situação do Plano de Negócios, o prazo, quem acompanha a startup, o que falta para o envio e se há aviso por e-mail | Bearer |
+| `POST /api/documentos/{tipo}/envio` | Enviar o plano ao mentor, com `{ "planoId": "...", "versao": "..." }`, a versão recebida em `Plano-Versao`. A edição fica pausada até o parecer | Bearer da representante e `Idempotency-Key` |
 | `GET /api/jornada` | Ler o perfil e a trilha da conta, com o nome sugerido pela conta Google e, para quem está em uma equipe, a startup, a cidade e a trilha dela | Bearer |
 | `PUT /api/jornada` | Gravar o perfil e a trilha, substituindo os anteriores | Bearer |
 | `GET /api/equipe` | Ler a equipe, as pessoas e os documentos dela. Para quem não tem equipe, os documentos que iriam para uma | Bearer |
@@ -280,12 +282,13 @@ As três rotas de login por e-mail respondem 404 sem `RESEND_API_KEY`, e as de e
 | Cabeçalho | Onde | Valor |
 | --- | --- | --- |
 | `Plano-Versao` | Resposta ao criar, abrir e gravar | Identificador do documento e número da versão do texto devolvido, separados por ponto |
-| `Plano-Base` | Pedido de gravação de seção | A `Plano-Versao` em que o texto daquela seção se baseou. Sem ele, a gravação é aceita, exceto a de quem já saiu de uma equipe |
+| `Plano-Base` | Pedido de gravação de seção | A `Plano-Versao` em que o texto daquela seção se baseou. Sem ele, a gravação recebe `secao_alterada`, ou `fora_da_equipe`, se a pessoa já saiu de uma equipe |
 | `Plano-Pendentes` | Pedido de gravação de seção, opcional | Até 20 `Idempotency-Key`, separadas por vírgula, das gravações dessa seção ainda sem resposta |
 
-Um cabeçalho malformado recebe 400. Três recusas respondem 409 com `motivo`, sem gravar nada e sem ocupar a `Idempotency-Key`:
+Um cabeçalho malformado recebe 400. Cinco recusas respondem 409 com `motivo`, sem gravar nada e sem ocupar a `Idempotency-Key`:
 
 - `secao_alterada`: a seção mudou depois daquela versão. Mudanças em outras seções não impedem a gravação.
+- `documento_em_avaliacao` e `documento_aceito`: o plano está com o mentor ou já foi aceito, e a edição fica pausada para toda a equipe.
 - `outro_documento`: a versão não é deste plano, nem do original que a pessoa trouxe para a equipe. A recusa vale mesmo com o texto igual.
 - `fora_da_equipe`: a pessoa não participa mais da equipe em que o texto foi aberto, ou já saiu de uma equipe e não enviou `Plano-Base`. Uma chave usada naquela equipe tem a mesma resposta, também em `Plano-Pendentes`.
 

@@ -17,6 +17,7 @@ from criarce.administracao.rotas import rotas as rotas_da_administracao
 from criarce.banco import criar_pool
 from criarce.config import Config, ler_config
 from criarce.convites.rotas import rotas as rotas_dos_convites
+from criarce.documentos.rotas import rotas as rotas_dos_documentos
 from criarce.equipes.rotas import rotas as rotas_da_equipe
 from criarce.erros import (
     BancoIndisponivel,
@@ -185,6 +186,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.include_router(rotas_da_administracao)
     app.include_router(rotas_do_mentor)
     app.include_router(rotas_de_planos)
+    app.include_router(rotas_dos_documentos)
     app.include_router(rotas_da_jornada)
     app.include_router(rotas_da_ia)
     app.include_router(rotas_da_entrada)

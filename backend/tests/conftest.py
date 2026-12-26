@@ -165,6 +165,10 @@ async def chaves(con: Con, pasta_de_chaves: Path) -> Chaves:
     return await preparar_chaves(con, pasta_de_chaves)
 
 
+# Sem informar a base, os auxiliares usam a versão que está gravada, como uma aba recém-aberta. `None` é não enviá-la.
+ATUAL: Any = object()
+
+
 class Cliente:
     """Pede como a interface: Bearer, origem do app e uma chave nova por gravação."""
 
@@ -192,9 +196,11 @@ class Cliente:
         corpo: Any,
         chave: str | None = "",
         *,
-        base: str | None = None,
+        base: str | None = ATUAL,
         pendentes: str | None = None,
     ) -> httpx.Response:
+        if base is ATUAL:
+            base = (await self.abrir(plano_id)).headers.get("plano-versao")
         extras = {n: v for n, v in (("plano-base", base), ("plano-pendentes", pendentes)) if v is not None}
         return await self.gravar("PATCH", f"/api/plans/{plano_id}/sections/{secao}", corpo, chave, extras)
 
@@ -365,8 +371,13 @@ class SemVersao(RepositorioPlanos):
     async def criar(self, nome: str, chave: str | None = None) -> Plano:  # type: ignore[override]
         return (await super().criar(nome, chave)).plano
 
-    async def salvar_secao(self, *argumentos: Any, **opcoes: Any) -> Plano:  # type: ignore[override]
-        return (await super().salvar_secao(*argumentos, **opcoes)).plano
+    async def salvar_secao(  # type: ignore[override]
+        self, plano_id: str, secao: str, dados: object, chave: str | None = None, base: Base | None = ATUAL
+    ) -> Plano:
+        if base is ATUAL:
+            lido = await super().obter(plano_id)
+            base = Base(lido.entity_id, lido.versao) if lido else None
+        return (await super().salvar_secao(plano_id, secao, dados, chave, base)).plano
 
     async def base(self, plano_id: str) -> Base:
         lido = await super().obter(plano_id)

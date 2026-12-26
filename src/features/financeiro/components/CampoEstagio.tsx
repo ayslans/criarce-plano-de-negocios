@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useController, useFormContext, type FieldValues } from "react-hook-form"
 import { estiloLeitura } from "@/components/shared/CampoFormulario"
+import { useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { parseNumeroBR } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 
@@ -22,6 +23,7 @@ const ler = (texto: string): number | "NA" | null => {
 export function CampoEstagio({ caminho, rotulo, tabIndex }: Props) {
   const { control } = useFormContext<FieldValues>()
   const { field } = useController({ control, name: caminho })
+  const leitura = useSomenteLeitura()
   const [rascunho, setRascunho] = useState<string | null>(null)
   const invalido = rascunho !== null && rascunho.trim() !== "" && ler(rascunho) === null
 
@@ -39,8 +41,9 @@ export function CampoEstagio({ caminho, rotulo, tabIndex }: Props) {
       aria-invalid={invalido}
       tabIndex={tabIndex}
       autoComplete="off"
+      readOnly={leitura}
       value={rascunho ?? textoDe(field.value as number | "NA")}
-      onFocus={() => setRascunho(textoDe(field.value as number | "NA"))}
+      onFocus={() => !leitura && setRascunho(textoDe(field.value as number | "NA"))}
       onChange={(e) => setRascunho(e.target.value)}
       onBlur={concluir}
       className={cn(

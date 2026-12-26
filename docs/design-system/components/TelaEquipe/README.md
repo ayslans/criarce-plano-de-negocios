@@ -34,7 +34,7 @@ Toda ação que encerra algo pede confirmação, diz o efeito e traz a opção "
 | Encerrar participação | "Os documentos ficam com a equipe. Bruna volta aos que trouxe, como estavam no dia da entrada." |
 | Sair da equipe | "Os documentos ficam com a equipe. Você volta aos que trouxe, como estavam no dia da entrada." |
 | Passar representação | "Bruna passa a convidar colegas e a encerrar participações. Você continua na equipe, como integrante." |
-| Desfazer equipe | "Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam." |
+| Desfazer equipe | "Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam." Na entrega 3, com um documento já enviado, continua com "Envios, pareceres e fases concluídas ficam guardados com esta equipe e não passam à próxima." |
 | Cancelar convite | "O link enviado deixa de valer." |
 
 Os títulos são "Encerrar a participação de Bruna Reis?", "Sair da equipe da Maré Clara?", "Passar a representação a Bruna Reis?" e "Desfazer a equipe da Maré Clara?". Títulos e avisos levam o nome completo, porque duas pessoas podem ter o mesmo primeiro nome.

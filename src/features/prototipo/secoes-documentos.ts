@@ -1,6 +1,5 @@
-import { verificarCompletude } from "@/features/plano/completude"
-import { planoDaStartup, type Jornada, type StartupId, type TipoDocumento } from "@/features/prototipo/tipos"
-import { ETAPAS } from "@/lib/etapas"
+import { faltasDoPlano } from "@/features/plano/completude"
+import type { Jornada, TipoDocumento } from "@/features/prototipo/tipos"
 import type { BusinessPlan } from "@/types/business-plan"
 
 export type SecaoDocumento = { campo: string; titulo: string; ajuda: string; exemploIa: string }
@@ -87,17 +86,12 @@ export const SECOES: Record<"requisitos" | "levantamento", readonly SecaoDocumen
 
 export type Falta = { nome: string; href: string }
 
-export function oQueFalta(id: StartupId, tipo: TipoDocumento, jornada: Jornada, plano: BusinessPlan | null): Falta[] {
+export function oQueFalta(tipo: TipoDocumento, jornada: Jornada, plano: BusinessPlan | null): Falta[] {
   if (tipo !== "plano") {
     const { respostas } = jornada.documentos[tipo]
     return SECOES[tipo]
       .filter(({ campo }) => !respostas[campo]?.trim())
       .map(({ campo, titulo }) => ({ nome: titulo, href: `/documentos/${tipo}#${campo}` }))
   }
-  if (!plano) return []
-  const telas = ETAPAS.flatMap((e) => e.telas)
-  return verificarCompletude(plano).map(({ codigo, tela, pendencias }) => ({
-    nome: `${tela}: ${pendencias.join(", ")}`,
-    href: `/planos/${planoDaStartup[id]}/${telas.find((t) => t.codigo.startsWith(codigo))!.slug}`,
-  }))
+  return plano ? faltasDoPlano(plano) : []
 }

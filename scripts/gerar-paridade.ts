@@ -4,6 +4,7 @@ import type { z } from "zod"
 import { CANAIS_DISTRIBUICAO, POSICIONAMENTOS_PRECO } from "@/features/estrategico/schema"
 import { ATIVIDADES_SIMPLES } from "@/features/financeiro/schema"
 import { CICLOS_VIDA } from "@/features/mercado/schema"
+import { verificarCompletude } from "@/features/plano/completude"
 import { AVALIACOES, businessPlanSchema, secaoSchemas } from "@/features/plano/schema"
 import { schemasSalvaveis, type SecaoSalvavel } from "@/features/plano/secoes-salvaveis"
 
@@ -232,6 +233,31 @@ for (const campo of Object.keys(identificacao)) {
 }
 for (const secao of [...SECOES, "avaliacoes"]) caso(`plano ${secao} nulo`, "plano", { ...completo, [secao]: null })
 
+// O que falta para enviar o plano: a tela e o servidor precisam concordar.
+const PONTOS: [string, Caminho, unknown][] = [
+  ["resumo", ["sumario", "resumoNegocio"], TEXTO],
+  ["investimento", ["financeiro", "investimentoFixo", "moveis", "itens"], [{}]],
+  ["faturamento", ["financeiro", "faturamento", "produtos"], [{}]],
+  ["custos", ["financeiro", "custosFixos", "agua"], 0.01],
+]
+const semCustos: Caminho = ["financeiro", "custosFixos"]
+const essencial = PONTOS.reduce<unknown>((plano, [, caminho, valor]) => definir(plano, caminho, valor), identificacao)
+const incompletos: string[] = []
+function completude(nome: string, bruto: unknown) {
+  const entrada = comData("plano", bruto)
+  const pendencias = verificarCompletude(businessPlanSchema.parse(entrada)).map(({ codigo }) => codigo)
+  incompletos.push(JSON.stringify({ nome, entrada, pendencias }))
+}
+completude("vazio", identificacao)
+completude("essencial", essencial)
+completude("cheio", completo)
+for (const [nome, caminho] of PONTOS) completude(`sem ${nome}`, definir(essencial, caminho, undefined))
+completude("resumo só com espaços", definir(essencial, ["sumario", "resumoNegocio"], " \t\u00a0\ufeff "))
+completude("investimento em outros", definir(definir(essencial, ["financeiro", "investimentoFixo"], {}), ["financeiro", "investimentoFixo", "outros", "itens"], [{}]))
+completude("só serviços", definir(essencial, ["financeiro", "faturamento"], { servicos: [{}] }))
+completude("custos zerados", definir(essencial, semCustos, { agua: 0, outros: [] }))
+completude("custos em outros", definir(essencial, semCustos, { outros: [{}] }))
+
 // `ler_json` contra o `request.json()` das rotas: corpo em base64, porque nem todo corpo é UTF-8 válido.
 const bytes = (texto: string) => Buffer.from(texto, "utf8")
 const CORPOS: [string, Buffer][] = [
@@ -259,6 +285,6 @@ for (const [nome, corpo] of CORPOS) {
   corpos.push(JSON.stringify({ nome, corpo: corpo.toString("base64"), ...r }))
 }
 
-for (const [arquivo, linhas] of [["planos.json", casos], ["json.json", corpos]] as const)
+for (const [arquivo, linhas] of [["planos.json", casos], ["json.json", corpos], ["completude.json", incompletos]] as const)
   writeFileSync(new URL(`../backend/tests/paridade/${arquivo}`, import.meta.url), `[\n${linhas.join(",\n")}\n]\n`)
-console.log(`${casos.length} casos do plano e ${corpos.length} corpos`)
+console.log(`${casos.length} casos do plano, ${incompletos.length} de completude e ${corpos.length} corpos`)

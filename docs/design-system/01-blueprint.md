@@ -8,7 +8,7 @@ O blueprint mostra a Jornada Hard de ponta a ponta: o que cada pessoa faz, o que
 |---|---|---|
 | Empreendedor | Saber o próximo passo e concluir os documentos no prazo, em equipe | Jornada, Meus documentos e Equipe |
 | Mentor | Avaliar cada documento e orientar a startup com clareza | Avaliações e Startups |
-| CriarCE | Convidar mentores e vincular cada um às suas startups | Administração |
+| CriarCE | Convidar mentores, vincular cada um às suas startups e registrar a conclusão das fases sem documento | Administração |
 | Ivo Criativo | Guiar o empreendedor com uma fala curta em cada etapa | Telas da startup |
 | Visitante | Percorrer a proposta com usuários de teste | Protótipo navegável |
 | IA | Sugerir respostas por seção, sempre sujeitas à revisão da pessoa | Dentro dos documentos |
@@ -33,13 +33,40 @@ O blueprint mostra a Jornada Hard de ponta a ponta: o que cada pessoa faz, o que
 | **Empreendedor** | Responde às seções e revisa as sugestões da IA | Confirma o envio ao mentor | Acompanha a situação do documento | Lê a orientação e faz os ajustes, ou segue adiante |
 | **Mentor** | | Recebe o documento em Avaliações | Lê, decide, orienta e define o prazo | Acompanha a resposta da startup |
 | **Tela** | TelaDocumentos e TelaPreenchimento | TelaEnvio | TelaAvaliacoes e FormularioParecer | TelaAjustes ou TelaAceito |
-| **Ivo Criativo** | Apontando: indica qual documento vem primeiro. Pensando, em tamanho mini: dá uma dica na seção | De frente: confirma que tudo foi respondido | Não aparece | Pensando: acolhe os ajustes. Aprovando: celebra o aceite |
-| **O que a tela mostra** | Meus documentos, seções e sugestões | Quem recebe, a pausa na edição e o aviso por e-mail | Documento para leitura e formulário de parecer | Resultado, orientação, prazo, autoria e data |
+| **Ivo Criativo** | Apontando: indica qual documento vem primeiro. Pensando, em tamanho mini: dá uma dica na seção | De frente: confirma que o essencial foi preenchido, ou diz o que falta | Não aparece | Pensando: acolhe os ajustes. Aprovando: celebra o aceite |
+| **O que a tela mostra** | Meus documentos, seções e sugestões | Quem recebe, a pausa na edição e, quando configurado, o aviso por e-mail | Documento para leitura e formulário de parecer | Resultado, orientação, prazo, autoria e data |
 | **Componentes** | Personagem, CartaoDocumento, Campo | Personagem, Botao | BarraSuperior do mentor, FormularioParecer | Personagem, Parecer, Botao |
 | **Situação do documento** | Em preenchimento | Em avaliação | Em avaliação | Ajustes solicitados ou Aceito |
-| **Bastidores** | Salva as respostas e consulta a IA quando a pessoa pede | Pausa a edição e abre a leitura para o mentor | Registra o parecer, que não é editado depois | Reabre a edição ou conclui o documento, e avisa por e-mail |
-| **Momento de cuidado** | Não saber o que escrever | Receio de enviar algo incompleto | Critérios diferentes entre avaliações | Receber um pedido de ajuste como reprovação |
-| **Resposta do design** | Dica do Ivo, orientação "(i)" e sugestão da IA | Lista do que falta, com links, antes de confirmar | Resultado e orientação sempre obrigatórios | Fala acolhedora, texto completo do mentor e prazo por extenso |
+| **Bastidores** | Salva as respostas e consulta a IA quando a pessoa pede | Pausa a edição para toda a equipe e abre ao mentor a versão enviada | Registra o parecer, que não é editado depois | Reabre a edição ou conclui o documento, e avisa a equipe por e-mail, sem o conteúdo |
+| **Momento de cuidado** | Não saber o que escrever | Receio de enviar algo incompleto, ou envio de um colega durante a escrita | Critérios diferentes entre avaliações | Receber um pedido de ajuste como reprovação |
+| **Resposta do design** | Dica do Ivo, orientação "(i)" e sugestão da IA | Lista do que falta, com links, antes de confirmar. O texto que não entrou fica à vista para copiar | Resultado e orientação sempre obrigatórios | Fala acolhedora, texto completo do mentor e prazo por extenso |
+
+## Parte 3: avanço na jornada
+
+Chega na entrega 3.
+
+| Camada | 9. Concluir pelo documento | 10. Concluir pelo CriarCE | 11. Ver o avanço |
+|---|---|---|---|
+| **Quem age** | Mentor, ao aceitar o documento | Equipe do CriarCE | Empreendedor |
+| **O que faz** | Registra o aceite | Registra a conclusão de uma fase sem documento, ou a desfaz | Consulta o próximo passo, as fases e os selos |
+| **Tela** | FormularioParecer | TelaAdministracao, em "Fases" | TelaMapa |
+| **Ivo Criativo** | Aprovando, na TelaAceito | Não aparece | De frente: cumprimenta e indica o próximo passo |
+| **O que a tela mostra** | O aceite e o selo da fase | As 11 fases da startup, com quem conclui cada uma | Próximo passo com o prazo, situação de cada fase e selos com a conquista |
+| **Componentes** | Parecer, Selo | Etiqueta, Botao | CartaoFase, Etiqueta, Selo |
+| **Bastidores** | Conclui a fase ligada ao documento | Guarda autoria e data, também ao desfazer | Calcula tudo a cada leitura, sem cadastro à parte |
+| **Momento de cuidado** | Aceite por engano | Fase registrada na startup errada | Parecer que faltou avanço por uma falha de leitura |
+| **Resposta do design** | O mentor reabre com um novo parecer, e a fase e o selo deixam de constar | Confirmação com o nome da startup e o da fase | A falha tem mensagem própria e nunca aparece como ausência de avanço |
+
+**Quem conclui cada fase:** o aceite do Plano de Negócios conclui a fase 2. A fase 5 espera o Documento de Requisitos, da entrega 4. As demais são registradas pela equipe do CriarCE.
+
+### O próximo passo
+
+| Ordem | Quando há | O passo |
+|---|---|---|
+| 1 | Parecer com ajustes | Ver o parecer, com o prazo |
+| 2 | Plano em preenchimento | Continuar o plano |
+| 3 | Nenhum plano | Começar o plano |
+| 4 | Plano em avaliação ou aceito | A primeira fase aberta que depende do CriarCE, com o texto "A equipe do CriarCE registra esta conclusão." |
 
 ## Equipe e acompanhamento
 
@@ -66,7 +93,7 @@ Chegou na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com
 2. **Fala fixa.** Cada tela tem a sua. Ela usa o nome da pessoa e dados do app, como o prazo, e não é um chat.
 3. **O parecer é do mentor.** O Ivo não resume nem interpreta o que o mentor escreveu.
 4. **A sugestão é da IA.** O Ivo mostra o botão "Sugerir com IA", e o texto sugerido continua identificado como da IA.
-5. **Sem promessa de avanço.** Até a entrega 3, a fala do mapa não menciona fase atual nem concluída.
+5. **Avanço só confirmado.** A fala do mapa aponta o próximo passo e nunca antecipa uma conclusão. Até a entrega 3, ela não menciona avanço.
 6. **Celebração reservada.** A pose "aprovando" aparece só no documento aceito.
 7. **Onde não aparece.** Equipe já criada, convite, área do mentor, administração, relatórios em PDF e mensagens de erro.
 
@@ -92,7 +119,11 @@ Chegou na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com
 2. **Em preenchimento:** a startup escreve e revisa.
 3. **Em avaliação:** a edição fica pausada e o mentor avalia.
 4. **Ajustes solicitados:** a edição reabre, com orientação e prazo. A situação continua assim durante a edição, e o documento volta ao passo 3 depois do novo envio.
-5. **Aceito:** o documento fica concluído e só para leitura.
+5. **Aceito:** o documento fica concluído e só para leitura. Se for preciso corrigir, o mentor registra um novo parecer de ajustes, e o documento volta ao passo 4.
+
+Durante os ajustes, o mentor também pode enviar uma correção, com nova orientação ou prazo. O aceite só acontece depois do novo envio, porque vale para o texto que ele leu.
+
+Se o vínculo com o mentor termina, o documento continua em avaliação e passa ao próximo mentor, com o histórico.
 
 Cada documento é único e não tem versões. Os pareceres anteriores continuam no histórico.
 
@@ -113,11 +144,11 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 | Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
 | Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento: parecer com prazo, documento em avaliação e novo envio |
 | Helena Prado | Mentora | Avaliações: leitura dos documentos de Marina e Caio e parecer. Startups: só as vinculadas |
-| Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups |
+| Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups e, na entrega 3, conclusão de fases |
 
 **O que o protótipo mostra:** etapas 1 a 8, com o Plano de Negócios, o Documento de Requisitos e o Levantamento Técnico. A Lista de Compras aparece como "Aguardando o mentor".
 
-**O que fica para as entregas:** contas reais, envio da Lista de Compras, selos, IA e e-mails de verdade.
+**O que fica para as entregas:** contas reais, envio da Lista de Compras, IA e e-mails de verdade. Os selos e o avanço no mapa chegam ao protótipo na entrega 3.
 
 ## Quando cada parte chega
 
@@ -126,14 +157,14 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 | P | Protótipo navegável: etapas 1 a 8 com usuários de teste e dados fictícios |
 | 1 | Etapas 1 a 4, com o Ivo em boas-vindas, trilha e mapa, e Meus documentos com o Plano de Negócios |
 | 2 | Equipes, com o Ivo antes de criar a equipe, acesso do mentor e vínculo com as startups |
-| 3 | Etapas 6 a 8, com o Ivo em documentos, envio e parecer, situação das fases, missões e selos |
+| 3 | Etapas 6 a 11, com o Ivo em documentos, envio e parecer, situação das fases, próximo passo e selos |
 | 4 | Documento de Requisitos, Levantamento Técnico, Lista de Compras e a dica do Ivo no preenchimento, inclusive nas telas do Plano de Negócios |
 | 5 | Perguntas próprias de cada trilha |
 | 6 | Etapa 5 no Plano de Negócios: as telas atuais passam para o desenho da Jornada Hard, com as mesmas respostas e os mesmos cálculos |
 
 **Situação:** a entrega 1 está implementada, e o CriarCE a validou em 24/12/2026. A aprovação do texto de finalidade dos dados continua em aberto, à parte. A entrega 2 está implementada desde 25/12/2026 e aguarda a validação do CriarCE.
 
-**Ordem:** o código de uma entrega começa depois da validação da entrega anterior. Especificações, decisões e desenhos podem adiantar.
+**Ordem:** o código de uma entrega começa depois da validação da entrega anterior. Especificações, decisões e desenhos podem adiantar. A entrega 3 é uma exceção: em 25/12/2026, o código dela foi liberado antes da validação da entrega 2.
 
 A etapa 5 já funciona hoje para o Plano de Negócios, com ajuda da IA e sem a dica do Ivo. O relatório em PDF mantém o visual atual em todas as entregas.
 

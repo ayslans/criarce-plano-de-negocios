@@ -8,6 +8,7 @@ from typing import Any
 import asyncpg
 
 from criarce.banco import Conexao, Pool, assumir_conta, com_conta, voltar_ao_app
+from criarce.documentos.ciclo import exigir_editavel
 from criarce.erros import (
     Conflito,
     CopiaDivergente,
@@ -187,6 +188,17 @@ async def _linhas_ativas(con: Conexao, conta: Conta, *, travar: bool = False) ->
     )
 
 
+async def ler_id(con: Conexao, conta: Conta, entity_id: uuid.UUID) -> str | None:
+    """O id que a tela usa, enquanto o plano está ativo."""
+    linha = await con.fetchrow(
+        "select natural_key_hash, current_version as versao, pii_envelope from entities.entity_registry"
+        " where account_hash = $1 and entity_id = $2 and status = 'active'",
+        conta.account_hash,
+        entity_id,
+    )
+    return _abrir(conta, linha)["id"] if linha else None
+
+
 async def tem_plano_ativo(con: Conexao, conta: str) -> bool:
     """Só a existência, para quem não pode ler o documento. Na transação de quem chama, que volta ao papel do app."""
     await assumir_conta(con, "app_agent_rw", conta)
@@ -245,9 +257,12 @@ async def gravar_plano(
     """Cria ou versiona. `plano.id` deve ser o id canônico, como `ler_plano` o devolve.
 
     Com `motivo_remocao`, a nova versão é o tombstone: o conteúdo fica guardado, e o plano deixa de ser lido.
+    Lança `Conflito` se o plano está em avaliação ou aceito.
     """
     situacao = "tombstoned" if motivo_remocao else "active"
     atual = await _localizar(con, conta.account_hash, chaves, plano.id, travar=True)
+    if atual:
+        await exigir_editavel(con, conta.account_hash, atual["entity_id"])
     entity_id: uuid.UUID = atual["entity_id"] if atual else uuid.uuid4()
     versao: int = atual["versao"] + 1 if atual else 1
     natural: str = atual["natural_key_hash"] if atual else natural_key_hash(chaves, _TIPO, plano.id)
@@ -431,7 +446,7 @@ async def _segue_da_base(
     return referencia is not None and _dados(referencia, secao) == _dados(atual.plano, secao)
 
 
-def _erro(r: Recusa | Pendente | EmAndamento | Divergente) -> Exception:
+def erro_da_gravacao(r: Recusa | Pendente | EmAndamento | Divergente) -> Exception:
     if isinstance(r, Pendente):
         return IdempotenciaError(202, "Esta gravação aguarda aprovação.")
     if isinstance(r, EmAndamento):
@@ -473,7 +488,7 @@ class RepositorioPlanos:
             # Uma segunda tentativa só acontece porque a pessoa entrou em uma equipe durante a primeira.
             r = await executar(self._pool, conta, pedido, lambda con: efeito(con, conta, pessoal, tentativas > 1))
             if not isinstance(r, Gravado):
-                raise _erro(r)
+                raise erro_da_gravacao(r)
             return await self._resposta(conta, r)
 
         return await na_conta_atual(self._entrar, na_conta)
@@ -542,9 +557,9 @@ class RepositorioPlanos:
             await _conferir_saida(con, conta, self._chaves, atual, base, pedido.chave)
             if not atual:
                 return _NAO_ENCONTRADO
-            # shortcut: aceita aba aberta antes da entrega 2, exigir a base na entrega 3
-            # Só de quem nunca saiu de uma equipe: `_conferir_saida` já recusou as demais sem base.
-            if base and not await _segue_da_base(con, conta, pessoal, atual, secao, recebido, base):
+            # Antes de comparar a base: durante a pausa, a seção igual ou diferente recebe a mesma resposta.
+            await exigir_editavel(con, conta.account_hash, atual.entity_id)
+            if not base or not await _segue_da_base(con, conta, pessoal, atual, secao, recebido, base):
                 raise Conflito(
                     "secao_alterada", "Esta seção mudou depois que você a abriu. O seu texto não foi gravado."
                 )

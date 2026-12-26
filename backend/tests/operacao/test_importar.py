@@ -105,6 +105,30 @@ async def test_atualiza_o_plano_do_banco_quando_a_origem_e_mais_nova(
     assert await sem_login.obter(plano_id) == origem.obter(plano_id)
 
 
+# Só o plano enviado para avaliação fica de fora, com o motivo.
+async def test_copiar_respeita_a_pausa(
+    pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao, con: Con, pessoas: None
+) -> None:
+    enviado, livre = origem.dois_planos()
+    await importar(pool, chaves, origem)
+    await con.execute(
+        "insert into entities.documento_envios"
+        " (id, account_hash, equipe_id, tipo, entity_id, versao, natural_key_hash, enviado_por)"
+        " select gen_random_uuid(), account_hash, gen_random_uuid(), 'plano', entity_id, 1, natural_key_hash, $1"
+        " from entities.entity_registry where natural_key_hash = $2",
+        ANA,
+        natural_key_hash(chaves, "plano", enviado),
+    )
+    antes = await sem_login.obter(enviado)
+    for plano_id in (enviado, livre):
+        origem.salvar(plano_id, "capa", {"empresa": "Nova"})
+    resultado = await importar(pool, chaves, origem)
+    motivo = "Este documento está em avaliação. A edição volta quando o parecer chegar."
+    assert resultado == Resultado(atualizados=1, falhas=[(enviado, motivo)])
+    assert await sem_login.obter(enviado) == antes
+    assert await sem_login.obter(livre) == origem.obter(livre)
+
+
 async def test_nao_sobrescreve_plano_editado_no_banco_depois_da_edicao_ainda_nao_importada_da_origem(
     pool: Pool, chaves: Chaves, origem: Origem, sem_login: SemVersao
 ) -> None:

@@ -5,7 +5,7 @@ import { Sparkle, X } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { useFormContext, type FieldValues } from "react-hook-form"
-import { useSalvarRascunho } from "@/components/shared/contexto-rascunho"
+import { useSalvarRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { Button } from "@/components/ui/button"
 import { BLOCOS, VERSAO_CONSENTIMENTO, type BlocoAssistido, type BlocoId, type Rascunho } from "@/features/assistente/blocos"
 import {
@@ -32,7 +32,7 @@ const umaVez = (acao: () => void) => (evento: MouseEvent) => {
   if (evento.detail < 2) acao()
 }
 
-/** Botão "Sugerir com IA" do cartão. Só aparece quando o servidor informa que a IA está disponível. */
+/** Botão "Sugerir com IA" do cartão. Só aparece com a edição aberta e quando o servidor informa que a IA está disponível. */
 export function AssistenteSecao({ bloco }: { bloco: BlocoId }) {
   const { data: estado } = useQuery({
     queryKey: CHAVE,
@@ -40,7 +40,8 @@ export function AssistenteSecao({ bloco }: { bloco: BlocoId }) {
     enabled: !modoDemo,
     retry: repetirConsulta,
   })
-  return estado?.disponivel ? <DialogoAssistente bloco={bloco} consentido={estado.consentido} /> : null
+  const leitura = useSomenteLeitura()
+  return estado?.disponivel && !leitura ? <DialogoAssistente bloco={bloco} consentido={estado.consentido} /> : null
 }
 
 function DialogoAssistente({ bloco, consentido }: { bloco: BlocoId; consentido: boolean }) {

@@ -8,8 +8,8 @@ import { TituloTela } from "@/components/layout/TituloTela"
 import { estiloLeitura } from "@/components/shared/CampoFormulario"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Personagem } from "@/components/ui/personagem"
+import { FaixaSituacao } from "@/features/documentos/components/FaixaSituacao"
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
-import { AvisoLeitura } from "@/features/prototipo/components/FaixaDocumento"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
 import { SECOES, type SecaoDocumento } from "@/features/prototipo/secoes-documentos"
 import { responder, useGravacao } from "@/features/prototipo/store"
@@ -51,7 +51,7 @@ function Secao({ secao: { campo, titulo, ajuda, exemploIa }, valor, dica, travad
       <textarea
         aria-labelledby={`${campo}-titulo`}
         aria-describedby={`${campo}-ajuda`}
-        disabled={travado}
+        readOnly={travado}
         value={valor}
         onChange={(e) => mudar(e.target.value)}
         className={CAMPO_TEXTO}
@@ -116,7 +116,7 @@ export function TelaPreenchimento({ tipo }: { tipo: "requisitos" | "levantamento
           )}
           {!travado && !falhou && <p className="text-sm text-texto-suave">As respostas são salvas neste navegador enquanto você escreve.</p>}
         </div>
-        <AvisoLeitura situacao={situacao} />
+        {travado && <FaixaSituacao situacao={situacao} prazo={null} />}
         {SECOES[tipo].map((secao) => (
           <Secao
             key={secao.campo}

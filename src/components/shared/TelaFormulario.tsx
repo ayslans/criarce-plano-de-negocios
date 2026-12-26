@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { FormProvider, type FieldValues } from "react-hook-form"
 import { AvaliacaoConsultor } from "@/components/shared/AvaliacaoConsultor"
 import { DicaOrientacao } from "@/components/shared/BotaoOrientacao"
-import { ProvedorRascunho } from "@/components/shared/contexto-rascunho"
+import { ProvedorLeitura, ProvedorRascunho } from "@/components/shared/contexto-rascunho"
 import type { TelaFormulario as Tela } from "@/features/plano/useFormularioSecao"
 
 type Props<V extends FieldValues> = {
@@ -28,11 +28,11 @@ export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao
       </header>
       <FormProvider {...form}>
         <ProvedorRascunho value={salvarRascunho}>
-          <form noValidate onBlur={salvarRascunho} onSubmit={(e) => e.preventDefault()}>
-            <fieldset disabled={somenteLeitura} className="flex min-w-0 flex-col gap-6">
+          <ProvedorLeitura value={somenteLeitura}>
+            <form noValidate onBlur={salvarRascunho} onSubmit={(e) => e.preventDefault()} className="flex min-w-0 flex-col gap-6">
               {children}
-            </fieldset>
-          </form>
+            </form>
+          </ProvedorLeitura>
         </ProvedorRascunho>
       </FormProvider>
       {blocoAvaliacao && <AvaliacaoConsultor blocoId={blocoAvaliacao} />}

@@ -7,10 +7,11 @@ A Jornada Hard acompanha startups de hardware do CriarCE, da ideia ao DemoDay. E
 | Componente | Situação |
 |---|---|
 | BarraSuperior, Botao, Campo | No app com servidor e no protótipo navegável, com a paleta da marca. A barra tem versões para a startup, o mentor e o CriarCE. |
-| Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | No protótipo navegável e no app com servidor, desde a primeira entrega. |
+| Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | No protótipo navegável e no app com servidor, desde a primeira entrega. O CartaoFase ganha situação na entrega 3. |
+| Selo | Proposta para a entrega 3, nos dois. |
 | Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. No app com servidor, boas-vindas, trilha e mapa chegaram na entrega 1, e as demais chegam nas entregas 3 e 4. A TelaEquipe chegou aos dois na entrega 2, com o Ivo só antes de criar a equipe. |
 | CartaoDocumento | No protótipo navegável. No app com servidor, "Meus documentos" traz o Plano de Negócios em uma lista própria, e o cartão chega junto com os outros três documentos e o perfil do mentor. |
-| Parecer, FormularioParecer | No protótipo navegável. |
+| Parecer, FormularioParecer | No protótipo navegável. No app com servidor, chegam na entrega 3. |
 | UsuariosTeste, TelaAvaliacoes | No protótipo navegável, com quatro usuários de teste. No app com servidor, a TelaAvaliacoes chegou na entrega 2, ainda sem documentos, e recebe os envios na entrega 3. |
 | TelaEquipe, TelaStartupsMentor, TelaAdministracao | No app com servidor e no protótipo navegável, desde a entrega 2. |
 | AcessoMentor | No app com servidor, desde a entrega 2. No protótipo, os usuários de teste ocupam o lugar da entrada e do convite. |
@@ -31,7 +32,7 @@ O mentor tem acesso próprio, avalia todos os documentos que a startup preenche 
 1. **Em preenchimento:** a startup escreve e revisa.
 2. **Em avaliação:** a startup enviou o documento ao mentor, e a edição fica pausada.
 3. **Ajustes solicitados:** o parecer explica o que mudar e até quando, e a edição volta a ficar aberta.
-4. **Aceito:** o documento está concluído.
+4. **Aceito:** o documento está concluído. O mentor pode reabri-lo com um novo parecer de ajustes.
 
 Cada documento é único e não tem versões.
 
@@ -41,6 +42,15 @@ Cada documento é único e não tem versões.
 - Cada conta tem um só tipo: startup, mentor ou CriarCE. A tela usada para entrar nunca o define.
 - Ações que encerram algo pedem confirmação e dizem o efeito.
 
+**Avaliação e avanço na entrega 3**
+- O parecer do mentor é a única avaliação. Os campos "Avaliação do consultor" e "Parecer do consultor" deixam as telas do plano, e o que já foi preenchido continua no relatório.
+- Cada startup envia um só plano. A escolha acontece no primeiro envio e é definitiva.
+- Prazo vencido é informação. A startup continua a ajustar e a enviar.
+- O aceite do Plano de Negócios conclui a fase 2. A fase 5 espera o Documento de Requisitos, e a equipe do CriarCE registra as demais.
+- Cada fase concluída rende um Selo, com o texto da conquista. Se a conclusão deixa de valer, o selo também sai.
+- O próximo passo é um só e vem dos documentos e dos prazos. Nenhuma fase fica bloqueada.
+- A tela só promete o aviso por e-mail quando o envio está configurado.
+
 | Situação | Cor |
 |---|---|
 | Não iniciado | Contorno neutro, `borda` |
@@ -49,13 +59,20 @@ Cada documento é único e não tem versões.
 | Ajustes solicitados | Contorno e texto em vermelho, `negativo` |
 | Aceito | Fundo cheio na cor de `texto`, com sinal de confirmação |
 
+| Situação da fase | Cor |
+|---|---|
+| Próximo passo | A mesma de "Em avaliação" |
+| Concluída | A mesma de "Aceito" |
+| Em aberto | Sem etiqueta |
+
 ## Voz
 
 - Português do Brasil, formal e acolhedor, com frases curtas e afirmativas. Sem travessão.
 - O Ivo fala com a pessoa pelo nome: "Prazer, Marina! Agora me conte um pouco sobre a sua startup."
 - Diga o próximo passo com um verbo: "Continuar", "Seguir em Ideação", "Ver meus documentos".
 - O parecer orienta e nunca pune: diz o que está bom, o que ajustar e até quando. Prefira "Ajustes solicitados" a "Reprovado".
-- Prazos aparecem por extenso: "Faça os ajustes até 15 de janeiro de 2027."
+- Prazos aparecem por extenso: "Faça os ajustes até 15 de janeiro de 2027." Depois da data: "O prazo era 15 de janeiro de 2027. Você ainda pode ajustar e enviar."
+- A autoria do parecer usa o nome e a palavra "mentoria", sem supor o gênero.
 - Use "IA", e não "AI". Moeda no formato R$ 1.234,56.
 - Prometa só o que o app já faz.
 
@@ -117,5 +134,5 @@ O protótipo é o próprio app, publicado no GitHub Pages para que a equipe perc
 
 ## Pontos em aberto
 
-- Selos e situação das fases: dependem do perfil da equipe do CriarCE.
+- Nomes dos selos: propostos no guia do componente Selo, e o CriarCE pode revê-los.
 - Fora desta versão: abas, tabelas, gráficos, cartões de indicador e o painel de ajuda "(i)". Eles continuam no app e ganham desenho na entrega 6, com a passagem das telas do Plano de Negócios.
