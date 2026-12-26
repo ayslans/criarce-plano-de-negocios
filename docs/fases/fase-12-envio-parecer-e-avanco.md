@@ -39,7 +39,7 @@ Os 15 critérios da [especificação](../superpowers/specs/2026-12-24-envio-pare
 
 Feita em 25/12/2026, com pessoas e dados fictícios, em uma stack de teste separada (projeto `criarce-teste-e3`), com três réplicas da API e duas do app.
 
-**O que foi simulado.** A stack rodou em uma rede sem saída para a internet. No lugar do Resend, um serviço local recebeu os e-mails e guardou a chave de cada pedido. O código do app foi o mesmo da entrega, exceto a correção da data descrita abaixo, feita depois. Isso comprova o pedido de envio, e não a chegada do e-mail à caixa da pessoa.
+**O que foi simulado.** A stack rodou em uma rede sem saída para a internet. No lugar do Resend, um serviço local recebeu os e-mails e guardou a chave de cada pedido. O código do app foi o mesmo da entrega, exceto as correções descritas abaixo, feitas depois e cobertas por testes. Isso comprova o pedido de envio, e não a chegada do e-mail à caixa da pessoa.
 
 **Verificado**
 
@@ -52,10 +52,12 @@ Feita em 25/12/2026, com pessoas e dados fictícios, em uma stack de teste separ
 - **Telas com o servidor.** Mapa, "Meus documentos", envio, parecer, relatório, "Avaliações", "Startups", avaliação e administração com a lista de fases aberta: largura sem rolagem horizontal, um só título principal e alvos de 44 px, nos dois temas, em 360, 768, 1024 e 1440 px. O contraste foi medido em todas, menos na administração. O plano aceito aparece só para leitura, a etapa 6 se chama "Relatório", e o endereço antigo do parecer leva a ela.
 - **Protótipo.** Os oito critérios de V1, com as mesmas medidas, mais a página do design system. O envio, o parecer e o registro de uma fase foram feitos só com o teclado, com foco visível, Esc e volta do foco ao botão.
 
-**Corrigido na validação**
+**Corrigido na validação e na revisão independente**
 
 - Depois das 21 h, "Atualizado em" mostrava o dia seguinte no relatório e nos rascunhos, porque a data vinha em outro fuso. Agora mostra o dia de quem lê.
 - O smoke registrava pareceres mesmo com o envio de e-mails configurado, e um aviso chegou ao serviço simulado. Agora ele pula os pareceres nessa condição e avisa.
+- O parecer que o mentor ainda não enviou se perdia ao trocar de tela, recarregar ou sair. Agora ele continua ao trocar de tela, e fechar a página ou sair da conta pede confirmação (M3.8). As cinco conferências ficam em `avaliar.test.tsx` e `shell.test.tsx`.
+- Com o remetente de teste do Resend, a tela de envio prometia um e-mail que só chegaria ao dono da conta. Agora esse remetente não conta como envio configurado.
 
 **Não verificado**
 
@@ -68,6 +70,7 @@ Feita em 25/12/2026, com pessoas e dados fictícios, em uma stack de teste separ
 
 - Em "Meus documentos", o botão "Ver documento" do plano aceito abre primeiro o parecer, como no protótipo aprovado. O documento está a um passo dali.
 - Nas telas do plano, a partir de 1024 px, o botão do tema tem 40 px. A medida é anterior a esta fase, e essas telas recebem o novo desenho na entrega 6.
+- Se uma réplica da API parar por mais de dois minutos no meio de um aviso, a situação dele na fila pode voltar a "pendente". A chave do Resend impede que alguém receba o e-mail duas vezes.
 - O mentor encontra os documentos recebidos em "Avaliações" e não recebe e-mail a cada envio.
 
 ## Fora do escopo
