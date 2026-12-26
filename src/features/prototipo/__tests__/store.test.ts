@@ -137,6 +137,8 @@ describe("ações", () => {
   })
 })
 
+const CONCLUSOES = { marina: {}, caio: { 1: hojeMais(-5) } }
+
 describe("equipe e administração", () => {
   it("Caio começa em equipe com Bruna e com Helena, e Marina, sem equipe", async () => {
     const { usePrototipo } = await carregar()
@@ -176,6 +178,26 @@ describe("equipe e administração", () => {
     expect(levantamento).toEqual(antes.levantamento)
   })
 
+  it("a conclusão guarda a primeira data, só existe com equipe e sai ao desfazer", async () => {
+    const { concluirFase, desfazerFase, usePrototipo } = await carregar()
+    const conclusoes = () => usePrototipo.getState().conclusoes
+    concluirFase("caio", 3)
+    expect(conclusoes().caio).toEqual({ ...CONCLUSOES.caio, 3: hojeMais(0) })
+    concluirFase("caio", 1)
+    expect(conclusoes().caio[1]).toBe(CONCLUSOES.caio[1])
+    desfazerFase("caio", 1)
+    expect(conclusoes().caio).toEqual({ 3: hojeMais(0) })
+    expect(() => concluirFase("marina", 1)).toThrow("Esta equipe foi desfeita.")
+    expect(conclusoes().marina).toEqual({})
+  })
+
+  it("com a equipe desfeita, as conclusões não voltam em outra equipe", async () => {
+    const { criarEquipe, deixarEquipe, usePrototipo } = await carregar()
+    deixarEquipe("caio")
+    criarEquipe("caio")
+    expect(usePrototipo.getState().conclusoes.caio).toEqual({})
+  })
+
   it("a mudança feita em outra aba chega a esta", async () => {
     const { entrarComo, usePrototipo } = await carregar()
     entrarComo("helena")
@@ -204,7 +226,7 @@ describe("registro no navegador", () => {
     const startups = abrirPublicado()
     expect(startups.marina).toMatchObject({ trilha: "tracao", documentos: { requisitos: { situacao: "ajustes" } } })
     const { escolherTrilha, usePrototipo } = await carregar()
-    expect(usePrototipo.getState()).toEqual({ sessao: "marina", startups, equipes: { marina: null, caio: { colega: "integrante", mentoria: true } }, mentoraAtiva: true })
+    expect(usePrototipo.getState()).toEqual({ sessao: "marina", startups, equipes: { marina: null, caio: { colega: "integrante", mentoria: true } }, mentoraAtiva: true, conclusoes: CONCLUSOES })
     escolherTrilha("marina", "tracao")
     expect((await carregar()).usePrototipo.getState().startups).toEqual(startups)
     // Os planos, inclusive o da demonstração antiga, continuam como a pessoa os deixou.
@@ -222,7 +244,15 @@ describe("registro no navegador", () => {
     ["mentoraAtiva", { equipes: { marina, caio }, mentoraAtiva: "sim" }, { equipes: { marina, caio }, mentoraAtiva: true }],
   ])("%s com defeito volta ao inicial, e o restante permanece", async (_, mudanca, esperado) => {
     const startups = abrirPublicado(mudanca)
-    expect((await carregar()).usePrototipo.getState()).toEqual({ sessao: "marina", startups, ...esperado })
+    expect((await carregar()).usePrototipo.getState()).toEqual({ sessao: "marina", startups, conclusoes: CONCLUSOES, ...esperado })
+  })
+
+  it.each([
+    ["conclusoes", 5, CONCLUSOES],
+    ["conclusoes.caio", { marina: { 3: "2026-12-01" }, caio: { 1: "ontem" } }, { marina: { 3: "2026-12-01" }, caio: CONCLUSOES.caio }],
+  ])("%s com defeito volta ao inicial, e os documentos permanecem", async (_, conclusoes, esperado) => {
+    const startups = abrirPublicado({ conclusoes })
+    expect((await carregar()).usePrototipo.getState()).toMatchObject({ startups, conclusoes: esperado })
   })
 
   it("usuário que esta versão não conhece sai da sessão, e os documentos ficam depois de uma ação", async () => {

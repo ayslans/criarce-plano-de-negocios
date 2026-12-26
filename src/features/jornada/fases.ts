@@ -22,14 +22,15 @@ export const TRILHAS: Record<Trilha, Escolha> = {
   },
 }
 
-type Fase = { titulo: string; resumo: string; verificacao?: string; plano?: { rotulo: string; slug: string } }
+/** `documento`: o que conclui a fase ao ser aceito. Nas demais, quem registra é a equipe do CriarCE. */
+type Fase = { titulo: string; resumo: string; verificacao?: string; documento?: "plano" | "requisitos"; plano?: { rotulo: string; slug: string } }
 
 export const FASES: readonly Fase[] = [
   { titulo: "Desenvolvimento de Hardware", resumo: "Visão prática do caminho, da concepção à fabricação." },
-  { titulo: "Descoberta do problema e do cliente", resumo: "Definir o problema real e quem convive com ele.", plano: { rotulo: "Preencher Mercado", slug: "mercado" } },
+  { titulo: "Descoberta do problema e do cliente", resumo: "Definir o problema real e quem convive com ele.", documento: "plano", plano: { rotulo: "Preencher Mercado", slug: "mercado" } },
   { titulo: "Business Model Canvas", resumo: "Organizar o modelo de negócio em um único quadro.", plano: { rotulo: "Preencher Sumário e Marketing", slug: "sumario" } },
   { titulo: "Pesquisa e Benchmark", resumo: "Conhecer o mercado e comparar soluções.", plano: { rotulo: "Preencher Mercado e FOFA", slug: "fofa" } },
-  { titulo: "Levantamento de Requisitos", resumo: "Registrar o que o produto precisa fazer." },
+  { titulo: "Levantamento de Requisitos", resumo: "Registrar o que o produto precisa fazer.", documento: "requisitos" },
   { titulo: "Prova de Conceito", resumo: "Construir o protótipo que confirma a viabilidade técnica.", verificacao: "Com verificação" },
   { titulo: "Design de Case e Mecânico", resumo: "Desenvolver a forma física e as peças do produto.", verificacao: "Com verificação" },
   { titulo: "Produto Mínimo Viável", resumo: "Validar a proposta de valor com quem vai usar.", verificacao: "Com validação" },

@@ -53,7 +53,10 @@ def test_proximo_passo(
 
 def test_fases_iguais_as_do_app() -> None:
     do_app: Any = ler_json((PASTA / "fases.json").read_bytes())
-    assert [{"numero": f.numero, "titulo": f.titulo} for f in FASES] == do_app
+    assert do_app == [
+        {"numero": f.numero, "titulo": f.titulo, "documento": f.documento, "nome": f.selo, "texto": f.conquista}
+        for f in FASES
+    ]
 
 
 async def ler_avanco(cliente: Cliente) -> Any:

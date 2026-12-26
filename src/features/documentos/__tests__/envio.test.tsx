@@ -161,6 +161,18 @@ describe("envio na API", () => {
     expect(JSON.parse(envios()[0].body)).toEqual({ planoId: "p1", versao: `${DOC}.3` })
   })
 
+  it("o avanço já lido é relido depois do envio, para o mapa não pedir que a pessoa continue o plano", async () => {
+    const query = novoQuery()
+    const reler = vi.fn(async () => "novo")
+    query.setQueryDefaults(["avanco"], { queryFn: reler })
+    query.setQueryData(["avanco"], "antigo")
+    comQuery(<EnvioDaApi />, query)
+    await userEvent.click(await screen.findByRole("button", { name: "Enviar ao mentor" }))
+    await screen.findByText(/Documento enviado!/)
+    await vi.waitFor(() => expect(query.getQueryData(["avanco"])).toBe("novo"))
+    expect(reler).toHaveBeenCalledTimes(1)
+  })
+
   it("sem resposta, repete com a mesma chave", async () => {
     responder = () => Promise.reject(new TypeError("Failed to fetch"))
     comQuery(<EnvioDaApi />)

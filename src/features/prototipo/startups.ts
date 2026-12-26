@@ -1,5 +1,6 @@
 import type { StartupDoMentor } from "@/features/mentor/cliente-mentor"
-import { nomesDocumento, planoDaStartup, type Jornada, type StartupId, type TipoDocumento } from "@/features/prototipo/tipos"
+import { calcularAvanco } from "@/features/jornada/avanco"
+import { nomesDocumento, planoDaStartup, type EquipeDaStartup, type Jornada, type StartupId, type TipoDocumento } from "@/features/prototipo/tipos"
 
 export const nomeStartup = (id: StartupId, { perfil }: Jornada) => perfil?.startup ?? { marina: "Horta Viva", caio: "Maré Clara" }[id]
 
@@ -19,3 +20,7 @@ export const documentosPara = ({ documentos }: Jornada, tipos = Object.keys(nome
     const { situacao, enviadoEm, pareceres } = documentos[tipo]
     return { tipo, situacao, enviadoEm, prazo: situacao === "ajustes" ? pareceres.at(-1)!.prazo : null }
   })
+
+/** As conclusões são da equipe: sem ela, não contam. */
+export const avancoDe = ({ documentos }: Jornada, equipe: EquipeDaStartup | null, conclusoes: Record<number, string>) =>
+  calcularAvanco(documentos, equipe ? conclusoes : {})

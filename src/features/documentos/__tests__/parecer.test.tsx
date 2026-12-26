@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ParecerDaApi } from "@/features/documentos/components/ParecerDaApi"
 import { TelaParecer } from "@/features/documentos/components/TelaParecer"
 import type { Parecer } from "@/features/documentos/tipos"
+import { avancoCom } from "@/features/jornada/__tests__/api-falsa"
 import { comToken, responderDocumento, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
 
@@ -15,6 +16,8 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTh
 const AJUSTES: Parecer = { id: "p2", resultado: "ajustes", orientacao: "Detalhe <b>o preço</b>.", prazo: "2099-01-15", autoria: "Helena Prado", data: "2027-01-05T12:00:00.000Z" }
 const PRIMEIRO: Parecer = { ...AJUSTES, id: "p1", orientacao: "Inclua o público.", prazo: "2026-12-28", data: "2026-12-20T12:00:00.000Z" }
 const ACEITO: Parecer = { ...AJUSTES, id: "p3", resultado: "aceito", orientacao: "Pode seguir.", prazo: null }
+
+const SELO = { nome: "Problema e Cliente", texto: "Conquista de Problema e Cliente." }
 
 type Props = ComponentProps<typeof TelaParecer>
 const base: Props = { tipo: "plano", nome: "Marina Lopes", situacao: "ajustes", pareceres: [AJUSTES, PRIMEIRO], editar: "/planos/p1/capa", ler: "/planos/p1/relatorio" }
@@ -57,6 +60,19 @@ describe("tela do parecer", () => {
     expect(link("Ver documento")).toHaveAttribute("href", "/planos/p1/relatorio")
   })
 
+  it("aceito: o selo da fase aparece depois do parecer, com o texto da conquista, sem link", () => {
+    mostrar({ situacao: "aceito", pareceres: [ACEITO], selo: SELO })
+    const selo = screen.getByText(SELO.nome)
+    expect(screen.getByText(SELO.texto)).toBeInTheDocument()
+    expect(selo.closest("a, button")).toBeNull()
+    expect(screen.getByRole("article").compareDocumentPosition(selo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it("com o documento reaberto, o selo não aparece, mesmo que o avanço ainda não tenha sido relido", () => {
+    mostrar({ selo: SELO })
+    expect(screen.queryByText(SELO.nome)).not.toBeInTheDocument()
+  })
+
   it("sem nome, as falas continuam naturais", () => {
     const { unmount } = mostrar({ nome: null })
     expect(screen.getByText(/^A mentoria deixou orientações/)).toBeInTheDocument()
@@ -70,6 +86,7 @@ describe("parecer na API", () => {
   const json = (corpo: unknown, status = 200) => ({ ok: status < 400, status, json: async () => corpo })
   let pareceres: () => unknown
   let jornada: () => unknown
+  let avanco: () => unknown
 
   beforeEach(async () => {
     vi.stubGlobal(
@@ -77,6 +94,7 @@ describe("parecer na API", () => {
       comToken((url) => {
         if (url === "/api/jornada") return jornada()
         if (url === "/api/documentos/plano/pareceres") return pareceres()
+        if (url === "/api/jornada/avanco") return avanco()
         throw new Error(`Pedido inesperado: ${url}`)
       }),
     )
@@ -84,6 +102,7 @@ describe("parecer na API", () => {
     await renovarToken()
     responderDocumento({ situacao: "ajustes", planoId: "p1", prazo: AJUSTES.prazo, impedimento: null })
     pareceres = () => json({ pareceres: [AJUSTES, PRIMEIRO] })
+    avanco = () => json(avancoCom(null, { 1: "Fundamentos de Hardware", 2: SELO.nome }))
     jornada = () => json({ jornada: { perfil: { nome: "Marina Lopes" }, trilha: null }, nomeSugerido: null, equipe: null })
   })
   afterEach(() => vi.unstubAllGlobals())
@@ -111,6 +130,19 @@ describe("parecer na API", () => {
     abrir(<ParecerDaApi />)
     expect(await screen.findByText("Ainda não há parecer para este documento.")).toBeInTheDocument()
     expect(link("Ver meus documentos")).toHaveAttribute("href", "/planos")
+  })
+
+  it("aceito, traz o selo da fase do plano, e a falha do avanço não esconde o parecer", async () => {
+    responderDocumento({ situacao: "aceito", planoId: "p1", impedimento: null })
+    pareceres = () => json({ pareceres: [ACEITO] })
+    const { unmount } = abrir(<ParecerDaApi />)
+    expect(await screen.findByText(SELO.texto)).toBeInTheDocument()
+    expect(screen.queryByText("Fundamentos de Hardware")).not.toBeInTheDocument()
+    unmount()
+    avanco = () => json({}, 503)
+    abrir(<ParecerDaApi />)
+    expect(await screen.findByText("Pode seguir.")).toBeInTheDocument()
+    expect(screen.queryByText(SELO.nome)).not.toBeInTheDocument()
   })
 
   it("a falta do nome não esconde o parecer", async () => {

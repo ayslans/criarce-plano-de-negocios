@@ -165,14 +165,43 @@ describe("mapa", () => {
     expect(within(screen.getByRole("list")).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(
       ["mercado", "sumario", "fofa", "operacional", "relatorio"].map((slug) => `/planos/prototipo-marina/${slug}`),
     )
-    expect(fala()).toHaveTextContent("Olá, Marina! Estas são as 11 fases até o DemoDay.")
+    expect(fala()).toHaveTextContent("Olá, Marina! O seu próximo passo está logo abaixo.")
+    const passo = within(screen.getByRole("region", { name: "Próximo passo" }))
+    expect(passo.getByRole("link", { name: "Começar" })).toHaveAttribute("href", "/planos/prototipo-marina/capa")
+    expect(screen.queryByText("Selos conquistados")).not.toBeInTheDocument()
     expect(screen.getByText(/Horta Viva, na trilha Ideação e Desenvolvimento\./)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Editar perfil" })).toHaveAttribute("href", "/jornada/boas-vindas")
     expect(screen.getByRole("link", { name: "Trocar trilha" })).toHaveAttribute("href", "/jornada/trilha")
   })
 
+  it("Caio vê o parecer com o prazo e o selo da fase registrada; o aceite traz o selo do plano, e a reabertura o retira", () => {
+    entrarComo("caio")
+    abrir(<TelaMapa />)
+    const passo = () => within(screen.getByRole("region", { name: "Próximo passo" }))
+    const selos = () => within(screen.getByRole("region", { name: "Selos conquistados" })).getAllByRole("listitem").map((l) => l.querySelector("strong")!.textContent)
+    expect(passo().getByRole("link", { name: "Ver parecer" })).toHaveAttribute("href", "/documentos/plano/parecer")
+    expect(passo().getByText(`Faça os ajustes até ${formatarDataExtenso(hojeMais(10))}.`)).toBeInTheDocument()
+    expect(selos()).toEqual(["Fundamentos de Hardware"])
+    act(() => {
+      enviar("caio", "plano")
+      registrarParecer("caio", "plano", { resultado: "aceito", orientacao: "Pode seguir.", prazo: null })
+    })
+    expect(selos()).toEqual(["Fundamentos de Hardware", "Problema e Cliente"])
+    expect(passo().getByText("Fase 3, Business Model Canvas")).toBeInTheDocument()
+    act(() => registrarParecer("caio", "plano", { resultado: "ajustes", orientacao: "Revise.", prazo: hojeMais(5) }))
+    expect(selos()).toEqual(["Fundamentos de Hardware"])
+  })
+
+  it("sem equipe, as conclusões do CriarCE não contam", () => {
+    entrarComo("caio")
+    act(() => usePrototipo.setState(({ equipes }) => ({ equipes: { ...equipes, caio: null } })))
+    abrir(<TelaMapa />)
+    expect(screen.queryByText("Selos conquistados")).not.toBeInTheDocument()
+  })
+
   it.each([
     ["Preencher Mercado", "em-preenchimento"],
+    ["Começar", "em-preenchimento"],
     ["Ver Relatório", "nao-iniciado"],
   ])("%s deixa o plano %s", async (nome, situacao) => {
     completar()

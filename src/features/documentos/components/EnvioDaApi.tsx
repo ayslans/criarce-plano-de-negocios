@@ -9,6 +9,7 @@ import { enviarDocumento } from "@/features/documentos/cliente-documentos"
 import { TelaEnvio, type Candidato } from "@/features/documentos/components/TelaEnvio"
 import { CHAVE_DOCUMENTOS, useDocumentos } from "@/features/documentos/situacao"
 import { editavel, type Documentos } from "@/features/documentos/tipos"
+import { CHAVE_AVANCO } from "@/features/jornada/avanco"
 import { lerJornada } from "@/features/jornada/cliente-jornada"
 import { clientePlanos, novaChave, repetirConsulta, type PlanoAberto } from "@/features/plano/cliente-planos"
 import { faltasDoPlano } from "@/features/plano/completude"
@@ -81,6 +82,8 @@ export function EnvioDaApi() {
       // Uma releitura pedida antes do envio traria a situação antiga de volta.
       await queryClient.cancelQueries({ queryKey: CHAVE_DOCUMENTOS })
       queryClient.setQueryData<Documentos>(CHAVE_DOCUMENTOS, (lidos) => lidos && { ...lidos, documentos: lidos.documentos.map((d) => (d.tipo === enviado.tipo ? enviado : d)) })
+      // O mapa não pode abrir pedindo que a pessoa continue o que acabou de enviar.
+      void queryClient.invalidateQueries({ queryKey: CHAVE_AVANCO, refetchType: "all" })
     } catch (erro) {
       if (!(erro instanceof RecusaError)) throw erro
       pedido.current = undefined

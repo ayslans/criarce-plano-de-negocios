@@ -35,6 +35,9 @@ export const USUARIOS: readonly Usuario[] = [
   },
 ]
 
+/** A data de cada fase que o CriarCE registrou. */
+export const conclusoesIniciais = (): Record<StartupId, Record<number, string>> => ({ marina: {}, caio: { 1: hojeMais(-5) } })
+
 /** Participa da equipe de Caio e não é usuária de teste. */
 export const BRUNA = { id: "bruna", nome: "Bruna Reis", funcao: "Produto" }
 

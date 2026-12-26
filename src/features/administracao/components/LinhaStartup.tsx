@@ -6,6 +6,7 @@ import { AvisoFalha } from "@/components/shared/AvisoFalha"
 import { estiloControle } from "@/components/shared/CampoFormulario"
 import { Confirmacao } from "@/components/shared/Confirmacao"
 import { Button } from "@/components/ui/button"
+import { FasesDaStartup } from "@/features/administracao/components/FasesDaStartup"
 import type { AcoesAdministracao, Mentor, Startup } from "@/features/administracao/tipos"
 import { RecusaError } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -21,7 +22,7 @@ type Props = {
   startup: Startup
   /** Só os que têm acesso. */
   mentores: Mentor[]
-  acoes: Pick<AcoesAdministracao, "vincular" | "encerrarVinculo">
+  acoes: Pick<AcoesAdministracao, "vincular" | "encerrarVinculo" | "concluirFase" | "desfazerFase">
 }
 
 export function LinhaStartup({ startup, mentores, acoes }: Props) {
@@ -29,6 +30,7 @@ export function LinhaStartup({ startup, mentores, acoes }: Props) {
   const campo = useRef<HTMLSelectElement>(null)
   const resumo = useRef<HTMLDivElement>(null)
   const [escolha, setEscolha] = useState("")
+  const [aberta, setAberta] = useState(false)
   // Guardado ao abrir a confirmação: se a lista mudar com ela aberta, a pergunta e o efeito continuam sobre o mesmo vínculo.
   const [encerrando, setEncerrando] = useState<{ origem: HTMLElement; vinculoId: string; mentor: string }>()
   // Quem perdeu o acesso sai das opções, e não pode continuar escolhido sem aparecer.
@@ -60,6 +62,19 @@ export function LinhaStartup({ startup, mentores, acoes }: Props) {
     if (!isPending) vinculo.mutate(escolhido)
   }
 
+  const fases = !desfeita && (
+    <Button
+      variant="outline"
+      className="min-h-11"
+      aria-label={`Fases: ${nome}`}
+      aria-expanded={aberta}
+      aria-controls={aberta ? `fases-${id}` : undefined}
+      onClick={() => setAberta(!aberta)}
+    >
+      Fases
+    </Button>
+  )
+
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-borda py-3">
       <div ref={resumo} tabIndex={-1} className="min-w-0 flex-[1_1_220px] text-sm wrap-anywhere">
@@ -69,15 +84,20 @@ export function LinhaStartup({ startup, mentores, acoes }: Props) {
         {!desfeita && !mentor && mentores.length === 0 && <p>Convide um mentor para definir quem acompanha.</p>}
       </div>
       <div className={cn("flex min-w-0 flex-col gap-2", escolhe ? "flex-[0_1_440px]" : "max-w-[440px]")}>
-        {mentor && vinculoId && (
-          <Button
-            variant="outline"
-            className="min-h-11 self-start md:self-end"
-            aria-label={`Encerrar vínculo: ${nome}`}
-            onClick={(e) => setEncerrando({ origem: e.currentTarget, vinculoId, mentor: mentor.nome })}
-          >
-            Encerrar vínculo
-          </Button>
+        {!escolhe && (
+          <div className="flex flex-wrap gap-2 empty:hidden md:justify-end">
+            {fases}
+            {mentor && vinculoId && (
+              <Button
+                variant="outline"
+                className="min-h-11"
+                aria-label={`Encerrar vínculo: ${nome}`}
+                onClick={(e) => setEncerrando({ origem: e.currentTarget, vinculoId, mentor: mentor.nome })}
+              >
+                Encerrar vínculo
+              </Button>
+            )}
+          </div>
         )}
         {escolhe && (
           <form noValidate onSubmit={enviar} className="flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -105,6 +125,7 @@ export function LinhaStartup({ startup, mentores, acoes }: Props) {
             <Button type="submit" variant="outline" className="min-h-11 aria-disabled:opacity-50" aria-label={`Vincular mentor: ${nome}`} disabled={isPending} focusableWhenDisabled>
               Vincular mentor
             </Button>
+            {fases}
           </form>
         )}
         {/* No mesmo lugar quando a linha muda de forma: a explicação não some com o campo. */}
@@ -112,6 +133,7 @@ export function LinhaStartup({ startup, mentores, acoes }: Props) {
           <AvisoFalha erro={erro} acao="concluir" />
         </div>
       </div>
+      {aberta && <FasesDaStartup startup={startup} acoes={acoes} resumo={resumo} />}
       {encerrando && (
         <Confirmacao
           titulo={`Encerrar o vínculo de ${encerrando.mentor} com a ${nome}?`}

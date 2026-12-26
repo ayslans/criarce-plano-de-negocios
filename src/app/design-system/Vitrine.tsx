@@ -11,7 +11,9 @@ import { CartaoFase } from "@/components/ui/cartao-fase"
 import { Etiqueta } from "@/components/ui/etiqueta"
 import { Passos } from "@/components/ui/passos"
 import { Personagem } from "@/components/ui/personagem"
+import { Selo } from "@/components/ui/selo"
 import { FASES, TRILHAS } from "@/features/jornada/fases"
+import { SELOS } from "@/features/jornada/selos"
 import type { Trilha } from "@/features/jornada/tipos"
 
 const CORES = [
@@ -128,11 +130,15 @@ export function Vitrine() {
 
       <Secao titulo="Cartão de fase">
         <ol className={GRADE}>
-          {[4, 5, 6].map((numero) => {
+          {([[1, "concluida"], [2, "proximo"], [6]] as const).map(([numero, situacao]) => {
             const { titulo, resumo, verificacao } = FASES[numero - 1]
-            return <CartaoFase key={numero} numero={numero} titulo={titulo} resumo={resumo} verificacao={verificacao} />
+            return <CartaoFase key={numero} numero={numero} titulo={titulo} resumo={resumo} verificacao={verificacao} situacao={situacao} />
           })}
         </ol>
+      </Secao>
+
+      <Secao titulo="Selo">
+        <Selo {...SELOS[0]} />
       </Secao>
 
       <Secao titulo="Campos">
