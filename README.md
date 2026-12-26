@@ -134,7 +134,7 @@ As funcionalidades abaixo são as do app com servidor.
 | Entrada | Login com Google, com e-mail e senha ou com código por e-mail, ao lado das startups do portfólio [criarce.info](https://criarce.info) |
 | Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases, com o próximo passo e os selos conquistados, e Meus documentos, com o Plano de Negócios |
 | Equipe | Convite de colegas por e-mail, edição do mesmo plano ao mesmo tempo e escolha da pessoa quando dois textos disputam uma seção |
-| Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação do plano de cada uma, sem o conteúdo |
+| Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação do plano de cada uma, e o parecer sobre a versão enviada |
 | Administração | Convites de mentores, acessos e vínculos com as startups, para a equipe do CriarCE |
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
@@ -143,7 +143,7 @@ As funcionalidades abaixo são as do app com servidor.
 | Envio e parecer | Envio do plano ao mentor, com a edição pausada durante a avaliação, parecer com orientação e prazo, e reabertura de um plano aceito |
 | Relatório | Versão para impressão, com a lista do que falta preencher |
 | Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
-| Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe |
+| Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe. O mentor vinculado lê só a versão enviada para avaliação |
 
 ### Tecnologias
 

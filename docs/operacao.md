@@ -100,7 +100,7 @@ Opção ao lado do Google: a pessoa entra com e-mail e senha ou com um código d
 
 O remetente padrão serve só para teste: o Resend entrega apenas ao e-mail da própria conta. Para enviar a outras pessoas, verifique um domínio em **Domains** e defina `RESEND_FROM` com um endereço dele. As variáveis do [login com Google](#login-com-google) continuam obrigatórias.
 
-Com as duas variáveis definidas, cada pessoa da equipe recebe um e-mail quando chega um parecer do mentor. Ele traz o nome do documento e o link para Meus documentos, sem o conteúdo. A própria API lê a fila `ledger.outbox_events` a cada 30 segundos e faz até cinco tentativas, a última em cerca de 7 horas. Um aviso que não pôde ser enviado fica na fila com o código do Resend, para consulta no pgAdmin:
+Com as duas variáveis definidas, e um remetente que não seja o de teste (`@resend.dev`), cada pessoa da equipe recebe um e-mail quando chega um parecer do mentor. Ele traz o nome do documento e o link para Meus documentos, sem o conteúdo. A própria API lê a fila `ledger.outbox_events` a cada 30 segundos e faz até cinco tentativas, a última em cerca de 7 horas. Um aviso que não pôde ser enviado fica na fila com o código do Resend, para consulta no pgAdmin:
 
 ```sql
 select created_at, attempts, last_error from ledger.outbox_events where status = 'dead_letter' order by created_at;
