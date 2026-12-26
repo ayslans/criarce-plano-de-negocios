@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Teste de fumaça da stack: balanceamento, login com Bearer, divisão entre API e Next.js, gravação/leitura de plano e
-# jornada via Nginx, tipos de conta, equipe de duas pessoas, pgvector, leitura do banco pelas réplicas, limite de tentativas
-# de login e, com a IA configurada, a base dela. Nenhum e-mail é enviado: o convite da equipe é gravado direto no banco.
+# jornada via Nginx, tipos de conta, equipe de duas pessoas, envio, parecer e avanço, pgvector, leitura do banco pelas réplicas, limite de tentativas
+# de login e, com a IA configurada, a base dela. Nenhum e-mail é enviado: o convite da equipe é gravado direto no banco,
+# e o parecer, que avisa a equipe, é pulado quando a stack tem o envio configurado.
 # Precisa das variáveis de login com que a stack subiu (.env ou ambiente). Tudo o que ele cria no banco é apagado no fim.
 # Outra stack: COMPOSE_PROJECT_NAME (padrão criarce), COMPOSE_FILE e BASE, com a mesma origem de APP_FRONTEND_URL.
 set -euo pipefail
@@ -15,6 +16,7 @@ ARQUIVO="smoke-containers.webp"
 EMAIL="smoke@criarce.invalid"
 COLEGA="smoke-colega@criarce.invalid"
 MENTOR="smoke-mentor@criarce.invalid"
+CRIARCE="smoke-criarce@criarce.invalid"
 TOKEN=$(openssl rand -hex 32)
 COOKIE="Cookie: criarce_sessao=$TOKEN"
 
@@ -22,7 +24,7 @@ falhar() { echo "FALHOU: $*" >&2; exit 1; }
 psql_stack() { docker compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME" -tA -c "$1"; }
 inserir_portfolio() { psql_stack "insert into startups_portfolio (arquivo, nome, segmento, descricao, ordem) values ('$ARQUIVO', '$1', 'smoke', 'smoke', 0) on conflict (arquivo) do nothing" >/dev/null; }
 # Pessoas do smoke, e as contas delas e das equipes delas; as demais nunca entram na limpeza.
-PESSOAS="(select id from users where email in ('$EMAIL', '$COLEGA', '$MENTOR'))"
+PESSOAS="(select id from users where email in ('$EMAIL', '$COLEGA', '$MENTOR', '$CRIARCE'))"
 CONTA="(select account_hash from security.accounts where external_subject_ref in (
   select id::text from users where id in $PESSOAS union all select 'equipe:' || equipe_id from equipe_pessoas where usuario_id in $PESSOAS))"
 # Os gatilhos append-only valem também para o superusuário; `replica` os desliga só nesta transação.
@@ -38,6 +40,8 @@ limpar() {
     delete from idempotency.keys where account_hash in $CONTA;
     delete from entities.dedup_candidates where account_hash in $CONTA;
     delete from entities.entity_aliases where account_hash in $CONTA;
+    delete from entities.pareceres where account_hash in $CONTA;
+    delete from entities.documento_envios where account_hash in $CONTA;
     delete from entities.entity_versions where account_hash in $CONTA;
     delete from entities.entity_registry where account_hash in $CONTA;
     delete from entities.jornadas where account_hash in $CONTA;
@@ -45,6 +49,7 @@ limpar() {
     set local session_replication_role = origin;
     delete from startups_portfolio where arquivo = '$ARQUIVO';
     delete from vinculos where equipe_id in (select equipe_id from smoke_equipes) or mentor_id in $PESSOAS;
+    delete from fase_conclusoes where equipe_id in (select equipe_id from smoke_equipes);
     delete from convites where equipe_id in (select equipe_id from smoke_equipes);
     delete from equipe_pessoas where equipe_id in (select equipe_id from smoke_equipes);
     delete from equipes where id in (select equipe_id from smoke_equipes);
@@ -259,14 +264,72 @@ lida=$(pedir "$bia" GET "/api/plans/$id")
 { grep -qF 'Smoke Texto da Ana' <<<"$lida" && grep -qF 'Smoke Texto da Bia' <<<"$lida"; } || falhar "o plano não reúne os textos das duas"
 ! grep -qF 'Smoke Texto Perdido' <<<"$lida" || falhar "a gravação recusada mudou o plano"
 
+echo "8) envio, pausa e parecer"
+enviar() { pedir "$ana" POST /api/documentos/plano/envio -H "Idempotency-Key: smoke-$(openssl rand -hex 16)" -d "{\"planoId\":\"$id\",\"versao\":\"$1\"}"; }
+do_mentor="/api/mentor/startups/$equipe/documentos/plano"
+# avaliar <resultado> <prazo, em JSON>: sobre o envio e o parecer que o mentor acabou de ler.
+avaliar() {
+  local lido envio visto
+  lido=$(corpo_em "$(pedir "$mentor" GET "$do_mentor")")
+  envio=$(sed -n 's/.*"envioId":"\([^"]*\)".*/\1/p' <<<"$lido")
+  visto=$(sed -n 's/.*"pareceres":\[{"id":"\([^"]*\)".*/"\1"/p' <<<"$lido")
+  pedir "$mentor" POST "$do_mentor/pareceres" -H "Idempotency-Key: smoke-$(openssl rand -hex 16)" \
+    -d "{\"resultado\":\"$1\",\"orientacao\":\"Smoke Orientacao\",\"prazo\":$2,\"envioId\":\"$envio\",\"parecerVisto\":${visto:-null}}"
+}
+avanco() { corpo_em "$(pedir "$ana" GET /api/jornada/avanco)"; }
+criarce=$(entrar "$CRIARCE" criarce)
+resposta=$(gravar "$ana" financeiro '{"investimentoFixo":{"moveis":{"itens":[{"descricao":"Bancada","valor":900}]}},"faturamento":{"produtos":[{"descricao":"Boia","quantidade":10,"preco":50}]},"custosFixos":{"agua":80}}' "$(versao_em "$lida")")
+exigir "$resposta" 200 "a gravação do financeiro"
+versao=$(versao_em "$resposta")
+resposta=$(enviar "$versao")
+exigir "$resposta" 409 "o envio sem mentor"
+grep -qF '"motivo":"sem_mentor"' <<<"$resposta" || falhar "o envio sem mentor veio sem o motivo$(erro_em "$(corpo_em "$resposta")")"
+exigir "$(pedir "$mentor" GET "$do_mentor")" 403 "o mentor sem vínculo"
+psql_stack "insert into vinculos (mentor_id, equipe_id, criado_por)
+  select m.id, '$equipe', c.id from users m, users c where m.email = '$MENTOR' and c.email = '$CRIARCE'" >/dev/null
+exigir "$(enviar "$versao")" 201 "o envio do plano"
+resposta=$(gravar "$bia" sumario '{"resumoNegocio":"Smoke Texto na Pausa"}' "$versao")
+exigir "$resposta" 409 "a gravação durante a avaliação"
+grep -qF '"motivo":"documento_em_avaliacao"' <<<"$resposta" || falhar "a pausa veio sem o motivo$(erro_em "$(corpo_em "$resposta")")"
+resposta=$(pedir "$mentor" GET "$do_mentor")
+exigir "$resposta" 200 "o documento enviado, para o mentor,"
+{ grep -qF 'Smoke Texto da Ana' <<<"$resposta" && ! grep -qF 'Smoke Texto na Pausa' <<<"$resposta"; } || falhar "o mentor não lê o texto enviado"
+if grep -qF '"avisoPorEmail":true' <<<"$(pedir "$ana" GET /api/documentos)"; then
+  echo "   parecer pulado: esta stack avisa a equipe por e-mail"
+else
+  exigir "$(avaliar ajustes "\"$(date -d '+10 days' +%F)\"")" 201 "o parecer com ajustes"
+  grep -qF '"proximo":{"tipo":"parecer","fase":2,"prazo":"' <<<"$(avanco)" || falhar "o próximo passo não é o parecer"
+  resposta=$(gravar "$bia" sumario '{"resumoNegocio":"Smoke Texto Ajustado"}' "$versao")
+  exigir "$resposta" 200 "a gravação durante os ajustes"
+  exigir "$(enviar "$(versao_em "$resposta")")" 201 "o novo envio"
+  exigir "$(avaliar aceito null)" 201 "o aceite"
+  [ "$(corpo_em "$(pedir "$bia" GET /api/documentos/plano/pareceres)" | grep -oF '"orientacao":"Smoke Orientacao"' | wc -l)" = 2 ] || falhar "a colega não lê os dois pareceres"
+  grep -qF '"nome":"Problema e Cliente"' <<<"$(avanco)" || falhar "o aceite não concluiu a fase 2"
+  abertos=$(psql_stack "select count(*), count(*) filter (where to_jsonb(p)::text like '%Smoke%' or position(convert_to('Smoke Orientacao', 'UTF8') in envelope) > 0)
+    from entities.pareceres p where account_hash in $CONTA")
+  [ "$abertos" = "2|0" ] || falhar "pareceres da conta, e quantos estão em texto claro: $abertos, esperado 2|0"
+  exigir "$(avaliar ajustes "\"$(date -d '+10 days' +%F)\"")" 201 "a reabertura"
+  ! grep -qF '"nome":"Problema e Cliente"' <<<"$(avanco)" || falhar "a fase 2 continua concluída depois da reabertura"
+fi
+
+echo "9) conclusão de fases pelo CriarCE"
+fases="/api/administracao/startups/$equipe/fases"
+exigir "$(pedir "$ana" POST "$fases/1/concluir")" 403 "a conclusão pedida pela startup"
+exigir "$(pedir "$mentor" POST "$fases/1/concluir")" 403 "a conclusão pedida pelo mentor"
+exigir "$(pedir "$criarce" POST "$fases/2/concluir")" 409 "a conclusão de uma fase por documento"
+exigir "$(pedir "$criarce" POST "$fases/1/concluir")" 204 "a conclusão da fase 1"
+grep -qF '"nome":"Fundamentos de Hardware"' <<<"$(avanco)" || falhar "a fase 1 não aparece concluída"
+exigir "$(pedir "$criarce" POST "$fases/1/desfazer")" 204 "o desfazer da fase 1"
+! grep -qF '"nome":"Fundamentos de Hardware"' <<<"$(avanco)" || falhar "a fase 1 continua concluída depois de desfeita"
+
 exigir "$(pedir "$bia" POST /api/equipe/sair -d "{\"equipe\":\"$equipe\"}")" 204 "a saída da equipe"
 exigir "$(pedir "$bia" GET "/api/plans/$id")" 404 "o plano da equipe, para quem saiu,"
 exigir "$(pedir "$ana" GET "/api/plans/$id")" 200 "o plano da equipe, para quem ficou,"
 
-echo "8) extensão pgvector"
+echo "10) extensão pgvector"
 [ -n "$(psql_stack "select extversion from pg_extension where extname='vector'")" ] || falhar "extensão vector ausente"
 
-echo "9) réplicas leem startups_portfolio"
+echo "11) réplicas leem startups_portfolio"
 nome="Smoke Containers $(date +%s)"
 inserir_portfolio "$nome"
 for i in 1 2 3; do
@@ -274,7 +337,7 @@ for i in 1 2 3; do
   grep -qF "$nome" <<<"$corpo" || falhar "/entrar sem '$nome' na requisição $i"
 done
 
-echo "10) limite de tentativas de login por IP"
+echo "12) limite de tentativas de login por IP"
 # Mais pedidos do que a rajada de 20: ao menos um é recusado, mesmo logo depois de outra execução.
 # O limite é por IP: por cerca de 40 s, o login por e-mail desta máquina também o encontra.
 recusada=""
@@ -289,9 +352,9 @@ for esperado in "Content-Type: application/json" "Retry-After: 60" "Cache-Contro
 done
 
 if [ -z "$IA_LEITURA" ]; then
-  echo "11) base da IA: pulada, sem IA_DB_SENHA_LEITURA"
+  echo "13) base da IA: pulada, sem IA_DB_SENHA_LEITURA"
 else
-  echo "11) base da IA isolada dos planos"
+  echo "13) base da IA isolada dos planos"
   ia_dono "delete from documents where tenant_id = 'smoke';
     with d as (insert into documents (tenant_id, source_uri, filename, content_hash)
       values ('smoke', 'smoke', 'smoke', repeat('0', 64)) returning id)
@@ -325,10 +388,10 @@ else
   [ "$atributos" = 2 ] || falhar "papéis da IA com atributos inesperados"
 fi
 
-echo "12) limpeza"
+echo "14) limpeza"
 limpar_tudo
 restou=$(psql_stack "select (select count(*) from users where id in $PESSOAS) + (select count(*) from equipes where id = '$equipe')
-  + (select count(*) from security.accounts where external_subject_ref = 'equipe:$equipe') + (select count(*) from convites where email in ('$EMAIL', '$COLEGA', '$MENTOR'))")
+  + (select count(*) from security.accounts where external_subject_ref = 'equipe:$equipe') + (select count(*) from convites where email in ('$EMAIL', '$COLEGA', '$MENTOR', '$CRIARCE'))")
 [ "$restou" = 0 ] || falhar "a limpeza deixou $restou linhas"
 
 echo "OK"

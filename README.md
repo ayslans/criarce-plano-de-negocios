@@ -132,7 +132,7 @@ As funcionalidades abaixo são as do app com servidor.
 | Área | O que oferece |
 | --- | --- |
 | Entrada | Login com Google, com e-mail e senha ou com código por e-mail, ao lado das startups do portfólio [criarce.info](https://criarce.info) |
-| Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases e Meus documentos, com o Plano de Negócios |
+| Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases, com o próximo passo e os selos conquistados, e Meus documentos, com o Plano de Negócios |
 | Equipe | Convite de colegas por e-mail, edição do mesmo plano ao mesmo tempo e escolha da pessoa quando dois textos disputam uma seção |
 | Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação do plano de cada uma, sem o conteúdo |
 | Administração | Convites de mentores, acessos e vínculos com as startups, para a equipe do CriarCE |
@@ -191,7 +191,7 @@ O design system da Jornada Hard é a proposta aprovada do produto. Toda decisão
 
 As prévias abrem no navegador depois de clonar o repositório, sem instalar nada.
 
-**Onde a proposta está hoje.** O app com servidor traz as duas primeiras entregas: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios, e depois equipes, acesso do mentor e administração do CriarCE. As páginas da [fase 10](docs/fases/fase-10-jornada-hard.md) e da [fase 11](docs/fases/fase-11-equipes-e-mentores.md) registram o que foi verificado. Os outros documentos, o envio e o parecer funcionam só no protótipo e chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
+**Onde a proposta está hoje.** O app com servidor traz as três primeiras entregas: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios; depois equipes, acesso do mentor e administração do CriarCE; e agora o envio do plano, o parecer da mentoria e o avanço pelas fases, com selos. As páginas da [fase 10](docs/fases/fase-10-jornada-hard.md), da [fase 11](docs/fases/fase-11-equipes-e-mentores.md) e da [fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md) registram o que foi verificado. Os outros documentos funcionam só no protótipo e chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
@@ -416,8 +416,8 @@ O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FO
 - [x] Design system da Jornada Hard e protótipo navegável, com usuários de teste
 - [x] Primeira entrega da Jornada Hard no app com servidor: boas-vindas, trilha, mapa e Meus documentos ([fase 10](docs/fases/fase-10-jornada-hard.md))
 - [x] Segunda entrega da Jornada Hard: equipes, acesso do mentor e administração do CriarCE ([fase 11](docs/fases/fase-11-equipes-e-mentores.md))
-- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: envio e parecer, novos documentos, perguntas por trilha e plano no novo desenho
-- [ ] Envio do plano ao mentor ([#50](https://github.com/ayslans/criarce-plano-de-negocios/issues/50), [#51](https://github.com/ayslans/criarce-plano-de-negocios/issues/51))
+- [x] Terceira entrega da Jornada Hard: envio, parecer da mentoria, avanço e selos ([fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md))
+- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: novos documentos, perguntas por trilha e plano no novo desenho
 - [ ] Retenção de versões e troca da chave mestra ([#46](https://github.com/ayslans/criarce-plano-de-negocios/issues/46), [#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47), [#48](https://github.com/ayslans/criarce-plano-de-negocios/issues/48), [#49](https://github.com/ayslans/criarce-plano-de-negocios/issues/49))
 - [ ] Refinamento do Simples Nacional e do Fator R ([#78](https://github.com/ayslans/criarce-plano-de-negocios/issues/78), [#79](https://github.com/ayslans/criarce-plano-de-negocios/issues/79), [#80](https://github.com/ayslans/criarce-plano-de-negocios/issues/80), [#81](https://github.com/ayslans/criarce-plano-de-negocios/issues/81))
 - [ ] Revisão de acessibilidade, responsividade e desempenho ([#41](https://github.com/ayslans/criarce-plano-de-negocios/issues/41))
@@ -426,7 +426,7 @@ A lista completa está nas [issues abertas][issues-url].
 
 ### Limitações conhecidas
 
-- **Sem envio ao mentor:** ele vê a situação do plano das startups que acompanha, e a leitura do conteúdo e o parecer chegam na entrega 3.
+- **Aviso ao mentor:** ele encontra os documentos recebidos em Avaliações, e ainda não há e-mail que o avise. A equipe da startup recebe um e-mail por parecer, com o [envio configurado](docs/operacao.md#login-com-e-mail).
 - **Volta à mesma equipe:** quem sai e entra de novo leva outra vez o plano que tinha guardado, e a equipe vê dois planos com o mesmo nome.
 - **Versões sem prazo de retenção:** no banco, cada salvamento automático grava uma versão completa e cifrada do plano, e nenhuma é apagada. O banco cresce com o uso.
 - **Chave mestra sem troca:** ainda não há comando para substituí-la. Proteja o arquivo e o backup dele.

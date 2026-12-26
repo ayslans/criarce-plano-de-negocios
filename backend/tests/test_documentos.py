@@ -12,13 +12,14 @@ import pytest
 from conftest import Cliente, Con, Entrar, Subir, em_fila, formar_equipe, participar, sair_da_equipe
 from test_rotas_mentor import SEM_VINCULO, Pessoa, ler, listar, mentorar, vincular
 
-from criarce.banco import Pool, assumir_mentor, conexao
+from criarce.banco import Pool, assumir_mentor, com_conta, conexao
 from criarce.documentos.ciclo import Ciclo, Envio, ParecerDado, Resultado, ler_ciclo
-from criarce.documentos.pareceres import hoje
+from criarce.documentos.pareceres import PedidoDeParecer, hoje, registrar
+from criarce.documentos.repositorio import enviar as enviar_documento
 from criarce.equipes.repositorio import desfazer_equipe
 from criarce.erros import Conflito, NaoEncontrado
 from criarce.seguranca.chaves import Chaves, account_hash
-from criarce.seguranca.conta import sujeito_da_equipe, travar_pessoas
+from criarce.seguranca.conta import abrir_conta_da_equipe, sujeito_da_equipe, travar_pessoas
 
 AGORA = datetime(2026, 12, 25, 12, tzinfo=UTC)
 PLANO, OUTRO_PLANO = UUID(int=1), UUID(int=2)
@@ -737,6 +738,55 @@ async def test_a_orientacao_fica_cifrada_e_fora_dos_registros(
         gravado += str([dict(linha) for linha in await con.fetch(f"select * from {tabela}")])
     assert "parecer.registrar" in gravado
     assert not [s for s in ("enseada", "Helena", "exemplo.com") if s in gravado + caplog.text]
+
+
+async def test_segundo_tipo_percorre_o_ciclo(equipe: Equipe, con: Con, pool: Pool, chaves: Chaves) -> None:
+    """As mesmas funções, com outro tipo: a entrega 4 acrescenta documentos sem mudar as transições."""
+    (ana, acesso), helena = equipe.ana, equipe.helena[1].usuario_id
+    plano_id, versao = await completo(ana)
+    conta = await abrir_conta_da_equipe(pool, chaves, equipe.id, equipe.helena[1])
+
+    async def ciclo(tipo: str = "simulado") -> Ciclo:
+        async with com_conta(pool, conta.account_hash) as na_conta:
+            return await ler_ciclo(na_conta, conta.account_hash, tipo)
+
+    async def mandar() -> None:
+        await enviar_documento(pool, chaves, acesso, "simulado", plano_id, versao, str(uuid4()))
+
+    async def responder(resultado: Resultado) -> None:
+        lido = await ciclo()
+        assert lido.envio
+        campos = {"orientacao": "Reveja.", "prazo": daqui_a(5) if resultado == "ajustes" else None}
+        visto = lido.parecer.id if lido.parecer else None
+        pedido = PedidoDeParecer.model_validate(
+            {"resultado": resultado, "envioId": lido.envio.id, "parecerVisto": visto, **campos}
+        )
+        await registrar(pool, conta, helena, "simulado", pedido, str(uuid4()), False)
+
+    situacoes = [(await ciclo()).situacao(True)]
+    await mandar()
+    situacoes.append((await ciclo()).situacao(True))
+    assert (await capa(ana, plano_id, versao)).json() == EM_AVALIACAO
+    with pytest.raises(Conflito) as pausado:
+        await mandar()
+    await responder("ajustes")
+    situacoes.append((await ciclo()).situacao(True))
+    with pytest.raises(Conflito) as sem_envio:
+        await responder("aceito")
+    editado = await capa(ana, plano_id, versao)
+    assert editado.status_code == 200
+    versao = editado.headers["plano-versao"]
+    await mandar()
+    await responder("aceito")
+    situacoes.append((await ciclo()).situacao(True))
+    assert (await capa(ana, plano_id, versao)).json() == JA_ACEITO
+    await responder("ajustes")
+    situacoes.append((await ciclo()).situacao(True))
+    assert situacoes == ["em-preenchimento", "em-avaliacao", "ajustes", "aceito", "ajustes"]
+    assert (pausado.value.motivo, sem_envio.value.motivo) == ("documento_em_avaliacao", "aguarda_novo_envio")
+    # Cada tipo tem o seu ciclo.
+    assert await ciclo("plano") == Ciclo()
+    assert ((await ler_documento(ana))["situacao"], await ler_pareceres(ana)) == ("em-preenchimento", [])
 
 
 async def test_nome_ilegivel_nao_bloqueia_a_lista(
