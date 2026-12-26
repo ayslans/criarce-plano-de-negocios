@@ -93,6 +93,20 @@ describe("relatório na API", () => {
     expect(screen.getByText("Texto de objetivos")).toBeInTheDocument()
   })
 
+  it("com o documento lido e o perfil ainda a caminho, continua carregando, sem anunciar uma falha", async () => {
+    const perfil = Promise.withResolvers<void>()
+    const normal = pedidos.getMockImplementation()!
+    pedidos.mockImplementation(async (url, init) => (url === "/api/jornada" ? perfil.promise.then(() => normal(url, init)) : normal(url, init)))
+    abrir()
+    await waitFor(() => expect(pedidos).toHaveBeenCalledWith("/api/documentos/requisitos", expect.anything()))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando documento")
+    perfil.resolve()
+    expect(await screen.findByRole("heading", { level: 1, name: "Maré Clara" })).toBeInTheDocument()
+    pedidos.mockImplementation(normal)
+  })
+
   it("salva o que falta antes de ler", async () => {
     receberLeitura(lido() as never)
     editarTexto("requisitos", "objetivos", "Só nesta aba")

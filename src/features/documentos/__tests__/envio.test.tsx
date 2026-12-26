@@ -244,6 +244,14 @@ describe("envio na API", () => {
     expect(botaoEnviar()).not.toBeInTheDocument()
   })
 
+  it("o que falta salvar em um documento de texto não impede o envio do plano", async () => {
+    receberLeitura({ tipo: "requisitos", versao: `${DOC}.3`, atualizadoEm: null, secoes: Object.fromEntries(SECOES.requisitos.map(({ campo }) => [campo, ""])) } as never)
+    editarTexto("requisitos", "objetivos", "a".repeat(10_001))
+    comQuery(<EnvioDaApi tipo="plano" />)
+    expect(await screen.findByRole("button", { name: "Enviar ao mentor" })).toBeInTheDocument()
+    useTextosStore.setState(useTextosStore.getInitialState())
+  })
+
   it("o que um colega enviou aparece ao voltar para a aba", async () => {
     comQuery(<EnvioDaApi tipo="plano" />)
     await screen.findByRole("button", { name: "Enviar ao mentor" })
@@ -330,6 +338,28 @@ describe("envio dos documentos de texto na API", () => {
     expect(await screen.findByRole("heading", { name: "Falta salvar o seu texto" })).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Abrir o documento" })).toHaveAttribute("href", "/documentos/requisitos")
     expect(botaoEnviar()).not.toBeInTheDocument()
+  })
+
+  it("o que falta salvar no Levantamento Técnico ou em um plano não impede este envio", async () => {
+    receberLeitura({ ...lido(), tipo: "levantamento", secoes: Object.fromEntries(SECOES.levantamento.map(({ campo }) => [campo, ""])) } as never)
+    editarTexto("levantamento", "contexto", "a".repeat(10_001))
+    usePlanStore.getState().hidratar({ ...planoCompleto("p1", "Maré Clara"), versao: `${DOC}.3` } as never)
+    usePlanStore.getState().atualizarSecao("capa", { empresa: "Só aqui", cliente: "" })
+    abrir()
+    await userEvent.click(await screen.findByRole("button", { name: "Enviar ao mentor" }))
+    expect(await screen.findByText(/Documento enviado!/)).toBeInTheDocument()
+  })
+
+  it("com novos ajustes e a tela ainda aberta, o mesmo texto vai com outra chave", async () => {
+    abrir()
+    await userEvent.click(await screen.findByRole("button", { name: "Enviar ao mentor" }))
+    await screen.findByText(/Documento enviado!/)
+    responderDocumento({ ...ABERTO, tipo: "requisitos", situacao: "ajustes", prazo: "2099-01-15" })
+    await act(async () => (focusManager.setFocused(false), focusManager.setFocused(true)))
+    await userEvent.click(await screen.findByRole("button", { name: "Enviar ao mentor" }))
+    await screen.findByText(/Documento enviado!/)
+    const chaves = pedidos.mock.calls.filter(([url]) => url.endsWith("/envio")).map(([, init]) => (init!.headers as Record<string, string>)["idempotency-key"])
+    expect(new Set(chaves).size).toBe(2)
   })
 
   it("se um colega atualizou o documento, relê e envia a versão nova", async () => {

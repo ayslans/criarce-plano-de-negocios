@@ -7,6 +7,7 @@ import { enviarDocumento } from "@/features/documentos/cliente-documentos"
 import { lerTexto } from "@/features/documentos/cliente-textos"
 import { FaltaSalvar } from "@/features/documentos/components/FaltaSalvar"
 import { TelaEnvio, type Candidato } from "@/features/documentos/components/TelaEnvio"
+import { salvarTextos } from "@/features/documentos/salvar-textos"
 import { faltasDoTexto, type TipoDeTexto } from "@/features/documentos/secoes"
 import { CHAVE_DOCUMENTOS, useDocumentos } from "@/features/documentos/situacao"
 import { editavel, nomesDocumento, type Documentos, type TipoDocumento } from "@/features/documentos/tipos"
@@ -14,10 +15,11 @@ import { CHAVE_AVANCO } from "@/features/jornada/avanco"
 import { lerJornada } from "@/features/jornada/cliente-jornada"
 import { clientePlanos, novaChave, repetirConsulta, type PlanoAberto } from "@/features/plano/cliente-planos"
 import { faltasDoPlano } from "@/features/plano/completude"
-import { salvarPendentes } from "@/features/plano/hooks"
+import { salvarPlanos } from "@/features/plano/hooks"
 import { resumoDoPlano } from "@/features/plano/secoes-salvaveis"
 import { RecusaError, SessaoExpiradaError } from "@/lib/api"
-import { lerPendencias, usePendencia } from "@/stores/pendencias"
+import { planoPorSalvar, usePlanStore } from "@/stores/usePlanStore"
+import { textosPorSalvar, useTextosStore } from "@/stores/useTextosStore"
 
 /** `versao`, a da leitura. Um texto que ninguém começou não tem uma. */
 type Lido = Candidato & { versao?: string | null }
@@ -35,16 +37,19 @@ async function lerDoTexto(tipo: TipoDeTexto): Promise<Lido> {
   return { id: tipo, nome: nomesDocumento[tipo], href: `/documentos/${tipo}`, faltas: faltasDoTexto(tipo, secoes), versao }
 }
 
-/** O mentor lê o que está no servidor: o que falta gravar nesta aba vai antes da leitura. */
+/** O mentor lê o que está no servidor: o que falta gravar deste documento, nesta aba, vai antes da leitura. */
 async function lerCandidatos(queryClient: QueryClient, tipo: TipoDocumento, planoId: string | null): Promise<Lido[]> {
-  await salvarPendentes(queryClient)
-  if (tipo !== "plano") return [await lerDoTexto(tipo)]
+  if (tipo !== "plano") {
+    await salvarTextos(queryClient, { tipo })
+    return [await lerDoTexto(tipo)]
+  }
+  await salvarPlanos(queryClient)
   const ids = planoId ? [planoId] : (await clientePlanos.listar()).map(({ id }) => id)
   return Promise.all(ids.map(async (id) => doPlano(await clientePlanos.obter(id))))
 }
 
-// O texto que não pôde ser salvo pede uma ação da pessoa: repetir sozinho só adiaria o aviso.
-const repetirLeitura = (falhas: number, erro: Error) => lerPendencias().length === 0 && repetirConsulta(falhas, erro)
+const faltaSalvar = (tipo: TipoDocumento, planos: ReturnType<typeof usePlanStore.getState>, textos: ReturnType<typeof useTextosStore.getState>) =>
+  tipo === "plano" ? planoPorSalvar(planos) !== undefined : textosPorSalvar(textos).some((texto) => texto.tipo === tipo)
 
 /** Sem a leitura, que só ocorre com o documento aberto: basta o endereço da edição. */
 function semLeitura(tipo: TipoDocumento, planoId: string | null): Candidato[] {
@@ -59,6 +64,8 @@ export function EnvioDaApi({ tipo }: { tipo: TipoDocumento }) {
   const documento = documentos.data?.documentos.find((lido) => lido.tipo === tipo)
   const planoId = documento?.planoId ?? null
   const aberto = Boolean(documento && editavel(documento.situacao) && !documento.impedimento)
+  // O texto que não pôde ser salvo pede uma ação da pessoa: repetir sozinho só adiaria o aviso.
+  const repetirLeitura = (falhas: number, erro: Error) => !faltaSalvar(tipo, usePlanStore.getState(), useTextosStore.getState()) && repetirConsulta(falhas, erro)
   // Lidos de novo a cada abertura, e só nela: a versão enviada precisa ser a do texto que a pessoa teve a chance de conferir.
   const candidatos = useLeitura(["envio", tipo, planoId], () => lerCandidatos(queryClient, tipo, planoId), repetirLeitura, {
     enabled: aberto,
@@ -66,7 +73,7 @@ export function EnvioDaApi({ tipo }: { tipo: TipoDocumento }) {
     refetchOnReconnect: false,
   })
   const pedido = useRef<{ corpo: string; chave: string }>(undefined)
-  const porSalvar = usePendencia() !== undefined
+  const porSalvar = faltaSalvar(tipo, usePlanStore(), useTextosStore())
 
   if (!documento) return <EsperaDaLeitura leitura={documentos} variante="startup" falha="Não foi possível carregar a situação do documento." />
   if (!jornada.data) return <EsperaDaLeitura leitura={jornada} variante="startup" falha="Não foi possível carregar sua jornada." />
@@ -84,6 +91,8 @@ export function EnvioDaApi({ tipo }: { tipo: TipoDocumento }) {
     const { chave } = (pedido.current = pedido.current?.corpo === corpo ? pedido.current : { corpo, chave: novaChave() })
     try {
       const enviado = await enviarDocumento(tipo, tipo === "plano" ? { planoId: id, versao } : { versao }, chave)
+      // Com novos ajustes e a tela ainda aberta, o mesmo texto é outro envio.
+      pedido.current = undefined
       // Uma releitura pedida antes do envio traria a situação antiga de volta.
       await queryClient.cancelQueries({ queryKey: CHAVE_DOCUMENTOS })
       queryClient.setQueryData<Documentos>(CHAVE_DOCUMENTOS, (lidos) => lidos && { ...lidos, documentos: lidos.documentos.map((d) => (d.tipo === enviado.tipo ? enviado : d)) })

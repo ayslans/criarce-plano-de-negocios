@@ -143,7 +143,7 @@ export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
   if (falha) throw falha.reason
 }
 
-async function salvarPlanos(queryClient: QueryClient): Promise<void> {
+export async function salvarPlanos(queryClient: QueryClient): Promise<void> {
   // Repete enquanto houver edição feita durante o envio.
   for (;;) {
     const abertos = planosPorSalvar(usePlanStore.getState())
