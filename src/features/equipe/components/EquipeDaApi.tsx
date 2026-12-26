@@ -35,7 +35,8 @@ export function EquipeDaApi() {
   const queryClient = useQueryClient()
   // Colegas mudam a equipe, e a lista de documentos precisa ser a atual: relida ao abrir a tela e ao voltar para a aba.
   const leitura = useLeitura(queryKey, api.lerEquipe, repetirConsulta, { staleTime: 0, refetchOnWindowFocus: true })
-  const enviados = useDocumentos().data?.documentos.map(({ enviadoEm }) => enviadoEm)
+  const situacao = useDocumentos().data
+  const enviados = situacao?.documentos.map(({ enviadoEm }) => enviadoEm)
   const naTela = leitura.data && (leitura.data.equipe?.id ?? null)
   const anterior = useRef(naTela)
 
@@ -118,5 +119,5 @@ export function EquipeDaApi() {
     sair: () => trocarDeConta(() => api.sair(naTela!)),
     desfazer: () => trocarDeConta(() => api.desfazer(naTela!)),
   }
-  return <TelaEquipe dados={leitura.data} acoes={acoes} comEnvios={enviados?.some(Boolean) ?? true} />
+  return <TelaEquipe dados={leitura.data} acoes={acoes} comEnvios={enviados?.some(Boolean) ?? true} comLista={situacao?.lista?.situacao !== "aguardando"} />
 }

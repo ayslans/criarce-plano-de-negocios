@@ -1,10 +1,13 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import DocumentosLayout from "@/app/documentos/layout"
+import ListaPage from "@/app/documentos/lista/page"
 import MentorLayout from "@/app/mentor/layout"
 import MontarListaPage, { generateStaticParams } from "@/app/mentor/[startup]/lista/page"
 import StartupsPage from "@/app/mentor/startups/page"
 import { ComQuery } from "@/features/__tests__/com-query"
+import { listaDoPrototipo } from "@/features/prototipo/lista"
 import { criarEquipe, deixarEquipe, definirMentoria, entrarComo, recomecar, usePrototipo } from "@/features/prototipo/store"
 import type { StartupId } from "@/features/prototipo/tipos"
 
@@ -89,6 +92,30 @@ describe("Helena monta a lista", () => {
         "Item incluído: Sensor de umidade",
       ]),
     )
+  })
+
+  it("depois do envio, Marina passa a ver a lista", async () => {
+    acompanharMarina()
+    entrarComo("marina")
+    const recebida = () =>
+      render(
+        <ComQuery>
+          <DocumentosLayout>
+            <ListaPage />
+          </DocumentosLayout>
+        </ComQuery>,
+      )
+    const antes = recebida()
+    expect(replace).toHaveBeenCalledWith("/planos")
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument()
+    antes.unmount()
+    const servico = listaDoPrototipo("marina")
+    await servico.gravar({ versao: null, itens: [{ id: "a".repeat(32), item: "Placa", quantidade: 2, especificacoes: "", referencia: "" }], chave: "x" }, false)
+    await servico.enviar(1, "y")
+    recebida()
+    expect(screen.getByRole("heading", { level: 2, name: "Placa" })).toBeInTheDocument()
+    expect(screen.getByText(/^Enviada por Helena Prado, mentoria, em/)).toBeInTheDocument()
+    expect(screen.getByText("Sem preços pesquisados.")).toBeInTheDocument()
   })
 
   it("enviar de novo sem mudança é recusado, como no servidor", async () => {

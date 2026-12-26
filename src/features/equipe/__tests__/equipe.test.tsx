@@ -8,7 +8,7 @@ import { EquipeDaApi } from "@/features/equipe/components/EquipeDaApi"
 import type { Equipe, LeituraEquipe, Pessoa } from "@/features/equipe/tipos"
 import { jornada, resposta } from "@/features/jornada/__tests__/api-falsa"
 import { planoPadrao } from "@/features/plano/schema"
-import { comToken, expirarSessao, pedidoDeDocumentos, responderDocumento, responderToken } from "@/lib/__tests__/com-token"
+import { comToken, expirarSessao, pedidoDeDocumentos, responderDocumento, responderLista, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -359,13 +359,14 @@ describe("confirmações", () => {
   })
 
   it.each([
-    ["com um envio", () => responderDocumento({ enviadoEm: "2026-12-20T12:00:00.000Z" })],
-    ["sem a leitura dos documentos", () => pedidoDeDocumentos.mockImplementation(async () => resposta(503))],
-  ])("desfazer, %s, diz que o histórico fica com a equipe", async (_, preparar) => {
+    ["com um envio", () => responderDocumento({ enviadoEm: "2026-12-20T12:00:00.000Z" }), "Envios, pareceres e fases concluídas"],
+    ["com uma lista recebida", () => responderLista("2026-12-20T12:00:00.000Z"), "Envios, pareceres, listas de compras e fases concluídas"],
+    ["sem a leitura dos documentos", () => pedidoDeDocumentos.mockImplementation(async () => resposta(503)), "Envios, pareceres, listas de compras e fases concluídas"],
+  ])("desfazer, %s, diz que o histórico fica com a equipe", async (_, preparar, oQueFica) => {
     preparar()
     await abrir(equipe())
     await clicar("Desfazer equipe")
-    expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(/terminam\. Envios, pareceres e fases concluídas ficam guardados com esta equipe e não passam à próxima\.$/)
+    expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(new RegExp(`terminam\\. ${oQueFica} ficam guardados com esta equipe e não passam à próxima\\.$`))
   })
 
   const confirmar = async (abre: string, acao: string) => {

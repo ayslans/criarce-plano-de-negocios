@@ -28,7 +28,12 @@ export type DocumentoDaJornada = {
   impedimento: Impedimento | null
 }
 
-export type Documentos = { documentos: DocumentoDaJornada[]; avisoPorEmail: boolean }
+export type Documentos = {
+  documentos: DocumentoDaJornada[]
+  avisoPorEmail: boolean
+  /** `enviadaEm`: o último envio da Lista de Compras, nulo enquanto a startup aguarda. */
+  lista: { situacao: "aguardando" | "recebida"; enviadaEm: string | null }
+}
 
 export const editavel = (situacao: Situacao): boolean => situacao !== "em-avaliacao" && situacao !== "aceito"
 

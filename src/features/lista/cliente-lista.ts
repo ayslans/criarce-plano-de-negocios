@@ -1,5 +1,5 @@
 import { pedirUmaVez } from "@/features/documentos/cliente-documentos"
-import type { Historico, Lista, ServicoDaLista } from "@/features/lista/tipos"
+import type { Envio, Historico, Lista, ServicoDaLista } from "@/features/lista/tipos"
 import { lerComAcesso, URL_STARTUPS } from "@/features/mentor/cliente-mentor"
 import { lerResposta } from "@/features/plano/cliente-planos"
 import { fetchApi, RecusaError } from "@/lib/api"
@@ -15,6 +15,11 @@ async function pesquisar(url: string, chave: string, signal: AbortSignal): Promi
   }
   return lerResposta(url, resposta)
 }
+
+const URL_RECEBIDAS = "/api/documentos/lista"
+
+/** O que a startup recebeu, do envio mais novo ao mais antigo. */
+export const lerRecebidas = async () => (await lerResposta<{ envios: Envio[] }>(URL_RECEBIDAS, await fetchApi(URL_RECEBIDAS))).envios
 
 export function listaDaApi(startup: string): ServicoDaLista {
   const url = `${URL_STARTUPS}/${encodeURIComponent(startup)}/lista`

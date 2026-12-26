@@ -44,15 +44,17 @@ const DOCUMENTOS: Documento[] = [
   { tipo: "requisitos", situacao: "nao-iniciado", ...semEnvio },
   { tipo: "levantamento", situacao: "nao-iniciado", ...semEnvio },
 ]
-const respostaDeDocumentos = (mudancas: Documento[], avisoPorEmail: boolean) => ({
+const respostaDeDocumentos = (mudancas: Documento[], avisoPorEmail: boolean, enviadaEm: string | null = null) => ({
   ok: true,
   status: 200,
-  json: async () => ({ documentos: DOCUMENTOS.map((lido) => ({ ...lido, ...mudancas.find(({ tipo = "plano" }) => tipo === lido.tipo) })), avisoPorEmail }),
+  json: async () => ({ documentos: DOCUMENTOS.map((lido) => ({ ...lido, ...mudancas.find(({ tipo = "plano" }) => tipo === lido.tipo) })), avisoPorEmail, lista: { situacao: enviadaEm ? "recebida" : "aguardando", enviadaEm } }),
 })
 
 /** Resposta de `/api/documentos`, com os três documentos. Sem ajuste, nada foi enviado. */
 export const pedidoDeDocumentos = vi.fn(async (): Promise<unknown> => respostaDeDocumentos([], false))
 export const responderDocumentos = (...mudancas: Documento[]) => pedidoDeDocumentos.mockImplementation(async () => respostaDeDocumentos(mudancas, false))
+/** O último envio da Lista de Compras. */
+export const responderLista = (enviadaEm: string) => pedidoDeDocumentos.mockImplementation(async () => respostaDeDocumentos([], false, enviadaEm))
 /** Muda um deles, por padrão o plano. */
 export const responderDocumento = (documento: Documento = {}, avisoPorEmail = false) => pedidoDeDocumentos.mockImplementation(async () => respostaDeDocumentos([documento], avisoPorEmail))
 

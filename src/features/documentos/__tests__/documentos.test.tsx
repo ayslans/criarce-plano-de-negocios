@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DocumentosDaApi } from "@/features/documentos/components/DocumentosDaApi"
 import { prazoPorExtenso } from "@/features/documentos/components/TelaDocumentos"
 import { ordemDoIvo, type Situacao } from "@/features/documentos/tipos"
-import { comToken, pedidoDeDocumentos, responderDocumento, responderDocumentos, responderToken } from "@/lib/__tests__/com-token"
+import { comToken, pedidoDeDocumentos, responderDocumento, responderDocumentos, responderLista, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -81,6 +81,26 @@ describe("Meus documentos na API", () => {
     for (const etiqueta of ["Em preenchimento", texto]) expect(rascunhos().queryByText(etiqueta)).not.toBeInTheDocument()
   })
 
+  it("a Lista de Compras aguarda o mentor, sem ação e sem dizer quantos itens tem", async () => {
+    await abrir()
+    expect(cartao("Lista de Compras").getByText("Aguardando o mentor")).toBeInTheDocument()
+    expect(acoes("Lista de Compras")).toEqual([])
+  })
+
+  it("a Lista de Compras recebida traz a data e a ação", async () => {
+    responderLista("2027-01-05T15:00:00.000Z")
+    await abrir()
+    for (const texto of ["Recebida", "Enviada em 5 de janeiro de 2027"]) expect(cartao("Lista de Compras").getByText(texto)).toBeInTheDocument()
+    expect(acoes("Lista de Compras")).toEqual([["Ver lista: Lista de Compras", "/documentos/lista"]])
+  })
+
+  it("sem a leitura, a Lista de Compras não aparece como se aguardasse o mentor", async () => {
+    pedidoDeDocumentos.mockImplementation(async () => json({}, 503))
+    await abrir()
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível carregar a situação dos documentos.")
+    expect(screen.queryByText("Aguardando o mentor")).not.toBeInTheDocument()
+  })
+
   it("o prazo aparece no cartão e na fala, e continua depois da data", async () => {
     responderDocumento({ situacao: "ajustes", planoId: "p1", prazo: "2026-01-15" })
     await abrir()
@@ -115,7 +135,7 @@ describe("Meus documentos na API", () => {
   ])("%s: os dois documentos de texto têm cartão próprio, com o envio durante o preenchimento", async (situacao, texto, acao, fim) => {
     responderDocumentos({ tipo: "requisitos", situacao }, { tipo: "levantamento", situacao })
     await abrir()
-    expect(screen.getAllByRole("article")).toHaveLength(3)
+    expect(screen.getAllByRole("article")).toHaveLength(4)
     for (const [nome, tipo] of [["Documento de Requisitos", "requisitos"], ["Levantamento Técnico", "levantamento"]]) {
       expect(cartao(nome).getByText(texto)).toBeInTheDocument()
       const envio = situacao === "em-preenchimento" ? [[`Enviar ao mentor: ${nome}`, `/documentos/${tipo}/enviar`]] : []

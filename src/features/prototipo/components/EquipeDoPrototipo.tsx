@@ -7,7 +7,7 @@ import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo
 import { nomeStartup } from "@/features/prototipo/startups"
 import { acoesConvite } from "@/features/prototipo/convites"
 import { BRUNA } from "@/features/prototipo/dados-iniciais"
-import { criarEquipe, deixarEquipe, mudarColega } from "@/features/prototipo/store"
+import { criarEquipe, deixarEquipe, mudarColega, usePrototipo } from "@/features/prototipo/store"
 import { nomesDocumento, type EquipeDaStartup, type Jornada, type StartupId, type TipoDocumento } from "@/features/prototipo/tipos"
 
 function lerEquipe(id: StartupId, startup: string, { perfil }: Jornada, { colega }: EquipeDaStartup): Equipe {
@@ -29,6 +29,7 @@ export function EquipeDoPrototipo() {
   // No app, quem cria, sai ou desfaz recarrega a página. Aqui a tela recomeça, para não dizer a quem agiu que outra pessoa mudou a equipe.
   const [vez, setVez] = useState(0)
   const startup = nomeStartup(id, jornada)
+  const comLista = usePrototipo((s) => s.listas[id].envios.length > 0)
 
   const dados: LeituraEquipe = {
     equipe: equipe && lerEquipe(id, startup, jornada, equipe),
@@ -51,5 +52,5 @@ export function EquipeDoPrototipo() {
     sair: trocar(deixarEquipe),
     desfazer: trocar(deixarEquipe),
   }
-  return <TelaEquipe key={vez} dados={dados} acoes={acoes} comEnvios={Object.values(jornada.documentos).some(({ enviadoEm }) => enviadoEm)} />
+  return <TelaEquipe key={vez} dados={dados} acoes={acoes} comEnvios={Object.values(jornada.documentos).some(({ enviadoEm }) => enviadoEm)} comLista={comLista} />
 }

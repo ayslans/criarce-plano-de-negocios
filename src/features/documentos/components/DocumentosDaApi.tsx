@@ -12,6 +12,7 @@ import { TelaDocumentos, type DocumentoNaTela } from "@/features/documentos/comp
 import { enderecosDoTexto } from "@/features/documentos/secoes"
 import { useDocumentos } from "@/features/documentos/situacao"
 import { useNome } from "@/features/jornada/nome"
+import { CartaoDaLista } from "@/features/lista/components/CartaoDaLista"
 import { clientePlanos } from "@/features/plano/cliente-planos"
 import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
 import { useSessaoExpirada } from "@/features/plano/useSessaoExpirada"
@@ -84,7 +85,7 @@ export function DocumentosDaApi() {
   const semSituacao = !documento && { texto: "Não foi possível carregar a situação dos documentos.", leitura: documentos }
   const falha = semPlanos || semSituacao
   return (
-    <TelaDocumentos nome={nome} documentos={paraTela()}>
+    <TelaDocumentos nome={nome} documentos={paraTela()} outros={documentos.data?.lista && <CartaoDaLista enviadaEm={documentos.data.lista.enviadaEm} />}>
       {sessaoExpirada && pendencia ? (
         <AvisoPendencias pendencia={pendencia} />
       ) : (
