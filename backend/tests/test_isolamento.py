@@ -444,6 +444,7 @@ async def test_app_agent_rw_insere_na_propria_conta_le_a_impressao_e_tem_so_os_p
             *(f"{t}:SELECT" for t in COM_CONTA),
             *(f"{t}:INSERT" for t in COM_CONTA if t != "security.accounts"),
             "security.chave_mestra:SELECT",
+            "public.equipe_guardados:SELECT",
             "public.equipe_passagens:SELECT",
             "public.equipe_pessoas:SELECT(equipe_id,id,saida_em,usuario_id)",
             "entities.dedup_candidates:UPDATE(resolution_status,resolved_at,resolved_by)",
@@ -610,9 +611,11 @@ async def test_criarce_app_nao_e_superusuario_nao_ignora_rls_e_nao_le_planos(dad
     assert await concessoes(dados, "criarce_app") == [
         *(f"public.codigos_login:{p}" for p in ("DELETE", "INSERT", "SELECT", "UPDATE")),
         *(f"public.consentimentos_ia:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
+        *(f"public.convites:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
+        *(f"public.equipe_guardados:{p}" for p in ("INSERT", "SELECT")),
         *(
             f"public.{t}:{p}"
-            for t in ("convites", "equipe_passagens", "equipe_pessoas", "equipes")
+            for t in ("equipe_passagens", "equipe_pessoas", "equipes")
             for p in ("INSERT", "SELECT", "UPDATE")
         ),
         *(f"public.fase_conclusoes:{p}" for p in ("INSERT", "SELECT", "UPDATE(desfeita_em,desfeita_por)")),
@@ -745,6 +748,19 @@ async def test_o_app_registra_a_passagem_e_cada_copia_tem_uma_origem(dados: Cone
     assert await tentar(dados, "criarce_app", None, passar) == "ok"
     assert await tentar(dados, "criarce_app", None, passar) == "23505"
     assert await tentar(dados, "criarce_app", None, passar.replace(id_de(B, 1), id_de(C, 1))) == "23503"
+
+
+async def test_o_app_registra_o_documento_guardado_e_nada_o_apaga(dados: Conexao, equipes: list[str]) -> None:
+    participacao = await dados.fetchval(PESSOA, equipes[0], "representante")
+    guardar = f"insert into equipe_guardados values ('{participacao}', '{id_de(A, 1)}')"
+    assert await tentar(dados, "criarce_app", None, guardar) == "ok"
+    assert await tentar(dados, "criarce_app", None, guardar) == "23505"
+    assert await tentar(dados, "criarce_app", None, guardar.replace(id_de(A, 1), str(uuid.uuid4()))) == "23503"
+    for comando in ("delete from equipe_guardados", "update equipe_guardados set entity_id = entity_id"):
+        assert await tentar(dados, "criarce_app", None, comando) == "42501"
+    assert await tentar(dados, "app_agent_rw", A, "select * from equipe_guardados") == "ok"
+    for papel, comando in (("app_agent_rw", guardar), ("app_mentor_ro", "select * from equipe_guardados")):
+        assert await tentar(dados, papel, A, comando) == "42501"
 
 
 async def test_convite_de_equipe_exige_a_equipe_e_ha_um_aberto_por_endereco_tipo_e_equipe(

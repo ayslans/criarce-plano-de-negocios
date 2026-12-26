@@ -10,6 +10,7 @@ from criarce.banco import conexao
 from criarce.convites import repositorio as convites
 from criarce.convites.repositorio import Convite
 from criarce.convites.rotas import conta_de_quem_age, enviar, exigir_envio
+from criarce.documentos.repositorio import listar_documentos
 from criarce.equipes.repositorio import (
     Equipe,
     conferir_convidado,
@@ -25,7 +26,6 @@ from criarce.erros import ConviteNaoEncontrado, SoRepresentante
 from criarce.login.dependencias import AcessoStartup
 from criarce.login.rotas import Email, ler_corpo
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.rotas import chaves_do_app, resposta_json
 
 rotas = APIRouter()
@@ -65,13 +65,8 @@ async def ler(request: Request, acesso: AcessoStartup) -> Response:
     """Sem equipe, os documentos são os que a pessoa levaria a uma. Com equipe, os da equipe."""
     pessoa, pool, chaves = _exigir(acesso), request.app.state.pool, chaves_do_app(request.app)
     equipe = await ler_equipe(pool, chaves, pessoa)
-    documentos = await RepositorioPlanos(pool, chaves, pessoa).listar()
-    return resposta_json(
-        {
-            "equipe": equipe and _corpo(request, equipe),
-            "documentos": [{"id": documento["id"], "nome": documento["nome"]} for documento in documentos],
-        }
-    )
+    documentos = await listar_documentos(pool, chaves, pessoa)
+    return resposta_json({"equipe": equipe and _corpo(request, equipe), "documentos": documentos})
 
 
 @rotas.post("/api/equipe")

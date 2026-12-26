@@ -7,16 +7,17 @@ from uuid import UUID
 from criarce.auditoria import registrar_ato
 from criarce.banco import Conexao, Pool, conexao
 from criarce.convites.repositorio import TipoConvite
+from criarce.documentos.repositorio import listar_documentos
+from criarce.documentos.textos import tipos_ativos
 from criarce.equipes.nome import abrir_nome
 from criarce.equipes.repositorio import entrar
 from criarce.erros import Conflito, NomeInvalido
 from criarce.login.cripto import hash_token
 from criarce.login.papeis import tem_documentos
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import RepositorioPlanos
 from criarce.seguranca.canonico import ESPACOS_JS
-from criarce.seguranca.chaves import Chaves
-from criarce.seguranca.conta import Conta, abrir_conta_da_equipe, travar_pessoas
+from criarce.seguranca.chaves import Chaves, account_hash
+from criarce.seguranca.conta import Conta, abrir_conta_da_equipe, sujeito_da_equipe, travar_pessoas
 
 _INDISPONIVEL = "Este convite não está mais disponível. Peça um novo a quem convidou você."
 _OUTRO_EMAIL = "Este convite é de outro e-mail. Para aceitar, entre com o e-mail que recebeu o convite."
@@ -101,11 +102,15 @@ async def consultar(pool: Pool, chaves: Chaves, acesso: Acesso, token: str) -> d
     if not valido.equipe_id or not valido.nome_da_equipe:
         return {**base, "nomeSugerido": (valido.nome or "").strip(ESPACOS_JS)[:120] or None}
     # Quem já aceitou não tem mais o que levar: a lista seria a da equipe.
-    documentos = [] if valido.ja_aceito else await RepositorioPlanos(pool, chaves, acesso).listar()
+    documentos = [] if valido.ja_aceito else await listar_documentos(pool, chaves, acesso)
+    da_equipe = await tipos_ativos(pool, account_hash(chaves, sujeito_da_equipe(valido.equipe_id)))
+    seus = {documento["tipo"] for documento in documentos}
     return {
         **base,
         "startup": abrir_nome(chaves, valido.equipe_id, valido.nome_da_equipe),
-        "documentos": [{"id": documento["id"], "nome": documento["nome"]} for documento in documentos],
+        "documentos": documentos,
+        # Dos tipos que a pessoa também tem, os que a equipe já escreveu: o dela ficará guardado.
+        "repetidos": [tipo for tipo in da_equipe if tipo in seus],
     }
 
 

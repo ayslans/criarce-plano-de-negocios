@@ -34,6 +34,7 @@ limpar() {
     create temp table smoke_equipes on commit drop as select distinct equipe_id from equipe_pessoas where usuario_id in $PESSOAS;
     set local session_replication_role = replica;
     delete from equipe_passagens where participacao_id in (select id from equipe_pessoas where equipe_id in (select equipe_id from smoke_equipes));
+delete from equipe_guardados where participacao_id in (select id from equipe_pessoas where equipe_id in (select equipe_id from smoke_equipes));
     delete from audit.agent_action_log where account_hash in $CONTA;
     delete from ledger.outbox_events where account_hash in $CONTA;
     delete from ledger.transactions where account_hash in $CONTA;

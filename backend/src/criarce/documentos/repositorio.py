@@ -7,14 +7,16 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from criarce.banco import Conexao, Pool, assumir_conta, conexao, voltar_ao_app
+from criarce.documentos import NOMES
 from criarce.documentos.ciclo import Situacao, ler_ciclo
 from criarce.documentos.guarda import tem_ativo
+from criarce.documentos.textos import tipos_ativos
 from criarce.equipes.nome import abrir_perfil
 from criarce.erros import Conflito, NaoEncontrado, SoRepresentante
 from criarce.idempotencia import Efeito, Gravado, Pedido, executar
 from criarce.login.sessoes import Acesso
 from criarce.planos.completude import pendencias
-from criarce.planos.repositorio import erro_da_gravacao, ler_id, ler_plano
+from criarce.planos.repositorio import RepositorioPlanos, erro_da_gravacao, ler_id, ler_plano
 from criarce.planos.schema import id_valido, iso
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import Conta, abrir_conta, conferir_chave_mestra, na_conta_atual
@@ -104,6 +106,17 @@ async def ler_documento(pool: Pool, chaves: Chaves, acesso: Acesso | None, tipo:
         representante=equipe.representante if equipe else None,
         impedimento=equipe.impedimento if equipe else "sem_equipe",
     )
+
+
+async def listar_documentos(pool: Pool, chaves: Chaves, acesso: Acesso) -> list[dict[str, str]]:
+    """Os que a pessoa levaria a uma equipe ou, para quem já participa, os dela. Dos únicos por conta, só o tipo."""
+    planos = await RepositorioPlanos(pool, chaves, acesso).listar()
+    conta = await _entrar(pool, chaves, acesso)
+    unicos = await tipos_ativos(pool, conta.account_hash)
+    return [
+        *({"id": plano["id"], "nome": plano["nome"], "tipo": "plano"} for plano in planos),
+        *({"id": tipo, "nome": NOMES[tipo], "tipo": tipo} for tipo in unicos),
+    ]
 
 
 # O vínculo é um por equipe: travado antes, põe em fila dois envios de planos diferentes.

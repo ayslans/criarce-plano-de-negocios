@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
+from criarce.documentos import DA_STARTUP
 from criarce.documentos.pareceres import ler_da_equipe
 from criarce.documentos.repositorio import enviar, ler_documento
 from criarce.documentos.textos import SECOES, TextoLido, TipoDeTexto, conferir_texto, ler, salvar_secao
@@ -18,8 +19,6 @@ rotas = APIRouter()
 
 # Os que seguem para o mentor. O ciclo não depende do tipo.
 TIPOS = ("plano",)
-# Os que a startup escreve.
-DA_STARTUP = ("plano", "requisitos", "levantamento")
 
 
 class PedidoDeSecao(BaseModel):

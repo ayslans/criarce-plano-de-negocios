@@ -73,7 +73,7 @@ async def test_antes_de_criar_a_leitura_lista_os_documentos_que_iriam_e_depois_o
     cliente, _ = ana
     assert await ler(cliente) == (200, {"equipe": None, "documentos": []})
     plano = (await cliente.criar({"nome": "Sensor \ud800"})).json()
-    documentos = [{"id": plano["id"], "nome": "Sensor \ud800"}]
+    documentos = [{"id": plano["id"], "nome": "Sensor \ud800", "tipo": "plano"}]
     assert await ler(cliente) == (200, {"equipe": None, "documentos": documentos})
 
     codigo, equipe = await criar(cliente)
@@ -306,7 +306,8 @@ async def test_duas_pessoas_formam_a_equipe_com_os_documentos_das_duas(
             "situacao": "valido",
             "tipo": "equipe",
             "startup": "Maré Clara \ud800",
-            "documentos": [{"id": plano["id"], "nome": "Do Davi"}],
+            "documentos": [{"id": plano["id"], "nome": "Do Davi", "tipo": "plano"}],
+            "repetidos": [],
         },
     )
     assert await aceitar(caio, token) == ACEITO
@@ -324,6 +325,41 @@ async def test_duas_pessoas_formam_a_equipe_com_os_documentos_das_duas(
     r = await caio[0].http.get("/api/jornada", headers=caio[0].headers)
     dados = {"startup": "Maré Clara \ud800", "cidade": "Fortaleza", "trilha": "tracao"}
     assert (r.json()["equipe"], r.json()["jornada"]["perfil"]["nome"]) == (dados, "Davi Lima")
+
+
+async def escrever(quem: Pessoa, tipo: str, secao: str) -> None:
+    lido = (await quem[0].http.get(f"/api/documentos/{tipo}", headers=quem[0].headers)).json()
+    corpo = {"texto": quem[1].usuario_id.hex, "base": lido["versao"]}
+    assert (await quem[0].gravar("PATCH", f"/api/documentos/{tipo}/secoes/{secao}", corpo)).status_code == 200
+
+
+async def test_o_convite_diz_que_documentos_a_equipe_ja_tem(ana: Pessoa, bia: Pessoa, externo: Externo) -> None:
+    await criar(ana[0])
+    token = await receber(ana, externo)
+    await escrever(bia, "requisitos", "objetivos")
+    await escrever(bia, "levantamento", "contexto")
+    requisitos = {"id": "requisitos", "nome": "Documento de Requisitos", "tipo": "requisitos"}
+    levantamento = {"id": "levantamento", "nome": "Levantamento Técnico", "tipo": "levantamento"}
+    lido = (await consultar(bia, token))[1]
+    assert (lido["documentos"], lido["repetidos"]) == ([requisitos, levantamento], [])
+    # A equipe cria um depois da consulta, e outro que a pessoa não tem não é citado.
+    await escrever(ana, "requisitos", "tarefas")
+    lido = (await consultar(bia, token))[1]
+    assert (lido["documentos"], lido["repetidos"]) == ([requisitos, levantamento], ["requisitos"])
+
+    assert await aceitar(bia, token) == ACEITO
+    assert (await ler(ana[0]))[1]["documentos"] == [requisitos, levantamento]
+    lido = (await consultar(bia, token))[1]
+    assert (lido["documentos"], lido["repetidos"]) == ([], [])
+
+
+async def test_um_documento_da_equipe_que_a_pessoa_nao_tem_nao_e_revelado(
+    ana: Pessoa, bia: Pessoa, externo: Externo
+) -> None:
+    await criar(ana[0])
+    await escrever(ana, "requisitos", "objetivos")
+    lido = (await consultar(bia, await receber(ana, externo)))[1]
+    assert (lido["documentos"], lido["repetidos"]) == ([], [])
 
 
 async def test_o_email_nao_cita_a_startup_nem_quem_convidou(ana: Pessoa, externo: Externo) -> None:
@@ -368,6 +404,7 @@ async def test_aceite_repetido_da_o_mesmo_resultado_e_depois_da_saida_o_link_nao
         "tipo": "equipe",
         "startup": "Maré Clara \ud800",
         "documentos": [],
+        "repetidos": [],
     }
     assert [a["action_name"] for a in await atos(con)] == ["equipe.criar", "equipe.entrar"]
     assert await nomes(bia) == ["Da Bia"]
@@ -658,7 +695,8 @@ async def test_quem_e_encerrado_perde_o_acesso_no_pedido_seguinte_e_volta_ao_que
     assert (equipe["situacao"], len(equipe["pessoas"]), equipe["emailConfigurado"]) == ("em-formacao", 1, True)
 
     # A mesma sessão, já na conta pessoal.
-    assert await ler(bia[0]) == (200, {"equipe": None, "documentos": [{"id": planos["Da Bia"], "nome": "Da Bia"}]})
+    documento = {"id": planos["Da Bia"], "nome": "Da Bia", "tipo": "plano"}
+    assert await ler(bia[0]) == (200, {"equipe": None, "documentos": [documento]})
     assert (await bia[0].abrir(planos["Da Bia"])).json() == trazido.json()
     assert (await bia[0].abrir(planos["Da Ana"])).status_code == 404
     r = await bia[0].salvar(planos["Da Ana"], "capa", {"empresa": "X"}, base=aberto.headers["plano-versao"])

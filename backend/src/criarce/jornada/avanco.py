@@ -14,6 +14,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from criarce.banco import Conexao, Pool, assumir_conta, conexao
+from criarce.documentos import NOMES
 from criarce.documentos.ciclo import Situacao, ler_ciclo
 from criarce.documentos.guarda import tem_ativo
 from criarce.erros import Conflito, NaoEncontrado
@@ -23,7 +24,6 @@ from criarce.planos.schema import iso
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import abrir_conta, conferir_chave_mestra
 
-_NOMES = {"plano": "Plano de Negócios", "requisitos": "Documento de Requisitos"}
 _FASE_DO_PLANO = next(fase.numero for fase in FASES if fase.documento == "plano")
 
 
@@ -126,7 +126,7 @@ async def _travar(con: Conexao, equipe_id: UUID, numero: int) -> None:
     if not fase:
         raise NaoEncontrado("Fase não encontrada.")
     if fase.documento:
-        raise Conflito("fase_por_documento", f"O aceite do {_NOMES[fase.documento]} conclui esta fase.")
+        raise Conflito("fase_por_documento", f"O aceite do {NOMES[fase.documento]} conclui esta fase.")
     equipe = await con.fetchrow("select encerrada_em from equipes where id = $1 for update", equipe_id)
     if not equipe:
         raise NaoEncontrado("Startup não encontrada.")

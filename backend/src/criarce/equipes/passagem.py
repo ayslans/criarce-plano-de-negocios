@@ -8,41 +8,51 @@ from collections.abc import Mapping
 from uuid import UUID
 
 from criarce.banco import Conexao, assumir_conta, voltar_ao_app
+from criarce.documentos import DA_STARTUP
 from criarce.documentos.guarda import arquivar, ler_ativos
+from criarce.documentos.textos import copiar_para, passar_para
 from criarce.planos.repositorio import atualizar_original, receber_copia
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import Conta
 
 
 async def levar_documentos(con: Conexao, chaves: Chaves, pessoal: Conta, equipe: Conta, participacao_id: UUID) -> int:
-    """Copia para a equipe cada documento ativo da pessoa, arquiva o original e devolve quantos foram."""
+    """Arquiva cada documento ativo da pessoa e o copia para a equipe. Devolve quantos foram copiados.
+
+    Do que só pode haver um por conta, vale o da equipe: o da pessoa fica guardado na conta dela.
+    """
     await assumir_conta(con, "app_agent_rw", pessoal.account_hash)
-    originais = await ler_ativos(con, pessoal, "plano")
+    originais = [documento for tipo in DA_STARTUP for documento in await ler_ativos(con, pessoal, tipo)]
     await arquivar(con, pessoal, originais)
 
     await assumir_conta(con, "app_agent_rw", equipe.account_hash)
-    passagens = [
-        (participacao_id, original.entity_id, await receber_copia(con, equipe, chaves, original))
-        for original in originais
-    ]
+    passagens, guardados = [], []
+    for original in originais:
+        copiar = receber_copia if original.tipo == "plano" else copiar_para
+        if copia := await copiar(con, equipe, chaves, original):
+            passagens.append((participacao_id, original.entity_id, copia))
+        else:
+            guardados.append((participacao_id, original.entity_id))
 
     await voltar_ao_app(con)
     await con.executemany(
         "insert into equipe_passagens (participacao_id, origem_entity_id, destino_entity_id) values ($1, $2, $3)",
         passagens,
     )
+    await con.executemany("insert into equipe_guardados (participacao_id, entity_id) values ($1, $2)", guardados)
     return len(passagens)
 
 
 async def devolver_originais(con: Conexao, pessoal: Conta, participacao_id: UUID) -> int:
-    """Reativa os originais que esta participação arquivou, como estavam na entrada, e devolve quantos foram.
+    """Reativa os documentos que esta participação arquivou, como estavam na entrada, e devolve quantos foram.
 
     Só vale ao encerrar a participação: antes disso, a pessoa ficaria com o documento em duas contas.
     """
     await assumir_conta(con, "app_agent_rw", pessoal.account_hash)
     reativados = await con.fetch(
         "update entities.entity_registry set status = 'active' where account_hash = $1 and status = 'archived'"
-        " and entity_id in (select origem_entity_id from equipe_passagens where participacao_id = $2)"
+        " and entity_id in (select origem_entity_id from equipe_passagens where participacao_id = $2"
+        " union all select entity_id from equipe_guardados where participacao_id = $2)"
         " returning entity_id",
         pessoal.account_hash,
         participacao_id,
@@ -71,7 +81,7 @@ async def repartir_documentos(
     for participacao_id, pessoal in pessoais.items():
         await devolver_originais(con, pessoal, participacao_id)
     await assumir_conta(con, "app_agent_rw", equipe.account_hash)
-    documentos = await ler_ativos(con, equipe, "plano")
+    documentos = [documento for tipo in DA_STARTUP for documento in await ler_ativos(con, equipe, tipo)]
     await arquivar(con, equipe, documentos)
     # O que os comandos de operação gravaram na equipe a partir da origem de outra pessoa.
     convertidos = await con.fetch(
@@ -90,7 +100,9 @@ async def repartir_documentos(
         dono = presentes.get(passagem["usuario_id"]) if passagem else None
         destino = dono or representante
         await assumir_conta(con, "app_agent_rw", destino.account_hash)
-        if passagem and passagem["participacao_id"] in pessoais:
+        if documento.tipo != "plano":
+            await passar_para(con, destino, chaves, documento)
+        elif passagem and passagem["participacao_id"] in pessoais:
             await atualizar_original(con, destino, chaves, passagem["origem_entity_id"], documento)
         else:
             # Também o que a pessoa trouxe em uma participação anterior: o original já recebe a cópia da atual.

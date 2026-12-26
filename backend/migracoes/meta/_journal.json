@@ -134,6 +134,13 @@
       "when": 1798761600000,
       "tag": "0018_fase_conclusoes",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798848000000,
+      "tag": "0019_equipe_guardados",
+      "breakpoints": true
     }
   ]
 }

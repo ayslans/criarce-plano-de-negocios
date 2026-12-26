@@ -233,7 +233,7 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `GET /api/health` | Saúde da API e nome da réplica que respondeu | Público |
 | `GET /api/entrada` | Startups da vitrine e se o login por e-mail está ativo | Público |
 | `GET /api/conta` | Saber o tipo da conta, o nome e se o acesso está ativo | Bearer |
-| `POST /api/convites/consultar` | Saber o que o aceite de um convite faz, com `{ "token": "..." }`. O de equipe traz a startup e os documentos que passam a ser dela | Bearer |
+| `POST /api/convites/consultar` | Saber o que o aceite de um convite faz, com `{ "token": "..." }`. O de equipe traz a startup, os documentos que passam a ser dela e os tipos que ela já tem, cujo documento fica guardado na conta da pessoa | Bearer |
 | `POST /api/convites/aceitar` | Aceitar o convite, com `{ "token": "...", "nome": "..." }`. O nome é obrigatório para mentor | Bearer, com o e-mail convidado |
 | `GET /api/administracao/convites` | Listar os convites de mentor e saber se o envio de e-mails está configurado | Bearer da equipe do CriarCE |
 | `POST /api/administracao/convites` | Convidar um mentor, com `{ "email": "..." }` | Bearer da equipe do CriarCE |

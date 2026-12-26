@@ -3,20 +3,25 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import asyncpg
 
-from criarce.banco import Conexao, Pool, assumir_conta, com_conta
+from criarce.banco import Conexao, Pool, assumir_conta, com_conta, conexao
 from criarce.documentos.ciclo import exigir_editavel
 from criarce.documentos.guarda import (
+    Documento,
     abrir_linha,
+    conferir,
+    criar,
     da_equipe_deixada,
     gravar,
     impressao,
+    inserir_copia,
     ler_original,
     ler_versao,
     localizar,
+    tem_ativo,
 )
 from criarce.erros import CampoInvalido, Conflito, fora_da_equipe, outro_documento
 from criarce.idempotencia import Efeito, Gravado, Pedido, executar, ja_gravado
@@ -43,6 +48,7 @@ SECOES: dict[TipoDeTexto, tuple[str, ...]] = {
 }
 MAX_TEXTO = 10_000
 _SALVAR = "documento.salvar_secao"
+_UNICO = "unico"
 
 
 @dataclass(frozen=True)
@@ -69,7 +75,7 @@ def faltas(secoes: Mapping[str, str], tipo: TipoDeTexto) -> list[str]:
 
 # Uma chave fixa por tipo: o índice das chaves ativas garante um só documento por conta.
 def chave_natural(chaves: Chaves, tipo: TipoDeTexto) -> str:
-    return natural_key_hash(chaves, tipo, "unico")
+    return natural_key_hash(chaves, tipo, _UNICO)
 
 
 def abrir_texto(tipo: TipoDeTexto, entity_id: UUID, versao: int, conteudo: dict[str, Any]) -> TextoLido:
@@ -87,6 +93,31 @@ async def ler_texto(
 async def _da_versao(con: Conexao, conta: Conta, tipo: TipoDeTexto, entity_id: UUID, versao: int) -> TextoLido | None:
     conteudo = await ler_versao(con, conta, entity_id, versao)
     return abrir_texto(tipo, entity_id, versao, conteudo) if conteudo else None
+
+
+async def tipos_ativos(pool: Pool, conta: str) -> list[TipoDeTexto]:
+    """Os tipos que a conta tem, só pela existência: serve também a quem ainda não pode ler os documentos dela."""
+    async with conexao(pool) as con, con.transaction(isolation="read_committed"):
+        return [tipo for tipo in SECOES if await tem_ativo(con, conta, tipo)]
+
+
+async def passar_para(con: Conexao, conta: Conta, chaves: Chaves, documento: Documento) -> None:
+    """Grava o conteúdo nesta conta, já assumida. Se ela tem um ativo deste tipo, entra como nova versão dele."""
+    natural = natural_key_hash(chaves, documento.tipo, _UNICO)
+    gravado = await gravar(con, conta, documento.tipo, natural, documento.conteudo, 200)
+    await conferir(con, conta, replace(documento, entity_id=gravado.entity_id, versao=gravado.versao))
+
+
+async def copiar_para(con: Conexao, conta: Conta, chaves: Chaves, documento: Documento) -> UUID | None:
+    """Copia para esta conta, já assumida, com a mesma versão. `None` se ela já tem um deste tipo, que fica como está."""
+    copia = replace(documento, entity_id=uuid4())
+    try:
+        # O índice decide também a disputa com um colega que o cria agora.
+        async with con.transaction():
+            await inserir_copia(con, conta, natural_key_hash(chaves, documento.tipo, _UNICO), copia)
+    except asyncpg.UniqueViolationError:
+        return None
+    return copia.entity_id
 
 
 async def _entrar(pool: Pool, chaves: Chaves, acesso: Acesso | None) -> Conta:
@@ -154,7 +185,9 @@ async def salvar_secao(
         secoes = atual.secoes if atual else dict.fromkeys(SECOES[tipo], "")
         agora = proxima_atualizacao(atual.atualizado_em) if atual else agora_iso()
         conteudo = {"secoes": {**secoes, secao: texto}, "atualizadoEm": agora}
-        gravado = await gravar(con, conta, tipo, chave_natural(chaves, tipo), conteudo, 200)
+        # Sem documento na leitura, só cria: um colega pode tê-lo criado desde então, e o texto dele seria perdido.
+        guardar = gravar if atual else criar
+        gravado = await guardar(con, conta, tipo, chave_natural(chaves, tipo), conteudo, 200)
         return replace(gravado, delta={"secao": secao})
 
     # A resposta é a versão que o pedido gravou: como base da próxima gravação, ela revela o que mudou depois.

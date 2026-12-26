@@ -152,6 +152,15 @@ async def _registrar_versao(
     )
 
 
+async def criar(con: Conexao, conta: Conta, tipo: str, natural: str, conteudo: dict[str, Any], status: int) -> Efeito:
+    """Só cria: se já há um ativo com esta chave natural, o índice recusa."""
+    entity_id = uuid.uuid4()
+    gravacao = _selar(conta, tipo, natural, 1, conteudo)
+    await _inserir(con, conta, tipo, entity_id, natural, 1, gravacao)
+    await _registrar_versao(con, conta, entity_id, 1, "active", gravacao)
+    return Efeito(entity_id, 1, status, None, gravacao[0])
+
+
 async def gravar(
     con: Conexao,
     conta: Conta,
@@ -166,30 +175,26 @@ async def gravar(
     Com `motivo_remocao`, a nova versão é o tombstone: o conteúdo fica guardado, e o documento deixa de ser lido.
     Lança `Conflito` se ele está em avaliação ou aceito.
     """
-    situacao = "tombstoned" if motivo_remocao else "active"
     atual = await localizar(con, conta.account_hash, tipo, natural, travar=True)
-    if atual:
-        await exigir_editavel(con, conta.account_hash, atual["entity_id"])
-    entity_id: uuid.UUID = atual["entity_id"] if atual else uuid.uuid4()
-    versao: int = atual["versao"] + 1 if atual else 1
-    canonica: str = atual["natural_key_hash"] if atual else natural
-    gravacao = _selar(conta, tipo, canonica, versao, conteudo)
-
-    if atual:
-        await con.execute(
-            "update entities.entity_registry set canonical_fingerprint = $3, payload_jsonb = $4, pii_envelope = $5,"
-            " current_version = $6, status = $7, tombstone_reason = $8 where account_hash = $1 and entity_id = $2",
-            conta.account_hash,
-            entity_id,
-            *gravacao,
-            versao,
-            situacao,
-            motivo_remocao,
-        )
-    else:
-        await _inserir(con, conta, tipo, entity_id, canonica, versao, gravacao)
+    if not atual:
+        return await criar(con, conta, tipo, natural, conteudo, status)
+    await exigir_editavel(con, conta.account_hash, atual["entity_id"])
+    entity_id: uuid.UUID = atual["entity_id"]
+    versao: int = atual["versao"] + 1
+    situacao = "tombstoned" if motivo_remocao else "active"
+    gravacao = _selar(conta, tipo, atual["natural_key_hash"], versao, conteudo)
+    await con.execute(
+        "update entities.entity_registry set canonical_fingerprint = $3, payload_jsonb = $4, pii_envelope = $5,"
+        " current_version = $6, status = $7, tombstone_reason = $8 where account_hash = $1 and entity_id = $2",
+        conta.account_hash,
+        entity_id,
+        *gravacao,
+        versao,
+        situacao,
+        motivo_remocao,
+    )
     await _registrar_versao(con, conta, entity_id, versao, situacao, gravacao)
-    return Efeito(entity_id, versao, status, atual["canonical_fingerprint"] if atual else None, gravacao[0])
+    return Efeito(entity_id, versao, status, atual["canonical_fingerprint"], gravacao[0])
 
 
 async def arquivar(con: Conexao, conta: Conta, documentos: Iterable[Documento]) -> None:
