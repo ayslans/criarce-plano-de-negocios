@@ -188,7 +188,7 @@ async def test_nome_empresa_e_conteudo_nao_aparecem_em_texto_claro_em_nenhuma_ta
         "select format('%I.%I', schemaname, tablename) from pg_tables"
         " where schemaname in ('security', 'entities', 'idempotency', 'ledger', 'audit')"
     )
-    assert len(novas) == 13
+    assert len(novas) == 14
     for (nome,) in novas:
         conteudo = str(await con.fetch(f"select to_jsonb(t)::text from {nome} t"))
         for forma in (marca, marca.encode().hex(), "TWFyY2EtU2lnaWxv"):

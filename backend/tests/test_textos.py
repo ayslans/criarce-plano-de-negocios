@@ -150,7 +150,9 @@ async def test_apagar_o_texto_mantem_o_documento(ana: Pessoa) -> None:
 async def test_pedido_fora_do_formato(ana: Pessoa, con: Con) -> None:
     cliente = ana[0]
     for tipo in ("plano", "lista", "REQUISITOS", "x"):
-        assert (await cliente.http.get(f"{URL}/{tipo}", headers=cliente.headers)).status_code == 404
+        # `lista` tem a própria leitura, e nada se grava por aqui.
+        if tipo != "lista":
+            assert (await cliente.http.get(f"{URL}/{tipo}", headers=cliente.headers)).status_code == 404
         assert (await salvar(cliente, "objetivos", "A", tipo=tipo)).status_code == 404
     for secao in ("contexto", "Objetivos", "x"):
         assert (await salvar(cliente, secao, "A")).status_code == 404
