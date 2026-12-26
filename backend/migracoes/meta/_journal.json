@@ -120,6 +120,13 @@
       "when": 1798588800000,
       "tag": "0016_envios_e_pareceres",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798675200000,
+      "tag": "0017_leitura_do_mentor_e_avisos",
+      "breakpoints": true
     }
   ]
 }

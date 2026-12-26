@@ -12,7 +12,7 @@ import MentorPage from "@/app/mentor/page"
 import { irParaDestino } from "@/features/conta/cliente-conta"
 import { GuardaConta } from "@/features/conta/GuardaConta"
 import { LevarQuemEntrou } from "@/features/conta/LevarQuemEntrou"
-import { atender, servidor } from "@/features/jornada/__tests__/api-falsa"
+import { atender, resposta, servidor } from "@/features/jornada/__tests__/api-falsa"
 import { comToken, expirarSessao, pedidoDeConta, responderConta, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -24,7 +24,7 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTh
 const assign = vi.fn()
 
 beforeEach(async () => {
-  vi.stubGlobal("fetch", comToken(atender))
+  vi.stubGlobal("fetch", comToken(async (url: string, init?: RequestInit) => (url === "/api/mentor/startups" ? resposta(200, { startups: [] }) : atender(url, init))))
   responderToken(200)
   await renovarToken()
   vi.stubGlobal("location", { ...window.location, assign })
@@ -131,7 +131,7 @@ describe("guarda da administração", () => {
 })
 
 describe("área do mentor no app com servidor", () => {
-  it("mostra Avaliações, ainda sem documentos, na barra do mentor", async () => {
+  it("mostra Avaliações na barra do mentor", async () => {
     responderConta(200, { tipo: "mentor" })
     abrir(
       <MentorLayout>

@@ -68,6 +68,7 @@ const caio = (): Jornada => ({
       enviadoEm: hojeMais(-3),
       pareceres: [
         {
+          id: "exemplo",
           resultado: "ajustes",
           orientacao:
             "O problema e o público estão claros. Detalhe como o preço da assinatura foi definido e inclua o custo de reposição das sondas no plano financeiro.",

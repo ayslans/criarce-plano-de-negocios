@@ -40,6 +40,15 @@ describe("shell da aplicação", () => {
     renderizar()
     const menu = screen.getByRole("navigation", { name: "Etapas do plano" })
     expect(within(menu).getAllByRole("listitem")).toHaveLength(6)
+    expect(within(menu).getByRole("link", { name: "6. Relatório" })).toHaveAttribute("href", "/planos/p1/relatorio")
+  })
+
+  it("mostra o progresso só das etapas com algo a preencher", () => {
+    renderizar()
+    const barras = within(screen.getByRole("navigation", { name: "Etapas do plano" })).getAllByRole("progressbar")
+    expect(barras.map((b) => b.getAttribute("aria-label"))).toEqual(
+      ["Identificação", "Mercado", "Marketing", "Operacional", "Financeiro"].map((nome) => `Progresso da etapa ${nome}`),
+    )
   })
 
   it("marca em vermelho só a etapa atual", () => {
@@ -151,7 +160,7 @@ describe("WizardNavigation", () => {
   })
 
   it("nas demais telas Salvar e continuar vai para a próxima tela", async () => {
-    render(<WizardNavigation slug="parecer" planId="p1" />)
+    render(<WizardNavigation slug="financeiro/dre-indicadores" planId="p1" />)
     await userEvent.click(screen.getByRole("button", { name: "Salvar e continuar" }))
     expect(push).toHaveBeenCalledExactlyOnceWith("/planos/p1/relatorio")
   })

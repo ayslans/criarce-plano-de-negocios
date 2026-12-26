@@ -4,7 +4,7 @@ import { useState } from "react"
 import { TelaEquipe } from "@/features/equipe/components/TelaEquipe"
 import type { AcoesEquipe, Equipe, LeituraEquipe } from "@/features/equipe/tipos"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
-import { nomeStartup } from "@/features/prototipo/components/TelaAvaliacoes"
+import { nomeStartup } from "@/features/prototipo/startups"
 import { acoesConvite } from "@/features/prototipo/convites"
 import { BRUNA } from "@/features/prototipo/dados-iniciais"
 import { criarEquipe, deixarEquipe, mudarColega } from "@/features/prototipo/store"
@@ -51,5 +51,5 @@ export function EquipeDoPrototipo() {
     sair: trocar(deixarEquipe),
     desfazer: trocar(deixarEquipe),
   }
-  return <TelaEquipe key={vez} dados={dados} acoes={acoes} />
+  return <TelaEquipe key={vez} dados={dados} acoes={acoes} comEnvios={Object.values(jornada.documentos).some(({ enviadoEm }) => enviadoEm)} />
 }

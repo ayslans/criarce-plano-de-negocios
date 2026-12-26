@@ -1,0 +1,121 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import type { ComponentProps, ReactNode } from "react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { ParecerDaApi } from "@/features/documentos/components/ParecerDaApi"
+import { TelaParecer } from "@/features/documentos/components/TelaParecer"
+import type { Parecer } from "@/features/documentos/tipos"
+import { comToken, responderDocumento, responderToken } from "@/lib/__tests__/com-token"
+import { renovarToken } from "@/lib/api"
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }))
+
+const AJUSTES: Parecer = { id: "p2", resultado: "ajustes", orientacao: "Detalhe <b>o preço</b>.", prazo: "2099-01-15", autoria: "Helena Prado", data: "2027-01-05T12:00:00.000Z" }
+const PRIMEIRO: Parecer = { ...AJUSTES, id: "p1", orientacao: "Inclua o público.", prazo: "2026-12-28", data: "2026-12-20T12:00:00.000Z" }
+const ACEITO: Parecer = { ...AJUSTES, id: "p3", resultado: "aceito", orientacao: "Pode seguir.", prazo: null }
+
+type Props = ComponentProps<typeof TelaParecer>
+const base: Props = { tipo: "plano", nome: "Marina Lopes", situacao: "ajustes", pareceres: [AJUSTES, PRIMEIRO], editar: "/planos/p1/capa", ler: "/planos/p1/relatorio" }
+const abrir = (tela: ReactNode) =>
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })}>{tela}</QueryClientProvider>)
+const mostrar = (props: Partial<Props> = {}) => abrir(<TelaParecer {...base} {...props} />)
+const link = (name: string) => screen.queryByRole("link", { name })
+
+describe("tela do parecer", () => {
+  it("com ajustes: o texto como foi escrito, o prazo por extenso, a ação e o histórico depois dela", () => {
+    mostrar({ pareceres: [AJUSTES, { ...PRIMEIRO, id: "p1b", orientacao: "O segundo." }, PRIMEIRO] })
+    expect(screen.getByText("Marina, a mentoria deixou orientações para fortalecer o documento. Leia com calma e faça os ajustes até a data indicada.")).toBeInTheDocument()
+    expect(screen.getByText("Detalhe <b>o preço</b>.")).toBeInTheDocument()
+    expect(screen.getByText("Faça os ajustes até 15 de janeiro de 2099.")).toBeInTheDocument()
+    expect(screen.getByText("Parecer de Helena Prado, da mentoria, em 5 de janeiro de 2027")).toBeInTheDocument()
+    expect(link("Fazer ajustes")).toHaveAttribute("href", "/planos/p1/capa")
+    const anteriores = screen.getByRole("region", { name: "Pareceres anteriores" })
+    expect(within(anteriores).getAllByRole("article").map((a) => a.textContent)).toEqual([expect.stringContaining("O segundo."), expect.stringContaining("Inclua o público.")])
+    expect(link("Fazer ajustes")!.compareDocumentPosition(anteriores)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it("com o prazo vencido, diz a data e mantém os ajustes", () => {
+    mostrar({ pareceres: [{ ...AJUSTES, prazo: "2026-01-15" }] })
+    expect(screen.getByText("O prazo era 15 de janeiro de 2026. Você ainda pode ajustar e enviar.")).toBeInTheDocument()
+    expect(link("Fazer ajustes")).toBeInTheDocument()
+  })
+
+  it("durante a nova avaliação, a fala diz que o documento voltou, sem ação de ajuste", () => {
+    mostrar({ situacao: "em-avaliacao" })
+    expect(screen.getByText("Marina, o documento voltou para a mentoria. Assim que houver um parecer novo, ele aparece aqui.")).toBeInTheDocument()
+    expect(link("Fazer ajustes")).not.toBeInTheDocument()
+    expect(link("Ver documento")).toHaveAttribute("href", "/planos/p1/relatorio")
+    expect(screen.queryByText(/Faça os ajustes até/)).not.toBeInTheDocument()
+  })
+
+  it("aceito: celebra, e leva à jornada ou ao documento só para leitura", () => {
+    mostrar({ situacao: "aceito", pareceres: [ACEITO, AJUSTES] })
+    expect(screen.getByText("Parabéns, Marina! Seu Plano de Negócios foi aceito. É uma conquista de toda a equipe.")).toBeInTheDocument()
+    expect(link("Voltar à jornada")).toHaveAttribute("href", "/jornada")
+    expect(link("Ver documento")).toHaveAttribute("href", "/planos/p1/relatorio")
+  })
+
+  it("sem nome, as falas continuam naturais", () => {
+    const { unmount } = mostrar({ nome: null })
+    expect(screen.getByText(/^A mentoria deixou orientações/)).toBeInTheDocument()
+    unmount()
+    mostrar({ nome: null, situacao: "aceito", pareceres: [ACEITO] })
+    expect(screen.getByText(/^Parabéns! Seu Plano de Negócios foi aceito\./)).toBeInTheDocument()
+  })
+})
+
+describe("parecer na API", () => {
+  const json = (corpo: unknown, status = 200) => ({ ok: status < 400, status, json: async () => corpo })
+  let pareceres: () => unknown
+  let jornada: () => unknown
+
+  beforeEach(async () => {
+    vi.stubGlobal(
+      "fetch",
+      comToken((url) => {
+        if (url === "/api/jornada") return jornada()
+        if (url === "/api/documentos/plano/pareceres") return pareceres()
+        throw new Error(`Pedido inesperado: ${url}`)
+      }),
+    )
+    responderToken(200)
+    await renovarToken()
+    responderDocumento({ situacao: "ajustes", planoId: "p1", prazo: AJUSTES.prazo, impedimento: null })
+    pareceres = () => json({ pareceres: [AJUSTES, PRIMEIRO] })
+    jornada = () => json({ jornada: { perfil: { nome: "Marina Lopes" }, trilha: null }, nomeSugerido: null, equipe: null })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("mostra o último parecer, com o plano da jornada em Fazer ajustes", async () => {
+    abrir(<ParecerDaApi />)
+    expect(await screen.findByText("Detalhe <b>o preço</b>.")).toBeInTheDocument()
+    expect(link("Fazer ajustes")).toHaveAttribute("href", "/planos/p1/capa")
+  })
+
+  it("a falha de leitura não aparece como falta de parecer, e a nova tentativa funciona", async () => {
+    pareceres = () => json({}, 503)
+    abrir(<ParecerDaApi />)
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar o parecer.")
+    expect(screen.queryByText("Ainda não há parecer para este documento.")).not.toBeInTheDocument()
+    expect(screen.queryByText("Ivo Criativo")).not.toBeInTheDocument()
+    pareceres = () => json({ pareceres: [AJUSTES] })
+    await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }))
+    expect(await screen.findByText("Detalhe <b>o preço</b>.")).toBeInTheDocument()
+  })
+
+  it("sem parecer, diz que ainda não há", async () => {
+    responderDocumento({ situacao: "em-avaliacao", planoId: "p1" })
+    pareceres = () => json({ pareceres: [] })
+    abrir(<ParecerDaApi />)
+    expect(await screen.findByText("Ainda não há parecer para este documento.")).toBeInTheDocument()
+    expect(link("Ver meus documentos")).toHaveAttribute("href", "/planos")
+  })
+
+  it("a falta do nome não esconde o parecer", async () => {
+    jornada = () => json({}, 503)
+    abrir(<ParecerDaApi />)
+    expect(await screen.findByText(/^A mentoria deixou orientações/)).toBeInTheDocument()
+  })
+})

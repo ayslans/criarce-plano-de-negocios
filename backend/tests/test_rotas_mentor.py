@@ -35,7 +35,8 @@ async def listar(cliente: Cliente) -> Any:
 
 
 def cartao(equipe_id: uuid.UUID, nome: str, situacao: str = "nao-iniciado") -> dict[str, Any]:
-    return {"id": str(equipe_id), "nome": nome, "documentos": [{"tipo": "plano", "situacao": situacao}]}
+    documento = {"tipo": "plano", "situacao": situacao, "enviadoEm": None, "prazo": None}
+    return {"id": str(equipe_id), "nome": nome, "documentos": [documento]}
 
 
 async def vincular(con: Con, mentor: Pessoa, equipe_id: uuid.UUID) -> None:

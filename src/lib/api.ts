@@ -1,10 +1,11 @@
 export class SessaoExpiradaError extends Error {}
 
-/** Recusa com texto pronto para a tela, como o campo `erro` das respostas da API. `motivo` distingue os conflitos. */
+/** Recusa com texto pronto para a tela, como o campo `erro` das respostas da API. `motivo` distingue os conflitos, e `campo` é o que corrigir. */
 export class RecusaError extends Error {
   constructor(
     mensagem: string,
     readonly motivo?: string,
+    readonly campo?: string,
   ) {
     super(mensagem)
   }

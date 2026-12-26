@@ -295,7 +295,8 @@ describe("avisos do documento inteiro", () => {
 
     // A que ainda nem foi enviada também seria descartada.
     act(() => estado().atualizarSecao("parecer", { ...estado().plano!.parecer }))
-    expect(lista).toHaveTextContent("Texto não salvo em: Capa, Análise FOFA, Parecer.")
+    expect(lista).toHaveTextContent("Texto não salvo em: Capa, Análise FOFA, Parecer do consultor.")
+    expect(within(lista).getByRole("link", { name: "Parecer do consultor" })).toHaveAttribute("href", "/planos/p1/relatorio")
     await user.click(within(lista).getByRole("link", { name: "Análise FOFA" }))
     expect(estado().dirty.size).toBe(3)
   })

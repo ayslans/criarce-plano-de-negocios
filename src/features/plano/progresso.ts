@@ -1,4 +1,4 @@
-import { ETAPAS } from "@/lib/etapas"
+import { ETAPAS, type Etapa } from "@/lib/etapas"
 import { planoPadrao } from "@/features/plano/schema"
 import type { BusinessPlan } from "@/types/business-plan"
 
@@ -20,7 +20,6 @@ const PARTES_DA_TELA: Record<string, (p: BusinessPlan) => unknown[]> = {
   "financeiro/tributos": (p) => [p.financeiro.regimeTributario],
   "financeiro/financiamento": (p) => [p.financeiro.financiamentos],
   "financeiro/sazonalidade": (p) => [p.financeiro.sazonalidade],
-  parecer: (p) => [p.parecer],
 }
 
 const iguais = (a: unknown, b: unknown): boolean => {
@@ -32,7 +31,12 @@ const iguais = (a: unknown, b: unknown): boolean => {
   return ka.length === kb.length && ka.every((k) => iguais((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
 }
 
-/** Percentual (0 a 100) das telas de entrada de cada etapa com algum campo diferente do plano padrão. */
+const entradasDe = ({ telas }: Etapa) => telas.filter((t) => t.slug in PARTES_DA_TELA)
+
+/** Se há o que preencher na etapa. O Relatório só lê. */
+export const temProgresso = (etapa: Etapa) => entradasDe(etapa).length > 0
+
+/** Percentual (0 a 100) das telas de entrada de cada etapa com algum campo diferente do plano padrão. Etapa sem entrada fica fora. */
 export function calcularProgresso(plano: BusinessPlan): Record<number, number> {
   const padrao = planoPadrao("")
   const preenchida = (slug: string) => {
@@ -42,9 +46,9 @@ export function calcularProgresso(plano: BusinessPlan): Record<number, number> {
     return partes(padrao).some((parte, i) => !iguais(parte, atuais[i]))
   }
   return Object.fromEntries(
-    ETAPAS.map(({ numero, telas }) => {
-      const entradas = telas.filter((t) => t.slug in PARTES_DA_TELA)
-      return [numero, Math.round((100 * entradas.filter((t) => preenchida(t.slug)).length) / entradas.length)]
+    ETAPAS.filter(temProgresso).map((etapa) => {
+      const entradas = entradasDe(etapa)
+      return [etapa.numero, Math.round((100 * entradas.filter((t) => preenchida(t.slug)).length) / entradas.length)]
     }),
   )
 }

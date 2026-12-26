@@ -26,7 +26,6 @@ export function FormularioFaturamento() {
       tela={tela}
       titulo="Faturamento"
       introducao="O que o negócio vende em um mês típico: quantidade, custo e preço de cada produto e serviço."
-      blocoAvaliacao="financeiro/faturamento"
     >
       <CartaoTabela
         caminho="faturamento.produtos"

@@ -8,7 +8,7 @@ import { EquipeDaApi } from "@/features/equipe/components/EquipeDaApi"
 import type { Equipe, Pessoa } from "@/features/equipe/tipos"
 import { jornada, resposta } from "@/features/jornada/__tests__/api-falsa"
 import { planoPadrao } from "@/features/plano/schema"
-import { comToken, expirarSessao, responderToken } from "@/lib/__tests__/com-token"
+import { comToken, expirarSessao, pedidoDeDocumentos, responderDocumento, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -82,6 +82,7 @@ const assign = vi.fn()
 beforeEach(async () => {
   vi.stubGlobal("fetch", comToken(fetchMock as never))
   responderToken(200)
+  responderDocumento()
   await renovarToken()
   vi.stubGlobal("location", { ...window.location, assign: assign.mockReset() })
   fetchMock.mockReset().mockImplementation(atender)
@@ -354,6 +355,16 @@ describe("confirmações", () => {
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(botao(abre)).toHaveFocus())
     expect(postados()).toEqual([])
+  })
+
+  it.each([
+    ["com um envio", () => responderDocumento({ enviadoEm: "2026-12-20T12:00:00.000Z" })],
+    ["sem a leitura dos documentos", () => pedidoDeDocumentos.mockImplementation(async () => resposta(503))],
+  ])("desfazer, %s, diz que o histórico fica com a equipe", async (_, preparar) => {
+    preparar()
+    await abrir(equipe())
+    await clicar("Desfazer equipe")
+    expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(/terminam\. Envios, pareceres e fases concluídas ficam guardados com esta equipe e não passam à próxima\.$/)
   })
 
   const confirmar = async (abre: string, acao: string) => {

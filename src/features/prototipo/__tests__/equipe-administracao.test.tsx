@@ -197,9 +197,8 @@ describe("equipe da startup", () => {
     expect(screen.queryByText("nova@exemplo.com")).not.toBeInTheDocument()
   })
 
-  it("passa a representação, sai e cria outra equipe, com os mesmos documentos", async () => {
+  it("passa a representação, sai e cria outra equipe, com os documentos de volta ao preenchimento", async () => {
     abrir("caio", EQUIPE)
-    const { startups } = usePrototipo.getState()
     await clicar("Passar representação: Bruna Reis")
     await confirmar("Passar representação")
     expect(screen.getByRole("status")).toHaveTextContent("Bruna Reis agora representa a equipe.")
@@ -217,7 +216,7 @@ describe("equipe da startup", () => {
     expect(await screen.findByText("Equipe em formação")).toBeInTheDocument()
     expect(screen.queryByText("Bruna Reis")).not.toBeInTheDocument()
     expect(usePrototipo.getState().equipes.caio).toEqual({ colega: null, mentoria: false })
-    expect(usePrototipo.getState().startups).toEqual(startups)
+    for (const documento of Object.values(usePrototipo.getState().startups.caio.documentos)) expect(documento).toMatchObject({ situacao: "em-preenchimento", enviadoEm: null })
   })
 
   it("encerra a participação de Bruna e desfaz a equipe, que sai da administração", async () => {

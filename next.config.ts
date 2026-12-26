@@ -29,7 +29,11 @@ const servidor: NextConfig = {
   // Esconde o indicador "N" do Next em desenvolvimento; erros continuam aparecendo.
   devIndicators: false,
   // A raiz não tem conteúdo próprio: a tela de entrada (T0.01) é a porta do app.
-  redirects: async () => [{ source: "/", destination: "/entrar", permanent: false }],
+  redirects: async () => [
+    { source: "/", destination: "/entrar", permanent: false },
+    // Endereço que existiu até o parecer passar ao mentor.
+    { source: "/planos/:id/parecer", destination: "/planos/:id/relatorio", permanent: false },
+  ],
   rewrites: async () => (process.env.NODE_ENV === "production" ? [] : { beforeFiles: paraApi }),
   turbopack,
 };

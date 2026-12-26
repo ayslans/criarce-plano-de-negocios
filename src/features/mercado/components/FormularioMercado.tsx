@@ -22,7 +22,6 @@ export function FormularioMercado() {
       tela={tela}
       titulo="Análise de mercado"
       introducao="Entenda quem são os seus clientes, de quem você compra e contra quem compete. Preencha o que souber agora e complete depois."
-      blocoAvaliacao="mercado"
     >
       <CartaoSecao titulo="Necessidades que o produto atende" orientacao={ORIENTACOES_MERCADO.necessidades} acao={<AssistenteSecao bloco="necessidades" />}>
         <GrupoCampos campos={CAMPOS_NECESSIDADES} prefixo="necessidades" />

@@ -15,7 +15,6 @@ export function FormularioOperacional() {
       tela={tela}
       titulo="Plano operacional"
       introducao="Como o negócio funcionará na prática: capacidade, rotina da equipe e organização do espaço."
-      blocoAvaliacao="operacional"
     >
       <CartaoSecao titulo="Processo operacional" orientacao={ORIENTACOES_ESTRATEGICO.processo} acao={<AssistenteSecao bloco="processo" />}>
         <GrupoCampos campos={CAMPOS_PROCESSO} />

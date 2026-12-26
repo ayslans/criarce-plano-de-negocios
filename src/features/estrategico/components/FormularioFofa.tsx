@@ -37,7 +37,6 @@ export function FormularioFofa() {
       tela={tela}
       titulo="Análise FOFA"
       introducao="Forças, Fraquezas, Oportunidades e Ameaças. Liste o que enxerga hoje, sem pressa: itens curtos e objetivos funcionam melhor."
-      blocoAvaliacao="fofa"
     >
       <div className="grid gap-6 md:grid-cols-2">
         {QUADRANTES_FOFA.map((q) => (

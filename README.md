@@ -81,7 +81,7 @@
 
 <sub>Quem reduz as animações no sistema vê uma imagem parada e pode <a href="docs/imagens/prototipo/carrossel.webp">abrir o carrossel</a>.</sub>
 
-O aplicativo transforma a planilha SEBRAE de plano de negócios (48 abas) em uma experiência web guiada, em seis etapas: **Identificação, Mercado, Marketing, Operacional, Financeiro e Parecer**. Cada tela salva sozinha, os cálculos são refeitos a cada edição e o plano termina em um relatório pronto para imprimir ou salvar em PDF.
+O aplicativo transforma a planilha SEBRAE de plano de negócios (48 abas) em uma experiência web guiada, em seis etapas: **Identificação, Mercado, Marketing, Operacional, Financeiro e Relatório**. Cada tela salva sozinha, os cálculos são refeitos a cada edição e o relatório fica pronto para imprimir ou salvar em PDF.
 
 O motor financeiro reproduz a planilha **ao centavo**, validado contra valores recalculados pelo próprio Excel. As diferenças intencionais, como a tabela do Simples por ano, estão documentadas em [`docs/calculos.md`](docs/calculos.md).
 
@@ -140,7 +140,7 @@ As funcionalidades abaixo são as do app com servidor.
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
 | Assistente de IA | Sugestões de texto por seção, com autorização, revisão e aceite de quem escreve o plano (opcional) |
-| Avaliação | Nota do consultor por tela (Regular, Bom ou Ótimo) e parecer final |
+| Envio e parecer | Envio do plano ao mentor, com a edição pausada durante a avaliação, parecer com orientação e prazo, e reabertura de um plano aceito |
 | Relatório | Versão para impressão, com a lista do que falta preencher |
 | Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
 | Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe |
@@ -244,14 +244,17 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `GET /api/administracao/startups` | Listar as startups com equipe, o número de pessoas e o mentor atual | Bearer da equipe do CriarCE |
 | `POST /api/administracao/vinculos` | Vincular um mentor a uma startup, com `{ "mentorId": "...", "equipeId": "..." }`. Repetir devolve o mesmo vínculo | Bearer da equipe do CriarCE |
 | `POST /api/administracao/vinculos/{vinculo_id}/encerrar` | Encerrar o vínculo | Bearer da equipe do CriarCE |
-| `GET /api/mentor/startups` | Listar as startups que o mentor acompanha e se o Plano de Negócios foi iniciado, sem título nem conteúdo | Bearer de mentor |
+| `GET /api/mentor/startups` | Listar as startups que o mentor acompanha, com a situação do Plano de Negócios, a data do envio e o prazo, sem título nem conteúdo | Bearer de mentor |
 | `GET /api/mentor/startups/{startup_id}` | Ler uma dessas startups. Sem vínculo ativo, a resposta é 403, exista ou não a startup | Bearer de mentor com vínculo ativo |
+| `GET /api/mentor/startups/{startup_id}/documentos/{tipo}` | Ler os pareceres e, em avaliação ou aceito, a versão enviada do plano | Bearer de mentor com vínculo ativo |
+| `POST /api/mentor/startups/{startup_id}/documentos/{tipo}/pareceres` | Registrar o parecer, com `{ "resultado": "aceito" ou "ajustes", "orientacao": "...", "prazo": "AAAA-MM-DD", "envioId": "...", "parecerVisto": "..." }`. O prazo vale só para os ajustes | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
 | `GET /api/plans` | Listar os planos da conta | Bearer |
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
 | `GET /api/plans/{plano_id}` | Abrir um plano. Devolve `Plano-Versao` | Bearer |
 | `PATCH /api/plans/{plano_id}/sections/{secao}` | Gravar uma seção do plano, a partir da versão em `Plano-Base`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
 | `GET /api/documentos` | Saber a situação do Plano de Negócios, o prazo, quem acompanha a startup, o que falta para o envio e se há aviso por e-mail | Bearer |
 | `POST /api/documentos/{tipo}/envio` | Enviar o plano ao mentor, com `{ "planoId": "...", "versao": "..." }`, a versão recebida em `Plano-Versao`. A edição fica pausada até o parecer | Bearer da representante e `Idempotency-Key` |
+| `GET /api/documentos/{tipo}/pareceres` | Ler os pareceres do mentor, do mais novo ao mais antigo | Bearer |
 | `GET /api/jornada` | Ler o perfil e a trilha da conta, com o nome sugerido pela conta Google e, para quem está em uma equipe, a startup, a cidade e a trilha dela | Bearer |
 | `PUT /api/jornada` | Gravar o perfil e a trilha, substituindo os anteriores | Bearer |
 | `GET /api/equipe` | Ler a equipe, as pessoas e os documentos dela. Para quem não tem equipe, os documentos que iriam para uma | Bearer |
@@ -380,7 +383,7 @@ Com o login ativo, defina antes `CRIARCE_SESSAO` com o valor do cookie `criarce_
 
 ## Preenchimento assistido por IA
 
-O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FOFA, marketing e operação. Ele propõe um texto para cada campo, a partir do que a pessoa já escreveu e dos materiais do CriarCE. Capa, preço, fornecedores, concorrentes, financeiro e parecer continuam manuais.
+O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FOFA, marketing e operação. Ele propõe um texto para cada campo, a partir do que a pessoa já escreveu e dos materiais do CriarCE. Capa, preço, fornecedores, concorrentes e financeiro continuam manuais.
 
 1. **Autorização.** No primeiro uso, a pessoa lê o que será enviado e decide. Sem o aceite, nada é enviado à OpenAI, e ele pode ser retirado a qualquer momento.
 2. **Revisão.** Cada proposta pode ser editada. Campo já preenchido vem desmarcado, com o texto atual à vista.

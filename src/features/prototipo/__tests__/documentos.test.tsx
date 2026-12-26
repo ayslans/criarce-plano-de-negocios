@@ -8,10 +8,10 @@ import { FormularioCapa } from "@/features/estrategico/components/FormularioCapa
 import { FormularioSazonalidade } from "@/features/financeiro/components/FormularioSazonalidade"
 import { clientePlanos, lerPlanoLocal } from "@/features/plano/cliente-planos"
 import { GuardaPrototipo } from "@/features/prototipo/components/GuardaPrototipo"
-import { TelaAvaliacoes } from "@/features/prototipo/components/TelaAvaliacoes"
-import { TelaAvaliar } from "@/features/prototipo/components/TelaAvaliar"
+import { AvaliacoesDoPrototipo } from "@/features/prototipo/components/AvaliacoesDoPrototipo"
+import { AvaliarDoPrototipo } from "@/features/prototipo/components/AvaliarDoPrototipo"
 import { EnvioDoPrototipo } from "@/features/prototipo/components/EnvioDoPrototipo"
-import { TelaParecer } from "@/features/prototipo/components/TelaParecer"
+import { ParecerDoPrototipo } from "@/features/prototipo/components/ParecerDoPrototipo"
 import { TelaPreenchimento } from "@/features/prototipo/components/TelaPreenchimento"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
 import { SECOES } from "@/features/prototipo/secoes-documentos"
@@ -57,12 +57,12 @@ async function enviarRequisitos() {
 
 async function avaliar(resultado: "Aceito" | "Ajustes solicitados", orientacao: string, prazo?: string) {
   entrarComo("helena")
-  const tela = abrir(<TelaAvaliar startup="marina" tipo="requisitos" />, "mentor")
+  const tela = abrir(<AvaliarDoPrototipo startup="marina" tipo="requisitos" />, "mentor")
   await userEvent.click(screen.getByRole("radio", { name: resultado }))
   await userEvent.type(screen.getByRole("textbox", { name: "Orientação para a startup" }), orientacao)
   if (prazo) await userEvent.type(screen.getByLabelText("Prazo para os ajustes"), prazo)
   await userEvent.click(botao("Enviar parecer"))
-  expect(push).toHaveBeenLastCalledWith("/mentor")
+  await vi.waitFor(() => expect(push).toHaveBeenLastCalledWith("/mentor"))
   tela.unmount()
 }
 
@@ -79,12 +79,12 @@ describe("percurso completo", () => {
 
     await avaliar("Ajustes solicitados", "Detalhe a bateria.", hojeMais(5))
     entrarComo("helena")
-    const lista = abrir(<TelaAvaliacoes />, "mentor")
+    const lista = abrir(<AvaliacoesDoPrototipo />, "mentor")
     expect(screen.getByRole("status")).toHaveTextContent("Parecer enviado")
     lista.unmount()
 
     entrarComo("marina")
-    const parecer = abrir(<TelaParecer tipo="requisitos" />)
+    const parecer = abrir(<ParecerDoPrototipo tipo="requisitos" />)
     expect(screen.getByText("Detalhe a bateria.")).toBeInTheDocument()
     expect(screen.getByText(/Faça os ajustes até/)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Fazer ajustes" })).toHaveAttribute("href", "/documentos/requisitos")
@@ -94,7 +94,7 @@ describe("percurso completo", () => {
     await avaliar("Aceito", "Pode seguir.")
 
     entrarComo("marina")
-    abrir(<TelaParecer tipo="requisitos" />)
+    abrir(<ParecerDoPrototipo tipo="requisitos" />)
     expect(screen.getByText(/Seu Documento de Requisitos foi aceito/)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Voltar à jornada" })).toHaveAttribute("href", "/jornada")
     const anteriores = screen.getByRole("region", { name: "Pareceres anteriores" })
@@ -160,7 +160,7 @@ describe("foco e situação", () => {
 describe("parecer da mentora", () => {
   it("exige resultado, orientação e prazo que não seja anterior a hoje", async () => {
     entrarComo("helena")
-    abrir(<TelaAvaliar startup="caio" tipo="requisitos" />, "mentor")
+    abrir(<AvaliarDoPrototipo startup="caio" tipo="requisitos" />, "mentor")
     for (const radio of screen.getAllByRole("radio")) expect(radio).not.toBeChecked()
     await userEvent.click(botao("Enviar parecer"))
     expect(screen.getByText("Escolha o resultado.")).toBeInTheDocument()
@@ -168,7 +168,7 @@ describe("parecer da mentora", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Ajustes solicitados" }))
     await userEvent.click(botao("Enviar parecer"))
     expect(screen.getByText("Informe o prazo dos ajustes.")).toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText("Prazo para os ajustes"), hojeMais(-1))
+    await userEvent.type(screen.getByLabelText("Prazo para os ajustes"), hojeMais(-2))
     await userEvent.click(botao("Enviar parecer"))
     expect(screen.getByText("Escolha uma data a partir de hoje.")).toBeInTheDocument()
     expect(documento("requisitos", "caio").situacao).toBe("em-avaliacao")
@@ -176,21 +176,42 @@ describe("parecer da mentora", () => {
 
   it("lista os enviados, os que aguardam primeiro, e não mostra o que não foi enviado", () => {
     entrarComo("helena")
-    const lista = abrir(<TelaAvaliacoes />, "mentor")
+    const lista = abrir(<AvaliacoesDoPrototipo />, "mentor")
     expect(screen.getAllByRole("link", { name: /Maré Clara/ }).map((l) => l.getAttribute("aria-label"))).toEqual([
       "Avaliar: Documento de Requisitos, Maré Clara",
       "Ver parecer: Plano de Negócios, Maré Clara",
     ])
     lista.unmount()
-    abrir(<TelaAvaliar startup="caio" tipo="levantamento" />, "mentor")
+    abrir(<AvaliarDoPrototipo startup="caio" tipo="levantamento" />, "mentor")
     expect(screen.getByText("Este documento ainda não foi enviado para avaliação.")).toBeInTheDocument()
     expect(screen.queryByText(/oxigênio/)).not.toBeInTheDocument()
+  })
+
+  it("Helena corrige os ajustes e reabre um documento aceito", async () => {
+    entrarComo("helena")
+    const correcao = abrir(<AvaliarDoPrototipo startup="caio" tipo="plano" />, "mentor")
+    expect(screen.queryByRole("button", { name: "Imprimir ou salvar PDF" })).not.toBeInTheDocument()
+    await userEvent.click(botao("Corrigir parecer"))
+    await userEvent.type(screen.getByRole("textbox", { name: "Orientação para a startup" }), " Só a assinatura.")
+    await userEvent.click(botao("Enviar correção"))
+    await vi.waitFor(() => expect(documento("plano", "caio").pareceres).toHaveLength(2))
+    expect(documento("plano", "caio").situacao).toBe("ajustes")
+    correcao.unmount()
+
+    registrarParecer("caio", "requisitos", { resultado: "aceito", orientacao: "Pode seguir.", prazo: null })
+    abrir(<AvaliarDoPrototipo startup="caio" tipo="requisitos" />, "mentor")
+    await userEvent.click(botao("Reabrir documento"))
+    await userEvent.type(screen.getByRole("textbox", { name: "Orientação para a startup" }), "Rever a bateria.")
+    await userEvent.type(screen.getByLabelText("Prazo para os ajustes"), hojeMais(5))
+    await userEvent.click(botao("Enviar parecer"))
+    await vi.waitFor(() => expect(documento("requisitos", "caio").situacao).toBe("ajustes"))
+    expect(documento("requisitos", "caio").pareceres.map((p) => p.orientacao)).toEqual(["Pode seguir.", "Rever a bateria."])
   })
 
   it("lê o plano sem torná-lo o plano editável", () => {
     enviar("caio", "plano")
     entrarComo("helena")
-    abrir(<TelaAvaliar startup="caio" tipo="plano" />, "mentor")
+    abrir(<AvaliarDoPrototipo startup="caio" tipo="plano" />, "mentor")
     expect(screen.getByRole("button", { name: "Imprimir ou salvar PDF" })).toBeEnabled()
     expect(usePlanStore.getState().plano).toBeNull()
   })

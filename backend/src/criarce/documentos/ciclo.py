@@ -65,7 +65,8 @@ class Ciclo:
                 "documento_alterado",
                 "A startup enviou o documento de novo. Leia o texto atual antes de avaliar.",
             )
-        if parecer_visto != (self.parecer.id if self.parecer else None):
+        # Sem parecer neste envio, o último visto é de um envio anterior, e nada mudou desde a leitura.
+        if self.parecer and parecer_visto != self.parecer.id:
             raise Conflito("parecer_alterado", "Este documento já recebeu outro parecer. Confira o histórico.")
         if resultado == "aceito" and self.situacao(True) == "ajustes":
             raise Conflito("aguarda_novo_envio", "O aceite fica disponível depois do novo envio.")

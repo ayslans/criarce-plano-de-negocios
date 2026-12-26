@@ -16,7 +16,8 @@ import { FORA_DA_EQUIPE, type AcoesEquipe, type Equipe, type LeituraEquipe, type
 import { primeiroNome } from "@/features/jornada/tipos"
 import { nomesDocumento } from "@/features/prototipo/tipos"
 
-type Props = { dados: LeituraEquipe; acoes: AcoesEquipe }
+/** `comEnvios`: há documento enviado, ou não se sabe. */
+type Props = { dados: LeituraEquipe; acoes: AcoesEquipe; comEnvios: boolean }
 
 const PAINEL = "grid content-start gap-4 rounded-card border border-borda bg-superficie p-5"
 const SUAVE = "text-sm text-texto-suave"
@@ -34,7 +35,7 @@ function explicar(antes: Equipe | null, agora: Equipe | null): string | undefine
   return `${quem.voce ? "Você" : nomeDe(quem)} agora representa a equipe.`
 }
 
-export function TelaEquipe({ dados: { equipe, documentos, temPerfil, startup }, acoes }: Props) {
+export function TelaEquipe({ dados: { equipe, documentos, temPerfil, startup }, acoes, comEnvios }: Props) {
   const router = useRouter()
   const [anterior, setAnterior] = useState(equipe)
   const [aviso, setAviso] = useState("")
@@ -67,7 +68,7 @@ export function TelaEquipe({ dados: { equipe, documentos, temPerfil, startup }, 
           {aviso}
         </p>
         {/* A chave fecha uma confirmação aberta sobre a equipe anterior. */}
-        {equipe ? <ComEquipe key={equipe.id} equipe={equipe} acoes={acoes} /> : <SemEquipe startup={startup} documentos={documentos} criar={acoes.criar} />}
+        {equipe ? <ComEquipe key={equipe.id} equipe={equipe} acoes={acoes} comEnvios={comEnvios} /> : <SemEquipe startup={startup} documentos={documentos} criar={acoes.criar} />}
       </main>
     </>
   )
@@ -137,9 +138,11 @@ function SemEquipe({ startup, documentos, criar }: Pick<LeituraEquipe, "startup"
   )
 }
 
+const ENVIOS_FICAM = " Envios, pareceres e fases concluídas ficam guardados com esta equipe e não passam à próxima."
+
 type Pergunta = Pick<ComponentProps<typeof Confirmacao>, "titulo" | "efeito" | "acao" | "confirmar">
 
-function ComEquipe({ equipe, acoes }: { equipe: Equipe; acoes: AcoesEquipe }) {
+function ComEquipe({ equipe, acoes, comEnvios }: Omit<Props, "dados"> & { equipe: Equipe }) {
   const { startup, situacao, representante, pessoas, convites, emailConfigurado } = equipe
   const formada = situacao === "formada"
   const comuns = { emailConfigurado, ...useConcluidas() }
@@ -168,7 +171,7 @@ function ComEquipe({ equipe, acoes }: { equipe: Equipe; acoes: AcoesEquipe }) {
   }
   const desfazer: Pergunta = {
     titulo: `Desfazer a equipe da ${startup}?`,
-    efeito: "Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam.",
+    efeito: `Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam.${comEnvios ? ENVIOS_FICAM : ""}`,
     acao: "Desfazer equipe",
     confirmar: acoes.desfazer,
   }

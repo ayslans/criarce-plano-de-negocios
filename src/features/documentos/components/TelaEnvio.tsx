@@ -8,7 +8,7 @@ import { ESTILO_LINK } from "@/components/layout/BarraJornada"
 import { AvisoFalha } from "@/components/shared/AvisoFalha"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { editavel, type Impedimento, type Situacao } from "@/features/documentos/tipos"
-import { primeiroNome } from "@/features/jornada/tipos"
+import { chamar, primeiroNome } from "@/features/jornada/tipos"
 import { TelaGuiada } from "@/features/prototipo/components/TelaGuiada"
 import type { TipoDocumento } from "@/features/prototipo/tipos"
 
@@ -34,9 +34,6 @@ type Props = {
 const lista = new Intl.ListFormat("pt-BR")
 const ACAO = buttonVariants({ className: "min-h-11" })
 const ACAO_SECUNDARIA = buttonVariants({ variant: "outline", className: "min-h-11" })
-
-/** "Marina, o seu plano" ou, sem o nome, "O seu plano". */
-const chamar = (nome: string | null, frase: string) => (nome ? `${primeiroNome(nome)}, ${frase}` : frase.charAt(0).toUpperCase() + frase.slice(1))
 
 const IMPEDIMENTOS: Record<Impedimento, { titulo: string; fala: string; acao: string | null; texto(representante: string | null): string }> = {
   sem_equipe: {

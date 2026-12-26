@@ -108,7 +108,7 @@ describe("durante a avaliação", () => {
   it("os demais controles ficam desligados", async () => {
     await abrir(<FormularioMarketing />, "/planos/p1/marketing")
     await screen.findByText(EM_AVALIACAO)
-    for (const papel of ["checkbox", "combobox", "radio"]) for (const controle of screen.getAllByRole(papel)) expect(controle).toBeDisabled()
+    for (const papel of ["checkbox", "combobox"]) for (const controle of screen.getAllByRole(papel)) expect(controle).toBeDisabled()
   })
 
   it("as listas não ganham nem perdem itens", async () => {

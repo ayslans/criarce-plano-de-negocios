@@ -3,17 +3,21 @@
 `vincular`, `encerrar` e `encerrar_acesso` rodam na transação de quem chama, na ordem de travas de `travar_pessoas`.
 """
 
+import logging
 import unicodedata
 from uuid import UUID
 
+from cryptography.exceptions import InvalidTag
 from pydantic import BaseModel
 
 from criarce.banco import Conexao
 from criarce.convites.repositorio import travar_de_mentor
 from criarce.equipes.nome import abrir_nome
-from criarce.erros import Conflito, NaoEncontrado
+from criarce.erros import Conflito, NaoEncontrado, sem_mensagem
 from criarce.seguranca.canonico import ESPACOS_JS
 from criarce.seguranca.chaves import Chaves
+
+log = logging.getLogger("criarce")
 
 
 class Mentor(BaseModel):
@@ -36,6 +40,15 @@ class Startup(BaseModel):
     pessoas: int
     mentor: MentorDaStartup | None
     vinculoId: UUID | None
+
+
+# Um nome que não abre não esconde as demais startups.
+def _nome(chaves: Chaves, equipe_id: UUID, envelope: bytes) -> str:
+    try:
+        return abrir_nome(chaves, equipe_id, envelope)
+    except (InvalidTag, ValueError) as erro:
+        log.error("O nome da startup %s não abre %s", equipe_id, sem_mensagem(erro))
+        return "Nome indisponível"
 
 
 # Sem acentos nem maiúsculas: "Água Viva" vem antes de "Barra Nova".
@@ -61,15 +74,13 @@ async def ha_vinculo(con: Conexao, mentor_id: UUID, equipe_id: UUID) -> bool:
 async def listar_acompanhadas(con: Conexao, chaves: Chaves, mentor_id: UUID) -> list[tuple[UUID, str]]:
     """O id e o nome de cada startup, por nome."""
     linhas = await con.fetch(f"select e.id, e.nome_envelope {_ACOMPANHADAS} order by e.criada_em, e.id", mentor_id)
-    startups = [(linha["id"], abrir_nome(chaves, linha["id"], linha["nome_envelope"])) for linha in linhas]
+    startups = [(linha["id"], _nome(chaves, linha["id"], linha["nome_envelope"])) for linha in linhas]
     return sorted(startups, key=lambda startup: _ordem(startup[1]))
 
 
 async def ler_nome(con: Conexao, chaves: Chaves, equipe_id: UUID) -> str:
     """Não confere o vínculo: quem chama já o conferiu, na mesma transação."""
-    return abrir_nome(
-        chaves, equipe_id, await con.fetchval("select nome_envelope from equipes where id = $1", equipe_id)
-    )
+    return _nome(chaves, equipe_id, await con.fetchval("select nome_envelope from equipes where id = $1", equipe_id))
 
 
 async def listar_mentores(con: Conexao) -> list[Mentor]:
@@ -98,7 +109,7 @@ async def listar_startups(con: Conexao, chaves: Chaves) -> list[Startup]:
     startups = [
         Startup(
             id=linha["id"],
-            nome=abrir_nome(chaves, linha["id"], linha["nome_envelope"]),
+            nome=_nome(chaves, linha["id"], linha["nome_envelope"]),
             pessoas=linha["pessoas"],
             mentor=MentorDaStartup(id=linha["mentor_id"], nome=linha["mentor"]) if linha["vinculo_id"] else None,
             vinculoId=linha["vinculo_id"],

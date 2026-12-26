@@ -54,6 +54,21 @@ class SoRepresentante(Exception):
         super().__init__("Ação só da representante da equipe")
 
 
+class SemVinculo(Exception):
+    """Também para a startup que não existe: a resposta não diz qual é o caso."""
+
+    def __init__(self) -> None:
+        super().__init__("Mentor sem vínculo ativo com a startup")
+
+
+class CampoInvalido(Exception):
+    """A mensagem vai para a tela, junto do campo."""
+
+    def __init__(self, campo: str, mensagem: str) -> None:
+        super().__init__(mensagem)
+        self.campo = campo
+
+
 class LimiteDeEnvios(Exception):
     """A mensagem vai para a tela."""
 

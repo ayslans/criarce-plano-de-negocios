@@ -631,7 +631,35 @@ async def test_criarce_app_nao_e_superusuario_nao_ignora_rls_e_nao_le_planos(dad
         " from pg_auth_members m join pg_roles r on r.oid = m.roleid"
         " where m.member = 'criarce_app'::regrole order by 1"
     )
-    assert [tuple(m) for m in membros] == [("app_agent_rw", True, False), ("app_provisioning_rw", True, False)]
+    papeis = ("app_agent_rw", "app_mentor_ro", "app_outbox_worker", "app_provisioning_rw")
+    assert [tuple(m) for m in membros] == [(papel, True, False) for papel in papeis]
+
+
+async def test_app_mentor_ro_so_consulta_as_colunas_da_avaliacao(dados: Conexao) -> None:
+    papel = "app_mentor_ro"
+    atributos = await dados.fetchrow(
+        "select rolcanlogin, rolsuper, rolbypassrls, rolinherit from pg_roles where rolname = $1", papel
+    )
+    assert atributos and not any(atributos)
+    assert await concessoes(dados, papel) == [
+        "entities.documento_envios:SELECT",
+        "entities.entity_versions:SELECT",
+        "entities.pareceres:SELECT",
+        "public.vinculos:SELECT(encerrado_em,equipe_id,mentor_id)",
+    ]
+    # A conta sem o mentor não basta.
+    async with como(dados, papel, A):
+        for tabela in ("entities.documento_envios", "entities.entity_versions", "entities.pareceres"):
+            assert await contas(dados, tabela) == [], tabela
+    for comando in (
+        "select 1 from entities.entity_registry",
+        "select 1 from security.accounts",
+        "select criado_por from vinculos",
+        "update entities.pareceres set prazo = null",
+        "delete from entities.documento_envios",
+        inserir_versao(A, id_de(A, 1)),
+    ):
+        assert await tentar(dados, papel, A, comando) == "42501", comando
 
 
 EQUIPE, OUTRA_EQUIPE = "00000000-0000-4000-8000-0000000000e1", "00000000-0000-4000-8000-0000000000e2"

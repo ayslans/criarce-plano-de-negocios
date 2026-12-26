@@ -24,7 +24,6 @@ export function FormularioMarketing() {
       tela={tela}
       titulo="Plano de marketing"
       introducao="Como o seu negócio será percebido, comprado e lembrado. Responda com o que já sabe: é possível voltar e refinar depois."
-      blocoAvaliacao="marketing"
     >
       <CartaoSecao titulo="Produto" orientacao={ORIENTACOES_ESTRATEGICO.produto} acao={<AssistenteSecao bloco="produto" />} descricao="O valor entregue ao cliente em cada aspecto e como ele se compara ao que a concorrência oferece.">
         {VALORES_PRODUTO.map((v) => (

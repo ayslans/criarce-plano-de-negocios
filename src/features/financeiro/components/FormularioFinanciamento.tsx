@@ -38,7 +38,6 @@ export function FormularioFinanciamento() {
       tela={tela}
       titulo="Financiamento"
       introducao="Recursos de terceiros que ajudam a abrir o negócio. Deixe em branco o que não se aplica."
-      blocoAvaliacao="financeiro/financiamento"
     >
       <CartaoFinanciamento
         chave="principal"

@@ -1,4 +1,4 @@
-import type { DocumentoDaJornada, Documentos } from "@/features/documentos/tipos"
+import type { DocumentoDaJornada, Documentos, Parecer } from "@/features/documentos/tipos"
 import { lerResposta } from "@/features/plano/cliente-planos"
 import { fetchApi, RecusaError } from "@/lib/api"
 
@@ -6,11 +6,17 @@ const URL_DOCUMENTOS = "/api/documentos"
 
 export const lerDocumentos = async () => lerResposta<Documentos>(URL_DOCUMENTOS, await fetchApi(URL_DOCUMENTOS))
 
+/** Do mais novo ao mais antigo. */
+export async function lerPareceres(tipo: "plano"): Promise<Parecer[]> {
+  const url = `${URL_DOCUMENTOS}/${tipo}/pareceres`
+  return (await lerResposta<{ pareceres: Parecer[] }>(url, await fetchApi(url))).pareceres
+}
+
 /**
  * Pedido com efeito único por `chave`. Só a recusa definitiva vira `RecusaError`: qualquer outra falha pode ter dado certo,
  * e a repetição usa a mesma chave.
  */
-async function pedirUmaVez<T>(url: string, dados: unknown, chave: string): Promise<T> {
+export async function pedirUmaVez<T>(url: string, dados: unknown, chave: string): Promise<T> {
   const resposta = await fetchApi(url, {
     method: "POST",
     headers: { "content-type": "application/json", "idempotency-key": chave },
@@ -18,8 +24,8 @@ async function pedirUmaVez<T>(url: string, dados: unknown, chave: string): Promi
   })
   // Com Retry-After, o primeiro pedido ainda está em andamento.
   if (resposta.status >= 400 && resposta.status < 500 && !resposta.headers.has("retry-after")) {
-    const corpo = (await resposta.json().catch(() => null)) as { erro?: string; motivo?: string } | null
-    if (corpo?.erro) throw new RecusaError(corpo.erro, corpo.motivo)
+    const corpo = (await resposta.json().catch(() => null)) as { erro?: string; motivo?: string; campo?: string } | null
+    if (corpo?.erro) throw new RecusaError(corpo.erro, corpo.motivo, corpo.campo)
   }
   return lerResposta<T>(url, resposta)
 }

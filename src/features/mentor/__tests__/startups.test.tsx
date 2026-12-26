@@ -19,7 +19,7 @@ const AVISO = "O conteúdo aparece aqui quando a startup enviar o documento."
 const startup = (nome: string, situacao: StartupDoMentor["documentos"][number]["situacao"] = "nao-iniciado"): StartupDoMentor => ({
   id: nome,
   nome,
-  documentos: [{ tipo: "plano", situacao }],
+  documentos: [{ tipo: "plano", situacao, enviadoEm: null, prazo: null }],
 })
 const HORTA = startup("Horta Viva")
 const MARE = startup("Maré Clara", "em-preenchimento")
