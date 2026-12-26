@@ -9,6 +9,7 @@ import pytest
 from conftest import Cliente, Con, Entrar, Subir, formar_equipe
 
 from criarce.banco import Pool, conexao
+from criarce.documentos import DA_STARTUP
 from criarce.documentos.guarda import tem_ativo
 from criarce.login.sessoes import Acesso
 from criarce.seguranca.chaves import Chaves, account_hash
@@ -35,8 +36,11 @@ async def listar(cliente: Cliente) -> Any:
 
 
 def cartao(equipe_id: uuid.UUID, nome: str, situacao: str = "nao-iniciado") -> dict[str, Any]:
-    documento = {"tipo": "plano", "situacao": situacao, "enviadoEm": None, "prazo": None}
-    return {"id": str(equipe_id), "nome": nome, "documentos": [documento]}
+    documentos = [
+        {"tipo": tipo, "situacao": situacao if tipo == "plano" else "nao-iniciado", "enviadoEm": None, "prazo": None}
+        for tipo in DA_STARTUP
+    ]
+    return {"id": str(equipe_id), "nome": nome, "documentos": documentos}
 
 
 async def vincular(con: Con, mentor: Pessoa, equipe_id: uuid.UUID) -> None:

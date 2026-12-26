@@ -9,13 +9,16 @@ from fastapi import HTTPException
 from pydantic import BaseModel, StringConstraints, ValidationError
 
 from criarce.banco import Conexao, Pool, assumir_conta, com_conta, voltar_ao_app
+from criarce.documentos import TipoDocumento
 from criarce.documentos.avisos import EVENTO
 from criarce.documentos.ciclo import Resultado, ler_ciclo
+from criarce.documentos.guarda import abrir_linha
+from criarce.documentos.textos import abrir_texto
 from criarce.erros import CampoInvalido, SemVinculo
 from criarce.idempotencia import Efeito, Evento, Gravado, Pedido, executar
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import abrir_lido, erro_da_gravacao
-from criarce.planos.schema import Plano
+from criarce.planos.schema import serializar
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import Conta, abrir_conta, conferir_chave_mestra
 from criarce.seguranca.envelope import abrir_json, selar_json
@@ -94,8 +97,8 @@ async def listar(con: Conexao, conta: Conta, tipo: str) -> list[Parecer]:
     ]
 
 
-async def ler_enviado(con: Conexao, conta: Conta, tipo: str) -> Plano | None:
-    """A versão do último envio, com o papel do mentor: durante os ajustes, o banco não a devolve."""
+async def ler_enviado(con: Conexao, conta: Conta, tipo: TipoDocumento) -> dict[str, object] | None:
+    """O conteúdo do último envio, com o papel do mentor: durante os ajustes, o banco não o devolve."""
     linha = await con.fetchrow(
         "select e.entity_id, e.natural_key_hash, e.versao, v.pii_envelope from entities.documento_envios e"
         " join entities.entity_versions v"
@@ -104,8 +107,13 @@ async def ler_enviado(con: Conexao, conta: Conta, tipo: str) -> Plano | None:
         conta.account_hash,
         tipo,
     )
-    lido = abrir_lido(conta, linha)
-    return lido.plano if lido else None
+    if not linha:
+        return None
+    if tipo == "plano":
+        lido = abrir_lido(conta, linha)
+        return serializar(lido.plano) if lido else None
+    texto = abrir_texto(tipo, linha["entity_id"], linha["versao"], abrir_linha(conta, linha))
+    return {"secoes": texto.secoes, "atualizadoEm": texto.atualizado_em}
 
 
 async def ler_da_equipe(pool: Pool, chaves: Chaves, acesso: Acesso | None, tipo: str) -> list[Parecer]:

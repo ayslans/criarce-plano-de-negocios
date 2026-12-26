@@ -246,9 +246,9 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/administracao/startups/{startup_id}/fases/{fase}/desfazer` | Desfazer a conclusão. O registro anterior permanece | Bearer da equipe do CriarCE |
 | `POST /api/administracao/vinculos` | Vincular um mentor a uma startup, com `{ "mentorId": "...", "equipeId": "..." }`. Repetir devolve o mesmo vínculo | Bearer da equipe do CriarCE |
 | `POST /api/administracao/vinculos/{vinculo_id}/encerrar` | Encerrar o vínculo | Bearer da equipe do CriarCE |
-| `GET /api/mentor/startups` | Listar as startups que o mentor acompanha, com a situação do Plano de Negócios, a data do envio e o prazo, sem título nem conteúdo | Bearer de mentor |
+| `GET /api/mentor/startups` | Listar as startups que o mentor acompanha, com a situação dos três documentos, a data do envio e o prazo de cada um, sem título nem conteúdo | Bearer de mentor |
 | `GET /api/mentor/startups/{startup_id}` | Ler uma dessas startups. Sem vínculo ativo, a resposta é 403, exista ou não a startup | Bearer de mentor com vínculo ativo |
-| `GET /api/mentor/startups/{startup_id}/documentos/{tipo}` | Ler os pareceres e, em avaliação ou aceito, a versão enviada do plano | Bearer de mentor com vínculo ativo |
+| `GET /api/mentor/startups/{startup_id}/documentos/{tipo}` | Ler os pareceres e, em avaliação ou aceito, a versão enviada: o plano, ou `{ "secoes", "atualizadoEm" }` nos outros dois | Bearer de mentor com vínculo ativo |
 | `POST /api/mentor/startups/{startup_id}/documentos/{tipo}/pareceres` | Registrar o parecer, com `{ "resultado": "aceito" ou "ajustes", "orientacao": "...", "prazo": "AAAA-MM-DD", "envioId": "...", "parecerVisto": "..." }`. O prazo vale só para os ajustes | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
 | `GET /api/plans` | Listar os planos da conta | Bearer |
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
@@ -257,10 +257,10 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `GET /api/documentos` | Saber a situação de cada documento que a startup escreve, o prazo, quem acompanha a startup, o que falta para o envio e se há aviso por e-mail | Bearer |
 | `GET /api/documentos/{tipo}` | Ler as seções e a versão do Documento de Requisitos (`requisitos`) ou do Levantamento Técnico (`levantamento`) | Bearer |
 | `PATCH /api/documentos/{tipo}/secoes/{secao}` | Gravar uma seção, com `{ "texto": "...", "base": "..." }`. `base` é a versão lida, ou nula se o documento ainda não existia | Bearer e `Idempotency-Key` |
-| `POST /api/documentos/{tipo}/envio` | Enviar o plano ao mentor, com `{ "planoId": "...", "versao": "..." }`, a versão recebida em `Plano-Versao`. A edição fica pausada até o parecer | Bearer da representante e `Idempotency-Key` |
+| `POST /api/documentos/{tipo}/envio` | Enviar um dos três documentos ao mentor, com `{ "versao": "..." }`, a versão lida. O plano leva também `planoId`, e a sua versão vem em `Plano-Versao`. A edição fica pausada até o parecer | Bearer da representante e `Idempotency-Key` |
 | `GET /api/documentos/{tipo}/pareceres` | Ler os pareceres do mentor, do mais novo ao mais antigo | Bearer |
 | `GET /api/jornada` | Ler o perfil e a trilha da conta, com o nome sugerido pela conta Google e, para quem está em uma equipe, a startup, a cidade e a trilha dela | Bearer |
-| `GET /api/jornada/avanco` | Ler as 11 fases, com a data e o selo das concluídas, e o próximo passo | Bearer |
+| `GET /api/jornada/avanco` | Ler as 11 fases, com a data e o selo das concluídas, e o próximo passo: `{ "tipo", "fase", "documento", "prazo" }`. `fase` é nula no Levantamento Técnico | Bearer |
 | `PUT /api/jornada` | Gravar o perfil e a trilha, substituindo os anteriores | Bearer |
 | `GET /api/equipe` | Ler a equipe, as pessoas e os documentos dela. Para quem não tem equipe, os documentos que iriam para uma | Bearer |
 | `POST /api/equipe` | Criar a equipe e levar os documentos da pessoa para ela. Quem já tem equipe recebe a mesma | Bearer |

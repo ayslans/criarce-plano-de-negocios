@@ -6,16 +6,17 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
 from criarce.banco import Conexao, Pool, assumir_mentor, conexao, voltar_ao_app
+from criarce.documentos import DA_STARTUP, TipoDocumento
 from criarce.documentos.ciclo import Ciclo, Situacao, ler_ciclo
 from criarce.documentos.guarda import tem_ativo
 from criarce.documentos.pareceres import ler_enviado, ler_pedido, registrar
 from criarce.documentos.pareceres import listar as listar_pareceres
-from criarce.documentos.rotas import TIPOS, exigir_tipo
+from criarce.documentos.rotas import exigir_tipo
 from criarce.erros import JsonInvalido, SemVinculo
 from criarce.login.dependencias import AcessoMentor
 from criarce.login.sessoes import Acesso
 from criarce.planos.rotas import chave_idempotencia, chaves_do_app, resposta_json
-from criarce.planos.schema import iso, ler_json, serializar
+from criarce.planos.schema import iso, ler_json
 from criarce.seguranca.chaves import Chaves, account_hash
 from criarce.seguranca.conta import Conta, abrir_conta_da_equipe, conferir_chave_mestra, sujeito_da_equipe
 from criarce.vinculos import ha_vinculo, ler_nome, listar_acompanhadas
@@ -61,7 +62,7 @@ async def _documento(con: Conexao, mentor_id: UUID, conta: str, tipo: str) -> tu
 # A conta da equipe não é aberta: basta o hash dela, e a chave dos documentos fica fora do pedido.
 async def _startup(con: Conexao, chaves: Chaves, mentor_id: UUID, equipe_id: UUID, nome: str) -> StartupDoMentor:
     conta = account_hash(chaves, sujeito_da_equipe(equipe_id))
-    documentos = [(await _documento(con, mentor_id, conta, tipo))[1] for tipo in TIPOS]
+    documentos = [(await _documento(con, mentor_id, conta, tipo))[1] for tipo in DA_STARTUP]
     return StartupDoMentor(id=equipe_id, nome=nome, documentos=documentos)
 
 
@@ -100,7 +101,9 @@ async def _abrir_conta(pool: Pool, chaves: Chaves, acesso: Acesso, equipe_id: UU
 
 
 # Uma só fotografia do banco: a situação, o histórico e o conteúdo são do mesmo envio.
-async def _ler_documento(pool: Pool, chaves: Chaves, conta: Conta, acesso: Acesso, tipo: str) -> dict[str, object]:
+async def _ler_documento(
+    pool: Pool, chaves: Chaves, conta: Conta, acesso: Acesso, tipo: TipoDocumento
+) -> dict[str, object]:
     assert conta.equipe_id
     async with conexao(pool) as con, con.transaction(isolation="repeatable_read"):
         await _exigir_vinculo(con, acesso, conta.equipe_id)
@@ -109,28 +112,28 @@ async def _ler_documento(pool: Pool, chaves: Chaves, conta: Conta, acesso: Acess
         await assumir_mentor(con, acesso.usuario_id, conta.account_hash)
         pareceres = await listar_pareceres(con, conta, tipo)
         enviado = documento.situacao in ("em-avaliacao", "aceito")
-        plano = await ler_enviado(con, conta, tipo) if enviado else None
+        conteudo = await ler_enviado(con, conta, tipo) if enviado else None
     return {
         "startup": nome,
         "situacao": documento.situacao,
         "enviadoEm": documento.enviadoEm,
         "envioId": str(ciclo.envio.id) if ciclo.envio else None,
         "pareceres": [parecer.model_dump(mode="json") for parecer in pareceres],
-        "conteudo": serializar(plano) if plano else None,
+        "conteudo": conteudo,
     }
 
 
 @rotas.get("/api/mentor/startups/{startup_id}/documentos/{tipo}")
 async def ler_documento(startup_id: str, tipo: str, request: Request, acesso: AcessoMentor) -> Response:
-    exigir_tipo(tipo)
+    conhecido = exigir_tipo(tipo)
     pool, chaves = request.app.state.pool, chaves_do_app(request.app)
     conta = await _abrir_conta(pool, chaves, acesso, _id(startup_id))
-    return resposta_json(await _ler_documento(pool, chaves, conta, acesso, tipo))
+    return resposta_json(await _ler_documento(pool, chaves, conta, acesso, conhecido))
 
 
 @rotas.post("/api/mentor/startups/{startup_id}/documentos/{tipo}/pareceres")
 async def avaliar(startup_id: str, tipo: str, request: Request, acesso: AcessoMentor) -> Response:
-    exigir_tipo(tipo)
+    conhecido = exigir_tipo(tipo)
     chave = chave_idempotencia(request)
     try:
         corpo = ler_json(await request.body())
@@ -140,5 +143,5 @@ async def avaliar(startup_id: str, tipo: str, request: Request, acesso: AcessoMe
     pool, chaves = request.app.state.pool, chaves_do_app(request.app)
     conta = await _abrir_conta(pool, chaves, acesso, _id(startup_id))
     login = request.app.state.config.login
-    await registrar(pool, conta, acesso.usuario_id, tipo, pedido, chave, bool(login and login.avisos))
-    return resposta_json(await _ler_documento(pool, chaves, conta, acesso, tipo), 201)
+    await registrar(pool, conta, acesso.usuario_id, conhecido, pedido, chave, bool(login and login.avisos))
+    return resposta_json(await _ler_documento(pool, chaves, conta, acesso, conhecido), 201)

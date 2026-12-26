@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from criarce.documentos import DA_STARTUP
+from criarce.documentos import DA_STARTUP, TipoDocumento
 from criarce.documentos.pareceres import ler_da_equipe
 from criarce.documentos.repositorio import enviar, ler_documento
 from criarce.documentos.textos import SECOES, TextoLido, TipoDeTexto, conferir_texto, ler, salvar_secao
@@ -17,9 +17,6 @@ from criarce.planos.rotas import FORMATO_VERSAO, chave_idempotencia, chaves_do_a
 
 rotas = APIRouter()
 
-# Os que seguem para o mentor. O ciclo não depende do tipo.
-TIPOS = ("plano",)
-
 
 class PedidoDeSecao(BaseModel):
     texto: object
@@ -28,15 +25,17 @@ class PedidoDeSecao(BaseModel):
 
 
 class PedidoDeEnvio(BaseModel):
-    planoId: str
-    # Como veio em `Plano-Versao`.
+    # Só do plano, o único com mais de um por conta.
+    planoId: str | None = None
+    # Como veio em `Plano-Versao`, no plano, ou em `versao`, nos outros dois.
     versao: str
 
 
-def exigir_tipo(tipo: str) -> str:
-    if tipo not in TIPOS:
-        raise HTTPException(404, "Documento desconhecido.")
-    return tipo
+def exigir_tipo(tipo: str) -> TipoDocumento:
+    for conhecido in DA_STARTUP:
+        if tipo == conhecido:
+            return conhecido
+    raise HTTPException(404, "Documento desconhecido.")
 
 
 async def _ler(request: Request, acesso: Acesso | None, tipo: str) -> dict[str, object]:
@@ -92,11 +91,13 @@ async def gravar_secao(tipo: str, secao: str, request: Request, acesso: AcessoSt
 
 @rotas.post("/api/documentos/{tipo}/envio")
 async def enviar_ao_mentor(tipo: str, request: Request, acesso: AcessoStartup) -> Response:
-    exigir_tipo(tipo)
+    conhecido = exigir_tipo(tipo)
     chave = chave_idempotencia(request)
     pedido = await ler_corpo(request, PedidoDeEnvio, "Pedido inválido.")
+    if (pedido.planoId is not None) != (conhecido == "plano"):
+        raise HTTPException(400, "Pedido inválido.")
     chaves = chaves_do_app(request.app)
-    await enviar(request.app.state.pool, chaves, acesso, tipo, pedido.planoId, pedido.versao, chave)
+    await enviar(request.app.state.pool, chaves, acesso, conhecido, pedido.planoId, pedido.versao, chave)
     return resposta_json(await _ler(request, acesso, tipo), 201)
 
 

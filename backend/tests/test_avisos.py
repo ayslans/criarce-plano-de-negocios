@@ -48,9 +48,10 @@ def login(avisada: Equipe) -> ConfigLogin:
     return config
 
 
-async def avaliar(equipe: Equipe) -> UUID:
-    assert (await pedir_envio(equipe.ana[0], *await completo(equipe.ana[0]))).status_code == 201
-    r = await dar_parecer(equipe, orientacao="Segredo da enseada")
+async def avaliar(equipe: Equipe, tipo: str = "plano") -> UUID:
+    ana = equipe.ana[0]
+    assert (await pedir_envio(ana, *await completo(ana, tipo=tipo), tipo=tipo)).status_code == 201
+    r = await dar_parecer(equipe, tipo=tipo, orientacao="Segredo da enseada")
     assert r.status_code == 201
     return UUID(r.json()["pareceres"][0]["id"])
 
@@ -96,11 +97,28 @@ async def test_cada_pessoa_da_equipe_recebe_um_aviso_sem_o_conteudo(
     ]
     corpo = externo.email
     assert (corpo["from"], corpo["subject"]) == (REMETENTE, "Há um parecer novo na Jornada Hard")
-    assert "Plano de Negócios" in corpo["text"] and "http://localhost:3000/planos" in corpo["text"]
+    assert "um parecer sobre o Plano de Negócios." in corpo["text"] and "http://localhost:3000/planos" in corpo["text"]
     for trecho in ("enseada", "ajustes", "Ajustes", "Helena", "Maré Clara", "Ana", "Bia", "2027", "2026"):
         assert trecho not in corpo["text"] + corpo["html"] + corpo["subject"], trecho
     assert await fila(con) == {"status": "published", "attempts": 1, "last_error": None, "publicado": True}
     assert "exemplo.com" not in caplog.text and "enseada" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("tipo", "nome"), [("requisitos", "Documento de Requisitos"), ("levantamento", "Levantamento Técnico")]
+)
+async def test_o_aviso_traz_o_nome_do_documento(
+    tipo: str,
+    nome: str,
+    avisada: Equipe,
+    login: ConfigLogin,
+    pool: Pool,
+    http: httpx.AsyncClient,
+    externo: Externo,
+) -> None:
+    await avaliar(avisada, tipo)
+    assert await processar_um(pool, http, login)
+    assert externo.email["text"].startswith(f"A sua equipe recebeu um parecer sobre o {nome}.")
 
 
 async def achados(con: Con, texto: str) -> list[str]:

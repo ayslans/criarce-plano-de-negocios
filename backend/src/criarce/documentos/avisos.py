@@ -10,6 +10,7 @@ import httpx
 
 from criarce.banco import Conexao, Pool, assumir_conta, assumir_fila, conexao, voltar_ao_app
 from criarce.config import ConfigLogin
+from criarce.documentos import NOMES
 from criarce.erros import sem_mensagem
 from criarce.login.dependencias import origem_do_app
 from criarce.login.email import pedir_envio
@@ -17,7 +18,6 @@ from criarce.login.email import pedir_envio
 log = logging.getLogger("criarce")
 
 EVENTO = "parecer.registrado"
-_NOMES = {"plano": "Plano de Negócios"}
 # Minutos até a próxima tentativa, a contar da reserva. O último é só o tempo de uma réplica que parou no meio dela.
 _ESPERAS_MIN = (2, 10, 60, 360, 10)
 # A chave já foi usada para esta pessoa, com outro endereço: ela recebeu o aviso.
@@ -77,7 +77,7 @@ async def _destinatarios(con: Conexao, reserva: _Reserva) -> tuple[str, list[tup
         " where p.equipe_id = $1 and p.saida_em is null order by p.entrada_em, u.id",
         envio["equipe_id"],
     )
-    return _NOMES[envio["tipo"]], [(pessoa["id"], pessoa["email"]) for pessoa in pessoas]
+    return NOMES[envio["tipo"]], [(pessoa["id"], pessoa["email"]) for pessoa in pessoas]
 
 
 async def _concluir(con: Conexao, reserva: _Reserva, erro: str | None) -> None:
@@ -102,7 +102,7 @@ async def processar_um(pool: Pool, http: httpx.AsyncClient, login: ConfigLogin) 
         documento, pessoas = await _destinatarios(con, reserva)
 
     link = f"{origem_do_app(login.app_url)}/planos"
-    texto = f"A sua equipe recebeu um parecer sobre o documento {documento}. Ele está em Meus documentos."
+    texto = f"A sua equipe recebeu um parecer sobre o {documento}. Ele está em Meus documentos."
     erro: str | None = None
     for usuario_id, email in pessoas:
         falha = await pedir_envio(
