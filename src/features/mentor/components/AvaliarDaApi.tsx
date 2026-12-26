@@ -4,6 +4,8 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useRef } from "react"
 import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
 import { EsperaDaLeitura, useLeitura } from "@/features/conta/leitura"
+import { TextoEnviado } from "@/features/documentos/components/TextoEnviado"
+import type { TipoDocumento } from "@/features/documentos/tipos"
 import { lerDocumentoDoMentor, registrarParecer } from "@/features/mentor/cliente-mentor"
 import type { Avaliado } from "@/features/mentor/components/FormularioAvaliacao"
 import { PlanoEnviado } from "@/features/mentor/components/PlanoEnviado"
@@ -12,7 +14,7 @@ import { CHAVE_STARTUPS } from "@/features/mentor/startups"
 import { novaChave, repetirConsulta } from "@/features/plano/cliente-planos"
 import { RecusaError, SessaoExpiradaError } from "@/lib/api"
 
-export function AvaliarDaApi({ startup, tipo }: { startup: string; tipo: "plano" }) {
+export function AvaliarDaApi({ startup, tipo }: { startup: string; tipo: TipoDocumento }) {
   const queryClient = useQueryClient()
   // Lido a cada abertura e depois de uma recusa, e só então: o texto não pode mudar sob os olhos de quem avalia.
   const leitura = useLeitura(["documento-do-mentor", startup, tipo], () => lerDocumentoDoMentor(startup, tipo), repetirConsulta, {
@@ -58,7 +60,7 @@ export function AvaliarDaApi({ startup, tipo }: { startup: string; tipo: "plano"
 
   return (
     <TelaAvaliar startup={startup} tipo={tipo} documento={documento} registrar={registrar}>
-      {conteudo && <PlanoEnviado plano={conteudo} />}
+      {conteudo && ("secoes" in conteudo ? tipo !== "plano" && <TextoEnviado tipo={tipo} secoes={conteudo.secoes} /> : <PlanoEnviado plano={conteudo} />)}
     </TelaAvaliar>
   )
 }

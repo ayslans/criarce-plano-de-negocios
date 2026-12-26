@@ -1,4 +1,3 @@
-import { Fragment } from "react"
 import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
 import { TituloTela } from "@/components/layout/TituloTela"
 import { nomesDocumento } from "@/features/documentos/tipos"
@@ -24,18 +23,17 @@ export function TelaStartupsMentor({ startups }: { startups: StartupDoMentor[] }
               <li key={id} className="flex min-w-0 flex-col items-start gap-3 rounded-card border border-borda bg-superficie p-5">
                 <h2 className="max-w-full text-lg font-semibold wrap-anywhere">{nome}</h2>
                 {documentos.map((documento) => (
-                  <Fragment key={documento.tipo}>
+                  <div key={documento.tipo} className="flex w-full flex-col items-start gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span>{nomesDocumento[documento.tipo]}</span>
                       <EtiquetaSituacao situacao={documento.situacao} />
                     </div>
-                    {antesDoEnvio(documento.situacao) ? (
-                      <p className="text-sm text-texto-suave">O conteúdo aparece aqui quando a startup enviar o documento.</p>
-                    ) : (
-                      <AcaoAvaliacao avaliacao={{ ...documento, startup: id, nome }} />
-                    )}
-                  </Fragment>
+                    {!antesDoEnvio(documento.situacao) && <AcaoAvaliacao avaliacao={{ ...documento, startup: id, nome }} />}
+                  </div>
                 ))}
+                {documentos.some(({ situacao }) => antesDoEnvio(situacao)) && (
+                  <p className="text-sm text-texto-suave">O conteúdo aparece aqui quando a startup enviar cada documento.</p>
+                )}
               </li>
             ))}
           </ul>

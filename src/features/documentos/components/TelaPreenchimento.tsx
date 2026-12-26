@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft } from "@phosphor-icons/react"
+import { ArrowLeft, ArrowRight } from "@phosphor-icons/react"
 import Link from "next/link"
 import { useEffect, useState, type ReactNode } from "react"
 import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
@@ -35,11 +35,10 @@ type Props = {
   soLeitura?: readonly string[]
   /** Ausente sem a IA. */
   sugerir?: (secao: SecaoDocumento) => ReactNode
-  acoes?: ReactNode
 }
 
 /** As seções do Documento de Requisitos ou do Levantamento Técnico, com um texto em cada uma. */
-export function TelaPreenchimento({ tipo, situacao, prazo, valores, mudar, aoSair, salvamento, avisos, erros = {}, soLeitura = [], sugerir, acoes }: Props) {
+export function TelaPreenchimento({ tipo, situacao, prazo, valores, mudar, aoSair, salvamento, avisos, erros = {}, soLeitura = [], sugerir }: Props) {
   const travado = !editavel(situacao)
   const vazia = SECOES[tipo].find(({ campo }) => !valores[campo]?.trim())?.campo
   // Enquanto alguém escreve, a dica não muda de lugar.
@@ -115,7 +114,12 @@ export function TelaPreenchimento({ tipo, situacao, prazo, valores, mudar, aoSai
             <ArrowLeft size={16} aria-hidden />
             Voltar
           </Link>
-          {acoes}
+          {!travado && (
+            <Link href={`/documentos/${tipo}/enviar`} className={buttonVariants({ className: "min-h-11" })}>
+              Enviar ao mentor
+              <ArrowRight size={16} aria-hidden />
+            </Link>
+          )}
         </div>
       </main>
     </>

@@ -15,7 +15,6 @@ export const generateMetadata = async ({ params }: Props) => ({ title: `Avaliar 
 export default async function Page({ params }: Props) {
   const { startup, tipo } = await params
   if (modoDemo) return <AvaliarDoPrototipo key={`${startup}-${tipo}`} startup={startup as StartupId} tipo={tipo as TipoDocumento} />
-  // Os outros dois documentos chegam ao servidor na próxima entrega.
-  if (tipo !== "plano") notFound()
-  return <AvaliarDaApi key={startup} startup={startup} tipo={tipo} />
+  if (!Object.hasOwn(nomesDocumento, tipo)) notFound()
+  return <AvaliarDaApi key={`${startup}-${tipo}`} startup={startup} tipo={tipo as TipoDocumento} />
 }

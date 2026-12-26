@@ -113,6 +113,17 @@ async function emConflito() {
   await screen.findByText(/Esta seção mudou em outra janela ou por um colega/)
 }
 
+it.each([
+  ["em-preenchimento", true],
+  ["ajustes", true],
+  ["em-avaliacao", false],
+  ["aceito", false],
+])("em %s, o envio ao mentor fica no fim da tela: %s", async (situacao, aberto) => {
+  responderDocumento({ tipo: "requisitos", situacao, prazo: null })
+  await abrir()
+  expect(screen.queryByRole("link", { name: "Enviar ao mentor" })?.getAttribute("href")).toBe(aberto ? "/documentos/requisitos/enviar" : undefined)
+})
+
 describe("salvamento", () => {
   it("grava 800 ms depois da última tecla e mostra a situação", async () => {
     await abrir()

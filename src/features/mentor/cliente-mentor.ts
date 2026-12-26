@@ -7,6 +7,8 @@ import type { BusinessPlan } from "@/types/business-plan"
 /** `prazo` em AAAA-MM-DD, só com ajustes pedidos. */
 export type StartupDoMentor = { id: string; nome: string; documentos: { tipo: TipoDocumento; situacao: Situacao; enviadoEm: string | null; prazo: string | null }[] }
 
+type TextoDoDocumento = { secoes: Record<string, string>; atualizadoEm: string }
+
 /** `pareceres`: do mais novo ao mais antigo. `conteudo`: a versão enviada, em avaliação ou aceita. */
 export type DocumentoDoMentor = {
   startup: string
@@ -14,7 +16,7 @@ export type DocumentoDoMentor = {
   enviadoEm: string | null
   envioId: string | null
   pareceres: Parecer[]
-  conteudo: BusinessPlan | null
+  conteudo: BusinessPlan | TextoDoDocumento | null
 }
 
 /** `envioId` e `parecerVisto`: o que a pessoa leu ao avaliar. O servidor recusa se algo mudou depois. */

@@ -1,4 +1,4 @@
-Confirmação do envio de um documento ao mentor, em `/documentos/plano/enviar`. No protótipo navegável e, desde a entrega 3, no app com servidor.
+Confirmação do envio de um documento ao mentor, em `/documentos/[tipo]/enviar`. No protótipo navegável e, desde a entrega 3, no app com servidor.
 
 - A tela explica a pausa na edição antes da confirmação e avisa que "Dados dos empreendedores" também será lido.
 - No Plano de Negócios, a fala é "O essencial do seu plano está preenchido, {nome}. Revise com calma e, quando quiser, envie para {mentor}." O app confere só quatro pontos, e por isso não diz que todas as seções foram respondidas.
@@ -6,7 +6,7 @@ Confirmação do envio de um documento ao mentor, em `/documentos/plano/enviar`.
 - "Você recebe um e-mail quando o parecer chegar." aparece só com o envio de e-mails configurado.
 - Se um colega gravou depois que a tela foi aberta, a mensagem é "Um colega atualizou o plano. Confira o texto e envie de novo."
 - Se faltar alguma seção, a fala e a lista mostram quais são, com links para cada uma.
-- Depois do envio, a fala passa a "Documento enviado! Enquanto a avaliação acontece, você pode seguir em outro documento." Com só um documento no app, ela termina em "Enquanto a avaliação acontece, você pode rever o mapa da jornada."
+- Depois do envio, a fala passa a "Documento enviado! Enquanto a avaliação acontece, você pode seguir em outro documento.", com a ação "Ver meus documentos".
 
 **Quando o envio ainda não é possível**, o documento segue editável, e a tela traz o motivo e o próximo passo:
 
@@ -19,3 +19,5 @@ Confirmação do envio de um documento ao mentor, em `/documentos/plano/enviar`.
 
 - As faixas da prévia separam as situações e não fazem parte da tela.
 - Na entrega 4, a tela serve também ao Documento de Requisitos e ao Levantamento Técnico, com o nome de cada um e sem a escolha de plano. A fala é "As seis seções estão preenchidas, {nome}. Revise com calma e, quando quiser, envie para {mentor}."
+- Nos outros dois documentos, "documento" toma o lugar de "plano" nos textos: "Enquanto isso, você pode revisar o documento.", "Avise que o documento está pronto." e "Um colega atualizou o documento. Confira o texto e envie de novo."
+- Cada seção que falta tem um link que leva direto ao campo dela.

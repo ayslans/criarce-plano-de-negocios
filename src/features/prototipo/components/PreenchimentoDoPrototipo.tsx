@@ -1,15 +1,14 @@
 "use client"
 
-import { ArrowRight, Sparkle } from "@phosphor-icons/react"
+import { Sparkle } from "@phosphor-icons/react"
 import Link from "next/link"
 import { useRef, useState } from "react"
 import { ESTILO_LINK } from "@/components/layout/BarraJornada"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { CAMPO_TEXTO, TelaPreenchimento } from "@/features/documentos/components/TelaPreenchimento"
 import type { SecaoDocumento, TipoDeTexto } from "@/features/documentos/secoes"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
 import { responder, useGravacao } from "@/features/prototipo/store"
-import { editavel } from "@/features/prototipo/tipos"
 
 type Props = { secao: SecaoDocumento; temTexto: boolean; aplicar: (valor: string) => void }
 
@@ -78,14 +77,6 @@ export function PreenchimentoDoPrototipo({ tipo }: { tipo: TipoDeTexto }) {
         )
       }
       sugerir={(secao) => <SugestaoDeExemplo secao={secao} temTexto={Boolean(respostas[secao.campo]?.trim())} aplicar={(valor) => mudar(secao.campo, valor)} />}
-      acoes={
-        editavel(situacao) && (
-          <Link href={`/documentos/${tipo}/enviar`} className={buttonVariants({ className: "min-h-11" })}>
-            Enviar ao mentor
-            <ArrowRight size={16} aria-hidden />
-          </Link>
-        )
-      }
     />
   )
 }

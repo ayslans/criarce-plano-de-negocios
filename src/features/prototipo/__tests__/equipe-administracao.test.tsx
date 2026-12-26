@@ -282,7 +282,6 @@ describe("cada pessoa na sua área", () => {
     criarEquipe("marina")
     enviar("caio", "plano")
     abrir("helena", STARTUPS)
-    expect(screen.getByText("Em avaliação")).toBeInTheDocument()
-    expect(screen.queryByText("O conteúdo aparece aqui quando a startup enviar o documento.")).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Avaliar: Plano de Negócios, Maré Clara" })).toBeInTheDocument()
   })
 })

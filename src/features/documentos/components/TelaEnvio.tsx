@@ -25,8 +25,6 @@ type Props = {
   /** Com mais de um, a escolha vem antes da confirmação. */
   planos: Candidato[]
   avisoPorEmail: boolean
-  /** Só há um documento no app: depois do envio, não há outro em que seguir. */
-  unico: boolean
   /** Termina com o documento enviado, ou falha: `RecusaError` traz o texto para a tela. */
   enviar(id: string): Promise<void>
 }
@@ -35,34 +33,41 @@ const lista = new Intl.ListFormat("pt-BR")
 const ACAO = buttonVariants({ className: "min-h-11" })
 const ACAO_SECUNDARIA = buttonVariants({ variant: "outline", className: "min-h-11" })
 
-const IMPEDIMENTOS: Record<Impedimento, { titulo: string; fala: string; acao: string | null; texto(representante: string | null): string }> = {
+/** `coisa`: "plano" ou "documento". */
+type Motivo = { titulo: string; fala(coisa: string): string; acao: string | null; texto(coisa: string, representante: string | null): string }
+
+const enquantoCompleta = (coisa: string) => `o seu ${coisa} continua aberto para edição enquanto a equipe se completa.`
+const continuaAberto = (coisa: string) => `o seu ${coisa} continua aberto para edição.`
+
+const IMPEDIMENTOS: Record<Impedimento, Motivo> = {
   sem_equipe: {
     titulo: "Crie a sua equipe",
-    fala: "o seu plano continua aberto para edição enquanto a equipe se completa.",
+    fala: enquantoCompleta,
     texto: () => "O envio é feito em equipe. Crie a sua e convide uma pessoa.",
     acao: "Criar equipe",
   },
   equipe_incompleta: {
     titulo: "Falta uma pessoa na equipe",
-    fala: "o seu plano continua aberto para edição enquanto a equipe se completa.",
+    fala: enquantoCompleta,
     texto: () => "A equipe precisa de duas pessoas para enviar. Convide um colega.",
     acao: "Ver equipe",
   },
   sem_mentor: {
     titulo: "A indicação do mentor está a caminho",
-    fala: "o seu plano continua aberto para edição.",
-    texto: () => "A equipe do CriarCE ainda vai indicar quem acompanha a sua startup. Enquanto isso, você pode revisar o plano.",
+    fala: continuaAberto,
+    texto: (coisa) => `A equipe do CriarCE ainda vai indicar quem acompanha a sua startup. Enquanto isso, você pode revisar o ${coisa}.`,
     acao: null,
   },
   nao_representante: {
     titulo: "O envio é de quem representa a equipe",
-    fala: "o seu plano continua aberto para edição.",
-    texto: (representante) => `Quem envia é ${representante ? `${representante}, que` : "a pessoa que"} representa a equipe. Avise que o plano está pronto.`,
+    fala: continuaAberto,
+    texto: (coisa, representante) => `Quem envia é ${representante ? `${representante}, que` : "a pessoa que"} representa a equipe. Avise que o ${coisa} está pronto.`,
     acao: "Ver equipe",
   },
 }
 
-export function TelaEnvio({ tipo, nome, mentor, representante, situacao, impedimento, planos, avisoPorEmail, unico, enviar }: Props) {
+export function TelaEnvio({ tipo, nome, mentor, representante, situacao, impedimento, planos, avisoPorEmail, enviar }: Props) {
+  const coisa = tipo === "plano" ? "plano" : "documento"
   const [escolhido, setEscolhido] = useState<string>()
   const envio = useMutation({ mutationFn: (id: string) => enviar(id), networkMode: "always" })
   const plano = planos.length > 1 ? planos.find(({ id }) => id === escolhido) : planos.at(0)
@@ -79,26 +84,21 @@ export function TelaEnvio({ tipo, nome, mentor, representante, situacao, impedim
     </Link>
   )
   const seguir = (
-    <Link href={unico ? "/jornada" : "/planos"} className={ACAO}>
-      {unico ? "Ver a jornada" : "Ver meus documentos"}
+    <Link href="/planos" className={ACAO}>
+      Ver meus documentos
     </Link>
   )
 
-  if (situacao === "em-avaliacao")
-    return tela(
-      "Documento em avaliação",
-      `Documento enviado! Enquanto a avaliação acontece, você pode ${unico ? "rever o mapa da jornada" : "seguir em outro documento"}.`,
-      seguir,
-    )
+  if (situacao === "em-avaliacao") return tela("Documento em avaliação", "Documento enviado! Enquanto a avaliação acontece, você pode seguir em outro documento.", seguir)
   if (!editavel(situacao)) return tela("Documento aceito", "Este documento foi aceito e fica só para leitura.", seguir)
 
   if (impedimento) {
     const { titulo, fala, texto, acao } = IMPEDIMENTOS[impedimento]
     return tela(
       titulo,
-      chamar(nome, fala),
+      chamar(nome, fala(coisa)),
       <>
-        <p>{texto(representante)}</p>
+        <p>{texto(coisa, representante)}</p>
         <div className="flex flex-wrap gap-3">
           {acao && (
             <Link href="/equipe" className={ACAO}>
@@ -149,7 +149,7 @@ export function TelaEnvio({ tipo, nome, mentor, representante, situacao, impedim
     )
 
   const quemAvalia = mentor ?? "quem acompanha a sua startup"
-  const pronto = tipo === "plano" ? "o essencial do seu plano está preenchido" : "você respondeu a todas as seções"
+  const pronto = tipo === "plano" ? "O essencial do seu plano está preenchido" : "As seis seções estão preenchidas"
   const depois = [
     `${mentor ?? "Quem acompanha a sua startup"} recebe o documento para avaliar${tipo === "plano" ? ", com os dados dos empreendedores" : ""}.`,
     "A edição fica pausada para toda a equipe durante a avaliação.",
@@ -157,7 +157,7 @@ export function TelaEnvio({ tipo, nome, mentor, representante, situacao, impedim
   ]
   return tela(
     "Enviar para avaliação?",
-    `${pronto.charAt(0).toUpperCase() + pronto.slice(1)}${nome ? `, ${primeiroNome(nome)}` : ""}. Revise com calma e, quando quiser, envie para ${quemAvalia}.`,
+    `${pronto}${nome ? `, ${primeiroNome(nome)}` : ""}. Revise com calma e, quando quiser, envie para ${quemAvalia}.`,
     <>
       {nomeDoPlano}
       <div className="flex flex-col gap-3 rounded-card border border-borda bg-superficie p-5">

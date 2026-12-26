@@ -5,10 +5,12 @@ import type { ComponentProps } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { EnvioDaApi } from "@/features/documentos/components/EnvioDaApi"
 import { TelaEnvio } from "@/features/documentos/components/TelaEnvio"
+import { SECOES } from "@/features/documentos/secoes"
 import { planoPadrao } from "@/features/plano/schema"
 import { comToken, responderDocumento, responderToken } from "@/lib/__tests__/com-token"
 import { RecusaError, renovarToken } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
+import { editarTexto, receberLeitura, useTextosStore } from "@/stores/useTextosStore"
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/documentos/plano/enviar", useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }))
@@ -26,7 +28,6 @@ const base: Props = {
   impedimento: null,
   planos: [MARE],
   avisoPorEmail: false,
-  unico: true,
   enviar,
 }
 const novoQuery = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -93,13 +94,25 @@ describe("tela de envio", () => {
     expect(botaoEnviar()).toBeEnabled()
   })
 
-  it("depois do envio, a fala considera se há outro documento", () => {
-    const { unmount } = mostrar({ situacao: "em-avaliacao" })
-    expect(screen.getByText("Documento enviado! Enquanto a avaliação acontece, você pode rever o mapa da jornada.")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Ver a jornada" })).toHaveAttribute("href", "/jornada")
-    unmount()
-    mostrar({ situacao: "em-avaliacao", unico: false })
+  it("depois do envio, a fala leva a outro documento", () => {
+    mostrar({ situacao: "em-avaliacao" })
     expect(screen.getByText("Documento enviado! Enquanto a avaliação acontece, você pode seguir em outro documento.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Ver meus documentos" })).toHaveAttribute("href", "/planos")
+  })
+
+  it("nos outros dois documentos, os textos dizem documento, e a fala conta as seis seções", () => {
+    const requisitos = { tipo: "requisitos" as const, planos: [{ id: "requisitos", nome: "Documento de Requisitos", href: "/documentos/requisitos", faltas: [] }] }
+    const { unmount } = mostrar(requisitos)
+    expect(screen.getByText("As seis seções estão preenchidas, Marina. Revise com calma e, quando quiser, envie para Helena Prado.")).toBeInTheDocument()
+    expect(screen.getByText("Helena Prado recebe o documento para avaliar.")).toBeInTheDocument()
+    unmount()
+    const semMentor = mostrar({ ...requisitos, impedimento: "sem_mentor" })
+    expect(screen.getByText("Marina, o seu documento continua aberto para edição.")).toBeInTheDocument()
+    expect(screen.getByText("A equipe do CriarCE ainda vai indicar quem acompanha a sua startup. Enquanto isso, você pode revisar o documento.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Continuar editando" })).toHaveAttribute("href", "/documentos/requisitos")
+    semMentor.unmount()
+    mostrar({ ...requisitos, impedimento: "nao_representante" })
+    expect(screen.getByText("Quem envia é Caio Reis, que representa a equipe. Avise que o documento está pronto.")).toBeInTheDocument()
   })
 
   it("sem nome, a fala continua natural", () => {
@@ -155,7 +168,7 @@ describe("envio na API", () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it("envia a versão lida e mostra o documento enviado", async () => {
-    comQuery(<EnvioDaApi />)
+    comQuery(<EnvioDaApi tipo="plano" />)
     await userEvent.click(await screen.findByRole("button", { name: "Enviar ao mentor" }))
     expect(await screen.findByText(/Documento enviado!/)).toBeInTheDocument()
     expect(JSON.parse(envios()[0].body)).toEqual({ planoId: "p1", versao: `${DOC}.3` })
@@ -166,7 +179,7 @@ describe("envio na API", () => {
     const reler = vi.fn(async () => "novo")
     query.setQueryDefaults(["avanco"], { queryFn: reler })
     query.setQueryData(["avanco"], "antigo")
-    comQuery(<EnvioDaApi />, query)
+    comQuery(<EnvioDaApi tipo="plano" />, query)
     await userEvent.click(await screen.findByRole("button", { name: "Enviar ao mentor" }))
     await screen.findByText(/Documento enviado!/)
     await vi.waitFor(() => expect(query.getQueryData(["avanco"])).toBe("novo"))
@@ -175,7 +188,7 @@ describe("envio na API", () => {
 
   it("sem resposta, repete com a mesma chave", async () => {
     responder = () => Promise.reject(new TypeError("Failed to fetch"))
-    comQuery(<EnvioDaApi />)
+    comQuery(<EnvioDaApi tipo="plano" />)
     await userEvent.click(await screen.findByRole("button", { name: "Enviar ao mentor" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível confirmar o envio. Confira a conexão e tente novamente.")
     responder = () => json({ erro: "Aguarde.", motivo: null }, 409, { "retry-after": "1" })
@@ -190,7 +203,7 @@ describe("envio na API", () => {
 
   it("se um colega atualizou o plano, relê e pede nova confirmação, com outra chave", async () => {
     responder = () => json({ erro: "Um colega atualizou o plano. Confira o texto e envie de novo.", motivo: "documento_alterado" }, 409)
-    comQuery(<EnvioDaApi />)
+    comQuery(<EnvioDaApi tipo="plano" />)
     const botao = await screen.findByRole("button", { name: "Enviar ao mentor" })
     versao = 4
     await userEvent.click(botao)
@@ -207,7 +220,7 @@ describe("envio na API", () => {
       responderDocumento({ ...ABERTO, mentor: null, impedimento: "sem_mentor" })
       return json({ erro: "Ainda não há quem avalie.", motivo: "sem_mentor" }, 409)
     }
-    comQuery(<EnvioDaApi />)
+    comQuery(<EnvioDaApi tipo="plano" />)
     await userEvent.click(await screen.findByRole("button", { name: "Enviar ao mentor" }))
     expect(await screen.findByText(/A equipe do CriarCE ainda vai indicar/)).toBeInTheDocument()
   })
@@ -215,7 +228,7 @@ describe("envio na API", () => {
   it("depois do primeiro envio, só o plano da jornada é lido", async () => {
     planos = [planoCompleto("p1", "Maré Clara"), planoCompleto("p2", "Outro")]
     responderDocumento({ ...ABERTO, situacao: "ajustes", planoId: "p2", prazo: "2099-01-15" })
-    comQuery(<EnvioDaApi />)
+    comQuery(<EnvioDaApi tipo="plano" />)
     expect(await screen.findByRole("button", { name: "Enviar ao mentor" })).toBeInTheDocument()
     expect(screen.queryByRole("radio")).not.toBeInTheDocument()
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain("/api/plans")
@@ -225,17 +238,110 @@ describe("envio na API", () => {
     const plano = planoCompleto("p1", "Maré Clara")
     usePlanStore.getState().hidratar({ ...plano, versao: `${DOC}.3` } as never)
     usePlanStore.getState().atualizarSecao("capa", { empresa: "Só aqui", cliente: "" })
-    comQuery(<EnvioDaApi />)
+    comQuery(<EnvioDaApi tipo="plano" />)
     expect(await screen.findByText(/tem texto que ainda não foi salvo\./)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Abrir o plano" })).toHaveAttribute("href", "/planos/p1/capa")
     expect(botaoEnviar()).not.toBeInTheDocument()
   })
 
   it("o que um colega enviou aparece ao voltar para a aba", async () => {
-    comQuery(<EnvioDaApi />)
+    comQuery(<EnvioDaApi tipo="plano" />)
     await screen.findByRole("button", { name: "Enviar ao mentor" })
     responderDocumento(ENVIADO)
     await act(async () => (focusManager.setFocused(false), focusManager.setFocused(true)))
     expect(await screen.findByText(/Documento enviado!/)).toBeInTheDocument()
+  })
+})
+
+describe("envio dos documentos de texto na API", () => {
+  const PREENCHIDAS = Object.fromEntries(SECOES.requisitos.map(({ campo }) => [campo, `Texto de ${campo}`]))
+  let numero: number
+  let secoes: Record<string, string>
+  let gravar: () => unknown
+  let responder: () => unknown
+  const lido = () => ({ tipo: "requisitos", versao: numero > 0 ? `${DOC}.${numero}` : null, atualizadoEm: null, secoes })
+  const pedidos = vi.fn(async (url: string, init?: RequestInit): Promise<unknown> => {
+    if (url === "/api/jornada") return json({ jornada: { perfil: { nome: "Marina Lopes" }, trilha: null }, nomeSugerido: null, equipe: null })
+    if (url === "/api/documentos/requisitos/envio") return responder()
+    if (init?.method === "PATCH") return gravar()
+    if (url === "/api/documentos/requisitos") return json(lido())
+    throw new Error(`Pedido inesperado: ${url}`)
+  })
+  const envios = () => pedidos.mock.calls.filter(([url]) => url.endsWith("/envio")).map(([, init]) => JSON.parse(String(init!.body)))
+  const abrir = () => comQuery(<EnvioDaApi tipo="requisitos" />)
+
+  beforeEach(async () => {
+    vi.stubGlobal("fetch", comToken(pedidos as never))
+    responderToken(200)
+    responderDocumento({ ...ABERTO, tipo: "requisitos", situacao: "em-preenchimento" })
+    await renovarToken()
+    pedidos.mockClear()
+    usePlanStore.setState(usePlanStore.getInitialState())
+    useTextosStore.setState(useTextosStore.getInitialState())
+    numero = 3
+    secoes = PREENCHIDAS
+    gravar = () => {
+      numero++
+      secoes = { ...secoes, objetivos: "Só aqui" }
+      return json(lido())
+    }
+    responder = () => json({ ...ENVIADO, tipo: "requisitos", planoId: null }, 201)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("envia só a versão lida, e o plano não é consultado", async () => {
+    abrir()
+    await userEvent.click(await screen.findByRole("button", { name: "Enviar ao mentor" }))
+    expect(await screen.findByText(/Documento enviado!/)).toBeInTheDocument()
+    expect(envios()).toEqual([{ versao: `${DOC}.3` }])
+  })
+
+  it("cada seção vazia tem o link do campo dela, sem o botão de envio", async () => {
+    secoes = { ...PREENCHIDAS, entregas: "  ", escopoNegativo: "" }
+    abrir()
+    expect(await screen.findByRole("link", { name: "Entregas" })).toHaveAttribute("href", "/documentos/requisitos#entregas")
+    expect(screen.getByRole("link", { name: "Escopo negativo" })).toHaveAttribute("href", "/documentos/requisitos#escopoNegativo")
+    expect(screen.queryByRole("link", { name: "Objetivos" })).not.toBeInTheDocument()
+    expect(botaoEnviar()).not.toBeInTheDocument()
+  })
+
+  it("sem nada escrito, lista as seis seções", async () => {
+    numero = 0
+    secoes = Object.fromEntries(SECOES.requisitos.map(({ campo }) => [campo, ""]))
+    abrir()
+    await screen.findByRole("link", { name: "Objetivos" })
+    for (const { titulo } of SECOES.requisitos) expect(screen.getByRole("link", { name: titulo })).toBeInTheDocument()
+  })
+
+  it("o texto por salvar vai antes, e a versão enviada é a que o inclui", async () => {
+    receberLeitura(lido() as never)
+    editarTexto("requisitos", "objetivos", "Só aqui")
+    abrir()
+    await userEvent.click(await screen.findByRole("button", { name: "Enviar ao mentor" }))
+    expect(await screen.findByText(/Documento enviado!/)).toBeInTheDocument()
+    expect(envios()).toEqual([{ versao: `${DOC}.4` }])
+  })
+
+  it("com texto que não pôde ser salvo, leva ao documento em vez de enviar", async () => {
+    receberLeitura(lido() as never)
+    editarTexto("requisitos", "objetivos", "Só aqui")
+    gravar = () => json({ erro: "x", motivo: "secao_alterada" }, 409)
+    abrir()
+    expect(await screen.findByRole("heading", { name: "Falta salvar o seu texto" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Abrir o documento" })).toHaveAttribute("href", "/documentos/requisitos")
+    expect(botaoEnviar()).not.toBeInTheDocument()
+  })
+
+  it("se um colega atualizou o documento, relê e envia a versão nova", async () => {
+    responder = () => json({ erro: "Um colega atualizou o documento. Confira o texto e envie de novo.", motivo: "documento_alterado" }, 409)
+    abrir()
+    const botao = await screen.findByRole("button", { name: "Enviar ao mentor" })
+    numero = 4
+    await userEvent.click(botao)
+    expect(await screen.findByRole("alert")).toHaveTextContent("Um colega atualizou o documento.")
+    responder = () => json({ ...ENVIADO, tipo: "requisitos", planoId: null }, 201)
+    await userEvent.click(screen.getByRole("button", { name: "Enviar ao mentor" }))
+    expect(await screen.findByText(/Documento enviado!/)).toBeInTheDocument()
+    expect(envios()[1]).toEqual({ versao: `${DOC}.4` })
   })
 })

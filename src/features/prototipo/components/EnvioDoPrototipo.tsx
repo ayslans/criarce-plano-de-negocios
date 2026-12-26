@@ -47,7 +47,6 @@ export function EnvioDoPrototipo({ tipo }: { tipo: TipoDocumento }) {
       impedimento={null}
       planos={[documento]}
       avisoPorEmail={false}
-      unico={false}
       enviar={confirmar}
     />
   )

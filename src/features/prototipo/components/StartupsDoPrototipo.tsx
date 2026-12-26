@@ -9,6 +9,6 @@ export function StartupsDoPrototipo() {
   const { startups: jornadas, equipes } = usePrototipo()
   const startups = startupsPorNome(jornadas)
     .filter(({ id }) => equipes[id]?.mentoria)
-    .map((startup) => ({ ...startup, documentos: documentosPara(jornadas[startup.id], ["plano"]) }))
+    .map((startup) => ({ ...startup, documentos: documentosPara(jornadas[startup.id]) }))
   return <TelaStartupsMentor startups={startups} />
 }

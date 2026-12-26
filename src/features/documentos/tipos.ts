@@ -31,3 +31,12 @@ export type DocumentoDaJornada = {
 export type Documentos = { documentos: DocumentoDaJornada[]; avisoPorEmail: boolean }
 
 export const editavel = (situacao: Situacao): boolean => situacao !== "em-avaliacao" && situacao !== "aceito"
+
+export type NaOrdem = { tipo: TipoDocumento; situacao: Situacao; prazo: string | null }
+
+/** O que fazer primeiro: ajustes, pelo prazo mais próximo; em preenchimento; não iniciado. Nulo com tudo em dia. */
+export function ordemDoIvo<T extends NaOrdem>(documentos: T[]): T | null {
+  const com = (situacao: Situacao) => documentos.filter((d) => d.situacao === situacao)
+  const [urgente] = com("ajustes").sort((a, b) => (a.prazo ?? "").localeCompare(b.prazo ?? ""))
+  return urgente ?? com("em-preenchimento").at(0) ?? com("nao-iniciado").at(0) ?? null
+}

@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { TituloTela } from "@/components/layout/TituloTela"
 import { buttonVariants } from "@/components/ui/button"
 import { Personagem } from "@/components/ui/personagem"
-import { nomesDocumento, type Situacao, type TipoDocumento } from "@/features/documentos/tipos"
+import { nomesDocumento, ordemDoIvo, type NaOrdem, type Situacao, type TipoDocumento } from "@/features/documentos/tipos"
 import { chamar } from "@/features/jornada/tipos"
 import { AvisoTextoNaoSalvo } from "@/features/plano/components/AvisoTextoNaoSalvo"
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
@@ -16,24 +16,22 @@ const SOBRE: Record<TipoDocumento, { Icone: Icon; resumo: string }> = {
   levantamento: { Icone: Wrench, resumo: "Abordagens consideradas, dados reunidos e pontos a pesquisar." },
 }
 
-type NaOrdem = { tipo: TipoDocumento; situacao: Situacao; prazo: string | null }
 export type DocumentoNaTela = NaOrdem & {
   resumo?: string
   /** Nulo enquanto há mais de um plano e nenhum foi escolhido para a jornada. */
   editar: string | null
   ler: string
-  podeEnviar: boolean
   /** No lugar do link "Começar", quando começar cria o documento. */
   comecar?: ReactNode
 }
 
-function acoes({ tipo, situacao, editar, ler, podeEnviar }: DocumentoNaTela): [string, string | null][] {
+function acoes({ tipo, situacao, editar, ler }: DocumentoNaTela): [string, string | null][] {
   const base = `/documentos/${tipo}`
   const porSituacao: Record<Situacao, [string, string | null][]> = {
     "nao-iniciado": [["Começar", editar]],
     "em-preenchimento": [
       ["Continuar", editar],
-      ["Enviar ao mentor", podeEnviar ? `${base}/enviar` : null],
+      ["Enviar ao mentor", `${base}/enviar`],
     ],
     "em-avaliacao": [["Abrir", ler]],
     ajustes: [["Ver parecer", `${base}/parecer`]],
@@ -43,13 +41,6 @@ function acoes({ tipo, situacao, editar, ler, podeEnviar }: DocumentoNaTela): [s
 }
 
 export const prazoPorExtenso = (prazo: string, hoje: string) => `${prazo < hoje ? "O prazo era" : "Ajustes até"} ${formatarDataExtenso(prazo)}`
-
-/** O que fazer primeiro: ajustes, pelo prazo mais próximo; em preenchimento; não iniciado. Nulo com tudo em dia. */
-export function ordemDoIvo<T extends NaOrdem>(documentos: T[]): T | null {
-  const com = (situacao: Situacao) => documentos.filter((d) => d.situacao === situacao)
-  const [urgente] = com("ajustes").sort((a, b) => (a.prazo ?? "").localeCompare(b.prazo ?? ""))
-  return urgente ?? com("em-preenchimento").at(0) ?? com("nao-iniciado").at(0) ?? null
-}
 
 function fala(nome: string | null, documentos: DocumentoNaTela[]): string {
   const primeiro = ordemDoIvo(documentos)

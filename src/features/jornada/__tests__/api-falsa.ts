@@ -17,7 +17,7 @@ export const avancoCom = (proximo: Avanco["proximo"], selos: Record<number, stri
   proximo,
 })
 
-export const avanco = { atual: avancoCom({ tipo: "comecar", fase: 2, prazo: null }) }
+export const avanco = { atual: avancoCom({ tipo: "comecar", fase: 2, documento: "plano", prazo: null }) }
 
 export const jornada: Jornada = {
   perfil: { nome: "Marina Lopes", startup: "Horta Viva", papel: "Fundadora", cidade: "Sobral", telefone: "", maiorDeIdade: true },

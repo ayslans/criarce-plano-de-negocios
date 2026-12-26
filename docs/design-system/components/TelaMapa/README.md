@@ -13,4 +13,6 @@ As 11 fases da jornada, em `/jornada`. No protótipo navegável e no app com ser
 - Se só o avanço não puder ser lido, as 11 fases continuam à vista, sem etiqueta, com "Não foi possível carregar o seu avanço." e "Tentar novamente". O próximo passo e os selos não aparecem.
 - Sem fase que dependa da startup ou do CriarCE, e com alguma ainda aberta, o próximo passo não aparece.
 - Na entrega 4, o próximo passo considera os três documentos da startup. Entre dois pareceres com ajustes, vale o prazo mais próximo.
-- A fase 5 abre o Documento de Requisitos e é concluída pelo aceite dele. O Levantamento Técnico aparece no próximo passo pelo nome, sem fase.
+- A fase 5 traz "Abrir Documento de Requisitos" e é concluída pelo aceite dele.
+- No próximo passo, os textos dos outros dois documentos são "O próximo é o Documento de Requisitos.", "O seu Documento de Requisitos está em preenchimento." e "O parecer do seu Documento de Requisitos chegou, com orientações para os ajustes."
+- O Levantamento Técnico não tem fase: o seu nome ocupa o lugar dela no próximo passo.

@@ -59,7 +59,7 @@ export function DocumentosDaApi() {
   function paraTela(): DocumentoNaTela[] {
     const textos = situacoes
       .filter(({ tipo }) => tipo !== "plano")
-      .map(({ tipo, situacao, prazo }) => ({ tipo, situacao, prazo, editar: `/documentos/${tipo}`, ler: `/documentos/${tipo}`, podeEnviar: false }))
+      .map(({ tipo, situacao, prazo }) => ({ tipo, situacao, prazo, editar: `/documentos/${tipo}`, ler: `/documentos/${tipo}` }))
     if (!lista || (!documento && lista.length > 0)) return textos
     const antesDoEnvio = lista.length > 0 ? "em-preenchimento" : "nao-iniciado"
     return [
@@ -70,7 +70,6 @@ export function DocumentosDaApi() {
         resumo: lista.find(({ id }) => id === daJornada)?.nome,
         editar: daJornada && `/planos/${daJornada}/capa`,
         ler: `/planos/${daJornada}/relatorio`,
-        podeEnviar: true,
         comecar: criarPlano("Começar"),
       },
       ...textos,

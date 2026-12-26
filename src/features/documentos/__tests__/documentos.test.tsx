@@ -3,8 +3,8 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DocumentosDaApi } from "@/features/documentos/components/DocumentosDaApi"
-import { ordemDoIvo, prazoPorExtenso } from "@/features/documentos/components/TelaDocumentos"
-import type { Situacao } from "@/features/documentos/tipos"
+import { prazoPorExtenso } from "@/features/documentos/components/TelaDocumentos"
+import { ordemDoIvo, type Situacao } from "@/features/documentos/tipos"
 import { comToken, pedidoDeDocumentos, responderDocumento, responderDocumentos, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
 
@@ -112,13 +112,14 @@ describe("Meus documentos na API", () => {
     ["em-avaliacao", "Em avaliação", "Abrir", ""],
     ["ajustes", "Ajustes solicitados", "Ver parecer", "/parecer"],
     ["aceito", "Aceito", "Ver documento", "/parecer"],
-  ])("%s: os dois documentos de texto têm cartão próprio, sem o envio", async (situacao, texto, acao, fim) => {
+  ])("%s: os dois documentos de texto têm cartão próprio, com o envio durante o preenchimento", async (situacao, texto, acao, fim) => {
     responderDocumentos({ tipo: "requisitos", situacao }, { tipo: "levantamento", situacao })
     await abrir()
     expect(screen.getAllByRole("article")).toHaveLength(3)
     for (const [nome, tipo] of [["Documento de Requisitos", "requisitos"], ["Levantamento Técnico", "levantamento"]]) {
       expect(cartao(nome).getByText(texto)).toBeInTheDocument()
-      expect(acoes(nome)).toEqual([[`${acao}: ${nome}`, `/documentos/${tipo}${fim}`]])
+      const envio = situacao === "em-preenchimento" ? [[`Enviar ao mentor: ${nome}`, `/documentos/${tipo}/enviar`]] : []
+      expect(acoes(nome)).toEqual([[`${acao}: ${nome}`, `/documentos/${tipo}${fim}`], ...envio])
     }
   })
 

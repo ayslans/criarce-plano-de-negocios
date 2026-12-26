@@ -1,4 +1,4 @@
-import { SECOES } from "@/features/documentos/secoes"
+import { faltasDoTexto } from "@/features/documentos/secoes"
 import type { StartupDoMentor } from "@/features/mentor/cliente-mentor"
 import { calcularAvanco } from "@/features/jornada/avanco"
 import { faltasDoPlano } from "@/features/plano/completude"
@@ -20,18 +20,13 @@ export function enderecos(id: StartupId, tipo: TipoDocumento) {
 type Falta = { nome: string; href: string }
 
 export function oQueFalta(tipo: TipoDocumento, jornada: Jornada, plano: BusinessPlan | null): Falta[] {
-  if (tipo !== "plano") {
-    const { respostas } = jornada.documentos[tipo]
-    return SECOES[tipo]
-      .filter(({ campo }) => !respostas[campo]?.trim())
-      .map(({ campo, titulo }) => ({ nome: titulo, href: `/documentos/${tipo}#${campo}` }))
-  }
+  if (tipo !== "plano") return faltasDoTexto(tipo, jornada.documentos[tipo].respostas)
   return plano ? faltasDoPlano(plano) : []
 }
 
 /** Os documentos de uma startup, no formato da API. */
-export const documentosPara = ({ documentos }: Jornada, tipos = Object.keys(nomesDocumento) as TipoDocumento[]): StartupDoMentor["documentos"] =>
-  tipos.map((tipo) => {
+export const documentosPara = ({ documentos }: Jornada): StartupDoMentor["documentos"] =>
+  (Object.keys(nomesDocumento) as TipoDocumento[]).map((tipo) => {
     const { situacao, enviadoEm, pareceres } = documentos[tipo]
     return { tipo, situacao, enviadoEm, prazo: situacao === "ajustes" ? pareceres.at(-1)!.prazo : null }
   })

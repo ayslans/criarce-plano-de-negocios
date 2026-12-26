@@ -5,13 +5,12 @@ import { EnvioDoPrototipo } from "@/features/prototipo/components/EnvioDoPrototi
 
 type Props = { params: Promise<{ tipo: TipoDocumento }> }
 
-/** O servidor só tem o plano. Os outros dois documentos chegam na próxima entrega, e até lá o endereço deles não existe. */
-export const generateStaticParams = () => (modoDemo ? Object.keys(nomesDocumento) : ["plano"]).map((tipo) => ({ tipo }))
+export const generateStaticParams = () => Object.keys(nomesDocumento).map((tipo) => ({ tipo }))
 export const dynamicParams = false
 
 export const generateMetadata = async ({ params }: Props) => ({ title: `Enviar ${nomesDocumento[(await params).tipo]} · Jornada Hard` })
 
 export default async function Page({ params }: Props) {
   const { tipo } = await params
-  return modoDemo ? <EnvioDoPrototipo key={tipo} tipo={tipo} /> : <EnvioDaApi />
+  return modoDemo ? <EnvioDoPrototipo key={tipo} tipo={tipo} /> : <EnvioDaApi key={tipo} tipo={tipo} />
 }
