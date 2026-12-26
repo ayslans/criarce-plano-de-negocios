@@ -2,11 +2,12 @@
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from criarce.banco import Pool, assumir_mentor, conexao, voltar_ao_app
 from criarce.lista.historico import POR_PAGINA, montar
+from criarce.lista.precos import pesquisar_item
 from criarce.lista.repositorio import (
     MAX_ITENS,
     ItemEnviado,
@@ -95,6 +96,18 @@ async def enviar(startup_id: str, request: Request, acesso: AcessoMentor) -> Res
     pool, login = request.app.state.pool, request.app.state.config.login
     await enviar_lista(pool, conta, acesso.usuario_id, pedido.versao, chave, bool(login and login.avisos))
     return resposta_json(await _ler(pool, chaves_do_app(request.app), conta, acesso), 201)
+
+
+@rotas.post(f"{_DO_MENTOR}/itens/{{item_id}}/precos")
+async def pesquisar_precos(startup_id: str, item_id: str, request: Request, acesso: AcessoMentor) -> Response:
+    chave = chave_idempotencia(request)
+    servico = request.app.state.precos
+    if not servico:
+        raise HTTPException(404, "Pesquisa indisponível.")
+    conta = await abrir_conta_da_startup(request, acesso, startup_id)
+    pool = request.app.state.pool
+    await pesquisar_item(pool, request.app.state.http, servico, conta, acesso, item_id, chave)
+    return resposta_json(await _ler(pool, chaves_do_app(request.app), conta, acesso))
 
 
 @rotas.get(f"{_DO_MENTOR}/historico")

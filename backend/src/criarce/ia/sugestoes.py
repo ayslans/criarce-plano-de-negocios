@@ -115,13 +115,13 @@ class ServicoSugestoes:
     ) -> None:
         self._embedder = embedder
         self._busca = busca
-        self._llm = llm
-        self._modelo = modelo
+        self.llm = llm
+        self.modelo = modelo
 
     async def sugerir(self, pedido: PedidoSugestao) -> RespostaSugestao:
         trechos = await self._trechos(pedido)
-        resposta = await self._llm.chat.completions.create(
-            model=self._modelo,
+        resposta = await self.llm.chat.completions.create(
+            model=self.modelo,
             messages=[
                 {"role": "system", "content": _PROMPT.format(documento=pedido.documento, extensao=pedido.extensao)},
                 {"role": "user", "content": _mensagem(pedido, trechos)},

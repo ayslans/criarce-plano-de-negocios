@@ -253,6 +253,7 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `GET /api/mentor/startups/{startup_id}/lista` | Ler a versão atual da lista de compras da startup, com as ofertas de cada item e a data do último envio | Bearer de mentor com vínculo ativo |
 | `PUT /api/mentor/startups/{startup_id}/lista` | Gravar os itens, com `{ "versao": 3, "itens": [{ "id", "item", "quantidade", "especificacoes", "referencia", "retiradas" }] }`. `versao` é a lida, ou nula na primeira gravação, e `retiradas` traz os links das ofertas a retirar. Ofertas e preços enviados pela tela são recusados | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
 | `POST /api/mentor/startups/{startup_id}/lista/envios` | Enviar à startup a versão lida, com `{ "versao": 3 }` | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
+| `POST /api/mentor/startups/{startup_id}/lista/itens/{item_id}/precos` | Pesquisar os preços de um item, em até 55 segundos, e ler a lista com as ofertas. Só existe com as chaves da OpenAI e do Serper, e vale para até 60 itens por hora | Bearer de mentor com vínculo ativo, autorização e `Idempotency-Key` |
 | `GET /api/mentor/startups/{startup_id}/lista/historico` | Ler as alterações, da mais nova à mais antiga, em páginas de 20. A próxima vem com `?antes=`, o valor de `proxima` | Bearer de mentor com vínculo ativo |
 | `GET /api/plans` | Listar os planos da conta | Bearer |
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
@@ -276,7 +277,7 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/equipe/pessoas/{participacao_id}/representar` | Passar a representação a um colega | Bearer da representante |
 | `POST /api/equipe/sair` | Sair da equipe, com `{ "equipe": "..." }`, e voltar aos próprios documentos. Se não for a equipe atual, nada muda | Bearer de integrante |
 | `POST /api/equipe/desfazer` | Encerrar a equipe, com `{ "equipe": "..." }`, e receber os documentos no estado mais recente. Se não for a equipe atual, nada muda | Bearer da representante sem colegas |
-| `GET /api/assistente` | Saber se o assistente de IA está disponível e autorizado pela pessoa | Bearer |
+| `GET /api/assistente` | Saber se o assistente de IA, que para o mentor é a pesquisa de preços, está disponível e autorizado pela pessoa | Bearer |
 | `POST /api/assistente` | Autorizar o uso da IA, com `{ "versao": 2 }`, a versão do texto de consentimento | Bearer |
 | `DELETE /api/assistente` | Retirar a autorização | Bearer |
 | `POST /api/plans/{plano_id}/sugestoes` | Pedir sugestões de texto para uma seção do plano, até 20 por hora, somadas às dos documentos | Bearer e autorização |

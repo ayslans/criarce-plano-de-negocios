@@ -12,7 +12,7 @@ from uuid import UUID
 import asyncpg
 from pydantic import Field, StringConstraints
 
-from criarce.banco import Conexao, Pool, assumir_conta, assumir_mentor, com_conta, voltar_ao_app
+from criarce.banco import Conexao, Pool, assumir_conta, assumir_mentor, com_conta, conexao, voltar_ao_app
 from criarce.documentos.avisos import LISTA
 from criarce.documentos.pareceres import travar_vinculo
 from criarce.erros import Conflito
@@ -41,6 +41,8 @@ class ItemEnviado(Informado):
 class ItemDaLista(Informado):
     id: IdDoItem
     pedido: PedidoDePesquisa | None = None
+    # A versão em que ele foi gravado.
+    pedidoVersao: int | None = None
     resultado: ResultadoDaPesquisa | None = None
 
 
@@ -58,19 +60,19 @@ def na_tela(item: ItemDaLista) -> dict[str, Any]:
     resultado = item.resultado
     return {
         "id": item.id,
-        **_informado(item),
+        **informado_de(item),
         "pesquisadoEm": iso(resultado.pesquisadoEm) if resultado else None,
         "ofertas": [oferta.model_dump() for oferta in resultado.ofertas] if resultado else [],
     }
 
 
-def _informado(item: Informado) -> dict[str, Any]:
+def informado_de(item: Informado) -> dict[str, Any]:
     return item.model_dump(include=set(Informado.model_fields))
 
 
 # O que o mentor escreveu na lista inteira, sem o que a pesquisa acrescenta.
 def _do_mentor(itens: list[ItemDaLista]) -> list[tuple[str, dict[str, Any]]]:
-    return [(item.id, _informado(item)) for item in itens]
+    return [(item.id, informado_de(item)) for item in itens]
 
 
 # O número entra para que uma versão não abra no lugar de outra.
@@ -103,6 +105,12 @@ async def ler_atual(con: Conexao, conta: Conta) -> Versao | None:
     return next(iter(await ler_versoes(con, conta, 1)), None)
 
 
+async def ler_do_mentor(pool: Pool, conta: Conta, mentor_id: UUID) -> Versao | None:
+    async with conexao(pool) as con, con.transaction(isolation="read_committed"):
+        await assumir_mentor(con, mentor_id, conta.account_hash)
+        return await ler_atual(con, conta)
+
+
 async def enviada_em(con: Conexao, account_hash: str) -> str | None:
     """A data do último envio, na conta já assumida pela startup ou pelo mentor. Não abre o conteúdo."""
     quando: datetime | None = await con.fetchval(
@@ -127,8 +135,12 @@ class _Edicao:
     autoria: str
     atual: Versao | None
 
+    @property
+    def proxima(self) -> int:
+        return self.atual.numero + 1 if self.atual else 1
+
     async def incluir(self, acao: Acao, itens: list[ItemDaLista], status: int = 200, avisar: bool = False) -> Efeito:
-        numero = self.atual.numero + 1 if self.atual else 1
+        numero = self.proxima
         await assumir_conta(self.con, "app_agent_rw", self.conta.account_hash)
         guardado = {"autoria": self.autoria, "itens": [item.model_dump(mode="json") for item in itens]}
         await self.con.execute(
@@ -181,8 +193,8 @@ def _lista_alterada() -> Conflito:
 
 def _mesclar(enviado: ItemEnviado, gravado: ItemDaLista | None) -> ItemDaLista:
     """Os campos do mentor sobre o que a pesquisa já achou. Mudar o produto retira a pesquisa; a quantidade, não."""
-    campos = _informado(enviado)
-    if not gravado or {**_informado(gravado), "quantidade": enviado.quantidade} != campos:
+    campos = informado_de(enviado)
+    if not gravado or {**informado_de(gravado), "quantidade": enviado.quantidade} != campos:
         return ItemDaLista(id=enviado.id, **campos)
     item = gravado.model_copy(update={"quantidade": enviado.quantidade})
     if not item.resultado or not enviado.retiradas:
@@ -216,6 +228,46 @@ async def gravar_itens(
 
     conteudo = {"versao": lida, "itens": [item.model_dump() for item in itens]}
     await _editar(pool, conta, mentor_id, Pedido("lista.gravar", chave, conteudo), efeito)
+
+
+def _com_pesquisa(
+    itens: list[ItemDaLista], pedido: PedidoDePesquisa, versao: int, resultado: ResultadoDaPesquisa | None
+) -> list[ItemDaLista]:
+    """Só o item pesquisado muda, e só se o produto ainda é o do pedido. A quantidade não conta."""
+    item = next((item for item in itens if item.id == pedido.itemId), None)
+    if not item or {**informado_de(item), "quantidade": pedido.informado.quantidade} != pedido.informado.model_dump():
+        raise Conflito("item_alterado", "O item mudou durante a pesquisa. Pesquise de novo.")
+    mudanca = {"pedido": pedido, "pedidoVersao": versao, "resultado": resultado}
+    return [outro.model_copy(update=mudanca) if outro.id == item.id else outro for outro in itens]
+
+
+async def gravar_pedido(pool: Pool, conta: Conta, mentor_id: UUID, pedido: PedidoDePesquisa, chave: str) -> int:
+    """A versão em que o pedido ficou. As ofertas que o item já tinha continuam até o resultado novo."""
+
+    async def efeito(edicao: _Edicao) -> Efeito:
+        atuais = edicao.atual.itens if edicao.atual else []
+        anterior = next((item.resultado for item in atuais if item.id == pedido.itemId), None)
+        return await edicao.incluir("pedido", _com_pesquisa(atuais, pedido, edicao.proxima, anterior))
+
+    # O final distingue a chave das duas gravações sem passar do tamanho aceito.
+    conteudo = pedido.model_dump(mode="json")
+    r = await _editar(pool, conta, mentor_id, Pedido("lista.pedido", f"{chave[-121:]}:pedido", conteudo), efeito)
+    return r.versao
+
+
+async def gravar_resultado(
+    pool: Pool,
+    conta: Conta,
+    mentor_id: UUID,
+    pedido: PedidoDePesquisa,
+    resultado: ResultadoDaPesquisa,
+    pedido_http: Pedido,
+) -> None:
+    async def efeito(edicao: _Edicao) -> Efeito:
+        atuais = edicao.atual.itens if edicao.atual else []
+        return await edicao.incluir("precos", _com_pesquisa(atuais, pedido, resultado.pedidoVersao, resultado))
+
+    await _editar(pool, conta, mentor_id, pedido_http, efeito)
 
 
 async def enviar_lista(pool: Pool, conta: Conta, mentor_id: UUID, lida: int, chave: str, avisar: bool) -> None:

@@ -14,7 +14,7 @@ from criarce.ia.consentimento import consentiu, registrar_consentimento, revogar
 from criarce.ia.contexto import CATALOGO, DOCUMENTOS, VERSAO_CONSENTIMENTO, montar_pedido, montar_pedido_do_documento
 from criarce.ia.limite import reservar_pedido
 from criarce.ia.sugestoes import PedidoSugestao, RespostaInvalida, RespostaSugestao, ServicoSugestoes, sem_surrogate
-from criarce.login.dependencias import AcessoAtual, AcessoStartup
+from criarce.login.dependencias import AcessoAtual, AcessoIa, AcessoStartup
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import RepositorioPlanos
 from criarce.planos.rotas import chaves_do_app
@@ -78,20 +78,26 @@ def _exigir(request: Request, acesso: Acesso | None) -> tuple[ServicoSugestoes, 
     return servico, acesso
 
 
+# Para o mentor, o assistente é a pesquisa de preços, que também precisa da chave do Serper.
+def _disponivel(request: Request, acesso: Acesso) -> bool:
+    return bool(request.app.state.precos if acesso.tipo == "mentor" else _servico(request))
+
+
 @rotas.get("/api/assistente")
-async def consultar(request: Request, acesso: AcessoStartup) -> Estado:
+async def consultar(request: Request, acesso: AcessoIa) -> Estado:
     if not acesso:
         return Estado(disponivel=False, consentido=False)
     consentido = await consentiu(request.app.state.pool, acesso.usuario_id)
-    return Estado(disponivel=_servico(request) is not None, consentido=consentido)
+    return Estado(disponivel=_disponivel(request, acesso), consentido=consentido)
 
 
 @rotas.post("/api/assistente")
-async def consentir(request: Request, acesso: AcessoStartup) -> Estado:
-    _, pessoa = _exigir(request, acesso)
+async def consentir(request: Request, acesso: AcessoIa) -> Estado:
+    if not acesso or not _disponivel(request, acesso):
+        raise HTTPException(404, "Assistente indisponível.")
     if (await _ler(request, _Aceite)).versao != VERSAO_CONSENTIMENTO:
         raise HTTPException(400, "Pedido inválido.")
-    await registrar_consentimento(request.app.state.pool, pessoa.usuario_id)
+    await registrar_consentimento(request.app.state.pool, acesso.usuario_id)
     return Estado(disponivel=True, consentido=True)
 
 
@@ -100,7 +106,7 @@ async def consentir(request: Request, acesso: AcessoStartup) -> Estado:
 async def retirar(request: Request, acesso: AcessoAtual) -> Estado:
     if acesso:
         await revogar_consentimento(request.app.state.pool, acesso.usuario_id)
-    return Estado(disponivel=bool(acesso and _servico(request)), consentido=False)
+    return Estado(disponivel=acesso is not None and _disponivel(request, acesso), consentido=False)
 
 
 async def _exigir_consentimento(request: Request, pessoa: Acesso) -> None:

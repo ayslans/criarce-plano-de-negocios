@@ -48,3 +48,8 @@ CREATE POLICY pol_select_mentor ON entities.lista_versoes
 GRANT SELECT, INSERT ON entities.lista_versoes TO app_agent_rw;
 --> statement-breakpoint
 GRANT SELECT ON entities.lista_versoes TO app_mentor_ro;
+--> statement-breakpoint
+-- A chave de idempotência de uma pesquisa de preços: repetir o pedido não paga outra consulta.
+ALTER TABLE "sugestoes_ia" ADD COLUMN "chave" text;
+--> statement-breakpoint
+CREATE UNIQUE INDEX "sugestoes_ia_chave_key" ON "sugestoes_ia" ("usuario_id", "chave") WHERE "chave" is not null;

@@ -160,8 +160,9 @@ docker compose run --rm -v "$PWD/data/plans:/app/data/plans:ro" migrar python -m
 - `convites` guarda os convites de mentores e de colegas: o e-mail, a situação, as datas e o hash do token, nunca o link. Noventa dias depois de um convite vencer ou ser cancelado, o próximo convite criado retira o e-mail da linha.
 - `vinculos` guarda qual mentor acompanha ou acompanhou cada equipe, só com identificadores e datas.
 - `entities.documento_envios` guarda cada envio, com a versão exata que o mentor lê, e `entities.pareceres`, cada parecer, com a orientação e a autoria cifradas. Nenhum dos dois muda depois de gravado. **A versão citada por um envio não pode ser apagada**: o banco recusa. Uma rotina que retire versões antigas ([#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47)) precisa preservá-las.
+- `entities.lista_versoes` guarda cada versão da lista de compras de cada equipe, com os itens, os dois JSON da pesquisa de preços e a autoria cifrados. Nenhuma muda depois de gravada, e a startup lê só as enviadas.
 - `fase_conclusoes` guarda as fases que o CriarCE registrou para cada equipe, também as desfeitas.
-- `ledger.outbox_events` guarda os avisos de parecer, só com o identificador do parecer.
+- `ledger.outbox_events` guarda os avisos de parecer e de lista enviada, só com o identificador do parecer ou o número da versão.
 - `idempotency.keys`, `ledger.transactions` e `audit.agent_action_log` guardam as chaves de reenvio, as alterações e a auditoria, sem o conteúdo dos planos.
 - `security.accounts` guarda uma conta por pessoa e uma por equipe, cada uma com a sua chave cifrada. O PostgreSQL só mostra ao app as linhas da conta que fez a requisição.
 - `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem a API, ou com a tabela vazia, a tela usa a lista padrão do código.
