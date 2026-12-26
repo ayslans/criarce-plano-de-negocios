@@ -82,6 +82,8 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       IA_DATABASE_URL: ${IA_DATABASE_URL:-}
       IA_MODELO: ${IA_MODELO:-}
+      # Opcional: sem ela, ou sem a chave da OpenAI, não há pesquisa de preços.
+      SERPER_API_KEY: ${SERPER_API_KEY:-}
     volumes:
       - criarce-chaves:/app/data/chaves:ro
     deploy:

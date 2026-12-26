@@ -41,7 +41,22 @@ _TELEFONE = re.compile(
 _REGRAS = ((_EMAIL, "[e-mail]"), (_VALOR, "[valor]"), (_DOCUMENTO, "[documento]"), (_TELEFONE, "[telefone]"))
 
 
-def mascarar(texto: str) -> str:
+def mascarar(texto: str, codigos: bool = False) -> str:
+    """Com `codigos`, o modelo de um componente que só se parece com um CNPJ, como MAX31855KASA01, fica como está."""
     for padrao, marca in _REGRAS:
-        texto = padrao.sub(marca, texto)
+        texto = padrao.sub(_poupar_codigo if codigos and padrao is _DOCUMENTO else marca, texto)
     return texto
+
+
+def _poupar_codigo(achado: re.Match[str]) -> str:
+    return achado[0] if _codigo_de_componente(achado[0]) else "[documento]"
+
+
+def _codigo_de_componente(trecho: str) -> bool:
+    """Catorze letras e números sem pontuação, com dígitos verificadores que não são os de um CNPJ."""
+    if not re.fullmatch(r"[0-9A-Z]{12}[0-9]{2}", trecho) or trecho.isdigit():
+        return False
+    valores = [ord(c) - ord("0") for c in trecho]
+    # Os pesos vão de 2 a 9, da direita para a esquerda, e recomeçam.
+    somas = [sum(v * (2 + n % 8) for n, v in enumerate(reversed(valores[:fim]))) for fim in (12, 13)]
+    return valores[12:] != [0 if soma % 11 < 2 else 11 - soma % 11 for soma in somas]

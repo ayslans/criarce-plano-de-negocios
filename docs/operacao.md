@@ -186,7 +186,7 @@ cd backend
 uv run pytest
 ```
 
-Não rode duas execuções no mesmo banco ao mesmo tempo: cada teste limpa as tabelas. Se o Windows recusar um arquivo do ambiente Python porque o caminho da pasta é longo, defina antes um caminho curto: `$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\criarce-venv"`. Vale também para o `npm run dev:api` e os comandos `npm run db:*`.
+Não rode duas execuções no mesmo banco ao mesmo tempo: cada teste limpa as tabelas. Se o Windows recusar um arquivo do ambiente Python porque o caminho da pasta é longo, defina antes um caminho curto: `$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\criarce-venv"`. Vale também para o `npm run dev:api`, o `npm run testar:precos` e os comandos `npm run db:*`.
 
 ## Equipes
 
@@ -419,6 +419,16 @@ docker compose up -d --wait api && docker compose restart nginx
 ```
 
 Para desligar, esvazie `OPENAI_API_KEY` e repita o passo 3: o botão some, e os documentos ficam como estão. O que é enviado à OpenAI, o custo e os limites estão no [README](../README.md#preenchimento-assistido-por-ia).
+
+**Pesquisa de preços.** Consulta o Google Shopping pelo [Serper](https://serper.dev), com a IA preparando a busca e escolhendo os resultados. Usa a `OPENAI_API_KEY` e a `SERPER_API_KEY`: sem uma delas, a pesquisa não é oferecida. O Serper recebe só a frase de busca, o país e o idioma. Ele anuncia 2.500 consultas gratuitas e, depois, um pacote inicial de US$ 50 com 50 mil créditos, válidos por seis meses.
+
+Para conferir as chaves e o formato das respostas, crie a chave no painel do Serper, grave-a no `.env` e rode, na raiz do projeto:
+
+```bash
+npm run testar:precos
+```
+
+O comando pesquisa dez componentes comuns, com até 20 consultas ao Serper e 30 pedidos curtos à OpenAI. Ele mostra a loja, o preço e o site de cada oferta e guarda as respostas em `data/teste-precos/`, fora do Git. As chaves não aparecem. Nos containers, o comando é `docker compose run --rm api python -m criarce.operacao testar-precos`, e as respostas não ficam guardadas. Para desligar a pesquisa, esvazie `SERPER_API_KEY` e recrie a API.
 
 **Base de conhecimento da IA.** É opcional e fica no mesmo PostgreSQL, no banco `criarce_ia`, com papéis que não leem planos nem usuários. Preencha `IA_DB_SENHA_LEITURA` e `IA_DB_SENHA_INGESTAO` no `.env` e rode, com a stack no ar:
 
