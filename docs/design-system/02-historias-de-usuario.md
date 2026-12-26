@@ -193,6 +193,7 @@ Como mentor, quero registrar um parecer, para comunicar à startup o resultado, 
 5. Dado que enviei o parecer, quando preciso corrigi-lo, então registro um novo, e o anterior permanece no histórico.
 6. Dado um documento aceito, quando registro um parecer de ajustes, então a edição reabre, e a fase e o selo deixam de constar até o novo aceite.
 7. Dado que a startup ainda faz os ajustes, quando corrijo o parecer, então posso mudar a orientação e o prazo, mas não aceitar o documento.
+8. Dado um parecer que ainda não enviei, quando vou a outra tela e volto, então encontro o que escrevi, e sou avisado antes de fechar a página ou sair da conta.
 
 ### M4. Acompanhar prazos
 

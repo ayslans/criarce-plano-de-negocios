@@ -13,10 +13,13 @@ import { antesDoEnvio } from "@/features/mentor/avaliacoes"
 import type { DocumentoDoMentor } from "@/features/mentor/cliente-mentor"
 import { FormularioAvaliacao, type Avaliado } from "@/features/mentor/components/FormularioAvaliacao"
 import { useAviso } from "@/features/mentor/components/TelaAvaliacoes"
+import { guardarRascunho, lerRascunho } from "@/features/mentor/rascunhos"
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
 import { cn } from "@/lib/utils"
 
 type Props = {
+  /** Da rota: o nome da startup pode se repetir. */
+  startup: string
   tipo: TipoDocumento
   documento: Pick<DocumentoDoMentor, "startup" | "situacao" | "pareceres">
   registrar(avaliado: Avaliado): Promise<void>
@@ -31,10 +34,11 @@ export const VoltarAAvaliacoes = () => (
   </Link>
 )
 
-export function TelaAvaliar({ tipo, documento: { startup, situacao, pareceres }, registrar, children }: Props) {
+export function TelaAvaliar({ startup, tipo, documento: { startup: nome, situacao, pareceres }, registrar, children }: Props) {
   const router = useRouter()
-  // Indefinido até a primeira ação: ao abrir a tela, o foco é do título.
-  const [aberto, setAberto] = useState<boolean>()
+  const chave = `${startup}/${tipo}`
+  // Indefinido até a primeira ação: ao abrir a tela, o foco é do título. Com texto por enviar, o formulário já vem aberto.
+  const [aberto, setAberto] = useState<boolean | undefined>(() => (lerRascunho(chave) ? true : undefined))
   const avaliando = situacao === "em-avaliacao"
   const enviado = !antesDoEnvio(situacao)
   // A confirmação anterior vale até a próxima avaliação ser aberta.
@@ -48,6 +52,11 @@ export function TelaAvaliar({ tipo, documento: { startup, situacao, pareceres },
     router.push("/mentor")
   }
 
+  function cancelar() {
+    guardarRascunho(chave)
+    setAberto(false)
+  }
+
   return (
     <>
       <BarraJornada variante="mentor" atual="avaliacoes" />
@@ -56,7 +65,7 @@ export function TelaAvaliar({ tipo, documento: { startup, situacao, pareceres },
         <div className="flex flex-col items-start gap-2 print:hidden">
           <VoltarAAvaliacoes />
           <TituloTela>{nomesDocumento[tipo]}</TituloTela>
-          <p className="max-w-full wrap-anywhere text-texto-suave">{startup}</p>
+          <p className="max-w-full wrap-anywhere text-texto-suave">{nome}</p>
           {enviado && <EtiquetaSituacao situacao={situacao} />}
           {avaliando && (
             <a href="#avaliar" className={`${ESTILO_LINK} lg:hidden`}>
@@ -71,7 +80,7 @@ export function TelaAvaliar({ tipo, documento: { startup, situacao, pareceres },
           <div className={cn("flex flex-col gap-6 print:hidden", avaliando && "lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto")}>
             {enviado &&
               (avaliando || aberto ? (
-                <FormularioAvaliacao tipo={tipo} situacao={situacao} ultimo={pareceres.at(0)} registrar={enviar} cancelar={() => setAberto(false)} />
+                <FormularioAvaliacao chave={chave} tipo={tipo} situacao={situacao} ultimo={pareceres.at(0)} registrar={enviar} cancelar={cancelar} />
               ) : (
                 <Button variant="outline" className="min-h-11 self-start" autoFocus={aberto === false} onClick={() => setAberto(true)}>
                   {situacao === "aceito" ? "Reabrir documento" : "Corrigir parecer"}

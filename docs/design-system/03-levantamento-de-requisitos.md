@@ -2,7 +2,7 @@
 
 Este documento transforma as necessidades da Jornada Hard em funcionalidades e requisitos verificáveis. Ele parte do [blueprint](01-blueprint.md) e das [histórias de usuário](02-historias-de-usuario.md), e cada requisito indica de onde veio e em qual entrega chega.
 
-São **18 funcionalidades**, **112 requisitos funcionais** e **15 não funcionais**, ligados a **23 histórias** e **98 critérios de aceitação**.
+São **18 funcionalidades**, **113 requisitos funcionais** e **15 não funcionais**, ligados a **23 histórias** e **99 critérios de aceitação**.
 
 ## 1. Alinhamento inicial do produto
 
@@ -96,7 +96,7 @@ O percurso completo, com telas e bastidores, está no [blueprint](01-blueprint.m
 | F11 | Parecer na startup | Empreendedor | RF56 a RF61, RF106 e RF107 |
 | F12 | Avanço na jornada | Empreendedor | RF62 a RF64 e RF108 |
 | F13 | Área do mentor | Mentor | RF65 a RF70 |
-| F14 | Avaliação e parecer | Mentor | RF71 a RF75, RF109 e RF110 |
+| F14 | Avaliação e parecer | Mentor | RF71 a RF75, RF109, RF110 e RF113 |
 | F15 | Lista de Compras | Mentor e empreendedor | RF76 a RF79 |
 | F16 | Administração do CriarCE | CriarCE | RF80 a RF84, RF100, RF101, RF111 e RF112 |
 | F17 | Protótipo navegável | Visitante | RF85 a RF91 e RF102 |
@@ -273,6 +273,7 @@ A coluna **Origem** cita o critério de aceitação que o requisito atende. "App
 | RF75 | O sistema deve preservar o parecer enviado e registrar cada correção como um novo parecer. | M3.5 | 3 |
 | RF109 | O sistema deve permitir ao mentor reabrir um documento aceito e retirar a conclusão da fase e o selo até o novo aceite. | M3.6 | 3 |
 | RF110 | O sistema deve permitir ao mentor corrigir orientação e prazo durante os ajustes, com o aceite só depois do novo envio. | M3.7 | 3 |
+| RF113 | O sistema deve manter o parecer ainda não enviado enquanto a página estiver aberta e avisar antes de descartá-lo. | M3.8 | 3 |
 
 ### F15. Lista de Compras
 
@@ -361,7 +362,7 @@ Valem para todas as funcionalidades e entregas.
 | E14. Usar o plano no novo desenho | Empreendedor | Como empreendedor, quero que o Plano de Negócios siga o mesmo desenho da jornada, para reconhecer cada tela e continuar de onde parei. | RF92, RF93, RF94, RF95 |
 | M1. Entrar como mentor | Mentor | Como mentor, quero um acesso próprio, para chegar direto às avaliações. | RF65, RF66, RF81 |
 | M2. Ver as startups que acompanho | Mentor | Como mentor, quero ver só as startups vinculadas a mim, para concentrar meu trabalho nelas. | RF67, RF68 |
-| M3. Avaliar um documento | Mentor | Como mentor, quero registrar um parecer, para comunicar à startup o resultado, a orientação e o prazo. | RF45, RF71, RF72, RF73, RF74, RF75, RF109, RF110 |
+| M3. Avaliar um documento | Mentor | Como mentor, quero registrar um parecer, para comunicar à startup o resultado, a orientação e o prazo. | RF45, RF71, RF72, RF73, RF74, RF75, RF109, RF110, RF113 |
 | M4. Acompanhar prazos | Mentor | Como mentor, quero ver os prazos que defini, para apoiar cada startup no momento certo. | RF69, RF70 |
 | M5. Enviar a lista de compras | Mentor | Como mentor, quero montar e enviar a lista de compras, para que a startup saiba o que adquirir. | RF76, RF77, RF78 |
 | C1. Convidar um mentor | CriarCE | Como equipe do CriarCE, quero convidar mentores, para que só pessoas autorizadas avaliem as startups. | RF80, RF81, RF82, RF100 |

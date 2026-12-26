@@ -9,14 +9,14 @@ import { AvisoFalha } from "@/components/shared/AvisoFalha"
 import { CampoFormulario } from "@/components/shared/CampoFormulario"
 import { Button } from "@/components/ui/button"
 import { nomesDocumento, type Parecer, type Situacao, type TipoDocumento } from "@/features/documentos/tipos"
+import { guardarRascunho, lerRascunho, type ParecerEmEdicao } from "@/features/mentor/rascunhos"
 import { RecusaError } from "@/lib/api"
 import { hojeNoCeara } from "@/lib/formatters"
 
 export type Avaliado = Pick<Parecer, "resultado" | "orientacao" | "prazo">
-type Valores = { resultado: Parecer["resultado"]; orientacao: string; prazo: string }
 
-const semPrazo = ({ resultado, prazo }: Valores) => resultado === "ajustes" && !prazo
-const vencido = ({ resultado, prazo }: Valores) => resultado === "ajustes" && prazo !== "" && prazo < hojeNoCeara()
+const semPrazo = ({ resultado, prazo }: ParecerEmEdicao) => resultado === "ajustes" && !prazo
+const vencido = ({ resultado, prazo }: ParecerEmEdicao) => resultado === "ajustes" && prazo !== "" && prazo < hojeNoCeara()
 
 // `when`: o prazo é conferido mesmo com outro campo em falta, para os erros aparecerem juntos.
 const sempre = { path: ["prazo"], when: () => true }
@@ -35,6 +35,8 @@ const OPCOES = [
 ] as const
 
 type Props = {
+  /** Identifica o documento da startup, para o texto por enviar voltar a ele. */
+  chave: string
   tipo: TipoDocumento
   situacao: Situacao
   ultimo?: Parecer
@@ -44,22 +46,27 @@ type Props = {
 }
 
 /** Avalia o que foi enviado. Fora da avaliação, só pede ajustes: corrige o último parecer ou reabre o documento aceito. */
-export function FormularioAvaliacao({ tipo, situacao, ultimo, registrar, cancelar }: Props) {
+export function FormularioAvaliacao({ chave, tipo, situacao, ultimo, registrar, cancelar }: Props) {
   const nome = nomesDocumento[tipo]
   const avaliando = situacao === "em-avaliacao"
   const corrigindo = situacao === "ajustes"
-  const formulario = useForm<Valores>({
+  const formulario = useForm<ParecerEmEdicao>({
     resolver: zodResolver(parecerSchema),
     // Só ao abrir: se a situação mudar com o texto já digitado, ele permanece.
-    defaultValues: { resultado: avaliando ? undefined : "ajustes", orientacao: corrigindo ? ultimo?.orientacao : "", prazo: (corrigindo && ultimo?.prazo) || "" },
+    defaultValues: lerRascunho(chave) ?? {
+      resultado: avaliando ? undefined : "ajustes",
+      orientacao: corrigindo ? ultimo?.orientacao : "",
+      prazo: (corrigindo && ultimo?.prazo) || "",
+    },
   })
-  const { control, formState, handleSubmit, register, setError, setValue } = formulario
+  const { control, formState, handleSubmit, register, setError, setValue, subscribe } = formulario
   const resultado = useWatch({ control, name: "resultado" })
   const envio = useMutation({
-    mutationFn: ({ prazo, ...valores }: Valores) => registrar({ ...valores, prazo: valores.resultado === "ajustes" ? prazo : null }),
+    mutationFn: ({ prazo, ...valores }: ParecerEmEdicao) => registrar({ ...valores, prazo: valores.resultado === "ajustes" ? prazo : null }),
     networkMode: "always",
+    onSuccess: () => guardarRascunho(chave),
     onError: (erro) => {
-      if (erro instanceof RecusaError && erro.campo) setError(erro.campo as keyof Valores, { message: erro.message }, { shouldFocus: true })
+      if (erro instanceof RecusaError && erro.campo) setError(erro.campo as keyof ParecerEmEdicao, { message: erro.message }, { shouldFocus: true })
     },
   })
   const erroDoResultado = formState.errors.resultado?.message
@@ -69,6 +76,12 @@ export function FormularioAvaliacao({ tipo, situacao, ultimo, registrar, cancela
   useEffect(() => {
     if (!avaliando) setValue("resultado", "ajustes")
   }, [avaliando, setValue])
+
+  // Só o que a pessoa escreve: abrir o formulário não deixa nada por enviar.
+  useEffect(
+    () => subscribe({ formState: { values: true }, callback: ({ type, values }) => type === "change" && guardarRascunho(chave, { ...values }) }),
+    [chave, subscribe],
+  )
 
   // Aberto por um botão que sai da tela: o foco vem para cá.
   const titulo = useRef<HTMLHeadingElement>(null)

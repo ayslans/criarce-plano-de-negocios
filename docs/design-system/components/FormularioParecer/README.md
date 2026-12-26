@@ -7,4 +7,6 @@ Registra a avaliação do mentor sobre um documento enviado. No protótipo naveg
 - A orientação tem até 5.000 caracteres. O prazo começa na data de hoje.
 - Os erros ficam junto do campo: "Escolha o resultado.", "Escreva a orientação para a startup.", "Use até 5.000 caracteres na orientação.", "Informe o prazo dos ajustes." e "Escolha uma data a partir de hoje."
 - Se o envio falhar, tudo o que foi digitado permanece.
+- O parecer ainda não enviado continua no formulário quando o mentor vai a outra tela e volta. Ele fica só na memória da página, porque é confidencial: ao fechar ou recarregar, o navegador pede confirmação. "Cancelar" descarta a correção.
+- Em "Sair", com um parecer por enviar, a barra mostra "Há um parecer que ainda não foi enviado. Ao sair, o texto é descartado." e a ação "Sair sem enviar". Nada é encerrado antes dessa escolha.
 - O mentor lê o documento, sem alterar o texto da startup.

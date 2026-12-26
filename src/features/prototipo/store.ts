@@ -2,6 +2,7 @@ import { z } from "zod"
 import { create } from "zustand"
 import { persist, type PersistStorage } from "zustand/middleware"
 import type { Perfil, Trilha } from "@/features/jornada/tipos"
+import { descartarRascunhos } from "@/features/mentor/rascunhos"
 import { modoDemo, novaChave, PREFIXO_PLANO } from "@/features/plano/cliente-planos"
 import { businessPlanSchema } from "@/features/plano/schema"
 import { conclusoesIniciais, equipesIniciais, hojeMais, jornadasIniciais, USUARIOS } from "@/features/prototipo/dados-iniciais"
@@ -159,6 +160,7 @@ export const sair = () => usePrototipo.setState({ sessao: null })
 export const recomecar = () => {
   // Antes de regravar: com um plano na store, o salvamento automático escreveria a edição antiga por cima.
   usePlanStore.setState(usePlanStore.getInitialState())
+  descartarRascunhos()
   usePrototipo.setState(estadoInicial())
   garantirPlanos(true)
 }

@@ -12,7 +12,7 @@ A startup já trabalha em equipe e já tem um mentor. Falta a conversa entre os 
 
 **Objetivos**
 - A startup envia o Plano de Negócios, e a edição fica pausada para toda a equipe até o parecer (E7, RF49 a RF55 e RF103 a RF105).
-- O mentor lê a versão enviada e registra o parecer, com autoria, data e prazo (M3, M4, RF69 a RF75, RF109 e RF110).
+- O mentor lê a versão enviada e registra o parecer, com autoria, data e prazo (M3, M4, RF69 a RF75, RF109, RF110 e RF113).
 - A startup lê o parecer completo e o histórico, e recebe um aviso sem o conteúdo (E8, RF56 a RF61, RF106 e RF107).
 - O mapa mostra as fases concluídas, o próximo passo com o prazo e os selos (E9, RF62 a RF64 e RF108).
 - A equipe do CriarCE registra a conclusão das fases sem documento (C3, RF111 e RF112).
@@ -117,7 +117,7 @@ Os desenhos e os textos de cada estado estão no design system, em [`docs/design
 | Telas do plano | Faixa com a situação e campos só para leitura durante a pausa. "Sugerir com IA" some. O trecho que não entrou fica à vista, com a ação de copiar, e nunca é gravado sozinho depois |
 | Parecer (`/documentos/plano/parecer`) | Texto completo do mentor, prazo por extenso, histórico e a fala do Ivo, que não o interpreta |
 | Avaliações (`/mentor`) | Primeiro os que aguardam parecer, do envio mais antigo ao mais novo. Depois, ajustes por prazo e, por fim, aceitos |
-| Avaliar (`/mentor/[startup]/plano`) | Documento só para leitura e formulário, como no protótipo. Durante os ajustes, só o histórico e a correção |
+| Avaliar (`/mentor/[startup]/plano`) | Documento só para leitura e formulário, como no protótipo. Durante os ajustes, só o histórico e a correção. O parecer por enviar continua ao trocar de tela, e fechar a página ou sair da conta pede confirmação (M3.8) |
 | Startups (`/mentor/startups`) | Passa a mostrar as cinco situações e o prazo |
 | Mapa (`/jornada`) | Próximo passo no alto, situação por fase e selos conquistados. Sem conquistas, não há lista vazia |
 | Administração | Em cada startup, "Fases", com "Registrar conclusão" e "Desfazer", depois de confirmar o nome da startup e o da fase |
