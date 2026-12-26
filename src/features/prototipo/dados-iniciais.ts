@@ -1,4 +1,5 @@
-import type { Documento, EquipeDaStartup, Jornada, StartupId, Usuario } from "@/features/prototipo/tipos"
+import type { Item, Oferta } from "@/features/lista/tipos"
+import type { Documento, EquipeDaStartup, Jornada, ListaDaStartup, StartupId, Usuario } from "@/features/prototipo/tipos"
 
 export const USUARIOS: readonly Usuario[] = [
   {
@@ -107,5 +108,47 @@ const caio = (): Jornada => ({
 })
 
 export const jornadasIniciais = (): Record<StartupId, Jornada> => ({ marina: marina(), caio: caio() })
+
+/** Fictícias, e iguais para qualquer item. O domínio `.example` nunca é de uma loja. */
+export const ofertasDeExemplo = (produto: string): Oferta[] =>
+  ([["A", 1890], ["B", 2450], ["C", 3100]] as const).map(([letra, precoCentavos]) => ({
+    loja: `Loja Exemplo ${letra}`,
+    produto,
+    precoCentavos,
+    moeda: "BRL",
+    link: `https://loja-${letra.toLowerCase()}.example/produto`,
+  }))
+
+export const listaVazia = (): ListaDaStartup => ({ versao: 0, itens: [], envios: [], alteracoes: [] })
+
+function listaDeCaio(): ListaDaStartup {
+  const as = (hora: string) => new Date(`${hojeMais(-1)}T${hora}:00`).toISOString()
+  const item = (id: string, nome: string, quantidade: number, especificacoes: string, comOfertas = true): Item => ({
+    id: id.repeat(32),
+    item: nome,
+    quantidade,
+    especificacoes,
+    referencia: "",
+    pesquisadoEm: comOfertas ? as("09:40") : null,
+    ofertas: comOfertas ? ofertasDeExemplo(nome) : [],
+  })
+  const itens = [
+    item("1", "Sonda de oxigênio dissolvido", 1, "Saída analógica, com solução de calibração"),
+    item("2", "Placa com rádio LoRa", 2, "915 MHz, com entrada para bateria"),
+    item("3", "Caixa hermética", 1, "IP67, para uso externo", false),
+  ]
+  const autoria = "Helena Prado"
+  return {
+    versao: 2,
+    itens,
+    envios: [{ enviadaEm: as("10:05"), autoria, itens }],
+    alteracoes: [
+      { versao: 2, acao: "envio", autoria, data: as("10:05"), mudancas: [{ tipo: "envio", item: "", depois: String(itens.length) }] },
+      { versao: 1, acao: "itens", autoria, data: as("09:30"), mudancas: itens.map((incluido) => ({ tipo: "incluido", item: incluido.item })) },
+    ],
+  }
+}
+
+export const listasIniciais = (): Record<StartupId, ListaDaStartup> => ({ marina: listaVazia(), caio: listaDeCaio() })
 
 export const equipesIniciais = (): Record<StartupId, EquipeDaStartup | null> => ({ marina: null, caio: { colega: "integrante", mentoria: true } })

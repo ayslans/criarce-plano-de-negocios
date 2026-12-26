@@ -18,7 +18,7 @@ RASCUNHO = {"promocao.brindes": ["Suporte"]}
 SEM_CONSENTIMENTO = (403, {"erro": "Autorize o uso da IA para continuar."})
 INVALIDO = (400, {"erro": "Pedido inválido."})
 INDISPONIVEL = (404, {"erro": "Assistente indisponível."})
-FALHOU = (502, {"erro": "Não foi possível gerar sugestões agora. Seu plano não foi alterado."})
+FALHOU = (502, {"erro": "Não foi possível gerar sugestões agora. Seu texto não foi alterado."})
 
 
 class _FakeServico:
@@ -60,7 +60,7 @@ async def assistente(c: Cliente, metodo: str = "GET", corpo: Any = None) -> tupl
 
 
 async def consentir(c: Cliente) -> None:
-    assert await assistente(c, "POST", {"versao": 1}) == (200, {"disponivel": True, "consentido": True})
+    assert await assistente(c, "POST", {"versao": 2}) == (200, {"disponivel": True, "consentido": True})
 
 
 async def com_resumo(c: Cliente, resumo: str = RESUMO) -> str:
@@ -92,7 +92,7 @@ async def test_sem_bearer_ou_so_com_o_cookie_as_rotas_devolvem_401(entrar: Entra
         sem = Cliente(cliente.http)
         sem.headers = headers
         for metodo in ("GET", "POST", "DELETE"):
-            assert (await assistente(sem, metodo, {"versao": 1}))[0] == 401
+            assert (await assistente(sem, metodo, {"versao": 2}))[0] == 401
         assert (await sugerir(sem, "p1")).status_code == 401
     assert servico.pedidos == []
 
@@ -143,12 +143,12 @@ async def test_consentimento_e_de_cada_pessoa_e_de_versao_anterior_nao_vale(
     await consentir(ana)
     bia = (await entrar("bia@exemplo.com"))[0]
     assert (await assistente(bia))[1]["consentido"] is False
-    await con.execute("update consentimentos_ia set versao = 0")
+    await con.execute("update consentimentos_ia set versao = 1")
     assert (await assistente(ana))[1]["consentido"] is False
     await consentir(ana)
 
 
-@pytest.mark.parametrize("corpo", [{"versao": 2}, {"versao": "1"}, {"versao": True}, {}, None, []])
+@pytest.mark.parametrize("corpo", [{"versao": 1}, {"versao": "2"}, {"versao": True}, {}, None, []])
 async def test_consentimento_de_outra_versao_devolve_400(corpo: Any, ana: Cliente) -> None:
     assert await assistente(ana, "POST", corpo) == INVALIDO
     assert (await assistente(ana))[1]["consentido"] is False
@@ -272,7 +272,7 @@ async def test_sem_configuracao_ou_sem_login_o_assistente_fica_indisponivel(
     c = (await entrar("ana@exemplo.com"))[0] if com_login else sem_login
     assert await assistente(c) == (200, {"disponivel": False, "consentido": False})
     assert await assistente(c, "DELETE") == (200, {"disponivel": False, "consentido": False})
-    assert await assistente(c, "POST", {"versao": 1}) == INDISPONIVEL
+    assert await assistente(c, "POST", {"versao": 2}) == INDISPONIVEL
     assert lido(await sugerir(c, await com_resumo(c))) == INDISPONIVEL
 
 
@@ -287,3 +287,93 @@ async def test_retirar_o_consentimento_funciona_mesmo_sem_a_ia_configurada(ana: 
 async def test_com_a_base_configurada_o_app_sobe_mesmo_com_ela_fora_do_ar(subir: Subir) -> None:
     http = await subir(OPENAI_API_KEY="sk-ficticia", IA_DATABASE_URL="postgres://x:y@127.0.0.1:1/x")
     assert (await http.get("/api/health")).status_code == 200
+
+
+# Os dois documentos
+
+
+async def do_documento(
+    c: Cliente, tipo: str = "requisitos", secao: str = "objetivos", texto: Any = "Avisar"
+) -> httpx.Response:
+    corpo = {"secao": secao, "texto": texto}
+    return await c.http.post(f"/api/documentos/{tipo}/sugestoes", json=corpo, headers=c.headers)
+
+
+async def gravar(c: Cliente, secao: str, texto: str) -> None:
+    headers = {**c.headers, "idempotency-key": secao * 3}
+    corpo = {"texto": texto, "base": None}
+    r = await c.http.patch(f"/api/documentos/requisitos/secoes/{secao}", json=corpo, headers=headers)
+    assert r.status_code == 200
+
+
+async def test_no_documento_vao_so_a_secao_o_resumo_e_o_setor(ana: Cliente, servico: _FakeServico, con: Con) -> None:
+    await com_resumo(ana)
+    await gravar(ana, "entregas", "ENTREGA-SIGILOSA")
+    assert lido(await do_documento(ana)) == SEM_CONSENTIMENTO
+    await consentir(ana)
+    assert (await do_documento(ana, texto="Avisar ana@exemplo.com")).status_code == 200
+    (enviado,) = servico.pedidos
+    assert enviado.resumo == RESUMO
+    assert [(c.id, c.atual) for c in enviado.campos] == [("objetivos", ["Avisar [e-mail]"])]
+    assert "ENTREGA-SIGILOSA" not in enviado.model_dump_json()
+    assert await con.fetchval("select array_agg(bloco) from sugestoes_ia") == ["requisitos.objetivos"]
+
+
+async def test_antes_do_envio_vale_o_plano_alterado_por_ultimo(ana: Cliente, servico: _FakeServico) -> None:
+    await consentir(ana)
+    primeiro = await com_resumo(ana, "Primeiro")
+    await com_resumo(ana, "Segundo")
+    assert (await do_documento(ana)).status_code == 200
+    sumario = (await ana.abrir(primeiro)).json()["sumario"]
+    assert (await ana.salvar(primeiro, "sumario", {**sumario, "resumoNegocio": "Alterado"})).status_code == 200
+    assert (await do_documento(ana)).status_code == 200
+    assert [p.resumo for p in servico.pedidos] == ["Segundo", "Alterado"]
+
+
+async def test_sem_plano_ou_sem_resumo_o_documento_pede_o_resumo(ana: Cliente, servico: _FakeServico, con: Con) -> None:
+    await consentir(ana)
+    esperado = (422, {"erro": "Escreva primeiro o Resumo do negócio, no Plano de Negócios."})
+    assert lido(await do_documento(ana)) == esperado
+    await com_resumo(ana, " ")
+    assert lido(await do_documento(ana)) == esperado
+    assert servico.pedidos == [] and await reservados(con) == 0
+
+
+@pytest.mark.parametrize(
+    ("tipo", "secao", "texto", "esperado"),
+    [
+        ("plano", "objetivos", "a", (404, {"erro": "Documento desconhecido."})),
+        ("outro", "objetivos", "a", (404, {"erro": "Documento desconhecido."})),
+        ("levantamento", "objetivos", "a", INVALIDO),
+        ("requisitos", "objetivos", ["a"], INVALIDO),
+        ("requisitos", "objetivos", "a" * 20_001, INVALIDO),
+    ],
+)
+async def test_documento_ou_secao_desconhecida_nao_chama_a_ia(
+    tipo: str, secao: str, texto: Any, esperado: tuple[int, Any], ana: Cliente, servico: _FakeServico, con: Con
+) -> None:
+    await com_resumo(ana)
+    await consentir(ana)
+    assert lido(await do_documento(ana, tipo, secao, texto)) == esperado
+    assert servico.pedidos == [] and await reservados(con) == 0
+
+
+async def test_o_limite_por_hora_e_comum_ao_plano_e_aos_documentos(ana: Cliente, servico: _FakeServico) -> None:
+    plano_id = await com_resumo(ana)
+    await consentir(ana)
+    for _ in range(19):
+        assert (await sugerir(ana, plano_id)).status_code == 200
+    assert (await do_documento(ana)).status_code == 200
+    assert (await do_documento(ana)).status_code == 429
+    assert (await sugerir(ana, plano_id)).status_code == 429
+
+
+async def test_a_falha_no_documento_devolve_502_sem_o_texto_no_log(
+    ana: Cliente, servico: _FakeServico, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    await com_resumo(ana)
+    await consentir(ana)
+    servico.erro = OpenAIError(RESUMO)
+    assert lido(await do_documento(ana, texto="TEXTO-SIGILOSO")) == FALHOU
+    assert "SIGILOSO" not in caplog.text

@@ -55,16 +55,15 @@ export function TelaParecer({ tipo, nome, situacao, pareceres, editar, ler, selo
             <ArrowRight size={16} aria-hidden />
           </Link>
         )}
-        {ajustar ? (
+        {ajustar && (
           <Link href={editar} className={buttonVariants({ className: "min-h-11" })}>
             Fazer ajustes
             <ArrowRight size={16} aria-hidden />
           </Link>
-        ) : (
-          <Link href={ler} className={contorno}>
-            Ver documento
-          </Link>
         )}
+        <Link href={ler} className={contorno}>
+          {ajustar ? "Gerar PDF" : "Ver documento"}
+        </Link>
       </div>
       {anteriores.length > 0 && <Historico titulo="Pareceres anteriores" pareceres={anteriores} />}
     </TelaGuiada>

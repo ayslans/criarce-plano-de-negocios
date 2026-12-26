@@ -5,7 +5,7 @@ import type { Perfil, Trilha } from "@/features/jornada/tipos"
 import { descartarRascunhos } from "@/features/mentor/rascunhos"
 import { modoDemo, novaChave, PREFIXO_PLANO } from "@/features/plano/cliente-planos"
 import { businessPlanSchema } from "@/features/plano/schema"
-import { conclusoesIniciais, equipesIniciais, hojeMais, jornadasIniciais, USUARIOS } from "@/features/prototipo/dados-iniciais"
+import { conclusoesIniciais, equipesIniciais, hojeMais, jornadasIniciais, listasIniciais, listaVazia, USUARIOS } from "@/features/prototipo/dados-iniciais"
 import { planoDeExemplo } from "@/features/prototipo/plano-exemplo"
 import {
   editavel,
@@ -13,6 +13,7 @@ import {
   type Documento,
   type EquipeDaStartup,
   type Jornada,
+  type ListaDaStartup,
   type Parecer,
   type StartupId,
   type TipoDocumento,
@@ -21,6 +22,7 @@ import {
 import { RecusaError } from "@/lib/api"
 import { armazenamentoDaAba, armazenamentoLocal, semPersistencia } from "@/lib/armazenamento"
 import { travaPlano } from "@/stores/trava-plano"
+import { descartarListas, esquecerLista } from "@/stores/useListasStore"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 type Estado = {
@@ -32,6 +34,8 @@ type Estado = {
   mentoraAtiva: boolean
   /** Dia em que o CriarCE registrou cada fase, em AAAA-MM-DD. */
   conclusoes: Record<StartupId, Record<number, string>>
+  /** A Lista de Compras de cada equipe, com o que a mentora já enviou. */
+  listas: Record<StartupId, ListaDaStartup>
 }
 
 const parecerSchema = z.object({
@@ -62,6 +66,36 @@ const jornadaSchema = z.object({
 })
 const equipeSchema = z.object({ colega: z.enum(["representante", "integrante"]).nullable(), mentoria: z.boolean() }).nullable()
 const conclusoesSchema = z.record(z.string(), z.iso.date())
+const itemSemIdSchema = z.object({
+  item: z.string(),
+  quantidade: z.number(),
+  especificacoes: z.string(),
+  referencia: z.string(),
+  pesquisadoEm: z.iso.datetime().nullable(),
+  ofertas: z.array(z.object({ loja: z.string(), produto: z.string(), precoCentavos: z.number(), moeda: z.literal("BRL"), link: z.url() })),
+})
+const listaSchema = z.object({
+  versao: z.int(),
+  itens: z.array(itemSemIdSchema.extend({ id: z.string() })),
+  envios: z.array(z.object({ enviadaEm: z.iso.datetime(), autoria: z.string(), itens: z.array(itemSemIdSchema) })),
+  alteracoes: z.array(
+    z.object({
+      versao: z.int(),
+      acao: z.enum(["itens", "pedido", "precos", "oferta", "envio"]),
+      autoria: z.string(),
+      data: z.iso.datetime(),
+      mudancas: z.array(
+        z.object({
+          tipo: z.enum(["incluido", "retirado", "campo", "preco", "oferta", "pedido", "envio"]),
+          item: z.string(),
+          campo: z.string().optional(),
+          antes: z.string().optional(),
+          depois: z.string().optional(),
+        }),
+      ),
+    }),
+  ),
+})
 const estadoSchema: z.ZodType<Estado> = z.object({
   sessao: z.enum(["marina", "caio", "helena", "rafael"]).nullable().catch(null),
   startups: z.object({ marina: jornadaSchema, caio: jornadaSchema }),
@@ -73,6 +107,9 @@ const estadoSchema: z.ZodType<Estado> = z.object({
   conclusoes: z
     .object({ marina: conclusoesSchema.catch(() => conclusoesIniciais().marina), caio: conclusoesSchema.catch(() => conclusoesIniciais().caio) })
     .catch(conclusoesIniciais),
+  listas: z
+    .object({ marina: listaSchema.catch(() => listasIniciais().marina), caio: listaSchema.catch(() => listasIniciais().caio) })
+    .catch(listasIniciais),
 })
 
 const estadoInicial = (): Estado => ({
@@ -81,6 +118,7 @@ const estadoInicial = (): Estado => ({
   equipes: equipesIniciais(),
   mentoraAtiva: true,
   conclusoes: conclusoesIniciais(),
+  listas: listasIniciais(),
 })
 
 /** `falhou`: o navegador não guardou a última alteração, que vale só até a página ser recarregada. */
@@ -161,6 +199,7 @@ export const recomecar = () => {
   // Antes de regravar: com um plano na store, o salvamento automático escreveria a edição antiga por cima.
   usePlanStore.setState(usePlanStore.getInitialState())
   descartarRascunhos()
+  descartarListas()
   usePrototipo.setState(estadoInicial())
   garantirPlanos(true)
 }
@@ -222,6 +261,8 @@ const mudarEquipe = (id: StartupId, equipe: EquipeDaStartup | null) => useProtot
 const mudarConclusoes = (id: StartupId, doDia: Record<number, string>) =>
   usePrototipo.setState(({ conclusoes }) => ({ conclusoes: { ...conclusoes, [id]: doDia } }))
 
+export const guardarLista = (id: StartupId, lista: ListaDaStartup) => usePrototipo.setState(({ listas }) => ({ listas: { ...listas, [id]: lista } }))
+
 /** Repetir não muda a data. */
 export const concluirFase = (id: StartupId, fase: number) => {
   const { equipes, conclusoes } = usePrototipo.getState()
@@ -236,12 +277,14 @@ export const desfazerFase = (id: StartupId, fase: number) => {
 
 export const criarEquipe = (id: StartupId) => mudarEquipe(id, { colega: null, mentoria: false })
 
-/** Sair ou desfazer. O envio, os pareceres e as conclusões ficam com a equipe: os documentos voltam a ser preenchidos. */
+/** Sair ou desfazer. O envio, os pareceres, as conclusões e a Lista de Compras ficam com a equipe: os documentos voltam a ser preenchidos. */
 export const deixarEquipe = (id: StartupId) => {
   const { documentos } = usePrototipo.getState().startups[id]
   for (const tipo of Object.keys(documentos) as TipoDocumento[])
     if (documentos[tipo].enviadoEm) mudarDocumento(id, tipo, { situacao: "em-preenchimento", enviadoEm: null, pareceres: [] })
   mudarConclusoes(id, {})
+  esquecerLista(id)
+  guardarLista(id, listaVazia())
   mudarEquipe(id, null)
 }
 

@@ -9,8 +9,10 @@ import { ESTILO_LINK } from "@/components/layout/BarraJornada"
 import { Button } from "@/components/ui/button"
 import { useLeitura } from "@/features/conta/leitura"
 import { TelaDocumentos, type DocumentoNaTela } from "@/features/documentos/components/TelaDocumentos"
+import { enderecosDoTexto } from "@/features/documentos/secoes"
 import { useDocumentos } from "@/features/documentos/situacao"
 import { useNome } from "@/features/jornada/nome"
+import { CartaoDaLista } from "@/features/lista/components/CartaoDaLista"
 import { clientePlanos } from "@/features/plano/cliente-planos"
 import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
 import { useSessaoExpirada } from "@/features/plano/useSessaoExpirada"
@@ -34,11 +36,11 @@ export function DocumentosDaApi() {
   })
 
   const sessaoExpirada = [planos.error, documentos.error, novo.error].some((e) => e instanceof SessaoExpiradaError)
-  const planoPendente = useSessaoExpirada(sessaoExpirada)
+  const pendencia = useSessaoExpirada(sessaoExpirada)
   if (planos.isPending || documentos.isPending || lendo)
     return (
       <TelaDocumentos nome={null}>
-        <p className="text-texto-suave">Carregando planos</p>
+        <p className="text-texto-suave">Carregando documentos</p>
       </TelaDocumentos>
     )
 
@@ -50,13 +52,15 @@ export function DocumentosDaApi() {
   )
 
   const lista = planos.data
-  const documento = documentos.data?.documentos.find(({ tipo }) => tipo === "plano")
+  const situacoes = documentos.data?.documentos ?? []
+  const documento = situacoes.find(({ tipo }) => tipo === "plano")
   // Antes do primeiro envio, um só plano é o da jornada. Com mais de um, a escolha é feita no envio.
   const daJornada = documento?.planoId ?? (lista?.length === 1 ? lista[0].id : null)
   const rascunhos = lista?.filter(({ id }) => !documento || id !== daJornada) ?? []
 
-  function paraTela(): DocumentoNaTela[] | undefined {
-    if (!lista || (!documento && lista.length > 0)) return undefined
+  function paraTela(): DocumentoNaTela[] {
+    const textos = situacoes.flatMap(({ tipo, situacao, prazo }) => (tipo === "plano" ? [] : { tipo, situacao, prazo, ...enderecosDoTexto(tipo) }))
+    if (!lista || (!documento && lista.length > 0)) return textos
     const antesDoEnvio = lista.length > 0 ? "em-preenchimento" : "nao-iniciado"
     return [
       {
@@ -68,6 +72,7 @@ export function DocumentosDaApi() {
         ler: `/planos/${daJornada}/relatorio`,
         comecar: criarPlano("Começar"),
       },
+      ...textos,
     ]
   }
 
@@ -77,12 +82,12 @@ export function DocumentosDaApi() {
   }
 
   const semPlanos = !lista && { texto: "Não foi possível carregar os planos.", leitura: planos }
-  const semSituacao = !documento && lista?.length && { texto: "Não foi possível carregar a situação do documento.", leitura: documentos }
+  const semSituacao = !documento && { texto: "Não foi possível carregar a situação dos documentos.", leitura: documentos }
   const falha = semPlanos || semSituacao
   return (
-    <TelaDocumentos nome={nome} documentos={paraTela()}>
-      {sessaoExpirada && planoPendente ? (
-        <AvisoPendencias planoId={planoPendente} />
+    <TelaDocumentos nome={nome} documentos={paraTela()} outros={documentos.data?.lista && <CartaoDaLista enviadaEm={documentos.data.lista.enviadaEm} />}>
+      {sessaoExpirada && pendencia ? (
+        <AvisoPendencias pendencia={pendencia} />
       ) : (
         <>
           {novo.isError && <p role="alert" className="text-negativo">Não foi possível criar o plano.</p>}

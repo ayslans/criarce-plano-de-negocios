@@ -230,7 +230,7 @@ describe("equipe da startup", () => {
     // O aviso é para mudanças feitas por outra pessoa.
     expect(screen.queryByText(/não participa mais/)).not.toBeInTheDocument()
     const levados = within(screen.getByRole("heading", { name: "Documentos que passam a ser da equipe" }).closest("section")!).getAllByRole("listitem")
-    expect(levados.map((d) => d.textContent)).toEqual(["Plano de Negócios: Maré Clara", "Documento de Requisitos: Maré Clara", "Levantamento Técnico: Maré Clara"])
+    expect(levados.map((d) => d.textContent)).toEqual(["Plano de Negócios: Maré Clara", "Documento de Requisitos", "Levantamento Técnico"])
 
     await clicar("Criar equipe")
     expect(await screen.findByText("Equipe em formação")).toBeInTheDocument()
@@ -261,7 +261,7 @@ describe("equipe da startup", () => {
     act(() => salvarPerfil("marina", perfil))
     expect(screen.getByText("Você ainda não tem documentos. Os que a equipe criar ficam visíveis para todos.")).toBeInTheDocument()
     act(() => responder("marina", "requisitos", "objetivos", "Medir a umidade"))
-    expect(screen.getByText("Documento de Requisitos: Horta Viva")).toBeInTheDocument()
+    expect(screen.getByText("Documento de Requisitos")).toBeInTheDocument()
     expect(screen.queryByText(/^Plano de Negócios/)).not.toBeInTheDocument()
   })
 })
@@ -282,7 +282,6 @@ describe("cada pessoa na sua área", () => {
     criarEquipe("marina")
     enviar("caio", "plano")
     abrir("helena", STARTUPS)
-    expect(screen.getByText("Em avaliação")).toBeInTheDocument()
-    expect(screen.queryByText("O conteúdo aparece aqui quando a startup enviar o documento.")).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Avaliar: Plano de Negócios, Maré Clara" })).toBeInTheDocument()
   })
 })

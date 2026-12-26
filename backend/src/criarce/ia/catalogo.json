@@ -1,5 +1,5 @@
 {
-  "versaoConsentimento": 1,
+  "versaoConsentimento": 2,
   "blocos": {
     "sumario": {
       "secao": "sumario",
@@ -580,6 +580,168 @@
           "lista": false
         }
       ]
+    }
+  },
+  "documentos": {
+    "requisitos": {
+      "objetivos": {
+        "secao": "objetivos",
+        "titulo": "Objetivos",
+        "finalidade": "Diga o que o projeto quer alcançar e para quem.",
+        "campos": [
+          {
+            "id": "objetivos",
+            "rotulo": "Objetivos",
+            "orientacao": "Escreva de um a três objetivos. Em cada um, diga quem se beneficia e como o resultado será medido.",
+            "lista": false
+          }
+        ]
+      },
+      "requisitos": {
+        "secao": "requisitos",
+        "titulo": "Requisitos",
+        "finalidade": "Liste o que o produto precisa fazer e em quais condições.",
+        "campos": [
+          {
+            "id": "requisitos",
+            "rotulo": "Requisitos",
+            "orientacao": "Um requisito por linha. Comece pelo que é indispensável e inclua condições de uso, como local, energia e conexão.",
+            "lista": false
+          }
+        ]
+      },
+      "entregas": {
+        "secao": "entregas",
+        "titulo": "Entregas",
+        "finalidade": "Descreva o que será entregue ao fim do projeto.",
+        "campos": [
+          {
+            "id": "entregas",
+            "rotulo": "Entregas",
+            "orientacao": "Liste itens que possam ser mostrados ou testados, e não atividades.",
+            "lista": false
+          }
+        ]
+      },
+      "escopoNegativo": {
+        "secao": "escopoNegativo",
+        "titulo": "Escopo negativo",
+        "finalidade": "Registre o que fica fora do projeto.",
+        "campos": [
+          {
+            "id": "escopoNegativo",
+            "rotulo": "Escopo negativo",
+            "orientacao": "Pense no que alguém poderia esperar e que não será feito agora.",
+            "lista": false
+          }
+        ]
+      },
+      "tarefas": {
+        "secao": "tarefas",
+        "titulo": "Tarefas",
+        "finalidade": "Liste os principais passos até a entrega.",
+        "campos": [
+          {
+            "id": "tarefas",
+            "rotulo": "Tarefas",
+            "orientacao": "Coloque os passos em ordem, com o prazo previsto de cada um. Prefira funções a nomes de pessoas.",
+            "lista": false
+          }
+        ]
+      },
+      "aprovacao": {
+        "secao": "aprovacao",
+        "titulo": "Aprovação",
+        "finalidade": "Explique como saber que o projeto atendeu ao esperado.",
+        "campos": [
+          {
+            "id": "aprovacao",
+            "rotulo": "Aprovação",
+            "orientacao": "Descreva o teste, a medida que precisa ser alcançada e quem confirma o resultado.",
+            "lista": false
+          }
+        ]
+      }
+    },
+    "levantamento": {
+      "contexto": {
+        "secao": "contexto",
+        "titulo": "Contexto",
+        "finalidade": "Descreva a situação de hoje e quem convive com ela.",
+        "campos": [
+          {
+            "id": "contexto",
+            "rotulo": "Contexto",
+            "orientacao": "Conte como o problema é resolvido agora e o que isso custa em tempo, dinheiro ou qualidade.",
+            "lista": false
+          }
+        ]
+      },
+      "abordagens": {
+        "secao": "abordagens",
+        "titulo": "Abordagens",
+        "finalidade": "Compare os caminhos técnicos considerados.",
+        "campos": [
+          {
+            "id": "abordagens",
+            "rotulo": "Abordagens",
+            "orientacao": "Descreva dois ou três caminhos, com a vantagem e o limite de cada um, e indique o preferido.",
+            "lista": false
+          }
+        ]
+      },
+      "dados": {
+        "secao": "dados",
+        "titulo": "Dados",
+        "finalidade": "Liste os dados que o produto coleta ou usa.",
+        "campos": [
+          {
+            "id": "dados",
+            "rotulo": "Dados",
+            "orientacao": "Para cada dado, informe a unidade, a frequência e onde ele fica guardado. Indique se algum identifica pessoas.",
+            "lista": false
+          }
+        ]
+      },
+      "sugestoes": {
+        "secao": "sugestoes",
+        "titulo": "Sugestões",
+        "finalidade": "Indique por onde começar.",
+        "campos": [
+          {
+            "id": "sugestoes",
+            "rotulo": "Sugestões",
+            "orientacao": "Escolha o menor teste que responde à maior dúvida e diga o que ele precisa mostrar.",
+            "lista": false
+          }
+        ]
+      },
+      "pontosDeAtencao": {
+        "secao": "pontosDeAtencao",
+        "titulo": "Pontos de atenção",
+        "finalidade": "Registre riscos e cuidados.",
+        "campos": [
+          {
+            "id": "pontosDeAtencao",
+            "rotulo": "Pontos de atenção",
+            "orientacao": "Para cada risco, escreva como percebê-lo cedo e o que fazer.",
+            "lista": false
+          }
+        ]
+      },
+      "pesquisar": {
+        "secao": "pesquisar",
+        "titulo": "O que pesquisar",
+        "finalidade": "Anote as dúvidas que ainda faltam responder.",
+        "campos": [
+          {
+            "id": "pesquisar",
+            "rotulo": "O que pesquisar",
+            "orientacao": "Escreva em forma de pergunta e indique onde procurar a resposta.",
+            "lista": false
+          }
+        ]
+      }
     }
   }
 }

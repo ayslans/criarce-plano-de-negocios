@@ -7,12 +7,13 @@ A Jornada Hard acompanha startups de hardware do CriarCE, da ideia ao DemoDay. E
 | Componente | Situação |
 |---|---|
 | BarraSuperior, Botao, Campo | No app com servidor e no protótipo navegável, com a paleta da marca. A barra tem versões para a startup, o mentor e o CriarCE. |
-| Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | No protótipo navegável e no app com servidor, desde a primeira entrega. O CartaoFase ganha situação na entrega 3. |
-| Selo | Proposta para a entrega 3, nos dois. |
-| Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. No app com servidor, boas-vindas, trilha e mapa chegaram na entrega 1, e as demais chegam nas entregas 3 e 4. A TelaEquipe chegou aos dois na entrega 2, com o Ivo só antes de criar a equipe. |
-| CartaoDocumento | No protótipo navegável. No app com servidor, "Meus documentos" traz o Plano de Negócios em uma lista própria, e o cartão chega junto com os outros três documentos e o perfil do mentor. |
-| Parecer, FormularioParecer | No protótipo navegável. No app com servidor, chegam na entrega 3. |
-| UsuariosTeste, TelaAvaliacoes | No protótipo navegável, com quatro usuários de teste. No app com servidor, a TelaAvaliacoes chegou na entrega 2, ainda sem documentos, e recebe os envios na entrega 3. |
+| Etiqueta, Passos, Personagem, CartaoEscolha, CartaoFase | No protótipo navegável e no app com servidor, desde a primeira entrega. O CartaoFase ganhou situação na entrega 3. |
+| Selo | No protótipo navegável e no app com servidor, desde a entrega 3. |
+| Telas com o Ivo Criativo | No protótipo navegável, com dados fictícios. No app com servidor, boas-vindas, trilha e mapa chegaram na entrega 1, e documentos, envio e parecer, na entrega 3. A TelaPreenchimento chegou na entrega 4, com o Documento de Requisitos e o Levantamento Técnico. A TelaEquipe chegou aos dois na entrega 2, com o Ivo só antes de criar a equipe. |
+| CartaoDocumento | No protótipo navegável e no app com servidor, com os quatro documentos desde a entrega 4. |
+| Parecer, FormularioParecer | No protótipo navegável e no app com servidor, desde a entrega 3. |
+| UsuariosTeste, TelaAvaliacoes | No protótipo navegável, com quatro usuários de teste. No app com servidor, a TelaAvaliacoes recebe os envios desde a entrega 3. |
+| TelaMontarLista, TelaListaCompras, RelatorioDocumento | No app com servidor e no protótipo navegável, desde a entrega 4. |
 | TelaEquipe, TelaStartupsMentor, TelaAdministracao | No app com servidor e no protótipo navegável, desde a entrega 2. |
 | AcessoMentor | No app com servidor, desde a entrega 2. No protótipo, os usuários de teste ocupam o lugar da entrada e do convite. |
 
@@ -25,7 +26,7 @@ A Jornada Hard acompanha startups de hardware do CriarCE, da ideia ao DemoDay. E
 | Levantamento Técnico | Empreendedor, com ajuda da IA |
 | Lista de Compras | Mentor, que a envia ao empreendedor |
 
-A IA sugere, e a pessoa revisa antes de aplicar. A Lista de Compras é de leitura para o empreendedor.
+A IA sugere, e a pessoa revisa antes de aplicar. Na Lista de Compras, a IA pesquisa preços, e o mentor confere antes de enviar. Para o empreendedor, a lista é de leitura.
 
 O mentor tem acesso próprio, avalia todos os documentos que a startup preenche e responde com um parecer. O caminho é sempre o mesmo:
 
@@ -34,7 +35,7 @@ O mentor tem acesso próprio, avalia todos os documentos que a startup preenche 
 3. **Ajustes solicitados:** o parecer explica o que mudar e até quando, e a edição volta a ficar aberta.
 4. **Aceito:** o documento está concluído. O mentor pode reabri-lo com um novo parecer de ajustes.
 
-Cada documento é único e não tem versões.
+Cada um dos três documentos da startup é único e não tem versões à vista. A Lista de Compras é a exceção: cada envio fica disponível para a startup, e o mentor consulta o histórico de alterações.
 
 **Papéis na entrega 2**
 - A startup trabalha em equipe. Todos editam, e uma pessoa representante convida, encerra participações e, na entrega 3, envia.
@@ -51,6 +52,16 @@ Cada documento é único e não tem versões.
 - O próximo passo é um só e vem dos documentos e dos prazos. Nenhuma fase fica bloqueada.
 - A tela só promete o aviso por e-mail quando o envio está configurado.
 
+**Novos documentos e Lista de Compras na entrega 4**
+- O Documento de Requisitos e o Levantamento Técnico têm seis seções de texto cada um e seguem o mesmo caminho do Plano de Negócios.
+- O aceite do Documento de Requisitos conclui a fase 5. O do Levantamento Técnico não conclui fase.
+- A equipe tem um só documento de cada um desses tipos. Quem chega com um repetido é avisado antes, e o seu fica guardado.
+- O mentor informa item, quantidade, especificações e link. A IA prepara a busca e escolhe até três ofertas entre os resultados do Serper.
+- Loja, produto, preço e link são sempre os da fonte. A IA e a tela nunca os alteram, e o mentor pode retirar uma oferta.
+- O link leva à página do produto na loja, encontrada por outra busca no Serper. Sem ela, leva à página do produto no Google. O endereço fica à vista nos dois casos.
+- Todo preço traz a data da pesquisa e o pedido de conferir no site.
+- Toda alteração da lista fica no histórico, com autoria, data, valor anterior e novo.
+
 | Situação | Cor |
 |---|---|
 | Não iniciado | Contorno neutro, `borda` |
@@ -58,6 +69,8 @@ Cada documento é único e não tem versões.
 | Em avaliação | Fundo `azul-logo` com texto `grafite` |
 | Ajustes solicitados | Contorno e texto em vermelho, `negativo` |
 | Aceito | Fundo cheio na cor de `texto`, com sinal de confirmação |
+| Aguardando o mentor, na lista | Contorno neutro, `borda` |
+| Recebida, na lista | A mesma de "Aceito" |
 
 | Situação da fase | Cor |
 |---|---|
@@ -118,7 +131,7 @@ O protótipo é o próprio app, publicado no GitHub Pages para que a equipe perc
 
 - **Entrada:** a pessoa escolhe um dos usuários de teste, sem digitar e-mail ou senha.
 - **Identificação:** toda tela traz a faixa "Protótipo com dados fictícios" e a ação "Recomeçar".
-- **Exemplos:** a sugestão da IA é um texto fixo, com o aviso "Exemplo de sugestão da IA", no Documento de Requisitos e no Levantamento Técnico. No Plano de Negócios, a tela avisa onde experimentar. Nenhum e-mail é enviado, e a tela diz isso.
+- **Exemplos:** a sugestão da IA é um texto fixo, com o aviso "Exemplo de sugestão da IA", no Documento de Requisitos e no Levantamento Técnico. No Plano de Negócios, a tela avisa onde experimentar. Na Lista de Compras, as ofertas são fixas, com o aviso "Exemplo de pesquisa de preços". Nenhum e-mail é enviado, e a tela diz isso.
 - **Separação:** os usuários de teste existem só no protótipo. O app com servidor continua exigindo conta.
 
 ## Iconografia

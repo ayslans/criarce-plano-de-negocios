@@ -9,13 +9,16 @@ from fastapi import HTTPException
 from pydantic import BaseModel, StringConstraints, ValidationError
 
 from criarce.banco import Conexao, Pool, assumir_conta, com_conta, voltar_ao_app
-from criarce.documentos.avisos import EVENTO
+from criarce.documentos import TipoDocumento
+from criarce.documentos.avisos import PARECER
 from criarce.documentos.ciclo import Resultado, ler_ciclo
+from criarce.documentos.guarda import abrir_linha
+from criarce.documentos.textos import abrir_texto
 from criarce.erros import CampoInvalido, SemVinculo
 from criarce.idempotencia import Efeito, Evento, Gravado, Pedido, executar
 from criarce.login.sessoes import Acesso
 from criarce.planos.repositorio import abrir_lido, erro_da_gravacao
-from criarce.planos.schema import Plano
+from criarce.planos.schema import serializar
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import Conta, abrir_conta, conferir_chave_mestra
 from criarce.seguranca.envelope import abrir_json, selar_json
@@ -94,8 +97,8 @@ async def listar(con: Conexao, conta: Conta, tipo: str) -> list[Parecer]:
     ]
 
 
-async def ler_enviado(con: Conexao, conta: Conta, tipo: str) -> Plano | None:
-    """A versão do último envio, com o papel do mentor: durante os ajustes, o banco não a devolve."""
+async def ler_enviado(con: Conexao, conta: Conta, tipo: TipoDocumento) -> dict[str, object] | None:
+    """O conteúdo do último envio, com o papel do mentor: durante os ajustes, o banco não o devolve."""
     linha = await con.fetchrow(
         "select e.entity_id, e.natural_key_hash, e.versao, v.pii_envelope from entities.documento_envios e"
         " join entities.entity_versions v"
@@ -104,8 +107,13 @@ async def ler_enviado(con: Conexao, conta: Conta, tipo: str) -> Plano | None:
         conta.account_hash,
         tipo,
     )
-    lido = abrir_lido(conta, linha)
-    return lido.plano if lido else None
+    if not linha:
+        return None
+    if tipo == "plano":
+        lido = abrir_lido(conta, linha)
+        return serializar(lido.plano) if lido else None
+    texto = abrir_texto(tipo, linha["entity_id"], linha["versao"], abrir_linha(conta, linha))
+    return {"secoes": texto.secoes, "atualizadoEm": texto.atualizado_em}
 
 
 async def ler_da_equipe(pool: Pool, chaves: Chaves, acesso: Acesso | None, tipo: str) -> list[Parecer]:
@@ -115,12 +123,14 @@ async def ler_da_equipe(pool: Pool, chaves: Chaves, acesso: Acesso | None, tipo:
         return await listar(con, conta, tipo)
 
 
-# Na ordem de `seguranca/conta.py`, em modo compartilhado: o fim da equipe, do acesso ou do vínculo espera o parecer,
-# ou o parecer o espera e o encontra terminado. Devolve a autoria.
-async def _travar_vinculo(con: Conexao, mentor_id: UUID, equipe_id: UUID) -> str:
+# Na ordem de `seguranca/conta.py`, em modo compartilhado: o fim da equipe, do acesso ou do vínculo espera a gravação do
+# mentor, ou ela o espera e o encontra terminado. `exclusivo` também põe em fila as gravações do próprio mentor, como as
+# da lista, que não têm uma linha de documento para travar. Devolve a autoria.
+async def travar_vinculo(con: Conexao, mentor_id: UUID, equipe_id: UUID, *, exclusivo: bool = False) -> str:
     await con.execute("select from equipes where id = $1 for share", equipe_id)
     nome: str | None = await con.fetchval("select name from users where id = $1 for share", mentor_id)
-    await con.execute("select from vinculos where equipe_id = $1 and encerrado_em is null for share", equipe_id)
+    modo = "update" if exclusivo else "share"
+    await con.execute(f"select from vinculos where equipe_id = $1 and encerrado_em is null for {modo}", equipe_id)
     if not await ha_vinculo(con, mentor_id, equipe_id):
         raise SemVinculo
     return (nome or "").strip() or "Mentoria"
@@ -131,7 +141,7 @@ async def _registrar(
 ) -> Efeito:
     await voltar_ao_app(con)
     assert conta.equipe_id
-    autoria = await _travar_vinculo(con, mentor_id, conta.equipe_id)
+    autoria = await travar_vinculo(con, mentor_id, conta.equipe_id)
     await assumir_conta(con, "app_agent_rw", conta.account_hash)
     # O envio não muda enquanto o vínculo está travado; outro parecer pode chegar antes desta linha.
     impressao: str | None = await con.fetchval(
@@ -158,7 +168,7 @@ async def _registrar(
     )
     # O conteúdo não muda com o parecer: a impressão de antes e a de depois são a mesma.
     delta = {"parecer": str(id_)}
-    evento = Evento(EVENTO, delta) if avisar else None
+    evento = Evento(PARECER, delta) if avisar else None
     return Efeito(ciclo.envio.entity_id, ciclo.envio.versao, 201, impressao, impressao, delta, evento)
 
 

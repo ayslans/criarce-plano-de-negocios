@@ -2,7 +2,8 @@ import time
 
 import pytest
 
-from criarce.ia.contexto import CATALOGO, montar_pedido
+from criarce.documentos.textos import SECOES
+from criarce.ia.contexto import CATALOGO, DOCUMENTOS, montar_pedido, montar_pedido_do_documento
 from criarce.ia.mascarar import mascarar
 from criarce.planos.schema import Sumario, plano_padrao
 
@@ -97,6 +98,35 @@ def test_textos_longos_e_listas_grandes_cabem_no_pedido() -> None:
     assert len(pedido.resumo) == 4000
     assert "123" not in pedido.resumo
     assert [len(texto) for texto in pedido.campos[0].atual] == [4000] * 5
+
+
+def test_o_pedido_do_documento_leva_so_a_secao_o_resumo_e_o_setor_mascarados() -> None:
+    sumario = Sumario(resumoNegocio="Sensores por R$ 450", setor="Indústria", dadosEmpresarios="SEGREDO")
+    texto = "Ligue 85 99999-1234\nou escreva para ana@exemplo.com"
+    pedido = montar_pedido_do_documento("requisitos", "objetivos", texto, sumario)
+
+    assert pedido
+    assert (pedido.secao, pedido.resumo, pedido.setor) == ("Objetivos", "Sensores por [valor]", "Indústria")
+    (campo,) = pedido.campos
+    assert (campo.id, campo.atual, campo.lista) == ("objetivos", ["Ligue [telefone]\nou escreva para [e-mail]"], False)
+    assert (pedido.documento, pedido.maximo) == ("um documento de requisitos", 4000)
+    assert "SEGREDO" not in pedido.model_dump_json()
+
+
+def test_o_texto_do_documento_vai_inteiro_ate_o_limite_da_secao() -> None:
+    sumario = Sumario(resumoNegocio="Sensores")
+    for tamanho, enviado in ((9_000, 9_000), (10_000, 10_000), (12_000, 10_000)):
+        pedido = montar_pedido_do_documento("levantamento", "dados", "b" * tamanho, sumario)
+        assert pedido and [len(texto) for texto in pedido.campos[0].atual] == [enviado]
+
+
+def test_o_catalogo_tem_as_secoes_dos_dois_documentos() -> None:
+    assert {tipo: tuple(secoes) for tipo, secoes in DOCUMENTOS.items()} == SECOES
+    for tipo, secoes in SECOES.items():
+        for secao in secoes:
+            assert montar_pedido_do_documento(tipo, secao, "", Sumario(resumoNegocio=" ")) is None
+            pedido = montar_pedido_do_documento(tipo, secao, "", Sumario(resumoNegocio="Sensores"))
+            assert pedido and pedido.campos[0].atual == [] and pedido.campos[0].orientacao
 
 
 def test_todo_campo_do_catalogo_existe_no_plano() -> None:

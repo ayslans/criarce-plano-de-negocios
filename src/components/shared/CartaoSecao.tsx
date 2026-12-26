@@ -1,10 +1,13 @@
 import { useId, type ReactNode } from "react"
 import { BotaoOrientacao, type Orientacao } from "./BotaoOrientacao"
+import { useDica } from "./contexto-rascunho"
+import { DicaDoIvo } from "./DicaDoIvo"
 
 type Props = { titulo: string; descricao?: string; orientacao?: Orientacao; acao?: ReactNode; children: ReactNode }
 
 export function CartaoSecao({ titulo, descricao, orientacao, acao, children }: Props) {
   const idTitulo = useId()
+  const dica = useDica()
   return (
     <section
       aria-labelledby={idTitulo}
@@ -23,6 +26,7 @@ export function CartaoSecao({ titulo, descricao, orientacao, acao, children }: P
         {descricao && <p className="text-sm text-texto-suave">{descricao}</p>}
       </div>
       {children}
+      {orientacao && dica?.orientacao === orientacao && <DicaDoIvo finalidade={orientacao.finalidade} comIa={dica.comIa} />}
     </section>
   )
 }

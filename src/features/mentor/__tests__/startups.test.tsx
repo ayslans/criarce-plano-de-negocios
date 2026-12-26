@@ -14,12 +14,13 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTh
 
 const SEM_VINCULOS = "Os vínculos são criados pela equipe do CriarCE."
 const FALHA = "Não foi possível carregar as suas startups."
-const AVISO = "O conteúdo aparece aqui quando a startup enviar o documento."
+const AVISO = "O conteúdo aparece aqui quando a startup enviar cada documento."
 
 const startup = (nome: string, situacao: StartupDoMentor["documentos"][number]["situacao"] = "nao-iniciado"): StartupDoMentor => ({
   id: nome,
   nome,
-  documentos: [{ tipo: "plano", situacao, enviadoEm: null, prazo: null }],
+  listaEnviadaEm: null,
+  documentos: (["plano", "requisitos", "levantamento"] as const).map((tipo) => ({ tipo, situacao, enviadoEm: null, prazo: null })),
 })
 const HORTA = startup("Horta Viva")
 const MARE = startup("Maré Clara", "em-preenchimento")
@@ -51,15 +52,27 @@ const voltarParaAAba = () => act(() => void window.dispatchEvent(new Event("visi
 const cartao = async (nome: string) => within((await screen.findByRole("heading", { level: 2, name: nome })).closest("li")!)
 
 describe("startups do mentor", () => {
-  it("cada cartão traz o nome, a situação do plano e a explicação, sem ação", async () => {
+  it("cada cartão traz os três documentos, com a situação de cada um, e a explicação uma vez, sem ação", async () => {
     abrir()
-    expect((await cartao("Horta Viva")).getByText("Não iniciado")).toBeInTheDocument()
+    expect((await cartao("Horta Viva")).getAllByText("Não iniciado")).toHaveLength(3)
     const mare = await cartao("Maré Clara")
-    for (const texto of ["Plano de Negócios", "Em preenchimento", AVISO]) expect(mare.getByText(texto)).toBeInTheDocument()
+    for (const texto of ["Plano de Negócios", "Documento de Requisitos", "Levantamento Técnico", AVISO]) expect(mare.getByText(texto)).toBeInTheDocument()
+    expect(mare.getAllByText("Em preenchimento")).toHaveLength(3)
     expect(within(screen.getByRole("main")).queryByRole("button")).not.toBeInTheDocument()
-    expect(within(screen.getByRole("main")).queryByRole("link")).not.toBeInTheDocument()
+    expect(within(screen.getByRole("main")).queryByRole("link", { name: /Avaliar|Ver parecer/ })).not.toBeInTheDocument()
     expect(screen.queryByText(SEM_VINCULOS)).not.toBeInTheDocument()
     expect(pedidos.mock.calls.map(([url]) => url)).toEqual(["/api/mentor/startups"])
+  })
+
+  it("cada cartão traz a Lista de Compras, com o último envio e a ação que leva a ela", async () => {
+    responder(HORTA, { ...MARE, listaEnviadaEm: "2027-01-05T15:00:00.000Z" })
+    abrir()
+    const horta = await cartao("Horta Viva")
+    expect(horta.getByText("Não enviada")).toBeInTheDocument()
+    expect(horta.getByRole("link", { name: "Montar lista: Lista de Compras, Horta Viva" })).toHaveAttribute("href", "/mentor/Horta Viva/lista")
+    const mare = await cartao("Maré Clara")
+    expect(mare.getByText("Enviada em 5 de janeiro de 2027")).toBeInTheDocument()
+    expect(mare.getByRole("link", { name: "Atualizar lista: Lista de Compras, Maré Clara" })).toBeInTheDocument()
   })
 
   it("a barra traz Avaliações e Startups, com a página atual marcada", async () => {
@@ -169,15 +182,14 @@ describe("no protótipo", () => {
     rerender(tela(<StartupsPage />))
     const nomes = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)
     expect(nomes()).toEqual(["Maré Clara"])
-    // Já enviado: a situação de "Avaliações", sem a frase sobre o envio.
-    expect((await cartao("Maré Clara")).getByText("Ajustes solicitados")).toBeInTheDocument()
-    expect((await cartao("Maré Clara")).queryByText(AVISO)).not.toBeInTheDocument()
+    // A situação de "Avaliações". O Levantamento Técnico ainda não foi enviado.
+    for (const texto of ["Ajustes solicitados", "Em avaliação", "Em preenchimento", AVISO]) expect((await cartao("Maré Clara")).getByText(texto)).toBeInTheDocument()
 
     act(() => criarEquipe("marina"))
     expect(nomes()).toEqual(["Maré Clara"])
     act(() => definirMentoria("marina", true))
     expect(nomes()).toEqual(["Horta Viva", "Maré Clara"])
-    for (const texto of ["Não iniciado", AVISO]) expect((await cartao("Horta Viva")).getByText(texto)).toBeInTheDocument()
+    expect((await cartao("Horta Viva")).getAllByText("Não iniciado")).toHaveLength(3)
     act(() => iniciarPlano("marina"))
     for (const texto of ["Em preenchimento", AVISO]) expect((await cartao("Horta Viva")).getByText(texto)).toBeInTheDocument()
 

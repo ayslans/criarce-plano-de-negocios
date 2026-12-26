@@ -12,7 +12,7 @@ import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituac
 /** Confirmação levada de "Avaliar" para a lista: a exportação estática não tem parâmetros no servidor. */
 export const useAviso = create(() => ({ texto: "" }))
 
-export function TelaAvaliacoes({ startups }: { startups: StartupDoMentor[] }) {
+export function TelaAvaliacoes({ startups }: { startups: Omit<StartupDoMentor, "listaEnviadaEm">[] }) {
   const aviso = useAviso((s) => s.texto)
   const avaliacoes = ordenarAvaliacoes(startups)
 

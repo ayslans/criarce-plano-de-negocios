@@ -1,0 +1,13 @@
+[
+{"nome":"vazio","trecho":"","vezes":1,"valido":true},
+{"nome":"só espaços","trecho":" ","vezes":40,"valido":true},
+{"nome":"no limite","trecho":"a","vezes":10000,"valido":true},
+{"nome":"acima do limite","trecho":"a","vezes":10001,"valido":false},
+{"nome":"emojis no limite","trecho":"🚀","vezes":10000,"valido":true},
+{"nome":"emojis acima do limite","trecho":"🚀","vezes":10001,"valido":false},
+{"nome":"espaços acima do limite","trecho":" ","vezes":10001,"valido":false},
+{"nome":"surrogate solto no limite","trecho":"\ud800","vezes":10000,"valido":true},
+{"nome":"nulo","trecho":null,"vezes":1,"valido":false},
+{"nome":"número","trecho":1,"vezes":1,"valido":false},
+{"nome":"lista","trecho":["a"],"vezes":1,"valido":false}
+]

@@ -26,6 +26,7 @@ export function Relatorio({ leitura }: { leitura?: BusinessPlan }) {
   const resultado = leitura ? calcularPlano(leitura) : calculado
   if (!plano) return null
   const { avaliacoes } = plano
+  const { empresa, cliente } = plano.capa
 
   return (
     <article className="relatorio mx-auto flex max-w-5xl flex-col gap-8">
@@ -35,7 +36,18 @@ export function Relatorio({ leitura }: { leitura?: BusinessPlan }) {
           Imprimir ou salvar PDF
         </Button>
       </div>
-      <CapaRelatorio plano={plano} Titulo={leitura ? "p" : "h1"} />
+      <CapaRelatorio
+        rotulo="Plano de Negócios"
+        nome={empresa.trim() || plano.nome}
+        linha={cliente.trim() ? `Empreendedor: ${cliente}` : undefined}
+        atualizadoEm={plano.atualizadoEm}
+        frase={
+          <>
+            Seu plano que <span className="text-verde-ceara">impulsiona</span> o Ceará
+          </>
+        }
+        Titulo={leitura ? "p" : "h1"}
+      />
       <EtapaRelatorio numero={1} nome="Identificação" primeira>
         <BlocoTexto valor={plano.sumario} />
         <AvaliacoesEtapa numero={1} avaliacoes={avaliacoes} />

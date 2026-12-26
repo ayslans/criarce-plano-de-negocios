@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from criarce.banco import Conexao, assumir_conta, voltar_ao_app
+from criarce.documentos import DA_STARTUP
 from criarce.erros import ContaDeOutroTipo
 from criarce.seguranca.chaves import Chaves, account_hash
 
@@ -25,8 +26,9 @@ async def tem_documentos(con: Conexao, chaves: Chaves, usuario_id: UUID) -> bool
     await assumir_conta(con, "app_agent_rw", conta)
     existe: bool = await con.fetchval(
         "select exists (select from entities.entity_registry"
-        " where account_hash = $1 and entity_type = 'plano' and status = 'active')",
+        " where account_hash = $1 and entity_type = any($2) and status = 'active')",
         conta,
+        DA_STARTUP,
     )
     await voltar_ao_app(con)
     return existe

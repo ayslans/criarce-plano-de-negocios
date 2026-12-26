@@ -34,6 +34,7 @@ describe("tela do parecer", () => {
     expect(screen.getByText("Faça os ajustes até 15 de janeiro de 2099.")).toBeInTheDocument()
     expect(screen.getByText("Parecer de Helena Prado, da mentoria, em 5 de janeiro de 2027")).toBeInTheDocument()
     expect(link("Fazer ajustes")).toHaveAttribute("href", "/planos/p1/capa")
+    expect(link("Gerar PDF")).toHaveAttribute("href", "/planos/p1/relatorio")
     const anteriores = screen.getByRole("region", { name: "Pareceres anteriores" })
     expect(within(anteriores).getAllByRole("article").map((a) => a.textContent)).toEqual([expect.stringContaining("O segundo."), expect.stringContaining("Inclua o público.")])
     expect(link("Fazer ajustes")!.compareDocumentPosition(anteriores)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
@@ -49,6 +50,7 @@ describe("tela do parecer", () => {
     mostrar({ situacao: "em-avaliacao" })
     expect(screen.getByText("Marina, o documento voltou para a mentoria. Assim que houver um parecer novo, ele aparece aqui.")).toBeInTheDocument()
     expect(link("Fazer ajustes")).not.toBeInTheDocument()
+    expect(link("Gerar PDF")).not.toBeInTheDocument()
     expect(link("Ver documento")).toHaveAttribute("href", "/planos/p1/relatorio")
     expect(screen.queryByText(/Faça os ajustes até/)).not.toBeInTheDocument()
   })
@@ -93,7 +95,7 @@ describe("parecer na API", () => {
       "fetch",
       comToken((url) => {
         if (url === "/api/jornada") return jornada()
-        if (url === "/api/documentos/plano/pareceres") return pareceres()
+        if (/^\/api\/documentos\/(plano|requisitos|levantamento)\/pareceres$/.test(url)) return pareceres()
         if (url === "/api/jornada/avanco") return avanco()
         throw new Error(`Pedido inesperado: ${url}`)
       }),
@@ -108,14 +110,14 @@ describe("parecer na API", () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it("mostra o último parecer, com o plano da jornada em Fazer ajustes", async () => {
-    abrir(<ParecerDaApi />)
+    abrir(<ParecerDaApi tipo="plano" />)
     expect(await screen.findByText("Detalhe <b>o preço</b>.")).toBeInTheDocument()
     expect(link("Fazer ajustes")).toHaveAttribute("href", "/planos/p1/capa")
   })
 
   it("a falha de leitura não aparece como falta de parecer, e a nova tentativa funciona", async () => {
     pareceres = () => json({}, 503)
-    abrir(<ParecerDaApi />)
+    abrir(<ParecerDaApi tipo="plano" />)
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar o parecer.")
     expect(screen.queryByText("Ainda não há parecer para este documento.")).not.toBeInTheDocument()
     expect(screen.queryByText("Ivo Criativo")).not.toBeInTheDocument()
@@ -127,7 +129,7 @@ describe("parecer na API", () => {
   it("sem parecer, diz que ainda não há", async () => {
     responderDocumento({ situacao: "em-avaliacao", planoId: "p1" })
     pareceres = () => json({ pareceres: [] })
-    abrir(<ParecerDaApi />)
+    abrir(<ParecerDaApi tipo="plano" />)
     expect(await screen.findByText("Ainda não há parecer para este documento.")).toBeInTheDocument()
     expect(link("Ver meus documentos")).toHaveAttribute("href", "/planos")
   })
@@ -135,19 +137,43 @@ describe("parecer na API", () => {
   it("aceito, traz o selo da fase do plano, e a falha do avanço não esconde o parecer", async () => {
     responderDocumento({ situacao: "aceito", planoId: "p1", impedimento: null })
     pareceres = () => json({ pareceres: [ACEITO] })
-    const { unmount } = abrir(<ParecerDaApi />)
+    const { unmount } = abrir(<ParecerDaApi tipo="plano" />)
     expect(await screen.findByText(SELO.texto)).toBeInTheDocument()
     expect(screen.queryByText("Fundamentos de Hardware")).not.toBeInTheDocument()
     unmount()
     avanco = () => json({}, 503)
-    abrir(<ParecerDaApi />)
+    abrir(<ParecerDaApi tipo="plano" />)
     expect(await screen.findByText("Pode seguir.")).toBeInTheDocument()
     expect(screen.queryByText(SELO.nome)).not.toBeInTheDocument()
   })
 
   it("a falta do nome não esconde o parecer", async () => {
     jornada = () => json({}, 503)
-    abrir(<ParecerDaApi />)
+    abrir(<ParecerDaApi tipo="plano" />)
     expect(await screen.findByText(/^A mentoria deixou orientações/)).toBeInTheDocument()
+  })
+
+  it("no Documento de Requisitos, os endereços são os dele, e o aceite traz o selo da fase 5", async () => {
+    responderDocumento({ tipo: "requisitos", situacao: "ajustes", prazo: AJUSTES.prazo })
+    const { unmount } = abrir(<ParecerDaApi tipo="requisitos" />)
+    expect(await screen.findByRole("link", { name: "Fazer ajustes" })).toHaveAttribute("href", "/documentos/requisitos")
+    unmount()
+    responderDocumento({ tipo: "requisitos", situacao: "aceito" })
+    pareceres = () => json({ pareceres: [ACEITO] })
+    avanco = () => json(avancoCom(null, { 2: SELO.nome, 5: "Requisitos" }))
+    abrir(<ParecerDaApi tipo="requisitos" />)
+    expect(await screen.findByText("Conquista de Requisitos.")).toBeInTheDocument()
+    expect(screen.queryByText(SELO.nome)).not.toBeInTheDocument()
+    expect(link("Ver documento")).toHaveAttribute("href", "/documentos/requisitos/relatorio")
+  })
+
+  it("o aceite do Levantamento Técnico não traz selo, e o avanço não é consultado", async () => {
+    responderDocumento({ tipo: "levantamento", situacao: "aceito" })
+    pareceres = () => json({ pareceres: [ACEITO] })
+    avanco = () => {
+      throw new Error("Sem fase, não há o que ler")
+    }
+    abrir(<ParecerDaApi tipo="levantamento" />)
+    expect(await screen.findByText(/Seu Levantamento Técnico foi aceito/)).toBeInTheDocument()
   })
 })

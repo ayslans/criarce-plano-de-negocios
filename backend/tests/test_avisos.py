@@ -10,7 +10,10 @@ from uuid import UUID
 import httpx
 import pytest
 from conftest import Cliente, Con, Externo, Subir, app_de, sair_da_equipe
-from test_documentos import Equipe, completo, dar_parecer, ler_do_mentor, pedir_envio
+from lista.test_lista import enviar, gravar, item
+from lista.test_pesquisa import BUSCA, _FakeLLM, _FakeSerper, achado
+from lista.test_rota_precos import consentir, pesquisar, usar
+from test_documentos import Equipe, completo, dar_parecer, editar, ler_do_mentor, pedir_envio
 from test_documentos import equipe as equipe  # noqa: PLC0414
 
 from criarce.banco import Pool
@@ -48,9 +51,10 @@ def login(avisada: Equipe) -> ConfigLogin:
     return config
 
 
-async def avaliar(equipe: Equipe) -> UUID:
-    assert (await pedir_envio(equipe.ana[0], *await completo(equipe.ana[0]))).status_code == 201
-    r = await dar_parecer(equipe, orientacao="Segredo da enseada")
+async def avaliar(equipe: Equipe, tipo: str = "plano") -> UUID:
+    ana = equipe.ana[0]
+    assert (await pedir_envio(ana, *await completo(ana, tipo=tipo), tipo=tipo)).status_code == 201
+    r = await dar_parecer(equipe, tipo=tipo, orientacao="Segredo da enseada")
     assert r.status_code == 201
     return UUID(r.json()["pareceres"][0]["id"])
 
@@ -96,11 +100,61 @@ async def test_cada_pessoa_da_equipe_recebe_um_aviso_sem_o_conteudo(
     ]
     corpo = externo.email
     assert (corpo["from"], corpo["subject"]) == (REMETENTE, "Há um parecer novo na Jornada Hard")
-    assert "Plano de Negócios" in corpo["text"] and "http://localhost:3000/planos" in corpo["text"]
+    assert "um parecer sobre o Plano de Negócios." in corpo["text"] and "http://localhost:3000/planos" in corpo["text"]
     for trecho in ("enseada", "ajustes", "Ajustes", "Helena", "Maré Clara", "Ana", "Bia", "2027", "2026"):
         assert trecho not in corpo["text"] + corpo["html"] + corpo["subject"], trecho
     assert await fila(con) == {"status": "published", "attempts": 1, "last_error": None, "publicado": True}
     assert "exemplo.com" not in caplog.text and "enseada" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("tipo", "nome"), [("requisitos", "Documento de Requisitos"), ("levantamento", "Levantamento Técnico")]
+)
+async def test_o_aviso_traz_o_nome_do_documento(
+    tipo: str,
+    nome: str,
+    avisada: Equipe,
+    login: ConfigLogin,
+    pool: Pool,
+    http: httpx.AsyncClient,
+    externo: Externo,
+) -> None:
+    await avaliar(avisada, tipo)
+    assert await processar_um(pool, http, login)
+    assert externo.email["text"].startswith(f"A sua equipe recebeu um parecer sobre o {nome}.")
+
+
+async def test_cada_pessoa_recebe_um_aviso_da_lista_sem_item_mentor_nem_startup(
+    avisada: Equipe, login: ConfigLogin, con: Con, pool: Pool, http: httpx.AsyncClient, externo: Externo
+) -> None:
+    from lista.test_lista import CHAVE, gravar, item, recebida
+    from lista.test_lista import enviar as enviar_lista
+
+    await gravar(avisada, None, item("Sonda da enseada"))
+    # O rascunho não avisa ninguém, e repetir o envio não repete o aviso.
+    assert await con.fetchval("select count(*) from ledger.outbox_events") == 0
+    for _ in range(2):
+        assert (await enviar_lista(avisada, 1, CHAVE)).status_code == 201
+    evento = await con.fetchrow("select event_id, event_type, payload from ledger.outbox_events")
+    assert evento and (evento["event_type"], json.loads(evento["payload"])) == ("lista.enviada", {"lista": "2"})
+    # O Resend fora do ar não desfaz o envio.
+    externo.respostas = [httpx.ConnectError("sem rede"), httpx.ConnectError("sem rede")]
+    assert await processar_um(pool, http, login)
+    assert (await fila(con))["status"] == "pending" and len((await recebida(avisada))[1]) == 1
+    await vencer(con)
+    externo.pedidos.clear()
+    assert await processar_um(pool, http, login)
+    assert sorted(enviados(externo)) == [
+        (f"{nome}@exemplo.com", f"lista/{evento['event_id']}/{pessoa[1].usuario_id}")
+        for nome, pessoa in (("ana", avisada.ana), ("bia", avisada.bia))
+    ]
+    corpo = externo.email
+    assert corpo["subject"] == "Há uma lista de compras nova na Jornada Hard"
+    assert corpo["text"] == (
+        "A sua equipe recebeu uma lista de compras. Ela está em Meus documentos.\n\nhttp://localhost:3000/planos"
+    )
+    for trecho in ("enseada", "Sonda", "Helena", "Maré Clara"):
+        assert trecho not in corpo["html"], trecho
 
 
 async def achados(con: Con, texto: str) -> list[str]:
@@ -153,6 +207,49 @@ async def test_nada_vaza(
     # A busca encontra o que está em texto claro.
     assert await achados(con, "parecer.registrar") != []
     assert await achados(con, "Prado") == ["public.users"]
+
+
+async def test_nada_vaza_dos_documentos_de_texto_nem_da_lista(
+    avisada: Equipe,
+    login: ConfigLogin,
+    con: Con,
+    pool: Pool,
+    http: httpx.AsyncClient,
+    externo: Externo,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    da_secao, do_item, da_oferta = "marca-da-secao-41bd", "marca-do-item-8e02", "marca-da-oferta-c65f"
+    caplog.set_level("DEBUG")
+    ana = avisada.ana[0]
+    texto = await editar(ana, await completo(ana, tipo="requisitos"), da_secao, "requisitos")
+    assert (await pedir_envio(ana, None, texto.json()["versao"], tipo="requisitos")).status_code == 201
+    assert (await editar(ana, (None, texto.json()["versao"]), da_secao * 2, "requisitos")).status_code == 409
+    assert (await dar_parecer(avisada, tipo="requisitos", orientacao=da_secao)).status_code == 201
+
+    busca = {**BUSCA, "consultas": [do_item]}
+    serper = _FakeSerper([achado("Alfa", 20, da_oferta)], httpx.Response(500, text=da_oferta))
+    usar(avisada, _FakeLLM(busca, {"escolhidos": [0]}), serper)
+    await consentir(avisada)
+    sensor = item(do_item, especificacoes=do_item, referencia=do_item)
+    assert (await gravar(avisada, None, sensor)).status_code == 200
+    assert da_oferta in (await pesquisar(avisada, sensor["id"])).text
+    assert (await pesquisar(avisada, sensor["id"])).status_code == 502
+    assert (await gravar(avisada, 3, sensor, item(do_item))).status_code == 200
+    assert (await gravar(avisada, 1, sensor)).status_code == 409
+    assert (await enviar(avisada, 4)).status_code == 201
+    assert (await enviar(avisada, 5)).status_code == 409
+
+    externo.respostas = [recusado("rate_limit_exceeded", 429)]
+    while await processar_um(pool, http, login):
+        pass
+    await vencer(con)
+    while await processar_um(pool, http, login):
+        pass
+    emails = "".join(p.content.decode() for p in externo.pedidos)
+    assert "parecer" in emails and "ista de " in emails
+    for marca in (da_secao, do_item, da_oferta):
+        assert await achados(con, marca) == [], marca
+        assert marca not in caplog.text + emails, marca
 
 
 async def test_duas_replicas_ao_mesmo_tempo_enviam_uma_vez(
@@ -257,7 +354,12 @@ async def test_quem_saiu_nao_recebe_e_equipe_vazia_encerra_o_aviso(
 
 
 async def test_sem_remetente_nao_ha_evento(equipe: Equipe, con: Con) -> None:
+    from lista.test_lista import enviar as enviar_lista
+    from lista.test_lista import gravar, item
+
     await avaliar(equipe)
+    await gravar(equipe, None, item())
+    assert (await enviar_lista(equipe, 1)).status_code == 201
     assert await con.fetchval("select count(*) from ledger.outbox_events") == 0
 
 

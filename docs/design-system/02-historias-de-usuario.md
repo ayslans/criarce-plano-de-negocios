@@ -13,8 +13,8 @@ Cada história tem um código, a entrega em que chega e critérios que permitem 
 | E7 | Enviar um documento ao mentor | TelaEnvio | 3 |
 | E8 | Receber o parecer e ajustar | TelaAjustes e TelaAceito | 3 |
 | E9 | Acompanhar o avanço | TelaMapa e Selo | 3 |
-| E10 | Preencher requisitos e levantamento | TelaPreenchimento | 4 |
-| E11 | Receber a lista de compras | TelaDocumentos; a lista, sem desenho | 4 |
+| E10 | Preencher requisitos e levantamento | TelaPreenchimento e RelatorioDocumento | 4 |
+| E11 | Receber a lista de compras | TelaDocumentos e TelaListaCompras | 4 |
 | E12 | Responder perguntas da minha trilha | TelaPreenchimento | 5 |
 | E13 | Contar com o Ivo na jornada | Todas as telas com o Ivo | 1 a 4 |
 | E14 | Usar o plano no novo desenho | Telas do Plano de Negócios, a desenhar | 6 |
@@ -22,7 +22,7 @@ Cada história tem um código, a entrega em que chega e critérios que permitem 
 | M2 | Ver as startups que acompanho | TelaStartupsMentor | 2 |
 | M3 | Avaliar um documento | TelaAvaliacoes e FormularioParecer | 3 |
 | M4 | Acompanhar prazos | TelaAvaliacoes | 3 |
-| M5 | Enviar a lista de compras | Sem desenho | 4 |
+| M5 | Enviar a lista de compras | TelaMontarLista | 4 |
 | C1 | Convidar um mentor | TelaAdministracao | 2 |
 | C2 | Vincular mentor e startup | TelaAdministracao | 2 |
 | C3 | Registrar a conclusão de uma fase | TelaAdministracao | 3 |
@@ -89,6 +89,7 @@ Como empreendedor, quero incluir as pessoas da minha startup, para construirmos 
 4. Dado que um colega já mudou a seção que edito, quando minha gravação chega, então meu texto permanece na tela e escolho qual manter.
 5. Dado que saio da equipe, quando volto à minha conta, então encontro os documentos que trouxe, como estavam no dia da entrada.
 6. Dado que represento a equipe, quando abro a tela dela, então convido colegas, encerro participações e posso passar essa função.
+7. Dado que a equipe já tem um Documento de Requisitos ou um Levantamento Técnico, quando vou entrar com o meu, então sou avisado antes, e o meu fica guardado e volta se eu sair (entrega 4).
 
 ### E7. Enviar um documento ao mentor
 
@@ -131,6 +132,7 @@ Como empreendedor, quero preencher o Documento de Requisitos e o Levantamento T�
 
 1. Dado cada documento, quando o abro, então encontro seções com orientação "(i)" e ajuda da IA, como no plano.
 2. Dado um documento preenchido, quando o exporto, então recebo um PDF com a identidade do CriarCE.
+3. Dado o Documento de Requisitos aceito, quando volto ao mapa, então a fase 5 está concluída. O aceite do Levantamento Técnico não muda as fases.
 
 ### E11. Receber a lista de compras
 
@@ -138,6 +140,9 @@ Como empreendedor, quero receber a lista de compras do mentor, para adquirir os 
 
 1. Dado que o mentor ainda não enviou, quando abro "Meus documentos", então a lista mostra "Aguardando o mentor", sem botão.
 2. Dado que a lista chegou, quando a abro, então consulto os itens só para leitura.
+3. Dado que o mentor atualizou a lista, quando a abro, então vejo primeiro a mais recente, e as anteriores continuam disponíveis, com autoria e data.
+4. Dado um item com preços, quando o consulto, então vejo até três ofertas, com loja, preço, link com o endereço à vista e data da pesquisa, e o pedido de conferir no site.
+5. Dada uma lista enviada e o envio de e-mails configurado, quando ela chega, então cada pessoa da equipe recebe um aviso, sem os itens.
 
 ### E12. Responder perguntas da minha trilha
 
@@ -208,6 +213,12 @@ Como mentor, quero montar e enviar a lista de compras, para que a startup saiba 
 
 1. Dada uma startup vinculada, quando envio a lista, então ela aparece como "Recebida" em "Meus documentos" da startup.
 2. Dado que ainda não enviei, quando a startup consulta, então os itens não ficam visíveis.
+3. Dado um item, quando pesquiso preços, então recebo até três ofertas de lojas diferentes, da mais barata à mais cara, com loja, preço, link e data. O link leva à página do produto na loja ou, sem ela, à do Google.
+4. Dada uma oferta que não serve, quando a retiro, então ela não segue para a startup. Loja e preço nunca são digitados.
+5. Dado que mudo o item, as especificações ou o link, quando a mudança é salva, então as ofertas daquele item saem, e posso pesquisar de novo.
+6. Dada a pesquisa sem resultado ou indisponível, quando leio o aviso, então entendo o motivo e posso enviar a lista sem preços.
+7. Dada qualquer alteração, quando abro o histórico, então vejo quem mudou, quando, o valor anterior e o novo.
+8. Dado que ainda não autorizei a pesquisa, quando a peço, então leio o que é enviado à OpenAI e ao Serper antes de decidir.
 
 ## CriarCE
 
@@ -249,6 +260,7 @@ Como visitante, quero percorrer o app com um usuário de teste, para avaliar a p
 6. Dada uma função que depende de servidor, como a IA ou o e-mail, quando a uso, então a tela informa que se trata de um exemplo.
 7. Dado o app com servidor, quando abro a entrada, então os usuários de teste não aparecem.
 8. Dado que escolho o usuário de teste do CriarCE, quando entro, então vejo a administração com convites e vínculos de exemplo.
+9. Dada a mentora de teste, quando monto e envio uma lista, então ela aparece para a startup no mesmo navegador, com ofertas identificadas como exemplo (entrega 4).
 
 ## Critérios que valem para todas
 
@@ -262,6 +274,5 @@ Como visitante, quero percorrer o app com um usuário de teste, para avaliar a p
 
 ## Decisões em aberto
 
-- Quais campos a Lista de Compras tem.
 - Se outras fases passam a ser concluídas por um documento próprio, a partir da lista oficial de entregáveis do CriarCE.
 - Se o mentor recebe um aviso quando um documento é enviado.

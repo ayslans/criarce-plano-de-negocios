@@ -34,6 +34,8 @@ class ConfigIa:
     # Sem a base de conhecimento, há sugestões sem fontes.
     database_url: str | None = field(repr=False)
     modelo: str
+    # Sem a chave do Serper, a pesquisa de preços não é oferecida.
+    serper_api_key: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -95,13 +97,15 @@ _REGRAS: dict[str, tuple[Callable[[str], bool], str] | None] = {
 }
 
 
-def _ler_ia(lido: Mapping[str, str]) -> ConfigIa | None:
-    if "OPENAI_API_KEY" not in lido:
+def ler_ia(lido: Mapping[str, str]) -> ConfigIa | None:
+    if not lido.get("OPENAI_API_KEY"):
         return None
     url = lido.get("IA_DATABASE_URL")
     if url and not _url_de_postgres(url):
         raise ErroOperacional(f"Configuração da IA inválida:\n- IA_DATABASE_URL: {_POSTGRES[1]}")
-    return ConfigIa(lido["OPENAI_API_KEY"], url, lido.get("IA_MODELO", _MODELO_IA))
+    return ConfigIa(
+        lido["OPENAI_API_KEY"], url, lido.get("IA_MODELO") or _MODELO_IA, lido.get("SERPER_API_KEY") or None
+    )
 
 
 def ler_config(env: Mapping[str, str] | None = None) -> Config:
@@ -145,4 +149,4 @@ def ler_config(env: Mapping[str, str] | None = None) -> Config:
             # O remetente de teste do Resend só entrega ao dono da conta: por isso, não conta.
             avisos="RESEND_API_KEY" in lido and "@resend.dev" not in lido.get("RESEND_FROM", _REMETENTE).lower(),
         )
-    return Config(lido["DATABASE_URL"], login, producao, env.get("CHAVES_DIR", "data/chaves"), _ler_ia(lido))
+    return Config(lido["DATABASE_URL"], login, producao, env.get("CHAVES_DIR", "data/chaves"), ler_ia(lido))

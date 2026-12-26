@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { TituloTela } from "@/components/layout/TituloTela"
 import { buttonVariants } from "@/components/ui/button"
 import { Personagem } from "@/components/ui/personagem"
-import { nomesDocumento, type Situacao, type TipoDocumento } from "@/features/documentos/tipos"
+import { nomesDocumento, ordemDoIvo, type NaOrdem, type Situacao, type TipoDocumento } from "@/features/documentos/tipos"
 import { chamar } from "@/features/jornada/tipos"
 import { AvisoTextoNaoSalvo } from "@/features/plano/components/AvisoTextoNaoSalvo"
 import { EtiquetaSituacao } from "@/features/prototipo/components/EtiquetaSituacao"
@@ -16,7 +16,6 @@ const SOBRE: Record<TipoDocumento, { Icone: Icon; resumo: string }> = {
   levantamento: { Icone: Wrench, resumo: "Abordagens consideradas, dados reunidos e pontos a pesquisar." },
 }
 
-type NaOrdem = { tipo: TipoDocumento; situacao: Situacao; prazo: string | null }
 export type DocumentoNaTela = NaOrdem & {
   resumo?: string
   /** Nulo enquanto há mais de um plano e nenhum foi escolhido para a jornada. */
@@ -42,13 +41,6 @@ function acoes({ tipo, situacao, editar, ler }: DocumentoNaTela): [string, strin
 }
 
 export const prazoPorExtenso = (prazo: string, hoje: string) => `${prazo < hoje ? "O prazo era" : "Ajustes até"} ${formatarDataExtenso(prazo)}`
-
-/** O que fazer primeiro: ajustes, pelo prazo mais próximo; em preenchimento; não iniciado. Nulo com tudo em dia. */
-export function ordemDoIvo<T extends NaOrdem>(documentos: T[]): T | null {
-  const com = (situacao: Situacao) => documentos.filter((d) => d.situacao === situacao)
-  const [urgente] = com("ajustes").sort((a, b) => (a.prazo ?? "").localeCompare(b.prazo ?? ""))
-  return urgente ?? com("em-preenchimento").at(0) ?? com("nao-iniciado").at(0) ?? null
-}
 
 function fala(nome: string | null, documentos: DocumentoNaTela[]): string {
   const primeiro = ordemDoIvo(documentos)
@@ -80,21 +72,22 @@ export function CartaoDocumento({ Icone, titulo, resumo, origem, prazo, children
 
 type Props = {
   nome: string | null
-  /** Ausente enquanto a leitura não chega. */
+  /** Só os que já foram lidos. */
   documentos?: DocumentoNaTela[]
   /** Cartões que não são documentos da startup, como a Lista de Compras. */
   outros?: ReactNode
   children?: ReactNode
 }
 
-export function TelaDocumentos({ nome, documentos, outros, children }: Props) {
+export function TelaDocumentos({ nome, documentos = [], outros, children }: Props) {
   return (
     <>
       <TituloTela>Meus documentos</TituloTela>
       <AvisoTextoNaoSalvo />
-      {documentos && (
+      {documentos.length > 0 && (
         <>
-          <Personagem pose="apontando">{fala(nome, documentos)}</Personagem>
+          {/* Sem um deles, a prioridade poderia ser outra. */}
+          {documentos.length === Object.keys(SOBRE).length && <Personagem pose="apontando">{fala(nome, documentos)}</Personagem>}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,400px),1fr))] gap-4">
             {documentos.map((documento) => {
               const { tipo, situacao, prazo, resumo = SOBRE[tipo].resumo, comecar } = documento

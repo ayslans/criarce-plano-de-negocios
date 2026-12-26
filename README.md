@@ -93,7 +93,7 @@ O app evolui para a **Jornada Hard**, que acompanha a startup da ideia ao DemoDa
 | --- | --- | --- |
 | Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
 | Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento, com parecer, prazo e novo envio, e equipe formada com Bruna Reis |
-| Helena Prado | Mentora | Leitura dos documentos enviados, registro do parecer e startups que acompanha |
+| Helena Prado | Mentora | Leitura dos documentos enviados, registro do parecer, startups que acompanha e Lista de Compras |
 | Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups |
 
 Pessoas e startups são fictícias, e o que se preenche fica só no navegador de quem visita. Use apenas dados fictícios. A ação "Recomeçar" restaura os dados iniciais. O site é atualizado a cada mudança na `main`.
@@ -132,18 +132,19 @@ As funcionalidades abaixo são as do app com servidor.
 | Área | O que oferece |
 | --- | --- |
 | Entrada | Login com Google, com e-mail e senha ou com código por e-mail, ao lado das startups do portfólio [criarce.info](https://criarce.info) |
-| Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases, com o próximo passo e os selos conquistados, e Meus documentos, com o Plano de Negócios |
-| Equipe | Convite de colegas por e-mail, edição do mesmo plano ao mesmo tempo e escolha da pessoa quando dois textos disputam uma seção |
-| Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação do plano de cada uma, e o parecer sobre a versão enviada |
+| Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases, com o próximo passo e os selos conquistados, e Meus documentos, com o Plano de Negócios, o Documento de Requisitos, o Levantamento Técnico e a Lista de Compras |
+| Equipe | Convite de colegas por e-mail, edição dos mesmos documentos ao mesmo tempo e escolha da pessoa quando dois textos disputam uma seção |
+| Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação dos documentos de cada uma, e o parecer sobre a versão enviada |
+| Lista de Compras | Itens informados pelo mentor, com até três ofertas pesquisadas por IA no Google Shopping (opcional), histórico de cada alteração e envio à startup |
 | Administração | Convites de mentores, acessos e vínculos com as startups, para a equipe do CriarCE |
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
-| Assistente de IA | Sugestões de texto por seção, com autorização, revisão e aceite de quem escreve o plano (opcional) |
-| Envio e parecer | Envio do plano ao mentor, com a edição pausada durante a avaliação, parecer com orientação e prazo, e reabertura de um plano aceito |
+| Assistente de IA | Sugestões de texto por seção, com autorização, revisão e aceite de quem escreve (opcional) |
+| Envio e parecer | Envio dos três documentos ao mentor, com a edição pausada durante a avaliação, parecer com orientação e prazo, e reabertura de um documento aceito |
 | Relatório | Versão para impressão, com a lista do que falta preencher |
 | Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
-| Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe. O mentor vinculado lê só a versão enviada para avaliação |
+| Privacidade | Documentos, lista, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe. O mentor vinculado lê só a versão enviada para avaliação |
 
 ### Tecnologias
 
@@ -191,7 +192,7 @@ O design system da Jornada Hard é a proposta aprovada do produto. Toda decisão
 
 As prévias abrem no navegador depois de clonar o repositório, sem instalar nada.
 
-**Onde a proposta está hoje.** O app com servidor traz as três primeiras entregas: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios; depois equipes, acesso do mentor e administração do CriarCE; e agora o envio do plano, o parecer da mentoria e o avanço pelas fases, com selos. As páginas da [fase 10](docs/fases/fase-10-jornada-hard.md), da [fase 11](docs/fases/fase-11-equipes-e-mentores.md) e da [fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md) registram o que foi verificado. Os outros documentos funcionam só no protótipo e chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
+**Onde a proposta está hoje.** O app com servidor traz as quatro primeiras entregas: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios; depois equipes, acesso do mentor e administração do CriarCE; o envio, o parecer da mentoria e o avanço pelas fases, com selos; e agora o Documento de Requisitos, o Levantamento Técnico, a Lista de Compras e a dica do Ivo no preenchimento. As páginas da [fase 10](docs/fases/fase-10-jornada-hard.md), da [fase 11](docs/fases/fase-11-equipes-e-mentores.md), da [fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md) e da [fase 13](docs/fases/fase-13-documentos-e-lista-de-compras.md) registram o que foi verificado. As perguntas por trilha e o plano no novo desenho chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
@@ -233,7 +234,7 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `GET /api/health` | Saúde da API e nome da réplica que respondeu | Público |
 | `GET /api/entrada` | Startups da vitrine e se o login por e-mail está ativo | Público |
 | `GET /api/conta` | Saber o tipo da conta, o nome e se o acesso está ativo | Bearer |
-| `POST /api/convites/consultar` | Saber o que o aceite de um convite faz, com `{ "token": "..." }`. O de equipe traz a startup e os documentos que passam a ser dela | Bearer |
+| `POST /api/convites/consultar` | Saber o que o aceite de um convite faz, com `{ "token": "..." }`. O de equipe traz a startup, os documentos que passam a ser dela e os tipos que ela já tem, cujo documento fica guardado na conta da pessoa | Bearer |
 | `POST /api/convites/aceitar` | Aceitar o convite, com `{ "token": "...", "nome": "..." }`. O nome é obrigatório para mentor | Bearer, com o e-mail convidado |
 | `GET /api/administracao/convites` | Listar os convites de mentor e saber se o envio de e-mails está configurado | Bearer da equipe do CriarCE |
 | `POST /api/administracao/convites` | Convidar um mentor, com `{ "email": "..." }` | Bearer da equipe do CriarCE |
@@ -246,19 +247,27 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/administracao/startups/{startup_id}/fases/{fase}/desfazer` | Desfazer a conclusão. O registro anterior permanece | Bearer da equipe do CriarCE |
 | `POST /api/administracao/vinculos` | Vincular um mentor a uma startup, com `{ "mentorId": "...", "equipeId": "..." }`. Repetir devolve o mesmo vínculo | Bearer da equipe do CriarCE |
 | `POST /api/administracao/vinculos/{vinculo_id}/encerrar` | Encerrar o vínculo | Bearer da equipe do CriarCE |
-| `GET /api/mentor/startups` | Listar as startups que o mentor acompanha, com a situação do Plano de Negócios, a data do envio e o prazo, sem título nem conteúdo | Bearer de mentor |
+| `GET /api/mentor/startups` | Listar as startups que o mentor acompanha, com a situação dos três documentos, a data do envio e o prazo de cada um, sem título nem conteúdo, e a data do último envio da lista de compras | Bearer de mentor |
 | `GET /api/mentor/startups/{startup_id}` | Ler uma dessas startups. Sem vínculo ativo, a resposta é 403, exista ou não a startup | Bearer de mentor com vínculo ativo |
-| `GET /api/mentor/startups/{startup_id}/documentos/{tipo}` | Ler os pareceres e, em avaliação ou aceito, a versão enviada do plano | Bearer de mentor com vínculo ativo |
+| `GET /api/mentor/startups/{startup_id}/documentos/{tipo}` | Ler os pareceres e, em avaliação ou aceito, a versão enviada: o plano, ou `{ "secoes", "atualizadoEm" }` nos outros dois | Bearer de mentor com vínculo ativo |
 | `POST /api/mentor/startups/{startup_id}/documentos/{tipo}/pareceres` | Registrar o parecer, com `{ "resultado": "aceito" ou "ajustes", "orientacao": "...", "prazo": "AAAA-MM-DD", "envioId": "...", "parecerVisto": "..." }`. O prazo vale só para os ajustes | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
+| `GET /api/mentor/startups/{startup_id}/lista` | Ler a versão atual da lista de compras da startup, com as ofertas de cada item e a data do último envio | Bearer de mentor com vínculo ativo |
+| `PUT /api/mentor/startups/{startup_id}/lista` | Gravar os itens, com `{ "versao": 3, "itens": [{ "id", "item", "quantidade", "especificacoes", "referencia", "retiradas" }] }`. `versao` é a lida, ou nula na primeira gravação, e `retiradas` traz os links das ofertas a retirar. Ofertas e preços enviados pela tela são recusados | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
+| `POST /api/mentor/startups/{startup_id}/lista/envios` | Enviar à startup a versão lida, com `{ "versao": 3 }` | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
+| `POST /api/mentor/startups/{startup_id}/lista/itens/{item_id}/precos` | Pesquisar os preços de um item, em até 55 segundos, e ler a lista com as ofertas. Só existe com as chaves da OpenAI e do Serper, e vale para até 60 itens por hora | Bearer de mentor com vínculo ativo, autorização e `Idempotency-Key` |
+| `GET /api/mentor/startups/{startup_id}/lista/historico` | Ler as alterações, da mais nova à mais antiga, em páginas de 20. A próxima vem com `?antes=`, o valor de `proxima` | Bearer de mentor com vínculo ativo |
 | `GET /api/plans` | Listar os planos da conta | Bearer |
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
 | `GET /api/plans/{plano_id}` | Abrir um plano. Devolve `Plano-Versao` | Bearer |
 | `PATCH /api/plans/{plano_id}/sections/{secao}` | Gravar uma seção do plano, a partir da versão em `Plano-Base`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
-| `GET /api/documentos` | Saber a situação do Plano de Negócios, o prazo, quem acompanha a startup, o que falta para o envio e se há aviso por e-mail | Bearer |
-| `POST /api/documentos/{tipo}/envio` | Enviar o plano ao mentor, com `{ "planoId": "...", "versao": "..." }`, a versão recebida em `Plano-Versao`. A edição fica pausada até o parecer | Bearer da representante e `Idempotency-Key` |
+| `GET /api/documentos` | Saber a situação de cada documento que a startup escreve, o prazo, quem acompanha a startup, o que falta para o envio, a situação da lista de compras e se há aviso por e-mail | Bearer |
+| `GET /api/documentos/lista` | Ler as listas de compras que o mentor enviou, da mais nova à mais antiga | Bearer |
+| `GET /api/documentos/{tipo}` | Ler as seções e a versão do Documento de Requisitos (`requisitos`) ou do Levantamento Técnico (`levantamento`) | Bearer |
+| `PATCH /api/documentos/{tipo}/secoes/{secao}` | Gravar uma seção, com `{ "texto": "...", "base": "..." }`. `base` é a versão lida, ou nula se o documento ainda não existia | Bearer e `Idempotency-Key` |
+| `POST /api/documentos/{tipo}/envio` | Enviar um dos três documentos ao mentor, com `{ "versao": "..." }`, a versão lida. O plano leva também `planoId`, e a sua versão vem em `Plano-Versao`. A edição fica pausada até o parecer | Bearer da representante e `Idempotency-Key` |
 | `GET /api/documentos/{tipo}/pareceres` | Ler os pareceres do mentor, do mais novo ao mais antigo | Bearer |
 | `GET /api/jornada` | Ler o perfil e a trilha da conta, com o nome sugerido pela conta Google e, para quem está em uma equipe, a startup, a cidade e a trilha dela | Bearer |
-| `GET /api/jornada/avanco` | Ler as 11 fases, com a data e o selo das concluídas, e o próximo passo | Bearer |
+| `GET /api/jornada/avanco` | Ler as 11 fases, com a data e o selo das concluídas, e o próximo passo: `{ "tipo", "fase", "documento", "prazo" }`. `fase` é nula no Levantamento Técnico | Bearer |
 | `PUT /api/jornada` | Gravar o perfil e a trilha, substituindo os anteriores | Bearer |
 | `GET /api/equipe` | Ler a equipe, as pessoas e os documentos dela. Para quem não tem equipe, os documentos que iriam para uma | Bearer |
 | `POST /api/equipe` | Criar a equipe e levar os documentos da pessoa para ela. Quem já tem equipe recebe a mesma | Bearer |
@@ -269,10 +278,11 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/equipe/pessoas/{participacao_id}/representar` | Passar a representação a um colega | Bearer da representante |
 | `POST /api/equipe/sair` | Sair da equipe, com `{ "equipe": "..." }`, e voltar aos próprios documentos. Se não for a equipe atual, nada muda | Bearer de integrante |
 | `POST /api/equipe/desfazer` | Encerrar a equipe, com `{ "equipe": "..." }`, e receber os documentos no estado mais recente. Se não for a equipe atual, nada muda | Bearer da representante sem colegas |
-| `GET /api/assistente` | Saber se o assistente de IA está disponível e autorizado pela pessoa | Bearer |
-| `POST /api/assistente` | Autorizar o uso da IA, com `{ "versao": 1 }` | Bearer |
+| `GET /api/assistente` | Saber se o assistente de IA, que para o mentor é a pesquisa de preços, está disponível e autorizado pela pessoa | Bearer |
+| `POST /api/assistente` | Autorizar o uso da IA, com `{ "versao": 2 }`, a versão do texto de consentimento | Bearer |
 | `DELETE /api/assistente` | Retirar a autorização | Bearer |
-| `POST /api/plans/{plano_id}/sugestoes` | Pedir sugestões de texto para uma seção, até 20 por hora | Bearer e autorização |
+| `POST /api/plans/{plano_id}/sugestoes` | Pedir sugestões de texto para uma seção do plano, até 20 por hora, somadas às dos documentos | Bearer e autorização |
+| `POST /api/documentos/{tipo}/sugestoes` | Pedir uma sugestão para uma seção do Documento de Requisitos ou do Levantamento Técnico, com `{ "secao": "...", "texto": "..." }` | Bearer e autorização |
 | `GET /auth/google` | Iniciar o login com Google | Público |
 | `GET /auth/google/callback` | Receber o retorno do Google e abrir a sessão | Só o Google |
 | `POST /auth/email` | Enviar o código de login por e-mail | `Origin` do app |
@@ -386,20 +396,22 @@ Com o login ativo, defina antes `CRIARCE_SESSAO` com o valor do cookie `criarce_
 
 ## Preenchimento assistido por IA
 
-O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FOFA, marketing e operação. Ele propõe um texto para cada campo, a partir do que a pessoa já escreveu e dos materiais do CriarCE. Capa, preço, fornecedores, concorrentes e financeiro continuam manuais.
+O botão "Sugerir com IA" aparece em 16 seções do Plano de Negócios, de sumário, mercado, FOFA, marketing e operação, e em todas as seções do Documento de Requisitos e do Levantamento Técnico. Ele propõe um texto para cada campo, a partir do que a pessoa já escreveu e dos materiais do CriarCE. Capa, preço, fornecedores, concorrentes e financeiro continuam manuais. Os três documentos partem do Resumo do negócio, escrito no plano.
 
 1. **Autorização.** No primeiro uso, a pessoa lê o que será enviado e decide. Sem o aceite, nada é enviado à OpenAI, e ele pode ser retirado a qualquer momento.
 2. **Revisão.** Cada proposta pode ser editada. Campo já preenchido vem desmarcado, com o texto atual à vista.
-3. **Aplicação.** Só o que estiver marcado vai para o plano. Na FOFA, os itens são acrescentados à lista.
+3. **Aplicação.** Só o que estiver marcado vai para o documento. Na FOFA, os itens são acrescentados à lista.
 
 | | O que acontece com os dados |
 | --- | --- |
 | Enviado à OpenAI | Resumo do negócio, setor e textos dos campos atendidos da seção |
 | Ocultado antes do envio | E-mails, telefones, CPF, CNPJ e valores em reais |
-| Não enviado | Capa, com o nome da empresa e os empreendedores, valores financeiros, e-mail da conta, perfil, trilha e as demais seções |
+| Não enviado | Capa, com o nome da empresa e os empreendedores, valores financeiros, e-mail da conta, perfil, trilha, as demais seções e os outros documentos |
 | Registrado pelo app | Conta, seção e horário de cada pedido, sem o conteúdo |
 
 **Como ativar.** O recurso é opcional: sem `OPENAI_API_KEY`, o botão não aparece, e o restante do app funciona igual. As variáveis, a base de materiais e a carga de documentos estão em [Sugestões de IA](docs/operacao.md#sugestões-de-ia).
+
+**Pesquisa de preços.** Na Lista de Compras, o mentor autoriza a pesquisa, e a IA prepara a busca e escolhe as ofertas entre os resultados do Google Shopping, trazidos pelo [Serper](https://serper.dev). O item, as especificações e o modelo ou link vão à OpenAI, com os mesmos dados ocultados. O Serper recebe só as frases de busca e, de cada oferta escolhida, o nome do produto e da loja. Nome da startup, do mentor, quantidade e preços não são enviados, e loja, preço e link são sempre os da fonte. As chaves, o custo e o teste estão em [Sugestões de IA](docs/operacao.md#sugestões-de-ia).
 
 **Custo.** Cada pedido é cobrado na conta da OpenAI. No teste com o modelo padrão, `gpt-4o-mini`, uma seção usou em média cerca de 830 tokens de entrada e 310 de saída. Cada conta faz até 20 pedidos por hora.
 
@@ -417,7 +429,8 @@ O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FO
 - [x] Primeira entrega da Jornada Hard no app com servidor: boas-vindas, trilha, mapa e Meus documentos ([fase 10](docs/fases/fase-10-jornada-hard.md))
 - [x] Segunda entrega da Jornada Hard: equipes, acesso do mentor e administração do CriarCE ([fase 11](docs/fases/fase-11-equipes-e-mentores.md))
 - [x] Terceira entrega da Jornada Hard: envio, parecer da mentoria, avanço e selos ([fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md))
-- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: novos documentos, perguntas por trilha e plano no novo desenho
+- [x] Quarta entrega da Jornada Hard: Documento de Requisitos, Levantamento Técnico, Lista de Compras e dica do Ivo ([fase 13](docs/fases/fase-13-documentos-e-lista-de-compras.md))
+- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: perguntas por trilha e plano no novo desenho
 - [ ] Retenção de versões e troca da chave mestra ([#46](https://github.com/ayslans/criarce-plano-de-negocios/issues/46), [#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47), [#48](https://github.com/ayslans/criarce-plano-de-negocios/issues/48), [#49](https://github.com/ayslans/criarce-plano-de-negocios/issues/49))
 - [ ] Refinamento do Simples Nacional e do Fator R ([#78](https://github.com/ayslans/criarce-plano-de-negocios/issues/78), [#79](https://github.com/ayslans/criarce-plano-de-negocios/issues/79), [#80](https://github.com/ayslans/criarce-plano-de-negocios/issues/80), [#81](https://github.com/ayslans/criarce-plano-de-negocios/issues/81))
 - [ ] Revisão de acessibilidade, responsividade e desempenho ([#41](https://github.com/ayslans/criarce-plano-de-negocios/issues/41))
@@ -426,7 +439,7 @@ A lista completa está nas [issues abertas][issues-url].
 
 ### Limitações conhecidas
 
-- **Aviso ao mentor:** ele encontra os documentos recebidos em Avaliações, e ainda não há e-mail que o avise. A equipe da startup recebe um e-mail por parecer, com o [envio configurado](docs/operacao.md#login-com-e-mail).
+- **Aviso ao mentor:** ele encontra os documentos recebidos em Avaliações, e ainda não há e-mail que o avise. A equipe da startup recebe um e-mail por parecer e por lista enviada, com o [envio configurado](docs/operacao.md#login-com-e-mail).
 - **Volta à mesma equipe:** quem sai e entra de novo leva outra vez o plano que tinha guardado, e a equipe vê dois planos com o mesmo nome.
 - **Versões sem prazo de retenção:** no banco, cada salvamento automático grava uma versão completa e cifrada do plano, e nenhuma é apagada. O banco cresce com o uso.
 - **Chave mestra sem troca:** ainda não há comando para substituí-la. Proteja o arquivo e o backup dele.

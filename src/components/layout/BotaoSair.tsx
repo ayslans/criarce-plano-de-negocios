@@ -10,10 +10,12 @@ import { descartarRascunhos, haRascunho } from "@/features/mentor/rascunhos"
 import { irParaEntrada, modoDemo } from "@/features/plano/cliente-planos"
 import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
 import { RascunhoInvalidoError, salvarPendentes } from "@/features/plano/hooks"
-import { resumoDoPlano } from "@/features/plano/secoes-salvaveis"
 import { sair as sairDoPrototipo } from "@/features/prototipo/store"
 import { SessaoExpiradaError } from "@/lib/api"
-import { planosPorSalvar, usePlanStore } from "@/stores/usePlanStore"
+import { lerPendencias } from "@/stores/pendencias"
+import { descartarListas } from "@/stores/useListasStore"
+import { usePlanStore } from "@/stores/usePlanStore"
+import { descartarTextos } from "@/stores/useTextosStore"
 
 const estilo = "size-11 px-0 sm:size-auto sm:min-h-11 sm:px-4"
 
@@ -27,7 +29,7 @@ const Conteudo = () => (
 function mensagemDeFalha(erro: unknown): ReactNode {
   if (erro instanceof RascunhoInvalidoError) return "Corrija os campos destacados antes de sair."
   if (!(erro instanceof SessaoExpiradaError)) {
-    const nomes = planosPorSalvar(usePlanStore.getState()).map(({ plano }) => resumoDoPlano(plano).nome)
+    const nomes = lerPendencias().map(({ nome }) => nome)
     return `Não foi possível salvar suas alterações em ${new Intl.ListFormat("pt-BR").format(nomes)}. Você continua conectado.`
   }
   return (
@@ -83,6 +85,8 @@ export function BotaoSair() {
     if (!(await encerrarSessao())) return
     // Sem pendências o beforeunload não pede uma segunda confirmação.
     usePlanStore.setState({ dirty: new Set(), guardados: {}, rascunhoInvalido: false })
+    descartarTextos()
+    descartarListas()
     descartarRascunhos()
     irParaEntrada()
   }

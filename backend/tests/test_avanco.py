@@ -8,16 +8,16 @@ from uuid import UUID
 
 import pytest
 from conftest import Cliente, Con, formar_equipe, tabela
-from test_documentos import Equipe, avaliar, completo, pedir_envio
+from test_documentos import Equipe, avaliar, completo, dar_parecer, pedir_envio
 from test_documentos import equipe as equipe  # noqa: PLC0414
 from test_paridade import PASTA
 from test_rotas_administracao import DESFEITA, FEITO, pedir
 from test_rotas_administracao import rafael as rafael  # noqa: PLC0414
 
 from criarce.banco import Pool
-from criarce.documentos.ciclo import Situacao
+from criarce.documentos import DA_STARTUP
 from criarce.equipes.repositorio import desfazer_equipe
-from criarce.jornada.avanco import proximo_passo
+from criarce.jornada.avanco import DocumentoNoAvanco, proximo_passo
 from criarce.jornada.fases import FASES
 from criarce.planos.schema import iso, ler_json
 from criarce.seguranca.chaves import Chaves
@@ -29,26 +29,42 @@ TODAS = range(1, 12)
 DO_CRIARCE = [n for n in TODAS if n not in (2, 5)]
 
 
+NOVO, ESCREVE, AVALIA, ACEITO = "nao-iniciado", "em-preenchimento", "em-avaliacao", "aceito"
+CEDO, TARDE = date(2027, 1, 10), date(2027, 2, 10)
+
+
 @pytest.mark.parametrize(
-    ("situacao", "prazo", "concluidas", "esperado"),
+    ("situacoes", "concluidas", "esperado"),
     [
-        ("nao-iniciado", None, (), ("comecar", 2, None)),
-        ("em-preenchimento", None, (1, 3), ("continuar", 2, None)),
-        # O prazo vencido continua orientando.
-        ("ajustes", VENCIDO, (), ("parecer", 2, VENCIDO)),
-        ("em-avaliacao", None, (), ("criarce", 1, None)),
-        ("em-avaliacao", None, (1, 4), ("criarce", 3, None)),
-        ("aceito", None, (1, 2, 3, 4), ("criarce", 6, None)),
+        ((NOVO, NOVO, NOVO), (), ("comecar", 2, "plano", None)),
+        # O que já começou vem antes, e a ordem dos documentos desempata.
+        ((NOVO, NOVO, ESCREVE), (), ("continuar", None, "levantamento", None)),
+        ((ESCREVE, ESCREVE, NOVO), (1, 3), ("continuar", 2, "plano", None)),
+        ((AVALIA, NOVO, NOVO), (), ("comecar", 5, "requisitos", None)),
+        ((ACEITO, AVALIA, NOVO), (), ("comecar", None, "levantamento", None)),
+        # Os ajustes vêm antes de tudo, pelo prazo. O vencido continua orientando.
+        ((ESCREVE, TARDE, NOVO), (), ("parecer", 5, "requisitos", TARDE)),
+        ((TARDE, CEDO, NOVO), (), ("parecer", 5, "requisitos", CEDO)),
+        ((CEDO, CEDO, VENCIDO), (), ("parecer", None, "levantamento", VENCIDO)),
+        ((AVALIA, CEDO, CEDO), (), ("parecer", 5, "requisitos", CEDO)),
+        ((AVALIA, AVALIA, AVALIA), (), ("criarce", 1, None, None)),
+        ((AVALIA, ACEITO, ACEITO), (1, 4), ("criarce", 3, None, None)),
+        ((ACEITO, AVALIA, AVALIA), (1, 2, 3, 4), ("criarce", 6, None, None)),
         # Nada depende da startup nem do CriarCE: a fase 5 espera o próprio documento.
-        ("aceito", None, [n for n in TODAS if n != 5], None),
-        ("aceito", None, TODAS, None),
+        ((ACEITO, AVALIA, ACEITO), [n for n in TODAS if n != 5], None),
+        ((ACEITO, ACEITO, ACEITO), TODAS, None),
     ],
 )
 def test_proximo_passo(
-    situacao: Situacao, prazo: date | None, concluidas: Collection[int], esperado: tuple[str, int, date | None] | None
+    situacoes: tuple[Any, ...], concluidas: Collection[int], esperado: tuple[Any, ...] | None
 ) -> None:
-    proximo = proximo_passo(situacao, prazo, concluidas)
-    assert (proximo and (proximo.tipo, proximo.fase, proximo.prazo)) == esperado
+    """Uma data no lugar da situação é o prazo dos ajustes."""
+    documentos = [
+        DocumentoNoAvanco(tipo, "ajustes", s) if isinstance(s, date) else DocumentoNoAvanco(tipo, s, None)
+        for tipo, s in zip(DA_STARTUP, situacoes, strict=True)
+    ]
+    proximo = proximo_passo(documentos, concluidas)
+    assert (proximo and (proximo.tipo, proximo.fase, proximo.documento, proximo.prazo)) == esperado
 
 
 def test_fases_iguais_as_do_app() -> None:
@@ -82,9 +98,14 @@ async def atos(con: Con) -> list[tuple[str, str]]:
 
 async def test_o_aceite_conclui_so_a_fase_2_e_a_reabertura_a_retira(equipe: Equipe, con: Con) -> None:
     ana, bia = equipe.ana[0], equipe.bia[0]
-    assert (await ler_avanco(ana))["proximo"] == {"tipo": "comecar", "fase": 2, "prazo": None}
+    assert (await ler_avanco(ana))["proximo"] == {"tipo": "comecar", "fase": 2, "documento": "plano", "prazo": None}
     plano_id, versao = await completo(ana)
-    assert (await ler_avanco(bia))["proximo"] == {"tipo": "continuar", "fase": 2, "prazo": None}
+    assert (await ler_avanco(bia))["proximo"] == {
+        "tipo": "continuar",
+        "fase": 2,
+        "documento": "plano",
+        "prazo": None,
+    }
 
     async def enviar() -> UUID:
         assert (await pedir_envio(ana, plano_id, versao)).status_code == 201
@@ -93,7 +114,8 @@ async def test_o_aceite_conclui_so_a_fase_2_e_a_reabertura_a_retira(equipe: Equi
 
     envio = await enviar()
     em_avaliacao = await ler_avanco(ana)
-    assert concluidas(em_avaliacao) == [] and em_avaliacao["proximo"] == {"tipo": "criarce", "fase": 1, "prazo": None}
+    assert concluidas(em_avaliacao) == []
+    assert em_avaliacao["proximo"] == {"tipo": "comecar", "fase": 5, "documento": "requisitos", "prazo": None}
 
     await avaliar(con, envio, "aceito")
     aceito = await ler_avanco(bia)
@@ -105,9 +127,23 @@ async def test_o_aceite_conclui_so_a_fase_2_e_a_reabertura_a_retira(equipe: Equi
     await avaliar(con, envio, "ajustes")
     reaberto = await ler_avanco(ana)
     assert concluidas(reaberto) == []
-    assert reaberto["proximo"] == {"tipo": "parecer", "fase": 2, "prazo": "2027-01-15"}
+    assert reaberto["proximo"] == {"tipo": "parecer", "fase": 2, "documento": "plano", "prazo": "2027-01-15"}
     await avaliar(con, await enviar(), "aceito")
     assert concluidas(await ler_avanco(ana)) == [2]
+
+
+async def test_requisitos_concluem_a_fase_5_e_o_levantamento_nenhuma(equipe: Equipe) -> None:
+    ana = equipe.ana[0]
+    for tipo in ("requisitos", "levantamento"):
+        assert (await pedir_envio(ana, *await completo(ana, tipo=tipo), tipo=tipo)).status_code == 201
+    assert (await dar_parecer(equipe, "aceito", tipo="levantamento")).status_code == 201
+    assert concluidas(await ler_avanco(ana)) == []
+    assert (await dar_parecer(equipe, "aceito", tipo="requisitos")).status_code == 201
+    aceito = await ler_avanco(ana)
+    assert concluidas(aceito) == [5]
+    assert aceito["fases"][4]["selo"] == {"nome": "Requisitos", "texto": "Registrou o que o produto precisa fazer."}
+    assert (await dar_parecer(equipe, tipo="requisitos")).status_code == 201
+    assert concluidas(await ler_avanco(ana)) == []
 
 
 async def test_concluir_e_desfazer_repetidos_ou_juntos_contam_uma_vez(

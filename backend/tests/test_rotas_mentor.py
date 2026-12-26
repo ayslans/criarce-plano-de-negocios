@@ -9,8 +9,9 @@ import pytest
 from conftest import Cliente, Con, Entrar, Subir, formar_equipe
 
 from criarce.banco import Pool, conexao
+from criarce.documentos import DA_STARTUP
+from criarce.documentos.guarda import tem_ativo
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import tem_plano_ativo
 from criarce.seguranca.chaves import Chaves, account_hash
 from criarce.seguranca.conta import sujeito_da_equipe
 
@@ -35,8 +36,11 @@ async def listar(cliente: Cliente) -> Any:
 
 
 def cartao(equipe_id: uuid.UUID, nome: str, situacao: str = "nao-iniciado") -> dict[str, Any]:
-    documento = {"tipo": "plano", "situacao": situacao, "enviadoEm": None, "prazo": None}
-    return {"id": str(equipe_id), "nome": nome, "documentos": [documento]}
+    documentos = [
+        {"tipo": tipo, "situacao": situacao if tipo == "plano" else "nao-iniciado", "enviadoEm": None, "prazo": None}
+        for tipo in DA_STARTUP
+    ]
+    return {"id": str(equipe_id), "nome": nome, "documentos": documentos, "listaEnviadaEm": None}
 
 
 async def vincular(con: Con, mentor: Pessoa, equipe_id: uuid.UUID) -> None:
@@ -193,7 +197,7 @@ async def test_a_conta_de_uma_equipe_nao_passa_a_outra_nem_sobra_na_transacao(
         async with app.transaction():
             for nome, id_ in equipes.items():
                 conta = account_hash(chaves, sujeito_da_equipe(id_))
-                assert await tem_plano_ativo(app, conta) == (nome == com_plano)
+                assert await tem_ativo(app, conta, "plano") == (nome == com_plano)
                 assert tuple(await app.fetchrow(contexto) or ()) == ("criarce_app", "")
         assert tuple(await app.fetchrow(contexto) or ()) == ("criarce_app", "")
 

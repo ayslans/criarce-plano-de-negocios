@@ -164,6 +164,7 @@ APPEND_ONLY = [
     "audit.agent_action_log",
     "entities.documento_envios",
     "entities.pareceres",
+    "entities.lista_versoes",
 ]
 
 
@@ -279,6 +280,13 @@ def inserir_parecer(conta: str, envio: str, resultado: str = "aceito", prazo: st
     )
 
 
+def inserir_lista(conta: str, numero: int, acao: str, equipe: str | None = None) -> str:
+    return (
+        "insert into entities.lista_versoes (account_hash, numero, equipe_id, autor_id, acao, envelope)"
+        f" values ('{conta}', {numero}, '{equipe or USUARIO}', '{USUARIO}', '{acao}', '\\x00')"
+    )
+
+
 # Uma linha em cada tabela com account_hash, na ordem das chaves estrangeiras.
 def inserir_tudo(conta: str) -> list[str]:
     return [
@@ -295,6 +303,7 @@ def inserir_tudo(conta: str) -> list[str]:
         inserir_auditoria(conta, id_de(conta, 1)),
         inserir_envio(conta, id_de(conta, 1)),
         inserir_parecer(conta, id_de(conta, 1)),
+        inserir_lista(conta, 1, "envio"),
     ]
 
 
@@ -444,6 +453,7 @@ async def test_app_agent_rw_insere_na_propria_conta_le_a_impressao_e_tem_so_os_p
             *(f"{t}:SELECT" for t in COM_CONTA),
             *(f"{t}:INSERT" for t in COM_CONTA if t != "security.accounts"),
             "security.chave_mestra:SELECT",
+            "public.equipe_guardados:SELECT",
             "public.equipe_passagens:SELECT",
             "public.equipe_pessoas:SELECT(equipe_id,id,saida_em,usuario_id)",
             "entities.dedup_candidates:UPDATE(resolution_status,resolved_at,resolved_by)",
@@ -610,9 +620,11 @@ async def test_criarce_app_nao_e_superusuario_nao_ignora_rls_e_nao_le_planos(dad
     assert await concessoes(dados, "criarce_app") == [
         *(f"public.codigos_login:{p}" for p in ("DELETE", "INSERT", "SELECT", "UPDATE")),
         *(f"public.consentimentos_ia:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
+        *(f"public.convites:{p}" for p in ("INSERT", "SELECT", "UPDATE")),
+        *(f"public.equipe_guardados:{p}" for p in ("INSERT", "SELECT")),
         *(
             f"public.{t}:{p}"
-            for t in ("convites", "equipe_passagens", "equipe_pessoas", "equipes")
+            for t in ("equipe_passagens", "equipe_pessoas", "equipes")
             for p in ("INSERT", "SELECT", "UPDATE")
         ),
         *(f"public.fase_conclusoes:{p}" for p in ("INSERT", "SELECT", "UPDATE(desfeita_em,desfeita_por)")),
@@ -645,12 +657,18 @@ async def test_app_mentor_ro_so_consulta_as_colunas_da_avaliacao(dados: Conexao)
     assert await concessoes(dados, papel) == [
         "entities.documento_envios:SELECT",
         "entities.entity_versions:SELECT",
+        "entities.lista_versoes:SELECT",
         "entities.pareceres:SELECT",
         "public.vinculos:SELECT(encerrado_em,equipe_id,mentor_id)",
     ]
     # A conta sem o mentor não basta.
     async with como(dados, papel, A):
-        for tabela in ("entities.documento_envios", "entities.entity_versions", "entities.pareceres"):
+        for tabela in (
+            "entities.documento_envios",
+            "entities.entity_versions",
+            "entities.pareceres",
+            "entities.lista_versoes",
+        ):
             assert await contas(dados, tabela) == [], tabela
     for comando in (
         "select 1 from entities.entity_registry",
@@ -675,6 +693,35 @@ async def equipes(dados: Conexao) -> list[str]:
         "insert into users (email) select n || '@exemplo.com' from generate_series(1, 3) n returning id"
     )
     return [linha[0] for linha in linhas]
+
+
+async def test_da_lista_a_startup_le_so_os_envios_e_o_mentor_com_vinculo_le_tudo(
+    dados: Conexao, equipes: list[str]
+) -> None:
+    helena, igor, rafael = equipes
+    await dados.execute(
+        f"insert into vinculos (mentor_id, equipe_id, criado_por) values ('{helena}', '{EQUIPE}', '{rafael}')"
+    )
+    # O papel que inclui o rascunho não o lê de volta: `RETURNING` pede a política de leitura.
+    rascunho = inserir_lista(A, 3, "itens", EQUIPE)
+    assert await tentar(dados, "app_agent_rw", A, f"{rascunho} returning numero") == "42501"
+    for comando in (inserir_lista(A, 2, "envio", EQUIPE), rascunho, inserir_lista(A, 4, "precos", OUTRA_EQUIPE)):
+        assert await tentar(dados, "app_agent_rw", A, comando) == "ok"
+    assert await tentar(dados, "app_agent_rw", A, inserir_lista(B, 2, "envio")) == "42501"
+    assert await tentar(dados, "app_agent_rw", A, inserir_lista(A, 3, "envio")) == "23505"
+    assert await tentar(dados, "app_agent_rw", A, inserir_lista(A, 5, "outra")) == "23514"
+
+    async def numeros(papel: str, conta: str, mentor: str = "") -> list[int]:
+        async with como(dados, papel, conta):
+            await dados.execute("select set_config('app.mentor_id', $1, true)", mentor)
+            return [linha[0] for linha in await dados.fetch("select numero from entities.lista_versoes order by 1")]
+
+    assert await numeros("app_agent_rw", A) == [1, 2]
+    assert await numeros("app_mentor_ro", A, str(helena)) == [2, 3]
+    assert await numeros("app_mentor_ro", A, str(igor)) == []
+    assert await numeros("app_mentor_ro", B, str(helena)) == []
+    await dados.execute("update vinculos set encerrado_em = now()")
+    assert await numeros("app_mentor_ro", A, str(helena)) == []
 
 
 async def test_app_agent_rw_le_so_os_identificadores_da_participacao(dados: Conexao, equipes: list[str]) -> None:
@@ -745,6 +792,19 @@ async def test_o_app_registra_a_passagem_e_cada_copia_tem_uma_origem(dados: Cone
     assert await tentar(dados, "criarce_app", None, passar) == "ok"
     assert await tentar(dados, "criarce_app", None, passar) == "23505"
     assert await tentar(dados, "criarce_app", None, passar.replace(id_de(B, 1), id_de(C, 1))) == "23503"
+
+
+async def test_o_app_registra_o_documento_guardado_e_nada_o_apaga(dados: Conexao, equipes: list[str]) -> None:
+    participacao = await dados.fetchval(PESSOA, equipes[0], "representante")
+    guardar = f"insert into equipe_guardados values ('{participacao}', '{id_de(A, 1)}')"
+    assert await tentar(dados, "criarce_app", None, guardar) == "ok"
+    assert await tentar(dados, "criarce_app", None, guardar) == "23505"
+    assert await tentar(dados, "criarce_app", None, guardar.replace(id_de(A, 1), str(uuid.uuid4()))) == "23503"
+    for comando in ("delete from equipe_guardados", "update equipe_guardados set entity_id = entity_id"):
+        assert await tentar(dados, "criarce_app", None, comando) == "42501"
+    assert await tentar(dados, "app_agent_rw", A, "select * from equipe_guardados") == "ok"
+    for papel, comando in (("app_agent_rw", guardar), ("app_mentor_ro", "select * from equipe_guardados")):
+        assert await tentar(dados, papel, A, comando) == "42501"
 
 
 async def test_convite_de_equipe_exige_a_equipe_e_ha_um_aberto_por_endereco_tipo_e_equipe(

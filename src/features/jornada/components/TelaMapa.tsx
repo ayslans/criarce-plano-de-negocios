@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { CartaoFase } from "@/components/ui/cartao-fase"
 import { Personagem } from "@/components/ui/personagem"
 import { Selo } from "@/components/ui/selo"
+import { nomesDocumento } from "@/features/documentos/tipos"
 import { ProximoPasso } from "@/features/jornada/components/ProximoPasso"
 import { useJornada } from "@/features/jornada/contexto"
 import { FASES, TRILHAS } from "@/features/jornada/fases"
@@ -92,11 +93,16 @@ export function TelaMapa() {
           {selos.length === FASES.length && <p className="rounded-card border border-borda bg-superficie p-5 font-semibold">Você concluiu as 11 fases da jornada.</p>}
         </div>
         <ol className="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
-          {FASES.map(({ titulo, resumo, verificacao, plano }, i) => (
+          {FASES.map(({ titulo, resumo, verificacao, plano, documento }, i) => (
             <CartaoFase key={titulo} numero={i + 1} titulo={titulo} resumo={resumo} verificacao={verificacao} situacao={situacao(i + 1)}>
               {plano && (
                 <Link {...abrirFase(plano.slug)} className={ESTILO_LINK}>
                   {plano.rotulo}
+                </Link>
+              )}
+              {documento === "requisitos" && (
+                <Link href="/documentos/requisitos" className={ESTILO_LINK}>
+                  Abrir {nomesDocumento.requisitos}
                 </Link>
               )}
             </CartaoFase>

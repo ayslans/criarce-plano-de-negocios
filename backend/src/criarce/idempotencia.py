@@ -8,6 +8,8 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Literal
 
+import asyncpg
+
 from criarce.banco import Conexao, Pool, com_conta
 from criarce.erros import Conflito, sem_mensagem
 from criarce.seguranca.canonico import hash_requisicao
@@ -30,7 +32,8 @@ class Evento:
 
 @dataclass(frozen=True)
 class Efeito:
-    entity_id: uuid.UUID
+    # Nulo no que não está em `entities.entity_registry`.
+    entity_id: uuid.UUID | None
     versao: int
     status: int
     antes: str | None
@@ -49,7 +52,7 @@ class Recusa:
 class Gravado:
     tipo: Literal["executado", "repetido"]
     status: int
-    entity_id: uuid.UUID
+    entity_id: uuid.UUID | None
     versao: int
 
 
@@ -160,10 +163,16 @@ async def _concluir(con: Conexao, ctx: _Contexto, efeito: Executar) -> Resultado
             json.dumps(r.evento.payload),
         )
     # Os nomes do JSON são os das chaves já gravadas pelo backend anterior: o reenvio precisa lê-las.
-    corpo = json.dumps({"entityId": str(r.entity_id), "versao": r.versao})
+    corpo = json.dumps({"entityId": str(r.entity_id) if r.entity_id else None, "versao": r.versao})
     await con.execute(fechar, *ctx.chave, tx_id, r.status, "succeeded", corpo, None)
     await _auditar(con, ctx, "executed", tx_id)
     return Gravado("executado", r.status, r.entity_id, r.versao)
+
+
+def _repetido(chave: asyncpg.Record) -> Gravado:
+    corpo = json.loads(chave["response_body"])
+    entity_id = uuid.UUID(corpo["entityId"]) if corpo["entityId"] else None
+    return Gravado("repetido", chave["response_status"], entity_id, corpo["versao"])
 
 
 # Matriz da seção 6.2 da política para uma chave que já existe.
@@ -183,8 +192,7 @@ async def _reencontrar(con: Conexao, ctx: _Contexto, efeito: Executar) -> Result
         return Divergente()
     if estado == "succeeded":
         await _auditar(con, ctx, "replayed")
-        corpo = json.loads(chave["response_body"])
-        return Gravado("repetido", chave["response_status"], uuid.UUID(corpo["entityId"]), corpo["versao"])
+        return _repetido(chave)
     if estado == "failed_terminal":
         await _auditar(con, ctx, "replayed")
         return Recusa(chave["last_error_code"] or "falha_terminal", chave["response_status"] or 409)
@@ -244,8 +252,7 @@ async def ja_gravado(pool: Pool, conta: Conta, pedido: Pedido) -> Gravado | None
         if not chave:
             return None
         await _auditar(con, ctx, "replayed")
-    corpo = json.loads(chave["response_body"])
-    return Gravado("repetido", chave["response_status"], uuid.UUID(corpo["entityId"]), corpo["versao"])
+    return _repetido(chave)
 
 
 async def executar(pool: Pool, conta: Conta, pedido: Pedido, efeito: Executar) -> Resultado:

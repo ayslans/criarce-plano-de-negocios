@@ -20,6 +20,8 @@ export interface ClientePlanos {
   salvarSecao(id: string, secao: SecaoSalvavel, dados: unknown, opcoes?: OpcoesGravacao): Promise<PlanoAberto>
 }
 
+export const ATRASO_AUTOSAVE_MS = 800
+
 const MOTIVOS = ["secao_alterada", "outro_documento", "fora_da_equipe", "documento_em_avaliacao", "documento_aceito"] as const
 
 /** O servidor recusou a seção sem gravar nada: o texto se baseou em uma versão que não vale mais. */
@@ -34,11 +36,12 @@ export const motivoDaPausa = (motivo?: ConflitoError["motivo"]) => motivo === "d
 
 export class PlanoNaoEncontradoError extends Error {}
 
-/** A ação parou porque há texto que só existe nesta aba, no plano `planoId`. */
+/** A ação parou porque há texto que só existe nesta aba, em `href`. */
 export class TextoNaoSalvoError extends RecusaError {
   constructor(
     mensagem: string,
-    readonly planoId: string,
+    readonly href: string,
+    readonly em: "plano" | "documento",
   ) {
     super(mensagem)
   }
@@ -98,7 +101,7 @@ export class GravacaoSuperadaError extends Error {}
 export const novaChave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
 
 // Recusa definitiva. O 409 com Retry-After ainda está em andamento e pode se concluir.
-const recusada = ({ status, headers }: Response) => status === 400 || status === 404 || (status === 409 && !headers.has("retry-after"))
+export const recusada = ({ status, headers }: Response) => status === 400 || status === 404 || (status === 409 && !headers.has("retry-after"))
 
 /** Registra o envio entre as pendentes da seção e devolve o que fazer com a chave quando ele terminar. */
 function acompanhar(alvo: string, chave: string) {
@@ -125,7 +128,7 @@ function acompanhar(alvo: string, chave: string) {
   }
 }
 
-async function motivoDoConflito(resposta: Response) {
+export async function motivoDoConflito(resposta: Response) {
   const corpo = (await resposta.json().catch(() => null)) as { motivo?: string } | null
   return MOTIVOS.find((motivo) => motivo === corpo?.motivo)
 }

@@ -7,11 +7,11 @@ O blueprint mostra a Jornada Hard de ponta a ponta: o que cada pessoa faz, o que
 | Papel | O que busca | Onde atua |
 |---|---|---|
 | Empreendedor | Saber o próximo passo e concluir os documentos no prazo, em equipe | Jornada, Meus documentos e Equipe |
-| Mentor | Avaliar cada documento e orientar a startup com clareza | Avaliações e Startups |
+| Mentor | Avaliar cada documento, orientar a startup e indicar o que ela precisa comprar | Avaliações, Startups e Lista de Compras |
 | CriarCE | Convidar mentores, vincular cada um às suas startups e registrar a conclusão das fases sem documento | Administração |
 | Ivo Criativo | Guiar o empreendedor com uma fala curta em cada etapa | Telas da startup |
 | Visitante | Percorrer a proposta com usuários de teste | Protótipo navegável |
-| IA | Sugerir respostas por seção, sempre sujeitas à revisão da pessoa | Dentro dos documentos |
+| IA | Sugerir respostas por seção e pesquisar preços, sempre com a revisão da pessoa | Dentro dos documentos e da Lista de Compras |
 
 ## Parte 1: entrada na jornada
 
@@ -43,7 +43,7 @@ O blueprint mostra a Jornada Hard de ponta a ponta: o que cada pessoa faz, o que
 
 ## Parte 3: avanço na jornada
 
-Chega na entrega 3.
+Chegou na entrega 3.
 
 | Camada | 9. Concluir pelo documento | 10. Concluir pelo CriarCE | 11. Ver o avanço |
 |---|---|---|---|
@@ -57,16 +57,18 @@ Chega na entrega 3.
 | **Momento de cuidado** | Aceite por engano | Fase registrada na startup errada | Parecer que faltou avanço por uma falha de leitura |
 | **Resposta do design** | O mentor reabre com um novo parecer, e a fase e o selo deixam de constar | Confirmação com o nome da startup e o da fase | A falha tem mensagem própria e nunca aparece como ausência de avanço |
 
-**Quem conclui cada fase:** o aceite do Plano de Negócios conclui a fase 2. A fase 5 espera o Documento de Requisitos, da entrega 4. As demais são registradas pela equipe do CriarCE.
+**Quem conclui cada fase:** o aceite do Plano de Negócios conclui a fase 2, e o do Documento de Requisitos, a partir da entrega 4, conclui a fase 5. O aceite do Levantamento Técnico não conclui fase. As demais são registradas pela equipe do CriarCE.
 
 ### O próximo passo
 
 | Ordem | Quando há | O passo |
 |---|---|---|
-| 1 | Parecer com ajustes | Ver o parecer, com o prazo |
-| 2 | Plano em preenchimento | Continuar o plano |
-| 3 | Nenhum plano | Começar o plano |
-| 4 | Plano em avaliação ou aceito | A primeira fase aberta que depende do CriarCE, com o texto "A equipe do CriarCE registra esta conclusão." |
+| 1 | Parecer com ajustes | Ver o parecer com o prazo mais próximo |
+| 2 | Documento em preenchimento | Continuar o documento |
+| 3 | Documento não iniciado | Começar o documento |
+| 4 | Documentos em avaliação ou aceitos | A primeira fase aberta que depende do CriarCE, com o texto "A equipe do CriarCE registra esta conclusão." |
+
+Em empate, a ordem é Plano de Negócios, Documento de Requisitos e Levantamento Técnico.
 
 ## Equipe e acompanhamento
 
@@ -86,6 +88,7 @@ Chegou na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com
 - **Todos editam, e uma pessoa representa.** Só a representante convida, encerra participações e, na entrega 3, envia. Ela pode passar a função a um colega.
 - **Texto de colega.** Se a mesma seção mudou enquanto a pessoa escrevia, nada é substituído sem escolha.
 - **Quem sai** volta aos documentos que trouxe. O que foi escrito em conjunto fica com a equipe.
+- **Documento repetido.** A equipe tem um só Documento de Requisitos e um só Levantamento Técnico. Quem entra com um repetido é avisado antes, e o seu fica guardado na própria conta.
 
 ## Regras do Ivo nas telas
 
@@ -107,11 +110,18 @@ Chegou na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com
 
 ## A Lista de Compras segue o caminho inverso
 
-| Camada | Preparar | Enviar | Receber |
-|---|---|---|---|
-| **Mentor** | Reúne os componentes que a startup precisa adquirir | Envia a lista | Acompanha o recebimento |
-| **Empreendedor** | Vê "Aguardando o mentor" | Recebe o aviso | Consulta a lista, só para leitura |
-| **Componentes** | Tela do mentor, ainda sem desenho | CartaoDocumento | CartaoDocumento |
+| Camada | 1. Montar | 2. Pesquisar preços | 3. Revisar e enviar | 4. Receber | 5. Atualizar |
+|---|---|---|---|---|---|
+| **Mentor** | Informa item, quantidade, especificações e link | Pede a pesquisa, da lista ou de um item | Confere as ofertas, retira as que não servem e envia | | Muda a lista e envia de novo |
+| **Empreendedor** | Vê "Aguardando o mentor" | | | Recebe o aviso e consulta itens e ofertas, só para leitura | Vê a lista nova primeiro e consulta as anteriores |
+| **Tela** | TelaMontarLista | TelaMontarLista | TelaMontarLista | TelaDocumentos e TelaListaCompras | TelaMontarLista e TelaListaCompras |
+| **Ivo Criativo** | Não aparece | Não aparece | Não aparece | Não aparece na lista | Não aparece |
+| **O que a tela mostra** | Itens e campos | Andamento por item e, no fim, até três ofertas com loja, preço, link e data | Confirmação com o nome da startup | "Recebida", itens e ofertas | Histórico de alterações, para o mentor |
+| **Bastidores** | Grava uma versão a cada alteração | Camada 1: a IA completa o pedido de busca, em JSON. O Serper responde. Camada 2: a IA escolhe os resultados, o Serper encontra a página de cada loja, e o servidor grava os preços, em JSON | Marca a versão enviada | Avisa a equipe por e-mail, sem os itens | Guarda todas as versões, sem apagar nenhuma |
+| **Momento de cuidado** | Item descrito de forma vaga | Oferta de um produto diferente, ou nenhum resultado | Enviar à startup errada | Preço antigo parecer atual | Perder o que foi enviado antes |
+| **Resposta do design** | Campo de especificações, com exemplo | Texto "Não encontramos preços para este item.", com a opção de detalhar e pesquisar de novo | Nome da startup na confirmação | Data da pesquisa e pedido de conferir no site | Envios anteriores à vista, com data e autoria |
+
+A lista pode ser enviada sem preços. A pesquisa só aparece quando está configurada, e depois da autorização do mentor.
 
 ## O ciclo de um documento
 
@@ -125,7 +135,7 @@ Durante os ajustes, o mentor também pode enviar uma correção, com nova orient
 
 Se o vínculo com o mentor termina, o documento continua em avaliação e passa ao próximo mentor, com o histórico.
 
-Cada documento é único e não tem versões. Os pareceres anteriores continuam no histórico.
+Cada documento da startup é único e não tem versões à vista. Os pareceres anteriores continuam no histórico. A Lista de Compras segue a regra própria, na parte acima.
 
 ## Protótipo navegável
 
@@ -143,12 +153,12 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 |---|---|---|
 | Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
 | Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento: parecer com prazo, documento em avaliação e novo envio |
-| Helena Prado | Mentora | Avaliações: leitura dos documentos de Marina e Caio e parecer. Startups: só as vinculadas |
+| Helena Prado | Mentora | Avaliações: leitura dos documentos de Marina e Caio e parecer. Startups: só as vinculadas, com a Lista de Compras de cada uma |
 | Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups e, na entrega 3, conclusão de fases |
 
-**O que o protótipo mostra:** etapas 1 a 8, com o Plano de Negócios, o Documento de Requisitos e o Levantamento Técnico. A Lista de Compras aparece como "Aguardando o mentor".
+**O que o protótipo mostra:** etapas 1 a 8, com o Plano de Negócios, o Documento de Requisitos e o Levantamento Técnico. Os selos e o avanço no mapa chegaram na entrega 3. A montagem, o envio e a leitura da Lista de Compras chegaram na entrega 4, com ofertas de exemplo.
 
-**O que fica para as entregas:** contas reais, envio da Lista de Compras, IA e e-mails de verdade. Os selos e o avanço no mapa chegam ao protótipo na entrega 3.
+**O que fica para o app com servidor:** contas reais, IA, pesquisa de preços e e-mails de verdade.
 
 ## Quando cada parte chega
 
@@ -158,16 +168,14 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 | 1 | Etapas 1 a 4, com o Ivo em boas-vindas, trilha e mapa, e Meus documentos com o Plano de Negócios |
 | 2 | Equipes, com o Ivo antes de criar a equipe, acesso do mentor e vínculo com as startups |
 | 3 | Etapas 6 a 11, com o Ivo em documentos, envio e parecer, situação das fases, próximo passo e selos |
-| 4 | Documento de Requisitos, Levantamento Técnico, Lista de Compras e a dica do Ivo no preenchimento, inclusive nas telas do Plano de Negócios |
+| 4 | Documento de Requisitos, Levantamento Técnico, Lista de Compras com pesquisa de preços e histórico, e a dica do Ivo no preenchimento, inclusive nas telas do Plano de Negócios |
 | 5 | Perguntas próprias de cada trilha |
 | 6 | Etapa 5 no Plano de Negócios: as telas atuais passam para o desenho da Jornada Hard, com as mesmas respostas e os mesmos cálculos |
 
-**Situação:** a entrega 1 está implementada, e o CriarCE a validou em 24/12/2026. A aprovação do texto de finalidade dos dados continua em aberto, à parte. A entrega 2 está implementada desde 25/12/2026 e aguarda a validação do CriarCE.
+**Situação:** a entrega 1 está implementada, e o CriarCE a validou em 24/12/2026. A aprovação do texto de finalidade dos dados continua em aberto, à parte. As entregas 2, 3 e 4 estão implementadas, a segunda desde 25/12/2026 e as outras duas desde 26/12/2026, e aguardam a validação do CriarCE.
 
-**Ordem:** o código de uma entrega começa depois da validação da entrega anterior. Especificações, decisões e desenhos podem adiantar. A entrega 3 é uma exceção: em 25/12/2026, o código dela foi liberado antes da validação da entrega 2.
+**Ordem:** o código de uma entrega começa depois da validação da entrega anterior. Especificações, decisões e desenhos podem adiantar. As entregas 3 e 4 são exceções: em 25/12/2026 e em 26/12/2026, o trabalho nelas foi liberado antes da validação das anteriores.
 
-A etapa 5 já funciona hoje para o Plano de Negócios, com ajuda da IA e sem a dica do Ivo. O relatório em PDF mantém o visual atual em todas as entregas.
-
-**Tela ainda sem desenho:** montagem da Lista de Compras.
+A etapa 5 já funciona hoje nos três documentos, com ajuda da IA e a dica do Ivo. No Plano de Negócios, ela segue nas telas atuais até a entrega 6. O relatório em PDF mantém o visual atual em todas as entregas.
 
 **Componentes ainda sem desenho, para a entrega 6:** abas, tabelas, gráficos, cartões de indicador e painel de ajuda "(i)".

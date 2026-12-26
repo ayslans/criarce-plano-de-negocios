@@ -16,7 +16,7 @@ beforeEach(() => {
   responderToken(200)
   fetchMock.mockReset().mockImplementation(atender)
   replace.mockReset()
-  avanco.atual = avancoCom({ tipo: "comecar", fase: 2, prazo: null })
+  avanco.atual = avancoCom({ tipo: "comecar", fase: 2, documento: "plano", prazo: null })
   Object.assign(servidor, { jornada: { ...jornada, trilha: "ideacao" }, nomeSugerido: null, equipe: null })
 })
 afterEach(() => {
@@ -45,10 +45,11 @@ it("mostra as 11 fases na ordem", async () => {
   expect(fases.map((fase) => within(fase).getByRole("heading").textContent)).toEqual(FASES.map(({ titulo }) => titulo))
 })
 
-it("as fases 2, 3, 4, 10 e 11 levam aos planos da conta", async () => {
+it("as fases 2, 3, 4, 10 e 11 levam aos planos da conta, e a 5, ao Documento de Requisitos", async () => {
   const fases = await abrirMapa()
   const destinos = fases.flatMap((fase, i) => within(fase).queryAllByRole("link").map((link) => [i + 1, link.getAttribute("href")]))
-  expect(destinos).toEqual([2, 3, 4, 10, 11].map((numero) => [numero, "/planos"]))
+  expect(destinos).toEqual([2, 3, 4, 5, 10, 11].map((numero) => [numero, numero === 5 ? "/documentos/requisitos" : "/planos"]))
+  expect(within(fases[4]).getByRole("link", { name: "Abrir Documento de Requisitos" })).toBeInTheDocument()
 })
 
 it("cumprimenta pelo nome, mostra a startup e a trilha, e permite editar as duas escolhas", async () => {
@@ -69,7 +70,7 @@ describe("avanço", () => {
   const etiquetas = () => within(screen.getAllByRole("list")[0]).getAllByRole("listitem").map((fase) => /Próximo passo|Concluída|Com verificação|Com validação/.exec(fase.textContent!)?.[0] ?? "")
 
   it("mostra Ivo, próximo passo, fases e selos, nesta ordem", async () => {
-    avanco.atual = avancoCom({ tipo: "comecar", fase: 2, prazo: null }, { 1: "Fundamentos de Hardware", 7: "Forma e Mecânica" })
+    avanco.atual = avancoCom({ tipo: "comecar", fase: 2, documento: "plano", prazo: null }, { 1: "Fundamentos de Hardware", 7: "Forma e Mecânica" })
     await abrirMapa()
     const selos = await screen.findByRole("region", { name: "Selos conquistados" })
     const partes = [screen.getByText("Ivo Criativo"), screen.getByRole("heading", { level: 1 }), await passo(), screen.getAllByRole("list")[0], selos]
@@ -82,7 +83,7 @@ describe("avanço", () => {
   })
 
   it("Concluída toma o lugar da verificação, Próximo passo aparece uma vez, e fase aberta fica sem etiqueta nova", async () => {
-    avanco.atual = avancoCom({ tipo: "comecar", fase: 2, prazo: null }, { 1: "Fundamentos de Hardware", 7: "Forma e Mecânica" })
+    avanco.atual = avancoCom({ tipo: "comecar", fase: 2, documento: "plano", prazo: null }, { 1: "Fundamentos de Hardware", 7: "Forma e Mecânica" })
     await abrirMapa()
     await passo()
     expect(etiquetas()).toEqual(["Concluída", "Próximo passo", "", "", "", "Com verificação", "Concluída", "Com validação", "", "", ""])
@@ -96,9 +97,9 @@ describe("avanço", () => {
   })
 
   it.each([
-    ["parecer", { tipo: "parecer", fase: 2, prazo: "2099-01-15" }, "O parecer do seu Plano de Negócios chegou, com orientações para os ajustes.", "Ver parecer", "/documentos/plano/parecer"],
-    ["continuar", { tipo: "continuar", fase: 2, prazo: null }, "O seu Plano de Negócios está em preenchimento.", "Continuar", "/planos"],
-    ["comecar", { tipo: "comecar", fase: 2, prazo: null }, "O seu primeiro documento é o Plano de Negócios.", "Começar", "/planos"],
+    ["parecer", { tipo: "parecer", fase: 2, documento: "plano", prazo: "2099-01-15" }, "O parecer do seu Plano de Negócios chegou, com orientações para os ajustes.", "Ver parecer", "/documentos/plano/parecer"],
+    ["continuar", { tipo: "continuar", fase: 2, documento: "plano", prazo: null }, "O seu Plano de Negócios está em preenchimento.", "Continuar", "/planos"],
+    ["comecar", { tipo: "comecar", fase: 2, documento: "plano", prazo: null }, "O seu primeiro documento é o Plano de Negócios.", "Começar", "/planos"],
   ] as const)("%s: o texto, a fase e a ação da vez", async (_, proximo, texto, acao, destino) => {
     avanco.atual = avancoCom(proximo)
     await abrirMapa()
@@ -109,8 +110,28 @@ describe("avanço", () => {
     expect(bloco.queryByText("Faça os ajustes até 15 de janeiro de 2099.") !== null).toBe(proximo.tipo === "parecer")
   })
 
+  it.each([
+    [{ tipo: "comecar", fase: 5, documento: "requisitos", prazo: null }, "O próximo é o Documento de Requisitos.", "Fase 5, Levantamento de Requisitos", "Começar", "/documentos/requisitos"],
+    [{ tipo: "continuar", fase: 5, documento: "requisitos", prazo: null }, "O seu Documento de Requisitos está em preenchimento.", "Fase 5, Levantamento de Requisitos", "Continuar", "/documentos/requisitos"],
+    [
+      { tipo: "parecer", fase: null, documento: "levantamento", prazo: "2099-01-15" },
+      "O parecer do seu Levantamento Técnico chegou, com orientações para os ajustes.",
+      "Levantamento Técnico",
+      "Ver parecer",
+      "/documentos/levantamento/parecer",
+    ],
+  ] as const)("nos outros dois documentos, o texto, a fase ou o nome, e a ação: %o", async (proximo, texto, lugar, acao, destino) => {
+    avanco.atual = avancoCom(proximo)
+    await abrirMapa()
+    const bloco = within(await passo())
+    expect(bloco.getByText(texto)).toBeInTheDocument()
+    expect(bloco.getByText(lugar)).toBeInTheDocument()
+    expect(bloco.getByRole("link", { name: acao })).toHaveAttribute("href", destino)
+    expect(etiquetas()[4]).toBe(proximo.fase ? "Próximo passo" : "")
+  })
+
   it("quando depende do CriarCE, diz quem registra, sem ação", async () => {
-    avanco.atual = avancoCom({ tipo: "criarce", fase: 3, prazo: null }, { 1: "Fundamentos de Hardware", 2: "Problema e Cliente" })
+    avanco.atual = avancoCom({ tipo: "criarce", fase: 3, documento: null, prazo: null }, { 1: "Fundamentos de Hardware", 2: "Problema e Cliente" })
     await abrirMapa()
     const bloco = within(await passo())
     expect(bloco.getByText("A equipe do CriarCE registra esta conclusão.")).toBeInTheDocument()

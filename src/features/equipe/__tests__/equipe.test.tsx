@@ -5,10 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import EquipePage from "@/app/equipe/page"
 import type { Convite } from "@/features/convite/enviados"
 import { EquipeDaApi } from "@/features/equipe/components/EquipeDaApi"
-import type { Equipe, Pessoa } from "@/features/equipe/tipos"
+import type { Equipe, LeituraEquipe, Pessoa } from "@/features/equipe/tipos"
 import { jornada, resposta } from "@/features/jornada/__tests__/api-falsa"
 import { planoPadrao } from "@/features/plano/schema"
-import { comToken, expirarSessao, pedidoDeDocumentos, responderDocumento, responderToken } from "@/lib/__tests__/com-token"
+import { comToken, expirarSessao, pedidoDeDocumentos, responderDocumento, responderLista, responderToken } from "@/lib/__tests__/com-token"
 import { renovarToken } from "@/lib/api"
 import { usePlanStore } from "@/stores/usePlanStore"
 
@@ -59,7 +59,7 @@ const paraIntegrante = () =>
   equipe({ representante: false, convites: null, pessoas: [{ ...caio, voce: false }, { ...bruna, voce: true }] })
 
 /** O que o servidor tem gravado; cada teste troca o que precisar. */
-let servidor: { equipe: Equipe | null; documentos: { id: string; nome: string }[]; jornada: typeof jornada | null }
+let servidor: { equipe: Equipe | null; documentos: LeituraEquipe["documentos"]; jornada: typeof jornada | null }
 let aoPostar: (url: string) => unknown
 
 let aoGravar: () => unknown
@@ -168,14 +168,15 @@ describe("leitura", () => {
 describe("antes de criar", () => {
   it("mostra o Ivo, o que muda e os documentos, e só cria com o clique", async () => {
     servidor.documentos = [
-      { id: "d1", nome: "Horta Viva" },
-      { id: "d2", nome: "Irrigação por sensores" },
+      { id: "d1", nome: "Horta Viva", tipo: "plano" },
+      { id: "d2", nome: "Irrigação por sensores", tipo: "plano" },
+      { id: "requisitos", nome: "Documento de Requisitos", tipo: "requisitos" },
     ]
     await abrir(null)
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Equipe da Horta Viva")
     expect(screen.getByText("Ivo Criativo")).toBeInTheDocument()
     const itens = within(secao("Documentos que passam a ser da equipe")).getAllByRole("listitem")
-    expect(itens.map((i) => i.textContent)).toEqual(["Plano de Negócios: Horta Viva", "Plano de Negócios: Irrigação por sensores"])
+    expect(itens.map((i) => i.textContent)).toEqual(["Plano de Negócios: Horta Viva", "Plano de Negócios: Irrigação por sensores", "Documento de Requisitos"])
     expect(postados()).toEqual([])
 
     aoPostar = () => resposta(201, equipe())
@@ -342,7 +343,7 @@ describe("confirmações", () => {
     ["encerrar", formada, "Encerrar: Bruna Reis", "Encerrar a participação de Bruna Reis?", "Os documentos ficam com a equipe. Bruna volta aos que trouxe, como estavam no dia da entrada.", "Encerrar participação"],
     ["representar", formada, "Passar representação: Bruna Reis", "Passar a representação a Bruna Reis?", "Bruna passa a convidar colegas e a encerrar participações. Você continua na equipe, como integrante.", "Passar representação"],
     ["sair", paraIntegrante, "Sair da equipe", "Sair da equipe da Maré Clara?", "Os documentos ficam com a equipe. Você volta aos que trouxe, como estavam no dia da entrada.", "Sair da equipe"],
-    ["desfazer", equipe, "Desfazer equipe", "Desfazer a equipe da Maré Clara?", "Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam.", "Desfazer equipe"],
+    ["desfazer", equipe, "Desfazer equipe", "Desfazer a equipe da Maré Clara?", "Os documentos voltam para a sua conta, no estado mais recente. Se você guardou um do mesmo tipo ao entrar, vale o da equipe. Os convites pendentes e o vínculo com o mentor terminam.", "Desfazer equipe"],
   ]
 
   it.each(casos)("%s diz o efeito, e Esc volta ao botão sem agir", async (_nome, lida, abre, titulo, efeito, acao) => {
@@ -358,13 +359,14 @@ describe("confirmações", () => {
   })
 
   it.each([
-    ["com um envio", () => responderDocumento({ enviadoEm: "2026-12-20T12:00:00.000Z" })],
-    ["sem a leitura dos documentos", () => pedidoDeDocumentos.mockImplementation(async () => resposta(503))],
-  ])("desfazer, %s, diz que o histórico fica com a equipe", async (_, preparar) => {
+    ["com um envio", () => responderDocumento({ enviadoEm: "2026-12-20T12:00:00.000Z" }), "Envios, pareceres e fases concluídas"],
+    ["com uma lista recebida", () => responderLista("2026-12-20T12:00:00.000Z"), "Envios, pareceres, listas de compras e fases concluídas"],
+    ["sem a leitura dos documentos", () => pedidoDeDocumentos.mockImplementation(async () => resposta(503)), "Envios, pareceres, listas de compras e fases concluídas"],
+  ])("desfazer, %s, diz que o histórico fica com a equipe", async (_, preparar, oQueFica) => {
     preparar()
     await abrir(equipe())
     await clicar("Desfazer equipe")
-    expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(/terminam\. Envios, pareceres e fases concluídas ficam guardados com esta equipe e não passam à próxima\.$/)
+    expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(new RegExp(`terminam\\. ${oQueFica} ficam guardados com esta equipe e não passam à próxima\\.$`))
   })
 
   const confirmar = async (abre: string, acao: string) => {

@@ -37,12 +37,26 @@ const respostaDeConta = (status: number, conta: Partial<Conta> = {}) => ({
 export const pedidoDeConta = vi.fn(async () => respostaDeConta(200))
 export const responderConta = (status: number, conta?: Partial<Conta>) => pedidoDeConta.mockImplementation(async () => respostaDeConta(status, conta))
 
-const semEnvio = { tipo: "plano", situacao: "em-preenchimento", planoId: null, enviadoEm: null, prazo: null, mentor: null, representante: null, impedimento: "sem_equipe" }
+type Documento = { tipo?: string; situacao?: string } & Record<string, unknown>
+const semEnvio = { planoId: null, enviadoEm: null, prazo: null, mentor: null, representante: null, impedimento: "sem_equipe" }
+const DOCUMENTOS: Documento[] = [
+  { tipo: "plano", situacao: "em-preenchimento", ...semEnvio },
+  { tipo: "requisitos", situacao: "nao-iniciado", ...semEnvio },
+  { tipo: "levantamento", situacao: "nao-iniciado", ...semEnvio },
+]
+const respostaDeDocumentos = (mudancas: Documento[], avisoPorEmail: boolean, enviadaEm: string | null = null) => ({
+  ok: true,
+  status: 200,
+  json: async () => ({ documentos: DOCUMENTOS.map((lido) => ({ ...lido, ...mudancas.find(({ tipo = "plano" }) => tipo === lido.tipo) })), avisoPorEmail, lista: { situacao: enviadaEm ? "recebida" : "aguardando", enviadaEm } }),
+})
 
-/** Resposta de `/api/documentos`, lida nas telas do plano. Sem ajuste, nada foi enviado. */
-export const pedidoDeDocumentos = vi.fn(async (): Promise<unknown> => ({ ok: true, status: 200, json: async () => ({ documentos: [semEnvio], avisoPorEmail: false }) }))
-export const responderDocumento = (documento: object = {}, avisoPorEmail = false) =>
-  pedidoDeDocumentos.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({ documentos: [{ ...semEnvio, ...documento }], avisoPorEmail }) }))
+/** Resposta de `/api/documentos`, com os três documentos. Sem ajuste, nada foi enviado. */
+export const pedidoDeDocumentos = vi.fn(async (): Promise<unknown> => respostaDeDocumentos([], false))
+export const responderDocumentos = (...mudancas: Documento[]) => pedidoDeDocumentos.mockImplementation(async () => respostaDeDocumentos(mudancas, false))
+/** O último envio da Lista de Compras. */
+export const responderLista = (enviadaEm: string) => pedidoDeDocumentos.mockImplementation(async () => respostaDeDocumentos([], false, enviadaEm))
+/** Muda um deles, por padrão o plano. */
+export const responderDocumento = (documento: Documento = {}, avisoPorEmail = false) => pedidoDeDocumentos.mockImplementation(async () => respostaDeDocumentos([documento], avisoPorEmail))
 
 /**
  * Separa `/auth/token`, `/api/conta` e `/api/documentos` do mock do teste, que segue contando só os outros pedidos.

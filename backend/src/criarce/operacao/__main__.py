@@ -1,4 +1,5 @@
-"""Os comandos de `python -m criarce.operacao`: `migrar`, `importar`, `vincular`, `administrador` e `desfazer-equipe`."""
+"""Os comandos de `python -m criarce.operacao`: `migrar`, `importar`, `vincular`, `administrador`,
+`desfazer-equipe` e `testar-precos`."""
 
 import asyncio
 import os
@@ -14,6 +15,7 @@ from criarce.operacao.desfazer_equipe import desfazer_equipe_de
 from criarce.operacao.importar import ids_do_diretorio, importar_planos, ler_arquivo
 from criarce.operacao.legados import migrar_legados
 from criarce.operacao.migrar import migrar
+from criarce.operacao.testar_precos import testar_precos
 from criarce.operacao.vincular import dono_por_email, vincular_plano
 from criarce.planos.schema import Plano
 from criarce.portfolio import semear_portfolio
@@ -148,6 +150,10 @@ async def _desfazer_equipe(email: str = "") -> int:
     return 0
 
 
+async def _testar_precos() -> int:
+    return 1 if await testar_precos() else 0
+
+
 # O comando, o começo da mensagem de erro e o máximo de argumentos.
 _COMANDOS = {
     "migrar": (_migrar, "Preparo interrompido", 0),
@@ -155,6 +161,7 @@ _COMANDOS = {
     "vincular": (_vincular, "Vínculo não concluído", 2),
     "administrador": (_administrador, "Administrador não alterado", 2),
     "desfazer-equipe": (_desfazer_equipe, "Equipe não desfeita", 1),
+    "testar-precos": (_testar_precos, "Teste não realizado", 0),
 }
 
 
@@ -164,9 +171,9 @@ def main(argumentos: list[str]) -> int:
     if not comando or len(resto) > maximo:
         print(
             f"Uso: npm run db:migrar | db:importar -- [e-mail] | db:vincular -- {_VINCULAR} "
-            f"| db:administrador -- {_ADMINISTRADOR} | db:desfazer-equipe -- {_DESFAZER} "
+            f"| db:administrador -- {_ADMINISTRADOR} | db:desfazer-equipe -- {_DESFAZER} | testar:precos "
             f"(nos containers, {_COMANDO} migrar | importar [e-mail] | vincular {_VINCULAR} "
-            f"| administrador {_ADMINISTRADOR} | desfazer-equipe {_DESFAZER})",
+            f"| administrador {_ADMINISTRADOR} | desfazer-equipe {_DESFAZER} | testar-precos)",
             file=sys.stderr,
         )
         return 2

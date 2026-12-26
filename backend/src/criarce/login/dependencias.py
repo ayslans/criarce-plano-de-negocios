@@ -73,10 +73,10 @@ async def _acesso_atual(
 AcessoAtual = Annotated[Acesso | None, Depends(_acesso_atual)]
 
 
-def _conferir(acesso: Acesso, tipo: Tipo) -> Acesso:
+def _conferir(acesso: Acesso, *tipos: Tipo) -> Acesso:
     if acesso.encerrado:
         raise ContaInativaError
-    if acesso.tipo != tipo:
+    if acesso.tipo not in tipos:
         raise HTTPException(403, "Sua conta não tem acesso a esta área.")
     return acesso
 
@@ -84,6 +84,11 @@ def _conferir(acesso: Acesso, tipo: Tipo) -> Acesso:
 # Sem login, a única conta é a local, de startup.
 async def _acesso_startup(acesso: AcessoAtual) -> Acesso | None:
     return _conferir(acesso, "startup") if acesso else None
+
+
+# A startup pede sugestões de texto, e o mentor, a pesquisa de preços.
+async def _acesso_a_ia(acesso: AcessoAtual) -> Acesso | None:
+    return _conferir(acesso, "startup", "mentor") if acesso else None
 
 
 # Sem login, as áreas de mentor e do CriarCE não existem.
@@ -97,5 +102,6 @@ def _so(tipo: Tipo) -> Callable[[Acesso | None], Awaitable[Acesso]]:
 
 
 AcessoStartup = Annotated[Acesso | None, Depends(_acesso_startup)]
+AcessoIa = Annotated[Acesso | None, Depends(_acesso_a_ia)]
 AcessoMentor = Annotated[Acesso, Depends(_so("mentor"))]
 AcessoCriarce = Annotated[Acesso, Depends(_so("criarce"))]

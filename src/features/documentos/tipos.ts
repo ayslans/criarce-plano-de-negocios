@@ -9,11 +9,14 @@ export const nomesDocumento: Record<TipoDocumento, string> = {
   levantamento: "Levantamento Técnico",
 }
 
+/** Os planos têm nome próprio. Os outros são únicos, e o nome é o do tipo. */
+export const nomeCompleto = ({ tipo, nome }: { tipo: TipoDocumento; nome: string }) => (tipo === "plano" ? `${nomesDocumento.plano}: ${nome}` : nomesDocumento[tipo])
+
 /** `prazo` em AAAA-MM-DD, só nos ajustes. `data`: um dia, no protótipo, ou um instante, na API. */
 export type Parecer = { id: string; resultado: "aceito" | "ajustes"; orientacao: string; prazo: string | null; autoria: string; data: string }
 
 export type DocumentoDaJornada = {
-  tipo: "plano"
+  tipo: TipoDocumento
   situacao: Situacao
   /** Nulo até o primeiro envio: antes dele, a representante ainda não escolheu o plano da jornada. */
   planoId: string | null
@@ -25,6 +28,20 @@ export type DocumentoDaJornada = {
   impedimento: Impedimento | null
 }
 
-export type Documentos = { documentos: DocumentoDaJornada[]; avisoPorEmail: boolean }
+export type Documentos = {
+  documentos: DocumentoDaJornada[]
+  avisoPorEmail: boolean
+  /** `enviadaEm`: o último envio da Lista de Compras, nulo enquanto a startup aguarda. */
+  lista: { situacao: "aguardando" | "recebida"; enviadaEm: string | null }
+}
 
 export const editavel = (situacao: Situacao): boolean => situacao !== "em-avaliacao" && situacao !== "aceito"
+
+export type NaOrdem = { tipo: TipoDocumento; situacao: Situacao; prazo: string | null }
+
+/** O que fazer primeiro: ajustes, pelo prazo mais próximo; em preenchimento; não iniciado. Nulo com tudo em dia. */
+export function ordemDoIvo<T extends NaOrdem>(documentos: T[]): T | null {
+  const com = (situacao: Situacao) => documentos.filter((d) => d.situacao === situacao)
+  const [urgente] = com("ajustes").sort((a, b) => (a.prazo ?? "").localeCompare(b.prazo ?? ""))
+  return urgente ?? com("em-preenchimento").at(0) ?? com("nao-iniciado").at(0) ?? null
+}

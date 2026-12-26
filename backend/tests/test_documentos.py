@@ -12,14 +12,16 @@ import pytest
 from conftest import Cliente, Con, Entrar, Subir, em_fila, formar_equipe, participar, sair_da_equipe
 from test_rotas_mentor import SEM_VINCULO, Pessoa, ler, listar, mentorar, vincular
 
-from criarce.banco import Pool, assumir_mentor, com_conta, conexao
+from criarce.banco import Pool, assumir_mentor, conexao
+from criarce.documentos import DA_STARTUP
 from criarce.documentos.ciclo import Ciclo, Envio, ParecerDado, Resultado, ler_ciclo
-from criarce.documentos.pareceres import PedidoDeParecer, hoje, registrar
-from criarce.documentos.repositorio import enviar as enviar_documento
+from criarce.documentos.pareceres import hoje
+from criarce.documentos.textos import SECOES
 from criarce.equipes.repositorio import desfazer_equipe
 from criarce.erros import Conflito, NaoEncontrado
+from criarce.planos.repositorio import RepositorioPlanos
 from criarce.seguranca.chaves import Chaves, account_hash
-from criarce.seguranca.conta import abrir_conta_da_equipe, sujeito_da_equipe, travar_pessoas
+from criarce.seguranca.conta import sujeito_da_equipe, travar_pessoas
 
 AGORA = datetime(2026, 12, 25, 12, tzinfo=UTC)
 PLANO, OUTRO_PLANO = UUID(int=1), UUID(int=2)
@@ -182,6 +184,24 @@ async def test_outro_plano_continua_livre(ana: Cliente, con: Con) -> None:
     assert (await capa(ana, outro_id, outro)).status_code == 200
 
 
+async def test_depois_do_envio_o_resumo_e_o_do_plano_da_jornada(
+    entrar: Entrar, con: Con, pool: Pool, chaves: Chaves
+) -> None:
+    ana, acesso, _ = await entrar("ana@exemplo.com")
+    repositorio = RepositorioPlanos(pool, chaves, acesso)
+    assert await repositorio.sumario() is None
+    versoes = {}
+    for resumo in ("Da jornada", "Alterado depois"):
+        plano = (await ana.criar({"nome": resumo})).json()
+        r = await ana.salvar(plano["id"], "sumario", {**plano["sumario"], "resumoNegocio": resumo})
+        versoes[resumo] = r.headers["plano-versao"]
+    sumario = await repositorio.sumario()
+    assert sumario and sumario.resumoNegocio == "Alterado depois"
+    await enviar(con, versoes["Da jornada"])
+    sumario = await repositorio.sumario()
+    assert sumario and sumario.resumoNegocio == "Da jornada"
+
+
 async def test_repeticao_na_pausa_devolve_o_original(ana: Cliente, con: Con) -> None:
     plano_id, versao = await criar(ana)
     gravado = await capa(ana, plano_id, versao, chave=CHAVE)
@@ -218,6 +238,7 @@ async def test_o_ciclo_lido_e_o_do_ultimo_envio_e_de_um_so_tipo(ana: Cliente, co
 
 URL = "/api/documentos"
 ENVIAR = f"{URL}/plano/envio"
+OS_TRES = pytest.mark.parametrize("tipo", DA_STARTUP)
 VAZIO = {
     "tipo": "plano",
     "situacao": "nao-iniciado",
@@ -255,7 +276,20 @@ async def equipe(entrar: Entrar, con: Con, pool: Pool, chaves: Chaves) -> Equipe
     return Equipe(equipe_id, ana, bia, helena)
 
 
-async def completo(cliente: Cliente, nome: str = "A") -> tuple[str, str]:
+async def gravar_texto(cliente: Cliente, tipo: str, secao: str, texto: str, base: str | None) -> httpx.Response:
+    return await cliente.gravar("PATCH", f"{URL}/{tipo}/secoes/{secao}", {"texto": texto, "base": base})
+
+
+type Documento = tuple[str | None, str]
+
+
+async def completo(cliente: Cliente, nome: str = "A", tipo: str = "plano") -> Documento:
+    """O id do plano, que os outros dois não têm, e a versão."""
+    if tipo != "plano":
+        versao = None
+        for secao in SECOES[tipo]:
+            versao = (await gravar_texto(cliente, tipo, secao, f"Texto de {secao}", versao)).json()["versao"]
+        return None, versao
     plano_id, _ = await criar(cliente, nome)
     await cliente.salvar(plano_id, "sumario", {"resumoNegocio": "Boias para a pesca artesanal"})
     r = await cliente.salvar(plano_id, "financeiro", FINANCEIRO)
@@ -263,17 +297,34 @@ async def completo(cliente: Cliente, nome: str = "A") -> tuple[str, str]:
     return plano_id, r.headers["plano-versao"]
 
 
+async def editar(cliente: Cliente, documento: Documento, texto: str = "Sol", tipo: str = "plano") -> httpx.Response:
+    plano_id, versao = documento
+    if tipo == "plano":
+        return await capa(cliente, plano_id, versao, texto)
+    return await gravar_texto(cliente, tipo, SECOES[tipo][0], texto, versao)
+
+
+async def abrir(cliente: Cliente, documento: Documento, tipo: str) -> Any:
+    """O conteúdo, como a startup o lê."""
+    if tipo == "plano":
+        return (await cliente.abrir(documento[0])).json()
+    lido = (await cliente.http.get(f"{URL}/{tipo}", headers=cliente.headers)).json()
+    return {campo: lido[campo] for campo in ("secoes", "atualizadoEm")}
+
+
 async def pedir_envio(
-    cliente: Cliente, plano_id: str, versao: str, chave: str | None = "", url: str = ENVIAR
+    cliente: Cliente, plano_id: str | None, versao: str, chave: str | None = "", tipo: str = "plano"
 ) -> httpx.Response:
-    return await cliente.gravar("POST", url, {"planoId": plano_id, "versao": versao}, chave)
+    corpo = {"planoId": plano_id, "versao": versao} if plano_id else {"versao": versao}
+    return await cliente.gravar("POST", f"{URL}/{tipo}/envio", corpo, chave)
 
 
-async def ler_documento(cliente: Cliente) -> Any:
+async def ler_documento(cliente: Cliente, tipo: str = "plano") -> Any:
     r = await cliente.http.get(URL, headers=cliente.headers)
     assert (r.status_code, r.headers["cache-control"]) == (200, "no-store")
-    (documento,) = r.json()["documentos"]
-    return documento
+    documentos = {documento["tipo"]: documento for documento in r.json()["documentos"]}
+    assert list(documentos) == ["plano", "requisitos", "levantamento"]
+    return documentos[tipo]
 
 
 async def recusa(pedido: Awaitable[httpx.Response]) -> tuple[int, str]:
@@ -410,11 +461,74 @@ async def test_pedido_fora_do_formato(equipe: Equipe) -> None:
     plano_id, versao = await completo(ana)
     assert (await pedir_envio(ana, plano_id, versao, None)).status_code == 400
     assert (await ana.gravar("POST", ENVIAR, {"planoId": plano_id})).status_code == 400
-    for tipo in ("requisitos", "PLANO", "x"):
-        assert (await pedir_envio(ana, plano_id, versao, url=f"{URL}/{tipo}/envio")).status_code == 404
+    for tipo in ("lista", "PLANO", "x"):
+        assert (await pedir_envio(ana, plano_id, versao, tipo=tipo)).status_code == 404
     for desconhecido in ("nao-existe", "a.b"):
         assert (await pedir_envio(ana, desconhecido, versao)).status_code == 404
     assert (await Cliente(ana.http).http.get(URL)).status_code == 401
+
+
+@pytest.mark.parametrize("tipo", list(SECOES))
+async def test_o_envio_de_um_texto_confere_o_pedido_as_secoes_e_a_versao(tipo: str, equipe: Equipe, con: Con) -> None:
+    ana, bia = equipe.ana[0], equipe.bia[0]
+    primeira, *outras = SECOES[tipo]
+    r = await pedir_envio(ana, None, f"{uuid4()}.1", tipo=tipo)
+    assert (r.status_code, r.json()) == (404, {"erro": "Documento não encontrado."})
+    versao = (await gravar_texto(ana, tipo, primeira, "A", None)).json()["versao"]
+    r = await pedir_envio(ana, None, versao, tipo=tipo)
+    assert (r.status_code, r.json()) == (
+        409,
+        {"erro": "O documento ainda tem seções a preencher.", "motivo": "documento_incompleto"},
+    )
+    for secao in outras:
+        lida, versao = versao, (await gravar_texto(bia, tipo, secao, "B", versao)).json()["versao"]
+    r = await pedir_envio(ana, None, lida, tipo=tipo)
+    assert (r.status_code, r.json()) == (
+        409,
+        {"erro": "Um colega atualizou o documento. Confira o texto e envie de novo.", "motivo": "documento_alterado"},
+    )
+    # O documento é um só: não há plano a escolher.
+    assert (await pedir_envio(ana, "p1", versao, tipo=tipo)).status_code == 400
+    assert (await pedir_envio(bia, None, versao, tipo=tipo)).status_code == 403
+    assert await total_de_envios(con) == 0
+    enviados = [await pedir_envio(ana, None, versao, CHAVE, tipo) for _ in range(2)]
+    assert [(r.status_code, r.json()["situacao"], r.json()["planoId"]) for r in enviados] == [
+        (201, "em-avaliacao", None)
+    ] * 2
+    assert await total_de_envios(con) == 1
+
+
+async def test_tres_documentos_independentes(equipe: Equipe) -> None:
+    ana = equipe.ana[0]
+    versoes = {tipo: await completo(ana, tipo=tipo) for tipo in DA_STARTUP}
+
+    async def situacoes() -> list[str]:
+        return [(await ler_documento(ana, tipo))["situacao"] for tipo in DA_STARTUP]
+
+    async def editaveis() -> list[str]:
+        livres = []
+        for tipo in DA_STARTUP:
+            r = await editar(ana, versoes[tipo], str(uuid4()), tipo)
+            if r.status_code == 200:
+                livres.append(tipo)
+                versoes[tipo] = (versoes[tipo][0], r.headers.get("plano-versao") or r.json()["versao"])
+            else:
+                assert r.json() == EM_AVALIACAO
+        return livres
+
+    async def mandar(tipo: str) -> None:
+        assert (await pedir_envio(ana, *versoes[tipo], tipo=tipo)).status_code == 201
+
+    await mandar("requisitos")
+    assert await editaveis() == ["plano", "levantamento"]
+    await mandar("plano")
+    assert await editaveis() == ["levantamento"]
+    await mandar("levantamento")
+    assert (await situacoes(), await editaveis()) == (["em-avaliacao"] * 3, [])
+    assert (await dar_parecer(equipe, tipo="requisitos")).status_code == 201
+    assert await situacoes() == ["em-avaliacao", "ajustes", "em-avaliacao"]
+    assert await editaveis() == ["requisitos"]
+    assert [len(await ler_pareceres(ana, tipo)) for tipo in DA_STARTUP] == [0, 1, 0]
 
 
 async def test_o_aviso_por_email_so_e_prometido_com_o_envio_configurado(equipe: Equipe, subir: Subir) -> None:
@@ -422,7 +536,11 @@ async def test_o_aviso_por_email_so_e_prometido_com_o_envio_configurado(equipe: 
         http = await subir(**env)
         assert (await http.get(URL, headers=equipe.ana[0].headers)).json()["avisoPorEmail"] == esperado
     sem_login = await subir(AUTH_DESATIVADA="1")
-    assert (await sem_login.get(URL)).json() == {"documentos": [VAZIO], "avisoPorEmail": False}
+    assert (await sem_login.get(URL)).json() == {
+        "documentos": [{**VAZIO, "tipo": tipo} for tipo in ("plano", "requisitos", "levantamento")],
+        "lista": {"situacao": "aguardando", "enviadaEm": None},
+        "avisoPorEmail": False,
+    }
 
 
 # As filas do envio
@@ -539,26 +657,31 @@ def do_mentor(equipe: Equipe, tipo: str = "plano") -> str:
     return f"/api/mentor/startups/{equipe.id}/documentos/{tipo}"
 
 
-async def ler_do_mentor(equipe: Equipe, mentor: Pessoa | None = None) -> Any:
-    r = await ler((mentor or equipe.helena)[0], do_mentor(equipe))
+async def ler_do_mentor(equipe: Equipe, mentor: Pessoa | None = None, tipo: str = "plano") -> Any:
+    r = await ler((mentor or equipe.helena)[0], do_mentor(equipe, tipo))
     assert r.status_code == 200
     return r.json()
 
 
 async def dar_parecer(
-    equipe: Equipe, resultado: str = "ajustes", mentor: Pessoa | None = None, chave: str | None = "", **campos: Any
+    equipe: Equipe,
+    resultado: str = "ajustes",
+    mentor: Pessoa | None = None,
+    chave: str | None = "",
+    tipo: str = "plano",
+    **campos: Any,
 ) -> httpx.Response:
     """Com o envio e o último parecer que a tela acabou de ler."""
     if "envioId" not in campos:
-        lido = await ler_do_mentor(equipe, mentor)
+        lido = await ler_do_mentor(equipe, mentor, tipo)
         visto = lido["pareceres"][0]["id"] if lido["pareceres"] else None
         campos = {"envioId": lido["envioId"], "parecerVisto": visto} | campos
     corpo = {"resultado": resultado, "orientacao": "Reveja o preço.", "prazo": daqui_a(10)} | campos
-    return await (mentor or equipe.helena)[0].gravar("POST", f"{do_mentor(equipe)}/pareceres", corpo, chave)
+    return await (mentor or equipe.helena)[0].gravar("POST", f"{do_mentor(equipe, tipo)}/pareceres", corpo, chave)
 
 
-async def ler_pareceres(cliente: Cliente) -> Any:
-    r = await ler(cliente, f"{URL}/plano/pareceres")
+async def ler_pareceres(cliente: Cliente, tipo: str = "plano") -> Any:
+    r = await ler(cliente, f"{URL}/{tipo}/pareceres")
     assert r.status_code == 200
     return r.json()["pareceres"]
 
@@ -574,28 +697,32 @@ async def enviado(equipe: Equipe) -> tuple[str, str]:
     return plano
 
 
-async def test_percurso_do_parecer_com_a_mesma_situacao_nos_dois_lados(equipe: Equipe, con: Con) -> None:
+@OS_TRES
+async def test_percurso_do_parecer_com_a_mesma_situacao_nos_dois_lados(tipo: str, equipe: Equipe) -> None:
     ana, bia = equipe.ana[0], equipe.bia[0]
 
     async def conferir(situacao: str, prazo: str | None = None) -> Any:
-        lido, documento = await ler_do_mentor(equipe), await ler_documento(ana)
-        ((cartao,),) = [startup["documentos"] for startup in await listar(equipe.helena[0])]
+        lido, documento = await ler_do_mentor(equipe, tipo=tipo), await ler_documento(ana, tipo)
+        (startup,) = await listar(equipe.helena[0])
+        assert [d["tipo"] for d in startup["documentos"]] == list(DA_STARTUP)
+        cartao = next(d for d in startup["documentos"] if d["tipo"] == tipo)
         assert cartao == {campo: documento[campo] for campo in ("tipo", "situacao", "enviadoEm", "prazo")}
         assert (lido["startup"], lido["situacao"], lido["enviadoEm"]) == ("Maré Clara", situacao, cartao["enviadoEm"])
         assert (documento["situacao"], documento["prazo"]) == (situacao, prazo)
         assert (lido["conteudo"] is not None) == (situacao in ("em-avaliacao", "aceito"))
-        assert await ler_pareceres(ana) == await ler_pareceres(bia) == lido["pareceres"]
+        assert await ler_pareceres(ana, tipo) == await ler_pareceres(bia, tipo) == lido["pareceres"]
         return lido
 
     assert (await conferir("nao-iniciado"))["envioId"] is None
-    plano_id, versao = await completo(ana)
+    documento = await completo(ana, tipo=tipo)
     assert (await conferir("em-preenchimento"))["envioId"] is None
 
-    assert (await pedir_envio(ana, plano_id, versao)).status_code == 201
-    assert (await conferir("em-avaliacao"))["conteudo"] == (await ana.abrir(plano_id)).json()
+    assert (await pedir_envio(ana, *documento, tipo=tipo)).status_code == 201
+    assert (await conferir("em-avaliacao"))["conteudo"] == await abrir(ana, documento, tipo)
+    assert (await editar(bia, documento, "Estrela", tipo)).json() == EM_AVALIACAO
 
     orientacao = "Explique o <b>preço</b>.\n\nCompare com dois concorrentes."
-    r = await dar_parecer(equipe, orientacao=f"  {orientacao}\n", prazo=daqui_a(5))
+    r = await dar_parecer(equipe, tipo=tipo, orientacao=f"  {orientacao}\n", prazo=daqui_a(5))
     assert r.status_code == 201
     lido = await conferir("ajustes", daqui_a(5))
     assert r.json() == lido
@@ -610,21 +737,24 @@ async def test_percurso_do_parecer_com_a_mesma_situacao_nos_dois_lados(equipe: E
     }
 
     # A correção também pode encurtar o prazo, até hoje.
-    assert (await dar_parecer(equipe, prazo=daqui_a(0))).status_code == 201
+    assert (await dar_parecer(equipe, tipo=tipo, prazo=daqui_a(0))).status_code == 201
     await conferir("ajustes", daqui_a(0))
 
-    gravado = await capa(bia, plano_id, versao, "Estrela")
-    assert (await pedir_envio(ana, plano_id, gravado.headers["plano-versao"])).status_code == 201
-    assert (await conferir("em-avaliacao"))["conteudo"]["capa"]["empresa"] == "Estrela"
+    r = await editar(bia, documento, "Estrela", tipo)
+    documento = (documento[0], r.headers.get("plano-versao") or r.json()["versao"])
+    assert (await pedir_envio(ana, *documento, tipo=tipo)).status_code == 201
+    conteudo = (await conferir("em-avaliacao"))["conteudo"]
+    assert (conteudo["capa"]["empresa"] if tipo == "plano" else conteudo["secoes"][SECOES[tipo][0]]) == "Estrela"
 
-    assert (await dar_parecer(equipe, "aceito", orientacao="Bom trabalho.")).status_code == 201
+    assert (await dar_parecer(equipe, "aceito", tipo=tipo, orientacao="Bom trabalho.")).status_code == 201
     assert (await conferir("aceito"))["pareceres"][0]["prazo"] is None
+    assert (await editar(ana, documento, "Lua", tipo)).json() == JA_ACEITO
 
     # Reabrir é pedir ajustes depois do aceite.
-    assert (await dar_parecer(equipe, prazo=daqui_a(20))).status_code == 201
+    assert (await dar_parecer(equipe, tipo=tipo, prazo=daqui_a(20))).status_code == 201
     lido = await conferir("ajustes", daqui_a(20))
     assert [p["resultado"] for p in lido["pareceres"]] == ["ajustes", "aceito", "ajustes", "ajustes"]
-    assert (await capa(ana, plano_id, gravado.headers["plano-versao"])).status_code == 200
+    assert (await editar(ana, documento, "Lua", tipo)).status_code == 200
 
 
 CAMPOS = [
@@ -673,7 +803,7 @@ async def test_o_parecer_exige_o_envio_e_o_historico_atuais(equipe: Equipe, con:
     assert (await pedir_envio(equipe.ana[0], *plano)).status_code == 201
     assert await recusa(dar_parecer(equipe, "aceito", envioId=primeiro)) == (409, "documento_alterado")
     assert await total_de_pareceres(con) == 1
-    for tipo in ("requisitos", "x"):
+    for tipo in ("lista", "x"):
         assert (await ler(helena, do_mentor(equipe, tipo))).status_code == 404
         r = await helena.gravar("POST", f"{do_mentor(equipe, tipo)}/pareceres", {})
         assert r.status_code == 404
@@ -740,55 +870,6 @@ async def test_a_orientacao_fica_cifrada_e_fora_dos_registros(
     assert not [s for s in ("enseada", "Helena", "exemplo.com") if s in gravado + caplog.text]
 
 
-async def test_segundo_tipo_percorre_o_ciclo(equipe: Equipe, con: Con, pool: Pool, chaves: Chaves) -> None:
-    """As mesmas funções, com outro tipo: a entrega 4 acrescenta documentos sem mudar as transições."""
-    (ana, acesso), helena = equipe.ana, equipe.helena[1].usuario_id
-    plano_id, versao = await completo(ana)
-    conta = await abrir_conta_da_equipe(pool, chaves, equipe.id, equipe.helena[1])
-
-    async def ciclo(tipo: str = "simulado") -> Ciclo:
-        async with com_conta(pool, conta.account_hash) as na_conta:
-            return await ler_ciclo(na_conta, conta.account_hash, tipo)
-
-    async def mandar() -> None:
-        await enviar_documento(pool, chaves, acesso, "simulado", plano_id, versao, str(uuid4()))
-
-    async def responder(resultado: Resultado) -> None:
-        lido = await ciclo()
-        assert lido.envio
-        campos = {"orientacao": "Reveja.", "prazo": daqui_a(5) if resultado == "ajustes" else None}
-        visto = lido.parecer.id if lido.parecer else None
-        pedido = PedidoDeParecer.model_validate(
-            {"resultado": resultado, "envioId": lido.envio.id, "parecerVisto": visto, **campos}
-        )
-        await registrar(pool, conta, helena, "simulado", pedido, str(uuid4()), False)
-
-    situacoes = [(await ciclo()).situacao(True)]
-    await mandar()
-    situacoes.append((await ciclo()).situacao(True))
-    assert (await capa(ana, plano_id, versao)).json() == EM_AVALIACAO
-    with pytest.raises(Conflito) as pausado:
-        await mandar()
-    await responder("ajustes")
-    situacoes.append((await ciclo()).situacao(True))
-    with pytest.raises(Conflito) as sem_envio:
-        await responder("aceito")
-    editado = await capa(ana, plano_id, versao)
-    assert editado.status_code == 200
-    versao = editado.headers["plano-versao"]
-    await mandar()
-    await responder("aceito")
-    situacoes.append((await ciclo()).situacao(True))
-    assert (await capa(ana, plano_id, versao)).json() == JA_ACEITO
-    await responder("ajustes")
-    situacoes.append((await ciclo()).situacao(True))
-    assert situacoes == ["em-preenchimento", "em-avaliacao", "ajustes", "aceito", "ajustes"]
-    assert (pausado.value.motivo, sem_envio.value.motivo) == ("documento_em_avaliacao", "aguarda_novo_envio")
-    # Cada tipo tem o seu ciclo.
-    assert await ciclo("plano") == Ciclo()
-    assert ((await ler_documento(ana))["situacao"], await ler_pareceres(ana)) == ("em-preenchimento", [])
-
-
 async def test_nome_ilegivel_nao_bloqueia_a_lista(
     equipe: Equipe, entrar: Entrar, con: Con, pool: Pool, chaves: Chaves
 ) -> None:
@@ -804,8 +885,9 @@ async def test_nome_ilegivel_nao_bloqueia_a_lista(
         assert (await ler_do_mentor(equipe))["startup"] == "Nome indisponível"
 
 
+@OS_TRES
 async def test_papel_do_mentor_so_le_a_versao_enviada(
-    equipe: Equipe, entrar: Entrar, con: Con, pool: Pool, chaves: Chaves
+    tipo: str, equipe: Equipe, entrar: Entrar, con: Con, pool: Pool, chaves: Chaves
 ) -> None:
     ana, helena = equipe.ana[0], equipe.helena[1].usuario_id
     outra = await formar_equipe(con, pool, chaves, uuid4())
@@ -817,10 +899,12 @@ async def test_papel_do_mentor_so_le_a_versao_enviada(
             linhas = await app.fetch("select entity_id, version from entities.entity_versions")
         return [f"{linha['entity_id']}.{linha['version']}" for linha in linhas]
 
-    plano_id, primeira = await completo(ana)
+    # Os outros dois, sem envio, ficam sempre fora.
+    documentos = {outro: await completo(ana, tipo=outro) for outro in DA_STARTUP}
+    plano_id, primeira = documentos[tipo]
     assert int(primeira.partition(".")[2]) > 1
     assert await versoes() == []
-    assert (await pedir_envio(ana, plano_id, primeira)).status_code == 201
+    assert (await pedir_envio(ana, plano_id, primeira, tipo=tipo)).status_code == 201
     assert await versoes() == [primeira]
     igor = await mentorar(entrar, con, "igor@exemplo.com")
     await vincular(con, igor, outra)
@@ -828,12 +912,13 @@ async def test_papel_do_mentor_so_le_a_versao_enviada(
     for mentor, equipe_id in ((igor[1].usuario_id, equipe.id), (helena, outra), (igor[1].usuario_id, outra)):
         assert await versoes(mentor, equipe_id) == []
 
-    assert (await dar_parecer(equipe)).status_code == 201
-    segunda = (await capa(ana, plano_id, primeira)).headers["plano-versao"]
+    assert (await dar_parecer(equipe, tipo=tipo)).status_code == 201
+    r = await editar(ana, documentos[tipo], tipo=tipo)
+    segunda = r.headers.get("plano-versao") or r.json()["versao"]
     assert await versoes() == []
-    assert (await pedir_envio(ana, plano_id, segunda)).status_code == 201
+    assert (await pedir_envio(ana, plano_id, segunda, tipo=tipo)).status_code == 201
     assert await versoes() == [segunda]
-    assert (await dar_parecer(equipe, "aceito")).status_code == 201
+    assert (await dar_parecer(equipe, "aceito", tipo=tipo)).status_code == 201
     assert await versoes() == [segunda]
     await con.execute("update vinculos set encerrado_em = now() where mentor_id = $1", helena)
     assert await versoes() == []

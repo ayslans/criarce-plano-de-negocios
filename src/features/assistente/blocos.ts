@@ -8,6 +8,7 @@ import {
   CAMPOS_PROMOCAO,
   VALORES_PRODUTO,
 } from "@/features/estrategico/campos-marketing"
+import type { SecaoDocumento } from "@/features/documentos/secoes"
 import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
 import {
   CAMPOS_CONSUMIDORES_PF,
@@ -28,7 +29,7 @@ export type BlocoAssistido = {
 export type Rascunho = Record<string, string[]>
 
 /** Mudar o texto do consentimento exige uma versão nova, e com ela um novo aceite. */
-export const VERSAO_CONSENTIMENTO = 1
+export const VERSAO_CONSENTIMENTO = 2
 
 // Dados pessoais e financeiros: nunca são enviados à IA.
 const EXCLUIDOS = new Set([
@@ -153,3 +154,8 @@ export const BLOCOS = {
 } satisfies Record<string, BlocoAssistido>
 
 export type BlocoId = keyof typeof BLOCOS
+
+/** Um campo por seção: o `id` é o `campo` dela. */
+export const camposDoDocumento = ({ campo, titulo, orientacao }: SecaoDocumento): CampoAssistido[] => [
+  { id: campo, rotulo: titulo, orientacao: orientar(orientacao, titulo), lista: false },
+]

@@ -24,7 +24,7 @@ export const useLeitura = <T,>(queryKey: QueryKey, queryFn: () => Promise<T>, re
   })
 
 type Props = {
-  leitura: Pick<UseQueryResult, "error" | "isFetching" | "isFetchedAfterMount" | "refetch">
+  leitura: Pick<UseQueryResult, "data" | "error" | "isFetching" | "isFetchedAfterMount" | "refetch">
   variante: TipoConta
   carregando?: string
   falha: string
@@ -32,9 +32,9 @@ type Props = {
 
 /** No lugar da tela enquanto a leitura não chega: carregamento, falha com nova tentativa ou ida à entrada. */
 export function EsperaDaLeitura({ leitura, variante, carregando = "Carregando", falha }: Props) {
-  const { error, isFetching, isFetchedAfterMount, refetch } = leitura
+  const { data, error, isFetching, isFetchedAfterMount, refetch } = leitura
   const sessaoExpirada = error instanceof SessaoExpiradaError
-  const planoPendente = useSessaoExpirada(sessaoExpirada)
+  const pendencia = useSessaoExpirada(sessaoExpirada)
   const tentar = useRef<HTMLButtonElement>(null)
 
   // Só ao montar: já com a falha, ela tomou o lugar de uma tela, que levou o foco junto. Ao abrir a página, a falha vem depois
@@ -43,8 +43,10 @@ export function EsperaDaLeitura({ leitura, variante, carregando = "Carregando", 
     if (document.activeElement === document.body) tentar.current?.focus()
   }, [])
 
+  // Já lida, a tela espera por outra leitura. `null` é a resposta de quem perdeu o acesso.
+  const lida = Boolean(data) && !error
   // A nova tentativa zera o erro: isFetchedAfterMount mantém o aviso e o botão na tela enquanto ela dura.
-  if (!isFetchedAfterMount || (sessaoExpirada && !planoPendente))
+  if (lida || !isFetchedAfterMount || (sessaoExpirada && !pendencia))
     return (
       <main className={CORPO_TELA}>
         <p role="status" className="text-texto-suave">
@@ -57,8 +59,8 @@ export function EsperaDaLeitura({ leitura, variante, carregando = "Carregando", 
     <>
       <BarraJornada variante={variante} />
       <main className={CORPO_TELA}>
-        {sessaoExpirada && planoPendente ? (
-          <AvisoPendencias planoId={planoPendente} />
+        {sessaoExpirada && pendencia ? (
+          <AvisoPendencias pendencia={pendencia} />
         ) : (
           <div role="alert" className="flex flex-col items-start gap-3">
             <p className="text-negativo">{falha}</p>

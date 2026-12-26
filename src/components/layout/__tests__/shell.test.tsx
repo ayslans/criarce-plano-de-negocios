@@ -7,7 +7,9 @@ import DashboardLayout from "@/app/(dashboard)/layout"
 import { BotaoSair } from "@/components/layout/BotaoSair"
 import { SaveStatus } from "@/components/shared/SaveStatus"
 import { WizardNavigation } from "@/components/layout/WizardNavigation"
+import type { ServicoDaLista } from "@/features/lista/tipos"
 import { descartarRascunhos, guardarRascunho, haRascunho } from "@/features/mentor/rascunhos"
+import { listasPorSalvar, mudarItens, receberLista } from "@/stores/useListasStore"
 import { planoPadrao } from "@/features/plano/schema"
 import { analisarCaminho, ETAPAS, proximaTela, telaAnterior, telaPorSlug } from "@/lib/etapas"
 import { comToken, responderToken } from "@/lib/__tests__/com-token"
@@ -333,6 +335,21 @@ describe("Sair", () => {
     expect(chamadas()).toEqual(["POST /auth/logout"])
     expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
     expect(porEnviarAoNavegar).toBe(false)
+  })
+
+  it("com a lista de compras por salvar, Sair grava antes; se falhar, pergunta, e Sair sem salvar a descarta", async () => {
+    const salva = { startup: "Maré Clara", versao: 1, itens: [], enviadaEm: null }
+    const gravar = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")))
+    receberLista("mare", { gravar } as unknown as ServicoDaLista, salva)
+    mudarItens("mare", () => [{ id: "a".repeat(32), item: "Sensor", quantidade: "1", especificacoes: "", referencia: "", retiradas: [] }])
+    render(<BotaoSair />)
+    await sair()
+    expect(gravar).toHaveBeenCalledOnce()
+    expect(chamadas()).toEqual([])
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações em Lista de Compras de Maré Clara. Você continua conectado.")
+    await sairSemSalvar()
+    expect(chamadas()).toEqual(["POST /auth/logout"])
+    expect(listasPorSalvar()).toEqual([])
   })
 
   it("se o logout de Sair sem enviar falhar, avisa e mantém o parecer", async () => {

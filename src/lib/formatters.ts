@@ -24,6 +24,11 @@ export const formatarDataExtenso = (data: Date | string) => {
   return dataExtenso.format(new Date(ano, mes - 1, dia))
 }
 
+const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" })
+
+/** "5 de janeiro de 2027, 14:30", no fuso de quem lê. */
+export const formatarDataHora = (instante: string) => `${formatarDataExtenso(instante)}, ${hora.format(new Date(instante))}`
+
 /** O dia é o do Ceará, como no servidor. O formato sueco é AAAA-MM-DD. */
 export const hojeNoCeara = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Fortaleza" }).format()
 

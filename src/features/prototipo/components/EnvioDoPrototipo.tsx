@@ -6,7 +6,7 @@ import { lerPlanoLocal } from "@/features/plano/cliente-planos"
 import { salvarPendentes } from "@/features/plano/hooks"
 import { useStartupAtual } from "@/features/prototipo/components/GuardaPrototipo"
 import { USUARIOS } from "@/features/prototipo/dados-iniciais"
-import { oQueFalta } from "@/features/prototipo/secoes-documentos"
+import { oQueFalta } from "@/features/prototipo/startups"
 import { enviar } from "@/features/prototipo/store"
 import { nomesDocumento, planoDaStartup, type TipoDocumento } from "@/features/prototipo/tipos"
 import { RecusaError } from "@/lib/api"
@@ -47,7 +47,6 @@ export function EnvioDoPrototipo({ tipo }: { tipo: TipoDocumento }) {
       impedimento={null}
       planos={[documento]}
       avisoPorEmail={false}
-      unico={false}
       enviar={confirmar}
     />
   )

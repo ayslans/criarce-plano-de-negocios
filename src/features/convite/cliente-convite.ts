@@ -1,3 +1,4 @@
+import type { TipoDocumento } from "@/features/documentos/tipos"
 import { postarApi, RecusaError, SessaoExpiradaError } from "@/lib/api"
 import { armazenamentoDaAba } from "@/lib/armazenamento"
 
@@ -5,11 +6,11 @@ export type TipoConvite = "mentor" | "equipe"
 
 /** O que impede o aceite. Em "sem-sessao", a API disse que não há sessão: falha de rede é erro, e não situação. */
 export type Impedimento = { situacao: "sem-sessao" | "outro-email" | "indisponivel" } | { situacao: "recusado"; texto: string }
-/** `documentos`: os da pessoa, que os colegas passam a ver. */
+/** `documentos`: os da pessoa. Os de `repetidos`, que a equipe também tem, ficam guardados, e os colegas passam a ver os outros. */
 export type Consulta =
   | Impedimento
   | { situacao: "valido"; tipo: "mentor"; nomeSugerido: string | null }
-  | { situacao: "valido"; tipo: "equipe"; startup: string; documentos: { id: string; nome: string }[] }
+  | { situacao: "valido"; tipo: "equipe"; startup: string; documentos: { id: string; nome: string; tipo: TipoDocumento }[]; repetidos: TipoDocumento[] }
 export type Aceite = Impedimento | { situacao: "aceito"; tipo: TipoConvite }
 
 const CHAVE = "criarce:convite"

@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { Parecer } from "@/features/documentos/tipos"
+import { nomesDocumento, type Parecer, type TipoDocumento } from "@/features/documentos/tipos"
+import { SECOES } from "@/features/documentos/secoes"
 import { AvaliacoesDaApi } from "@/features/mentor/components/AvaliacoesDaApi"
 import { AvaliarDaApi } from "@/features/mentor/components/AvaliarDaApi"
 import { TelaStartupsMentor } from "@/features/mentor/components/TelaStartupsMentor"
@@ -24,6 +25,7 @@ type Documento = StartupDoMentor["documentos"][number]
 const startup = (nome: string, documento: Partial<Documento>): StartupDoMentor => ({
   id: nome.toLowerCase(),
   nome,
+  listaEnviadaEm: null,
   documentos: [{ tipo: "plano", situacao: "nao-iniciado", enviadoEm: null, prazo: null, ...documento }],
 })
 const STARTUPS = [
@@ -46,11 +48,12 @@ const json = (corpo: unknown, status = 200, headers: Record<string, string> = {}
 let documento: DocumentoDoMentor
 let ler: () => unknown
 let registrar: () => unknown
-const URL_DOCUMENTO = "/api/mentor/startups/mare/documentos/plano"
+let tipo: TipoDocumento
+const urlDoDocumento = () => `/api/mentor/startups/mare/documentos/${tipo}`
 const fetchMock = vi.fn(async (url: string, init?: RequestInit): Promise<unknown> => {
   if (url === "/api/mentor/startups") return ler()
-  if (url === `${URL_DOCUMENTO}/pareceres` && init?.method === "POST") return registrar()
-  if (url === URL_DOCUMENTO) return ler()
+  if (url === `${urlDoDocumento()}/pareceres` && init?.method === "POST") return registrar()
+  if (url === urlDoDocumento()) return ler()
   throw new Error(`Pedido inesperado: ${url}`)
 })
 const registros = () => fetchMock.mock.calls.filter(([url]) => url.endsWith("/pareceres")).map(([, init]) => init as { headers: Record<string, string>; body: string })
@@ -63,6 +66,7 @@ beforeEach(async () => {
   fetchMock.mockClear()
   push.mockClear()
   documento = EM_AVALIACAO
+  tipo = "plano"
   ler = () => json(documento)
   registrar = () => json(AJUSTES, 201)
 })
@@ -75,8 +79,8 @@ const abrir = (tela: React.ReactNode) =>
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })}>{tela}</QueryClientProvider>)
 const avaliar = async (situacao = documento) => {
   documento = situacao
-  abrir(<AvaliarDaApi startup="mare" tipo="plano" />)
-  await screen.findByRole("heading", { level: 1, name: "Plano de Negócios" })
+  abrir(<AvaliarDaApi startup="mare" tipo={tipo} />)
+  await screen.findByRole("heading", { level: 1, name: nomesDocumento[tipo] })
 }
 const botao = (name: string) => screen.getByRole("button", { name })
 const orientacao = () => screen.getByRole("textbox", { name: "Orientação para a startup" })
@@ -133,8 +137,32 @@ describe("lista de avaliações", () => {
       ["Sem plano", "Não iniciado"],
     ]) {
       expect(cartao(nome).getByText(situacao)).toBeInTheDocument()
-      expect(cartao(nome).queryByRole("link")).not.toBeInTheDocument()
+      expect(cartao(nome).queryByRole("link", { name: /Plano de Negócios/ })).not.toBeInTheDocument()
     }
+  })
+})
+
+describe("documentos de texto", () => {
+  const secoes = { ...Object.fromEntries(SECOES.levantamento.map(({ campo }) => [campo, `Texto de ${campo}`])), contexto: "Hoje, <b>à mão</b>\ne uma vez ao dia." }
+
+  it("mostra as seis seções na ordem, com o texto como foi escrito, e registra o parecer no endereço do documento", async () => {
+    tipo = "levantamento"
+    await avaliar({ ...EM_AVALIACAO, conteudo: { secoes, atualizadoEm: "2026-12-21T12:00:00.000Z" } })
+    const titulos = screen.getAllByRole("heading", { level: 2 }).map((titulo) => titulo.textContent)
+    expect(titulos.slice(0, 6)).toEqual(SECOES.levantamento.map(({ titulo }) => titulo))
+    expect(screen.getByText(/Hoje, <b>à mão<\/b>/)).toHaveClass("whitespace-pre-line")
+    expect(screen.queryByRole("textbox", { name: "Contexto" })).not.toBeInTheDocument()
+    await preencherAjustes()
+    await userEvent.click(botao("Enviar parecer"))
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/mentor"))
+    expect(registros()).toHaveLength(1)
+  })
+
+  it("com ajustes pedidos, o texto não aparece", async () => {
+    tipo = "levantamento"
+    await avaliar(AJUSTES)
+    expect(screen.queryByRole("heading", { name: "Contexto" })).not.toBeInTheDocument()
+    expect(botao("Corrigir parecer")).toBeInTheDocument()
   })
 })
 

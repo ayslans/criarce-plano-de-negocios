@@ -5,7 +5,7 @@ CriarCE: `concluir` e `desfazer` rodam na transação de quem chama, na ordem de
 """
 
 from collections import defaultdict
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
@@ -14,17 +14,18 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from criarce.banco import Conexao, Pool, assumir_conta, conexao
+from criarce.documentos import DA_STARTUP, NOMES, TipoDocumento
 from criarce.documentos.ciclo import Situacao, ler_ciclo
+from criarce.documentos.guarda import tem_ativo
 from criarce.erros import Conflito, NaoEncontrado
 from criarce.jornada.fases import FASES
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import tem_plano_ativo
 from criarce.planos.schema import iso
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import abrir_conta, conferir_chave_mestra
 
-_NOMES = {"plano": "Plano de Negócios", "requisitos": "Documento de Requisitos"}
-_FASE_DO_PLANO = next(fase.numero for fase in FASES if fase.documento == "plano")
+# O Levantamento Técnico não conclui nenhuma.
+_FASE_DO_DOCUMENTO = {fase.documento: fase.numero for fase in FASES if fase.documento}
 
 
 class Selo(BaseModel):
@@ -40,7 +41,10 @@ class FaseDoMapa(BaseModel):
 
 class Proximo(BaseModel):
     tipo: Literal["parecer", "continuar", "comecar", "criarce"]
-    fase: int
+    # Nula no Levantamento Técnico.
+    fase: int | None
+    # Nulo quando o passo é do CriarCE.
+    documento: TipoDocumento | None = None
     # Só dos ajustes.
     prazo: date | None = None
 
@@ -62,14 +66,27 @@ class Conclusao:
     por: str
 
 
-def proximo_passo(situacao: Situacao, prazo: date | None, concluidas: Collection[int]) -> Proximo | None:
+@dataclass(frozen=True)
+class DocumentoNoAvanco:
+    tipo: TipoDocumento
+    situacao: Situacao
+    prazo: date | None
+
+
+_PASSOS: tuple[tuple[Situacao, Literal["parecer", "continuar", "comecar"]], ...] = (
+    ("ajustes", "parecer"),
+    ("em-preenchimento", "continuar"),
+    ("nao-iniciado", "comecar"),
+)
+
+
+def proximo_passo(documentos: Sequence[DocumentoNoAvanco], concluidas: Collection[int]) -> Proximo | None:
     """Primeiro o que depende da startup. Sem isso, a primeira fase aberta que o CriarCE registra."""
-    if situacao == "ajustes":
-        return Proximo(tipo="parecer", fase=_FASE_DO_PLANO, prazo=prazo)
-    if situacao == "em-preenchimento":
-        return Proximo(tipo="continuar", fase=_FASE_DO_PLANO)
-    if situacao == "nao-iniciado":
-        return Proximo(tipo="comecar", fase=_FASE_DO_PLANO)
+    # O prazo mais próximo e, no empate, a ordem recebida. Só os ajustes têm prazo.
+    por_prazo = sorted(documentos, key=lambda documento: documento.prazo or date.max)
+    for situacao, passo in _PASSOS:
+        if d := next((documento for documento in por_prazo if documento.situacao == situacao), None):
+            return Proximo(tipo=passo, fase=_FASE_DO_DOCUMENTO.get(d.tipo), documento=d.tipo, prazo=d.prazo)
     aberta = next((f.numero for f in FASES if not f.documento and f.numero not in concluidas), None)
     return Proximo(tipo="criarce", fase=aberta) if aberta else None
 
@@ -103,12 +120,13 @@ async def ler_avanco(pool: Pool, chaves: Chaves, acesso: Acesso | None) -> Avanc
     conta = await abrir_conta(pool, chaves, acesso)
     async with conexao(pool) as con, con.transaction(isolation="read_committed"):
         registradas = (await ler_conclusoes(con, [conta.equipe_id])).get(conta.equipe_id) if conta.equipe_id else None
-        iniciado = await tem_plano_ativo(con, conta.account_hash)
+        iniciados = {tipo: await tem_ativo(con, conta.account_hash, tipo) for tipo in DA_STARTUP}
         await assumir_conta(con, "app_agent_rw", conta.account_hash)
-        ciclo = await ler_ciclo(con, conta.account_hash, "plano")
+        ciclos = {tipo: await ler_ciclo(con, conta.account_hash, tipo) for tipo in DA_STARTUP}
     datas = {numero: conclusao.em for numero, conclusao in (registradas or {}).items()}
-    if ciclo.parecer and ciclo.parecer.resultado == "aceito":
-        datas[_FASE_DO_PLANO] = ciclo.parecer.registrado_em
+    for tipo, ciclo in ciclos.items():
+        if tipo in _FASE_DO_DOCUMENTO and ciclo.parecer and ciclo.parecer.resultado == "aceito":
+            datas[_FASE_DO_DOCUMENTO[tipo]] = ciclo.parecer.registrado_em
     fases = [
         FaseDoMapa(
             numero=fase.numero,
@@ -117,8 +135,11 @@ async def ler_avanco(pool: Pool, chaves: Chaves, acesso: Acesso | None) -> Avanc
         )
         for fase in FASES
     ]
-    prazo = ciclo.parecer.prazo if ciclo.parecer else None
-    return Avanco(fases=fases, proximo=proximo_passo(ciclo.situacao(iniciado), prazo, datas))
+    documentos = [
+        DocumentoNoAvanco(tipo, ciclo.situacao(iniciados[tipo]), ciclo.parecer.prazo if ciclo.parecer else None)
+        for tipo, ciclo in ciclos.items()
+    ]
+    return Avanco(fases=fases, proximo=proximo_passo(documentos, datas))
 
 
 async def _travar(con: Conexao, equipe_id: UUID, numero: int) -> None:
@@ -126,7 +147,7 @@ async def _travar(con: Conexao, equipe_id: UUID, numero: int) -> None:
     if not fase:
         raise NaoEncontrado("Fase não encontrada.")
     if fase.documento:
-        raise Conflito("fase_por_documento", f"O aceite do {_NOMES[fase.documento]} conclui esta fase.")
+        raise Conflito("fase_por_documento", f"O aceite do {NOMES[fase.documento]} conclui esta fase.")
     equipe = await con.fetchrow("select encerrada_em from equipes where id = $1 for update", equipe_id)
     if not equipe:
         raise NaoEncontrado("Startup não encontrada.")

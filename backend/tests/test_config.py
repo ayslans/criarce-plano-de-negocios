@@ -147,6 +147,15 @@ def test_le_a_configuracao_da_ia() -> None:
     assert "sk-ficticia" not in repr(ia) and "senha" not in repr(ia)
 
 
+def test_a_chave_do_serper_so_vale_com_a_da_openai_e_nao_aparece_ao_mostrar_a_configuracao() -> None:
+    com_ia = {**VALIDO, "OPENAI_API_KEY": "sk-ficticia"}
+    ia = ler_config({**com_ia, "SERPER_API_KEY": "chave-do-serper"}).ia
+    assert ia and ia.serper_api_key == "chave-do-serper" and "chave-do-serper" not in repr(ia)
+    vazia = ler_config({**com_ia, "SERPER_API_KEY": ""}).ia
+    assert vazia and vazia.serper_api_key is None
+    assert ler_config({**VALIDO, "SERPER_API_KEY": "chave-do-serper"}).ia is None
+
+
 def test_recusa_ia_database_url_malformada_sem_mostrar_o_valor() -> None:
     mensagem = recusa({**VALIDO, "OPENAI_API_KEY": "sk-ficticia", "IA_DATABASE_URL": "https://u:sigilo@localhost/a"})
     assert mensagem.startswith("Configuração da IA inválida:\n- IA_DATABASE_URL: precisa ser uma URL postgres://")

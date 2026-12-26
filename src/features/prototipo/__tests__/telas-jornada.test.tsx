@@ -163,7 +163,7 @@ describe("mapa", () => {
       "DemoDay",
     ])
     expect(within(screen.getByRole("list")).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(
-      ["mercado", "sumario", "fofa", "operacional", "relatorio"].map((slug) => `/planos/prototipo-marina/${slug}`),
+      ["planos/prototipo-marina/mercado", "planos/prototipo-marina/sumario", "planos/prototipo-marina/fofa", "documentos/requisitos", "planos/prototipo-marina/operacional", "planos/prototipo-marina/relatorio"].map((rota) => `/${rota}`),
     )
     expect(fala()).toHaveTextContent("Olá, Marina! O seu próximo passo está logo abaixo.")
     const passo = within(screen.getByRole("region", { name: "Próximo passo" }))
@@ -187,7 +187,9 @@ describe("mapa", () => {
       registrarParecer("caio", "plano", { resultado: "aceito", orientacao: "Pode seguir.", prazo: null })
     })
     expect(selos()).toEqual(["Fundamentos de Hardware", "Problema e Cliente"])
-    expect(passo().getByText("Fase 3, Business Model Canvas")).toBeInTheDocument()
+    // Com o Documento de Requisitos em avaliação, resta o Levantamento Técnico, que não tem fase.
+    expect(passo().getByText("O seu Levantamento Técnico está em preenchimento.")).toBeInTheDocument()
+    expect(passo().getByRole("link", { name: "Continuar" })).toHaveAttribute("href", "/documentos/levantamento")
     act(() => registrarParecer("caio", "plano", { resultado: "ajustes", orientacao: "Revise.", prazo: hojeMais(5) }))
     expect(selos()).toEqual(["Fundamentos de Hardware"])
   })
@@ -243,7 +245,7 @@ describe("meus documentos", () => {
     expect(acao("Plano de Negócios")).toHaveAccessibleName("Ver parecer: Plano de Negócios")
     expect(acao("Plano de Negócios")).toHaveAttribute("href", "/documentos/plano/parecer")
     expect(acao("Documento de Requisitos")).toHaveAccessibleName("Abrir: Documento de Requisitos")
-    expect(acao("Documento de Requisitos")).toHaveAttribute("href", "/documentos/requisitos")
+    expect(acao("Documento de Requisitos")).toHaveAttribute("href", "/documentos/requisitos/relatorio")
     expect(acao("Levantamento Técnico")).toHaveAccessibleName("Continuar: Levantamento Técnico")
   })
 

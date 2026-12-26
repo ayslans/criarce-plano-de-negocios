@@ -6,7 +6,7 @@ import type { BusinessPlan } from "@/types/business-plan"
  * Partes do plano que cada tela de entrada edita. DRE e indicadores (só parâmetros com padrão válido) e
  * Relatório (só leitura) ficam de fora: nunca "faltam", então não entram no denominador do progresso.
  */
-const PARTES_DA_TELA: Record<string, (p: BusinessPlan) => unknown[]> = {
+export const PARTES_DA_TELA: Record<string, (p: BusinessPlan) => unknown[]> = {
   capa: (p) => [p.capa],
   sumario: (p) => [p.sumario],
   mercado: (p) => [p.mercado],
@@ -22,7 +22,7 @@ const PARTES_DA_TELA: Record<string, (p: BusinessPlan) => unknown[]> = {
   "financeiro/sazonalidade": (p) => [p.financeiro.sazonalidade],
 }
 
-const iguais = (a: unknown, b: unknown): boolean => {
+export const iguais = (a: unknown, b: unknown): boolean => {
   if (a === b) return true
   if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false
   if (Array.isArray(a) !== Array.isArray(b)) return false

@@ -7,13 +7,16 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from criarce.banco import Conexao, Pool, assumir_conta, conexao, voltar_ao_app
+from criarce.documentos import NOMES, TipoDocumento
 from criarce.documentos.ciclo import Situacao, ler_ciclo
+from criarce.documentos.guarda import tem_ativo
+from criarce.documentos.textos import faltas, ler_texto, tipos_ativos
 from criarce.equipes.nome import abrir_perfil
 from criarce.erros import Conflito, NaoEncontrado, SoRepresentante
 from criarce.idempotencia import Efeito, Gravado, Pedido, executar
 from criarce.login.sessoes import Acesso
 from criarce.planos.completude import pendencias
-from criarce.planos.repositorio import erro_da_gravacao, ler_id, ler_plano, tem_plano_ativo
+from criarce.planos.repositorio import RepositorioPlanos, erro_da_gravacao, ler_id, ler_plano
 from criarce.planos.schema import id_valido, iso
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import Conta, abrir_conta, conferir_chave_mestra, na_conta_atual
@@ -88,10 +91,10 @@ async def ler_documento(pool: Pool, chaves: Chaves, acesso: Acesso | None, tipo:
     conta = await _entrar(pool, chaves, acesso)
     async with conexao(pool) as con, con.transaction(isolation="read_committed"):
         equipe = await _ler_equipe(con, conta)
-        iniciado = await tem_plano_ativo(con, conta.account_hash)
+        iniciado = await tem_ativo(con, conta.account_hash, tipo)
         await assumir_conta(con, "app_agent_rw", conta.account_hash)
         ciclo = await ler_ciclo(con, conta.account_hash, tipo)
-        plano_id = await ler_id(con, conta, ciclo.envio.entity_id) if ciclo.envio else None
+        plano_id = await ler_id(con, conta, ciclo.envio.entity_id) if ciclo.envio and tipo == "plano" else None
     prazo = ciclo.parecer.prazo if ciclo.parecer else None
     return Documento(
         tipo=tipo,
@@ -105,6 +108,17 @@ async def ler_documento(pool: Pool, chaves: Chaves, acesso: Acesso | None, tipo:
     )
 
 
+async def listar_documentos(pool: Pool, chaves: Chaves, acesso: Acesso) -> list[dict[str, str]]:
+    """Os que a pessoa levaria a uma equipe ou, para quem já participa, os dela. Dos únicos por conta, só o tipo."""
+    planos = await RepositorioPlanos(pool, chaves, acesso).listar()
+    conta = await _entrar(pool, chaves, acesso)
+    unicos = await tipos_ativos(pool, conta.account_hash)
+    return [
+        *({"id": plano["id"], "nome": plano["nome"], "tipo": "plano"} for plano in planos),
+        *({"id": tipo, "nome": NOMES[tipo], "tipo": tipo} for tipo in unicos),
+    ]
+
+
 # O vínculo é um por equipe: travado antes, põe em fila dois envios de planos diferentes.
 async def _conferir_quem_envia(con: Conexao, conta: Conta) -> None:
     if conta.equipe_id:
@@ -116,25 +130,50 @@ async def _conferir_quem_envia(con: Conexao, conta: Conta) -> None:
         raise Conflito(impedimento, _RECUSAS[impedimento])
 
 
-async def _enviar(con: Conexao, conta: Conta, chaves: Chaves, tipo: str, plano_id: str, versao: str) -> Efeito:
+@dataclass(frozen=True)
+class _AEnviar:
+    entity_id: UUID
+    versao: int
+    alterado: str
+    incompleto: str | None
+
+
+# Travado até o fim da transação: nenhuma edição entra entre a conferência e o envio.
+async def _ler_a_enviar(
+    con: Conexao, conta: Conta, chaves: Chaves, tipo: TipoDocumento, plano_id: str | None
+) -> _AEnviar:
+    if tipo == "plano":
+        plano = await ler_plano(con, conta, chaves, plano_id or "", travar=True)
+        if not plano:
+            raise NaoEncontrado("Plano não encontrado.")
+        falta = "O plano ainda tem pontos essenciais a preencher." if pendencias(plano.plano) else None
+        return _AEnviar(plano.entity_id, plano.versao, "Um colega atualizou o plano.", falta)
+    texto = await ler_texto(con, conta, chaves, tipo, travar=True)
+    if not texto:
+        raise NaoEncontrado("Documento não encontrado.")
+    falta = "O documento ainda tem seções a preencher." if faltas(texto.secoes, tipo) else None
+    return _AEnviar(texto.entity_id, texto.versao, "Um colega atualizou o documento.", falta)
+
+
+async def _enviar(
+    con: Conexao, conta: Conta, chaves: Chaves, tipo: TipoDocumento, plano_id: str | None, versao: str
+) -> Efeito:
     await voltar_ao_app(con)
     await _conferir_quem_envia(con, conta)
     await assumir_conta(con, "app_agent_rw", conta.account_hash)
-    lido = await ler_plano(con, conta, chaves, plano_id, travar=True)
-    if not lido:
-        raise NaoEncontrado("Plano não encontrado.")
+    lido = await _ler_a_enviar(con, conta, chaves, tipo, plano_id)
     (await ler_ciclo(con, conta.account_hash, tipo)).conferir_envio(lido.entity_id)
     if versao != f"{lido.entity_id}.{lido.versao}":
-        raise Conflito("documento_alterado", "Um colega atualizou o plano. Confira o texto e envie de novo.")
-    if pendencias(lido.plano):
-        raise Conflito("documento_incompleto", "O plano ainda tem pontos essenciais a preencher.")
+        raise Conflito("documento_alterado", f"{lido.alterado} Confira o texto e envie de novo.")
+    if lido.incompleto:
+        raise Conflito("documento_incompleto", lido.incompleto)
     enviado = await con.fetchrow(
-        "with plano as (select natural_key_hash, canonical_fingerprint from entities.entity_registry"
+        "with documento as (select natural_key_hash, canonical_fingerprint from entities.entity_registry"
         " where account_hash = $1 and entity_id = $4)"
         " insert into entities.documento_envios"
         " (account_hash, equipe_id, tipo, entity_id, versao, natural_key_hash, enviado_por)"
-        " select $1, $2, $3, $4, $5, natural_key_hash, $6 from plano"
-        " returning id, (select canonical_fingerprint from plano) as impressao",
+        " select $1, $2, $3, $4, $5, natural_key_hash, $6 from documento"
+        " returning id, (select canonical_fingerprint from documento) as impressao",
         conta.account_hash,
         conta.equipe_id,
         tipo,
@@ -150,10 +189,16 @@ async def _enviar(con: Conexao, conta: Conta, chaves: Chaves, tipo: str, plano_i
 
 
 async def enviar(
-    pool: Pool, chaves: Chaves, acesso: Acesso | None, tipo: str, plano_id: str, versao: str, chave: str
+    pool: Pool,
+    chaves: Chaves,
+    acesso: Acesso | None,
+    tipo: TipoDocumento,
+    plano_id: str | None,
+    versao: str,
+    chave: str,
 ) -> None:
     """Põe em avaliação a versão que a tela leu, no formato de `Plano-Versao`. Repetir com a mesma chave não muda nada."""
-    if not id_valido(plano_id):
+    if plano_id is not None and not id_valido(plano_id):
         raise NaoEncontrado("Plano não encontrado.")
     pedido = Pedido("documento.enviar", chave, {"tipo": tipo, "plano": plano_id, "versao": versao})
 
