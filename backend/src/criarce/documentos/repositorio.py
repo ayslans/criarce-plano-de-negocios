@@ -8,12 +8,13 @@ from pydantic import BaseModel
 
 from criarce.banco import Conexao, Pool, assumir_conta, conexao, voltar_ao_app
 from criarce.documentos.ciclo import Situacao, ler_ciclo
+from criarce.documentos.guarda import tem_ativo
 from criarce.equipes.nome import abrir_perfil
 from criarce.erros import Conflito, NaoEncontrado, SoRepresentante
 from criarce.idempotencia import Efeito, Gravado, Pedido, executar
 from criarce.login.sessoes import Acesso
 from criarce.planos.completude import pendencias
-from criarce.planos.repositorio import erro_da_gravacao, ler_id, ler_plano, tem_plano_ativo
+from criarce.planos.repositorio import erro_da_gravacao, ler_id, ler_plano
 from criarce.planos.schema import id_valido, iso
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import Conta, abrir_conta, conferir_chave_mestra, na_conta_atual
@@ -88,7 +89,7 @@ async def ler_documento(pool: Pool, chaves: Chaves, acesso: Acesso | None, tipo:
     conta = await _entrar(pool, chaves, acesso)
     async with conexao(pool) as con, con.transaction(isolation="read_committed"):
         equipe = await _ler_equipe(con, conta)
-        iniciado = await tem_plano_ativo(con, conta.account_hash)
+        iniciado = await tem_ativo(con, conta.account_hash, tipo)
         await assumir_conta(con, "app_agent_rw", conta.account_hash)
         ciclo = await ler_ciclo(con, conta.account_hash, tipo)
         plano_id = await ler_id(con, conta, ciclo.envio.entity_id) if ciclo.envio else None

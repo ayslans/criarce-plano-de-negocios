@@ -15,10 +15,10 @@ from pydantic import BaseModel
 
 from criarce.banco import Conexao, Pool, assumir_conta, conexao
 from criarce.documentos.ciclo import Situacao, ler_ciclo
+from criarce.documentos.guarda import tem_ativo
 from criarce.erros import Conflito, NaoEncontrado
 from criarce.jornada.fases import FASES
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import tem_plano_ativo
 from criarce.planos.schema import iso
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import abrir_conta, conferir_chave_mestra
@@ -103,7 +103,7 @@ async def ler_avanco(pool: Pool, chaves: Chaves, acesso: Acesso | None) -> Avanc
     conta = await abrir_conta(pool, chaves, acesso)
     async with conexao(pool) as con, con.transaction(isolation="read_committed"):
         registradas = (await ler_conclusoes(con, [conta.equipe_id])).get(conta.equipe_id) if conta.equipe_id else None
-        iniciado = await tem_plano_ativo(con, conta.account_hash)
+        iniciado = await tem_ativo(con, conta.account_hash, "plano")
         await assumir_conta(con, "app_agent_rw", conta.account_hash)
         ciclo = await ler_ciclo(con, conta.account_hash, "plano")
     datas = {numero: conclusao.em for numero, conclusao in (registradas or {}).items()}

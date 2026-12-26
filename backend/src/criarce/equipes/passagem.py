@@ -8,7 +8,8 @@ from collections.abc import Mapping
 from uuid import UUID
 
 from criarce.banco import Conexao, assumir_conta, voltar_ao_app
-from criarce.planos.repositorio import arquivar, atualizar_original, ler_ativos, receber_copia
+from criarce.documentos.guarda import arquivar, ler_ativos
+from criarce.planos.repositorio import atualizar_original, receber_copia
 from criarce.seguranca.chaves import Chaves
 from criarce.seguranca.conta import Conta
 
@@ -16,7 +17,7 @@ from criarce.seguranca.conta import Conta
 async def levar_documentos(con: Conexao, chaves: Chaves, pessoal: Conta, equipe: Conta, participacao_id: UUID) -> int:
     """Copia para a equipe cada documento ativo da pessoa, arquiva o original e devolve quantos foram."""
     await assumir_conta(con, "app_agent_rw", pessoal.account_hash)
-    originais = await ler_ativos(con, pessoal)
+    originais = await ler_ativos(con, pessoal, "plano")
     await arquivar(con, pessoal, originais)
 
     await assumir_conta(con, "app_agent_rw", equipe.account_hash)
@@ -70,7 +71,7 @@ async def repartir_documentos(
     for participacao_id, pessoal in pessoais.items():
         await devolver_originais(con, pessoal, participacao_id)
     await assumir_conta(con, "app_agent_rw", equipe.account_hash)
-    documentos = await ler_ativos(con, equipe)
+    documentos = await ler_ativos(con, equipe, "plano")
     await arquivar(con, equipe, documentos)
     # O que os comandos de operação gravaram na equipe a partir da origem de outra pessoa.
     convertidos = await con.fetch(

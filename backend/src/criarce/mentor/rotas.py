@@ -7,13 +7,13 @@ from pydantic import BaseModel
 
 from criarce.banco import Conexao, Pool, assumir_mentor, conexao, voltar_ao_app
 from criarce.documentos.ciclo import Ciclo, Situacao, ler_ciclo
+from criarce.documentos.guarda import tem_ativo
 from criarce.documentos.pareceres import ler_enviado, ler_pedido, registrar
 from criarce.documentos.pareceres import listar as listar_pareceres
 from criarce.documentos.rotas import TIPOS, exigir_tipo
 from criarce.erros import JsonInvalido, SemVinculo
 from criarce.login.dependencias import AcessoMentor
 from criarce.login.sessoes import Acesso
-from criarce.planos.repositorio import tem_plano_ativo
 from criarce.planos.rotas import chave_idempotencia, chaves_do_app, resposta_json
 from criarce.planos.schema import iso, ler_json, serializar
 from criarce.seguranca.chaves import Chaves, account_hash
@@ -45,7 +45,7 @@ def _id(valor: str) -> UUID:
 
 
 async def _documento(con: Conexao, mentor_id: UUID, conta: str, tipo: str) -> tuple[Ciclo, DocumentoDaStartup]:
-    iniciado = await tem_plano_ativo(con, conta)
+    iniciado = await tem_ativo(con, conta, tipo)
     await assumir_mentor(con, mentor_id, conta)
     ciclo = await ler_ciclo(con, conta, tipo)
     await voltar_ao_app(con)
