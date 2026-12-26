@@ -3,6 +3,7 @@
 import { EsperaDaLeitura, useLeitura } from "@/features/conta/leitura"
 import { lerPareceres } from "@/features/documentos/cliente-documentos"
 import { TelaParecer } from "@/features/documentos/components/TelaParecer"
+import { enderecosDoTexto } from "@/features/documentos/secoes"
 import { CHAVE_DOCUMENTOS, useDocumentos } from "@/features/documentos/situacao"
 import type { TipoDocumento } from "@/features/documentos/tipos"
 import { useAvanco } from "@/features/jornada/avanco"
@@ -30,7 +31,7 @@ export function ParecerDaApi({ tipo }: { tipo: TipoDocumento }) {
 
   // Com um parecer, há sempre o plano que foi enviado.
   const plano = `/planos/${documento.planoId}`
-  const enderecos = tipo === "plano" ? { editar: `${plano}/capa`, ler: `${plano}/relatorio` } : { editar: `/documentos/${tipo}`, ler: `/documentos/${tipo}` }
+  const enderecos = tipo === "plano" ? { editar: `${plano}/capa`, ler: `${plano}/relatorio` } : enderecosDoTexto(tipo)
   const selo = avanco.data?.fases[fase]?.selo
   return <TelaParecer tipo={tipo} nome={nome} situacao={documento.situacao} pareceres={pareceres.data} selo={selo} {...enderecos} />
 }

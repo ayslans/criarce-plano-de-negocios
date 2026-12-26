@@ -245,7 +245,7 @@ describe("meus documentos", () => {
     expect(acao("Plano de Negócios")).toHaveAccessibleName("Ver parecer: Plano de Negócios")
     expect(acao("Plano de Negócios")).toHaveAttribute("href", "/documentos/plano/parecer")
     expect(acao("Documento de Requisitos")).toHaveAccessibleName("Abrir: Documento de Requisitos")
-    expect(acao("Documento de Requisitos")).toHaveAttribute("href", "/documentos/requisitos")
+    expect(acao("Documento de Requisitos")).toHaveAttribute("href", "/documentos/requisitos/relatorio")
     expect(acao("Levantamento Técnico")).toHaveAccessibleName("Continuar: Levantamento Técnico")
   })
 

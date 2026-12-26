@@ -2,11 +2,10 @@
 
 import { useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useRef } from "react"
-import { BarraJornada, CORPO_TELA } from "@/components/layout/BarraJornada"
-import { Button } from "@/components/ui/button"
 import { EsperaDaLeitura, useLeitura } from "@/features/conta/leitura"
 import { enviarDocumento } from "@/features/documentos/cliente-documentos"
 import { lerTexto } from "@/features/documentos/cliente-textos"
+import { FaltaSalvar } from "@/features/documentos/components/FaltaSalvar"
 import { TelaEnvio, type Candidato } from "@/features/documentos/components/TelaEnvio"
 import { faltasDoTexto, type TipoDeTexto } from "@/features/documentos/secoes"
 import { CHAVE_DOCUMENTOS, useDocumentos } from "@/features/documentos/situacao"
@@ -15,7 +14,6 @@ import { CHAVE_AVANCO } from "@/features/jornada/avanco"
 import { lerJornada } from "@/features/jornada/cliente-jornada"
 import { clientePlanos, novaChave, repetirConsulta, type PlanoAberto } from "@/features/plano/cliente-planos"
 import { faltasDoPlano } from "@/features/plano/completude"
-import { AvisoTextoNaoSalvo } from "@/features/plano/components/AvisoTextoNaoSalvo"
 import { salvarPendentes } from "@/features/plano/hooks"
 import { resumoDoPlano } from "@/features/plano/secoes-salvaveis"
 import { RecusaError, SessaoExpiradaError } from "@/lib/api"
@@ -74,19 +72,7 @@ export function EnvioDaApi({ tipo }: { tipo: TipoDocumento }) {
   if (!jornada.data) return <EsperaDaLeitura leitura={jornada} variante="startup" falha="Não foi possível carregar sua jornada." />
   if (aberto && !candidatos.data) {
     if (candidatos.error && !(candidatos.error instanceof SessaoExpiradaError) && porSalvar)
-      return (
-        <>
-          <BarraJornada variante="startup" atual="documentos" />
-          <main className={CORPO_TELA}>
-            <h1 className="titulo-destaque text-2xl text-balance sm:text-3xl">Falta salvar o seu texto</h1>
-            <p>O envio usa o texto salvo. Resolva o que falta e volte para enviar.</p>
-            <AvisoTextoNaoSalvo />
-            <Button variant="outline" className="min-h-11 justify-self-start" disabled={candidatos.isFetching} focusableWhenDisabled onClick={() => void candidatos.refetch()}>
-              Tentar novamente
-            </Button>
-          </main>
-        </>
-      )
+      return <FaltaSalvar texto="O envio usa o texto salvo. Resolva o que falta e volte para enviar." leitura={candidatos} />
     return <EsperaDaLeitura leitura={candidatos} variante="startup" falha={`Não foi possível carregar o seu ${nomesDocumento[tipo]}.`} />
   }
 

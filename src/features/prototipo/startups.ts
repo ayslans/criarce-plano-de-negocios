@@ -1,4 +1,4 @@
-import { faltasDoTexto } from "@/features/documentos/secoes"
+import { enderecosDoTexto, faltasDoTexto } from "@/features/documentos/secoes"
 import type { StartupDoMentor } from "@/features/mentor/cliente-mentor"
 import { calcularAvanco } from "@/features/jornada/avanco"
 import { faltasDoPlano } from "@/features/plano/completude"
@@ -11,10 +11,10 @@ export const nomeStartup = (id: StartupId, { perfil }: Jornada) => perfil?.start
 export const startupsPorNome = (jornadas: Record<StartupId, Jornada>) =>
   (Object.keys(planoDaStartup) as StartupId[]).map((id) => ({ id, nome: nomeStartup(id, jornadas[id]) })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
 
-/** Onde cada documento é editado e lido. Fora do plano, é a mesma tela. */
+/** Onde cada documento é editado e lido. */
 export function enderecos(id: StartupId, tipo: TipoDocumento) {
   const plano = `/planos/${planoDaStartup[id]}`
-  return tipo === "plano" ? { editar: `${plano}/capa`, ler: `${plano}/relatorio` } : { editar: `/documentos/${tipo}`, ler: `/documentos/${tipo}` }
+  return tipo === "plano" ? { editar: `${plano}/capa`, ler: `${plano}/relatorio` } : enderecosDoTexto(tipo)
 }
 
 type Falta = { nome: string; href: string }

@@ -7,3 +7,7 @@ O PDF do Documento de Requisitos e do Levantamento Técnico, gerado pela impress
 - As cores são fixas, sempre em papel branco, nos dois temas.
 - O Ivo, a barra e os botões não entram no PDF.
 - O PDF do Plano de Negócios não muda.
+- "Gerar PDF", no fim do preenchimento e na tela do parecer, abre esta página em qualquer situação, depois de salvar o que falta. Nela, a ação é "Imprimir ou salvar PDF".
+- "Abrir", durante a avaliação, e "Ver documento", depois dela, levam a esta mesma leitura, como no Plano de Negócios.
+- A lista do que falta tem o título "Falta preencher" e fica antes da capa.
+- Se algum texto não puder ser salvo, a tela diz "Falta salvar o seu texto", e o PDF espera por ele.

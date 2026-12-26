@@ -109,7 +109,7 @@ describe("Meus documentos na API", () => {
   it.each([
     ["nao-iniciado", "Não iniciado", "Começar", ""],
     ["em-preenchimento", "Em preenchimento", "Continuar", ""],
-    ["em-avaliacao", "Em avaliação", "Abrir", ""],
+    ["em-avaliacao", "Em avaliação", "Abrir", "/relatorio"],
     ["ajustes", "Ajustes solicitados", "Ver parecer", "/parecer"],
     ["aceito", "Aceito", "Ver documento", "/parecer"],
   ])("%s: os dois documentos de texto têm cartão próprio, com o envio durante o preenchimento", async (situacao, texto, acao, fim) => {

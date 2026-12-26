@@ -114,12 +114,19 @@ export function TelaPreenchimento({ tipo, situacao, prazo, valores, mudar, aoSai
             <ArrowLeft size={16} aria-hidden />
             Voltar
           </Link>
-          {!travado && (
-            <Link href={`/documentos/${tipo}/enviar`} className={buttonVariants({ className: "min-h-11" })}>
-              Enviar ao mentor
-              <ArrowRight size={16} aria-hidden />
-            </Link>
-          )}
+          <div className="flex flex-wrap gap-3">
+            {situacao !== "nao-iniciado" && (
+              <Link href={`/documentos/${tipo}/relatorio`} className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+                Gerar PDF
+              </Link>
+            )}
+            {!travado && (
+              <Link href={`/documentos/${tipo}/enviar`} className={buttonVariants({ className: "min-h-11" })}>
+                Enviar ao mentor
+                <ArrowRight size={16} aria-hidden />
+              </Link>
+            )}
+          </div>
         </div>
       </main>
     </>

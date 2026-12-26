@@ -305,6 +305,20 @@ main table :is(th, td):not(:first-child) {
     @bottom-right { content: none; }
   }
 
+  /* Rodapé dos documentos de texto. O nome da página vem do artigo e vale mais que o ":first" de cima: a capa precisa da própria regra. */
+  @page requisitos {
+    @bottom-left { content: "CriarCE · Documento de Requisitos"; }
+  }
+  @page levantamento {
+    @bottom-left { content: "CriarCE · Levantamento Técnico"; }
+  }
+  @page requisitos:first {
+    @bottom-left { content: none; }
+  }
+  @page levantamento:first {
+    @bottom-left { content: none; }
+  }
+
   /* Relatório: linguagem visual de e-book institucional (capa em bloco, faixas numeradas, títulos em caixa alta). */
   .relatorio {
     gap: 0;
@@ -339,6 +353,24 @@ main table :is(th, td):not(:first-child) {
   }
   .relatorio section + section {
     margin-top: 0;
+  }
+  /* Documentos de texto: as seções seguem uma à outra, sem página nova. Em bloco, o texto longo quebra entre páginas. */
+  .relatorio-secao {
+    display: block;
+    margin-bottom: 8mm;
+  }
+  .relatorio-secao h2 {
+    break-after: avoid;
+    margin-bottom: 3mm;
+    font-size: 14pt;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--marinho);
+  }
+  .relatorio-secao p {
+    orphans: 3;
+    widows: 3;
   }
   .relatorio-etapa {
     margin-bottom: 8mm;

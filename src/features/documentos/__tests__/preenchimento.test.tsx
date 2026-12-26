@@ -114,14 +114,16 @@ async function emConflito() {
 }
 
 it.each([
-  ["em-preenchimento", true],
-  ["ajustes", true],
-  ["em-avaliacao", false],
-  ["aceito", false],
-])("em %s, o envio ao mentor fica no fim da tela: %s", async (situacao, aberto) => {
+  ["nao-iniciado", true, false],
+  ["em-preenchimento", true, true],
+  ["ajustes", true, true],
+  ["em-avaliacao", false, true],
+  ["aceito", false, true],
+])("em %s, no fim da tela, Enviar ao mentor: %s; Gerar PDF: %s", async (situacao, aberto, comPdf) => {
   responderDocumento({ tipo: "requisitos", situacao, prazo: null })
   await abrir()
   expect(screen.queryByRole("link", { name: "Enviar ao mentor" })?.getAttribute("href")).toBe(aberto ? "/documentos/requisitos/enviar" : undefined)
+  expect(screen.queryByRole("link", { name: "Gerar PDF" })?.getAttribute("href")).toBe(comPdf ? "/documentos/requisitos/relatorio" : undefined)
 })
 
 describe("salvamento", () => {

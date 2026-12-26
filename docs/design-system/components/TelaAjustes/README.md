@@ -6,3 +6,4 @@ Parecer com ajustes, acompanhado pelo Ivo. No protótipo navegável. No app com 
 - "Pareceres anteriores" vem depois da ação, do mais novo ao mais antigo.
 - Enquanto o novo envio é avaliado, a fala é "{nome}, o documento voltou para a mentoria. Assim que houver um parecer novo, ele aparece aqui."
 - Se a leitura falhar, a tela explica e traz "Tentar novamente", sem o Ivo. Uma falha nunca aparece como falta de parecer.
+- Ao lado de "Fazer ajustes", "Gerar PDF" abre o documento pronto para impressão.

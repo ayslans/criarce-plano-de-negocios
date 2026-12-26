@@ -34,6 +34,7 @@ describe("tela do parecer", () => {
     expect(screen.getByText("Faça os ajustes até 15 de janeiro de 2099.")).toBeInTheDocument()
     expect(screen.getByText("Parecer de Helena Prado, da mentoria, em 5 de janeiro de 2027")).toBeInTheDocument()
     expect(link("Fazer ajustes")).toHaveAttribute("href", "/planos/p1/capa")
+    expect(link("Gerar PDF")).toHaveAttribute("href", "/planos/p1/relatorio")
     const anteriores = screen.getByRole("region", { name: "Pareceres anteriores" })
     expect(within(anteriores).getAllByRole("article").map((a) => a.textContent)).toEqual([expect.stringContaining("O segundo."), expect.stringContaining("Inclua o público.")])
     expect(link("Fazer ajustes")!.compareDocumentPosition(anteriores)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
@@ -49,6 +50,7 @@ describe("tela do parecer", () => {
     mostrar({ situacao: "em-avaliacao" })
     expect(screen.getByText("Marina, o documento voltou para a mentoria. Assim que houver um parecer novo, ele aparece aqui.")).toBeInTheDocument()
     expect(link("Fazer ajustes")).not.toBeInTheDocument()
+    expect(link("Gerar PDF")).not.toBeInTheDocument()
     expect(link("Ver documento")).toHaveAttribute("href", "/planos/p1/relatorio")
     expect(screen.queryByText(/Faça os ajustes até/)).not.toBeInTheDocument()
   })
@@ -162,7 +164,7 @@ describe("parecer na API", () => {
     abrir(<ParecerDaApi tipo="requisitos" />)
     expect(await screen.findByText("Conquista de Requisitos.")).toBeInTheDocument()
     expect(screen.queryByText(SELO.nome)).not.toBeInTheDocument()
-    expect(link("Ver documento")).toHaveAttribute("href", "/documentos/requisitos")
+    expect(link("Ver documento")).toHaveAttribute("href", "/documentos/requisitos/relatorio")
   })
 
   it("o aceite do Levantamento Técnico não traz selo, e o avanço não é consultado", async () => {

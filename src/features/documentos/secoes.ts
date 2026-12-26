@@ -121,3 +121,6 @@ export const SECOES: Record<TipoDeTexto, readonly SecaoDocumento[]> = {
 /** As seções vazias, cada uma com o endereço do campo. */
 export const faltasDoTexto = (tipo: TipoDeTexto, textos: Record<string, string>) =>
   SECOES[tipo].filter(({ campo }) => !textos[campo]?.trim()).map(({ campo, titulo }) => ({ nome: titulo, href: `/documentos/${tipo}#${campo}` }))
+
+/** Onde o documento é editado e onde é lido, pronto para impressão. */
+export const enderecosDoTexto = (tipo: TipoDeTexto) => ({ editar: `/documentos/${tipo}`, ler: `/documentos/${tipo}/relatorio` })

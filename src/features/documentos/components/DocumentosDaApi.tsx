@@ -9,6 +9,7 @@ import { ESTILO_LINK } from "@/components/layout/BarraJornada"
 import { Button } from "@/components/ui/button"
 import { useLeitura } from "@/features/conta/leitura"
 import { TelaDocumentos, type DocumentoNaTela } from "@/features/documentos/components/TelaDocumentos"
+import { enderecosDoTexto } from "@/features/documentos/secoes"
 import { useDocumentos } from "@/features/documentos/situacao"
 import { useNome } from "@/features/jornada/nome"
 import { clientePlanos } from "@/features/plano/cliente-planos"
@@ -57,9 +58,7 @@ export function DocumentosDaApi() {
   const rascunhos = lista?.filter(({ id }) => !documento || id !== daJornada) ?? []
 
   function paraTela(): DocumentoNaTela[] {
-    const textos = situacoes
-      .filter(({ tipo }) => tipo !== "plano")
-      .map(({ tipo, situacao, prazo }) => ({ tipo, situacao, prazo, editar: `/documentos/${tipo}`, ler: `/documentos/${tipo}` }))
+    const textos = situacoes.flatMap(({ tipo, situacao, prazo }) => (tipo === "plano" ? [] : { tipo, situacao, prazo, ...enderecosDoTexto(tipo) }))
     if (!lista || (!documento && lista.length > 0)) return textos
     const antesDoEnvio = lista.length > 0 ? "em-preenchimento" : "nao-iniciado"
     return [

@@ -13,6 +13,7 @@ import { AvaliarDoPrototipo } from "@/features/prototipo/components/AvaliarDoPro
 import { EnvioDoPrototipo } from "@/features/prototipo/components/EnvioDoPrototipo"
 import { ParecerDoPrototipo } from "@/features/prototipo/components/ParecerDoPrototipo"
 import { PreenchimentoDoPrototipo } from "@/features/prototipo/components/PreenchimentoDoPrototipo"
+import { RelatorioDoPrototipo } from "@/features/prototipo/components/RelatorioDoPrototipo"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
 import { SECOES } from "@/features/documentos/secoes"
 import { entrarComo, enviar, recomecar, registrarParecer, responder, usePrototipo } from "@/features/prototipo/store"
@@ -136,6 +137,22 @@ describe("preenchimento e envio", () => {
     expect(screen.getByRole("textbox", { name: "Objetivos" })).toHaveAttribute("readonly")
     expect(screen.getByText("Este documento está em avaliação. A edição volta quando o parecer chegar.")).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Enviar ao mentor" })).not.toBeInTheDocument()
+  })
+})
+
+describe("PDF dos documentos de texto", () => {
+  it("traz o que está neste navegador, com o nome da startup", () => {
+    entrarComo("caio")
+    abrir(<RelatorioDoPrototipo tipo="requisitos" />)
+    expect(screen.getByRole("heading", { level: 1, name: "Maré Clara" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { level: 2, name: "1. Objetivos" })).toBeInTheDocument()
+    expect(screen.queryByText("Não preenchido")).not.toBeInTheDocument()
+  })
+
+  it("sem documento, leva ao preenchimento", () => {
+    entrarComo("marina")
+    abrir(<RelatorioDoPrototipo tipo="requisitos" />)
+    expect(replace).toHaveBeenLastCalledWith("/documentos/requisitos")
   })
 })
 
