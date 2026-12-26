@@ -1,10 +1,15 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { usePathname } from "next/navigation"
+import { useMemo, type ReactNode } from "react"
 import { FormProvider, type FieldValues } from "react-hook-form"
 import { DicaOrientacao } from "@/components/shared/BotaoOrientacao"
-import { ProvedorLeitura, ProvedorRascunho } from "@/components/shared/contexto-rascunho"
+import { ProvedorDica, ProvedorLeitura, ProvedorRascunho } from "@/components/shared/contexto-rascunho"
+import { useAssistente } from "@/features/assistente/components/DialogoAssistente"
+import { dicaDaTela } from "@/features/plano/dicas"
 import type { TelaFormulario as Tela } from "@/features/plano/useFormularioSecao"
+import { analisarCaminho } from "@/lib/etapas"
+import { usePlanStore } from "@/stores/usePlanStore"
 
 type Props<V extends FieldValues> = {
   tela: Tela<V>
@@ -16,6 +21,11 @@ type Props<V extends FieldValues> = {
 /** Layout padrão (design 5.6): título e conteúdo; as ações ficam no shell. */
 export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao, children }: Props<V>) {
   const { form, salvarRascunho, somenteLeitura } = tela
+  const { slug } = analisarCaminho(usePathname())
+  // A store só recebe o texto quando a pessoa sai do campo: enquanto ela escreve, a dica fica onde está.
+  const secao = usePlanStore(({ plano }) => (plano && !somenteLeitura ? dicaDaTela(slug, plano) : null))
+  const ia = useAssistente() !== undefined
+  const dica = useMemo(() => secao && { orientacao: secao.orientacao, comIa: ia && secao.bloco !== undefined }, [secao, ia])
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-1">
@@ -27,7 +37,7 @@ export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao
         <ProvedorRascunho value={salvarRascunho}>
           <ProvedorLeitura value={somenteLeitura}>
             <form noValidate onBlur={salvarRascunho} onSubmit={(e) => e.preventDefault()} className="flex min-w-0 flex-col gap-6">
-              {children}
+              <ProvedorDica value={dica}>{children}</ProvedorDica>
             </form>
           </ProvedorLeitura>
         </ProvedorRascunho>
