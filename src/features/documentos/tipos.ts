@@ -13,7 +13,7 @@ export const nomesDocumento: Record<TipoDocumento, string> = {
 export type Parecer = { id: string; resultado: "aceito" | "ajustes"; orientacao: string; prazo: string | null; autoria: string; data: string }
 
 export type DocumentoDaJornada = {
-  tipo: "plano"
+  tipo: TipoDocumento
   situacao: Situacao
   /** Nulo até o primeiro envio: antes dele, a representante ainda não escolheu o plano da jornada. */
   planoId: string | null

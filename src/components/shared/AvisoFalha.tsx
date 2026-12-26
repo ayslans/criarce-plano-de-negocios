@@ -10,8 +10,8 @@ function mensagem(erro: Error, acao: string): ReactNode {
     return (
       <>
         {erro.message}{" "}
-        <Link href={`/planos/${erro.planoId}/capa`} prefetch={false} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-          Abrir o plano
+        <Link href={erro.href} prefetch={false} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+          Abrir o {erro.em}
         </Link>
       </>
     )

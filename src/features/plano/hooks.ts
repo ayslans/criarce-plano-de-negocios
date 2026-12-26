@@ -2,9 +2,11 @@
 
 import { hashKey, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
+import { salvarTextos } from "@/features/documentos/salvar-textos"
 import { pausar, usePausado, useSituacaoDoPlano } from "@/features/documentos/situacao"
 import { editavel } from "@/features/documentos/tipos"
 import {
+  ATRASO_AUTOSAVE_MS,
   clientePlanos,
   ConflitoError,
   documentoDaVersao,
@@ -17,13 +19,12 @@ import {
   type PlanoAberto,
 } from "@/features/plano/cliente-planos"
 import { calcularProgresso } from "@/features/plano/progresso"
-import { resumoDoPlano, schemasSalvaveis } from "@/features/plano/secoes-salvaveis"
+import { schemasSalvaveis } from "@/features/plano/secoes-salvaveis"
 import { SessaoExpiradaError } from "@/lib/api"
 import type { ChaveSalvavel } from "@/lib/etapas"
+import { lerPendencias } from "@/stores/pendencias"
 import { planosPorSalvar, usePlanStore } from "@/stores/usePlanStore"
 import { useSalvarTela } from "@/stores/useSalvarTela"
-
-export const ATRASO_AUTOSAVE_MS = 800
 
 const SECOES = Object.keys(schemasSalvaveis) as ChaveSalvavel[]
 
@@ -112,7 +113,7 @@ const enviosDe = (aberto: Pick<EstadoPlano, "plano" | "bases" | "dirty" | "confl
 
 function registrarRecusa(queryClient: QueryClient, id: string, secao: ChaveSalvavel, { motivo }: ConflitoError, base?: string) {
   usePlanStore.getState().marcarConflito(id, secao, motivo, base)
-  if (motivoDaPausa(motivo)) pausar(queryClient, id, motivo)
+  if (motivoDaPausa(motivo)) pausar(queryClient, "plano", motivo, id)
 }
 
 /** Toda gravação de seção passa por aqui. A recusa por conflito fica registrada na store. */
@@ -132,10 +133,17 @@ const semFalha = (erro: unknown) => erro instanceof GravacaoSuperadaError || err
 
 export class RascunhoInvalidoError extends Error {}
 
-/** Grava o que ainda está sujo, também em planos deixados antes, e só resolve com tudo confirmado. Para antes de encerrar a sessão. */
+/** Grava o que ainda está sujo, também em planos e documentos deixados antes, e só resolve com tudo confirmado. Para antes de encerrar a sessão. */
 export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
   // Valor fora do schema nunca chegou à store: sair agora o perderia.
   if (usePlanStore.getState().rascunhoInvalido) throw new RascunhoInvalidoError("Há um valor inválido na tela")
+  // Os dois até o fim: a falha de um não deixa o outro sem gravar.
+  const resultados = await Promise.allSettled([salvarPlanos(queryClient), salvarTextos(queryClient)])
+  const falha = resultados.find((resultado) => resultado.status === "rejected")
+  if (falha) throw falha.reason
+}
+
+async function salvarPlanos(queryClient: QueryClient): Promise<void> {
   // Repete enquanto houver edição feita durante o envio.
   for (;;) {
     const abertos = planosPorSalvar(usePlanStore.getState())
@@ -164,12 +172,14 @@ export async function salvarAntesDeTrocar(queryClient: QueryClient): Promise<voi
   try {
     await salvarPendentes(queryClient)
   } catch (erro) {
-    const planos = planosPorSalvar(usePlanStore.getState()).map(({ plano }) => resumoDoPlano(plano))
-    if (erro instanceof SessaoExpiradaError || planos.length === 0) throw erro
-    const nomes = new Intl.ListFormat("pt-BR").format(planos.map(({ nome }) => nome))
+    const pendencias = lerPendencias()
+    if (erro instanceof SessaoExpiradaError || pendencias.length === 0) throw erro
+    const [{ href, em }] = pendencias
+    const nomes = new Intl.ListFormat("pt-BR").format(pendencias.map(({ nome }) => nome))
     throw new TextoNaoSalvoError(
-      `Não foi possível salvar suas alterações em ${nomes}, e por isso nada foi mudado. Abra o plano, resolva o que falta e tente novamente.`,
-      planos[0].id,
+      `Não foi possível salvar suas alterações em ${nomes}, e por isso nada foi mudado. Abra o ${em}, resolva o que falta e tente novamente.`,
+      href,
+      em,
     )
   }
 }

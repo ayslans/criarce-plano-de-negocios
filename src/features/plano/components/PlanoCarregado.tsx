@@ -11,7 +11,8 @@ import { usePausado, useSituacaoDoPlano } from "@/features/documentos/situacao"
 import { irParaEntrada, modoDemo } from "@/features/plano/cliente-planos"
 import { useAutosave, usePlano } from "@/features/plano/hooks"
 import { manterToken, SessaoExpiradaError } from "@/lib/api"
-import { planoPorSalvar, usePlanStore } from "@/stores/usePlanStore"
+import { lerPendencias } from "@/stores/pendencias"
+import { usePlanStore } from "@/stores/usePlanStore"
 
 /** Carrega o plano da rota, hidrata a store e liga o salvamento automático. */
 export function PlanoCarregado({ children }: { children: ReactNode }) {
@@ -35,7 +36,7 @@ export function PlanoCarregado({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Com edições pendentes, deste ou de outro plano, sair da página as perderia.
-    if (isLoadingError && error instanceof SessaoExpiradaError && !planoPorSalvar(usePlanStore.getState())) irParaEntrada()
+    if (isLoadingError && error instanceof SessaoExpiradaError && lerPendencias().length === 0) irParaEntrada()
   }, [isLoadingError, error])
 
   if (isLoadingError && !comTexto) {

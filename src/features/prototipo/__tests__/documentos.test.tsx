@@ -12,9 +12,9 @@ import { AvaliacoesDoPrototipo } from "@/features/prototipo/components/Avaliacoe
 import { AvaliarDoPrototipo } from "@/features/prototipo/components/AvaliarDoPrototipo"
 import { EnvioDoPrototipo } from "@/features/prototipo/components/EnvioDoPrototipo"
 import { ParecerDoPrototipo } from "@/features/prototipo/components/ParecerDoPrototipo"
-import { TelaPreenchimento } from "@/features/prototipo/components/TelaPreenchimento"
+import { PreenchimentoDoPrototipo } from "@/features/prototipo/components/PreenchimentoDoPrototipo"
 import { hojeMais } from "@/features/prototipo/dados-iniciais"
-import { SECOES } from "@/features/prototipo/secoes-documentos"
+import { SECOES } from "@/features/documentos/secoes"
 import { entrarComo, enviar, recomecar, registrarParecer, responder, usePrototipo } from "@/features/prototipo/store"
 import type { TipoDocumento } from "@/features/prototipo/tipos"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -69,7 +69,7 @@ async function avaliar(resultado: "Aceito" | "Ajustes solicitados", orientacao: 
 describe("percurso completo", () => {
   it("Marina preenche e envia, Helena pede ajustes, Marina reenvia e Helena aceita", async () => {
     entrarComo("marina")
-    const preenchimento = abrir(<TelaPreenchimento tipo="requisitos" />)
+    const preenchimento = abrir(<PreenchimentoDoPrototipo tipo="requisitos" />)
     for (const { titulo } of SECOES.requisitos) await userEvent.type(screen.getByRole("textbox", { name: titulo }), `Texto de ${titulo}`)
     expect(screen.getByRole("link", { name: "Enviar ao mentor" })).toHaveAttribute("href", "/documentos/requisitos/enviar")
     preenchimento.unmount()
@@ -118,7 +118,7 @@ describe("preenchimento e envio", () => {
 
   it("a sugestão só altera o texto depois de Aplicar", async () => {
     entrarComo("marina")
-    abrir(<TelaPreenchimento tipo="requisitos" />)
+    abrir(<PreenchimentoDoPrototipo tipo="requisitos" />)
     await userEvent.click(botao("Sugerir com IA: Objetivos"))
     expect(screen.getByText("Exemplo de sugestão da IA")).toBeInTheDocument()
     await userEvent.click(botao("Descartar"))
@@ -132,7 +132,7 @@ describe("preenchimento e envio", () => {
 
   it("em avaliação, o documento fica só para leitura", () => {
     entrarComo("caio")
-    abrir(<TelaPreenchimento tipo="requisitos" />)
+    abrir(<PreenchimentoDoPrototipo tipo="requisitos" />)
     expect(screen.getByRole("textbox", { name: "Objetivos" })).toHaveAttribute("readonly")
     expect(screen.getByText("Este documento está em avaliação. A edição volta quando o parecer chegar.")).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Enviar ao mentor" })).not.toBeInTheDocument()

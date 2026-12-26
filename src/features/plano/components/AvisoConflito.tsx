@@ -67,7 +67,7 @@ export function AvisosConflito({ id, aoResolver }: { id: string; aoResolver: () 
   )
 }
 
-const Quadro = ({ titulo, texto, children }: { titulo?: ReactNode; texto: string; children: ReactNode }) => (
+export const Quadro = ({ titulo, texto, children }: { titulo?: ReactNode; texto: string; children: ReactNode }) => (
   <div className="flex flex-col gap-3 rounded-card border border-borda bg-superficie p-4 text-sm">
     {/* Sem aria-atomic, o nome da seção que surge ao mudar de tela faria o texto inteiro ser lido de novo. */}
     <div role="alert" aria-atomic={false} className="flex items-start gap-2">
@@ -119,17 +119,23 @@ function AvisoPausa({ id, secoes }: { id: string; secoes: ChaveSalvavel[] }) {
   const plano = usePlanStore((s) => s.plano)
   const conflitos = usePlanStore((s) => s.conflitos)
   const queryClient = useQueryClient()
-  const [copia, setCopia] = useState<string>()
 
   const trechos = secoes.map((secao) => {
     const meu = conflitos[secao]?.meu
     // Até o texto enviado chegar, a comparação é com o último que o servidor confirmou.
     const salvo = queryClient.getQueryData<PlanoAberto>(["plan", id])
-    return { secao, linhas: meu === undefined ? trechoNaoEnviado(plano?.[secao], salvo?.[secao]) : trechoNaoEnviado(meu, plano?.[secao]) }
+    return { nome: nomeDaSecao(secao).nome, titulo: <LinkDaSecao id={id} secao={secao} className="font-semibold" />, linhas: meu === undefined ? trechoNaoEnviado(plano?.[secao], salvo?.[secao]) : trechoNaoEnviado(meu, plano?.[secao]) }
   })
 
+  return <TextoParaCopiar trechos={trechos} />
+}
+
+/** O que a pessoa escreveu em cada seção e não entrou no envio. */
+export function TextoParaCopiar({ trechos }: { trechos: { nome: string; titulo: ReactNode; linhas: string[] }[] }) {
+  const [copia, setCopia] = useState<string>()
+
   async function copiar() {
-    const texto = trechos.filter(({ linhas }) => linhas.length > 0).map(({ secao, linhas }) => [nomeDaSecao(secao).nome, ...linhas].join("\n")).join("\n\n")
+    const texto = trechos.filter(({ linhas }) => linhas.length > 0).map(({ nome, linhas }) => [nome, ...linhas].join("\n")).join("\n\n")
     try {
       await navigator.clipboard.writeText(texto)
       setCopia("Texto copiado.")
@@ -143,9 +149,9 @@ function AvisoPausa({ id, secoes }: { id: string; secoes: ChaveSalvavel[] }) {
       titulo={<p className="font-semibold">O que você escreveu e não entrou no envio</p>}
       texto="A edição foi pausada antes de este texto ser salvo. Ele continua guardado nesta aba."
     >
-      {trechos.map(({ secao, linhas }) => (
-        <div key={secao} className="min-w-0">
-          <LinkDaSecao id={id} secao={secao} className="font-semibold" />
+      {trechos.map(({ nome, titulo, linhas }) => (
+        <div key={nome} className="min-w-0">
+          {titulo}
           {linhas.length === 0 && <p>Só houve texto apagado, e não há o que copiar.</p>}
           {linhas.map((linha) => (
             <p key={linha} className="break-words whitespace-pre-line">
@@ -168,6 +174,33 @@ type PropsSecao = { id: string; secao: ChaveSalvavel; vendoSalvo: boolean; nomea
 
 function AvisoSecao({ id, secao, vendoSalvo, nomear, naTela, aoResolver }: PropsSecao) {
   const queryClient = useQueryClient()
+  return (
+    <EscolhaDeTexto
+      titulo={nomear && <p className="font-semibold">{naTela ? nomeDaSecao(secao).nome : <LinkDaSecao id={id} secao={secao} className="-my-3" />}</p>}
+      vendoSalvo={vendoSalvo}
+      ver={() => verTextoSalvo(queryClient, id, secao)}
+      manter={() => manterMeuTexto(queryClient, id, secao)}
+      emAberto={() => Boolean(usePlanStore.getState().conflitos[secao])}
+      usarSalvo={() => usePlanStore.getState().usarSalvo(secao)}
+      voltarAoMeu={() => voltarAoMeuTexto(secao)}
+      aoResolver={aoResolver}
+    />
+  )
+}
+
+type PropsEscolha = {
+  titulo?: ReactNode
+  vendoSalvo: boolean
+  ver: () => Promise<void>
+  manter: () => Promise<void>
+  emAberto: () => boolean
+  usarSalvo: () => void
+  voltarAoMeu: () => void
+  aoResolver: () => void
+}
+
+/** A mesma seção mudou enquanto a pessoa escrevia: nenhum texto é substituído sem escolha. */
+export function EscolhaDeTexto({ titulo, vendoSalvo, ver, manter, emAberto, usarSalvo, voltarAoMeu, aoResolver }: PropsEscolha) {
   const acoes = useRef<HTMLDivElement>(null)
   const [lendo, setLendo] = useState(false)
   const [falhou, setFalhou] = useState(false)
@@ -175,12 +208,12 @@ function AvisoSecao({ id, secao, vendoSalvo, nomear, naTela, aoResolver }: Props
   // Quem já foi digitar em outro lugar continua lá: o foco só segue quem ficou no aviso.
   const focoNoAviso = () => acoes.current?.contains(document.activeElement) || document.activeElement === document.body
 
-  async function ler(escolher: typeof verTextoSalvo) {
+  async function ler(escolher: () => Promise<void>) {
     setLendo(true)
     setFalhou(false)
     try {
-      await escolher(queryClient, id, secao)
-      if (!usePlanStore.getState().conflitos[secao] && focoNoAviso()) aoResolver()
+      await escolher()
+      if (!emAberto() && focoNoAviso()) aoResolver()
     } catch {
       setFalhou(true)
     } finally {
@@ -189,7 +222,7 @@ function AvisoSecao({ id, secao, vendoSalvo, nomear, naTela, aoResolver }: Props
   }
 
   const usar = () => {
-    usePlanStore.getState().usarSalvo(secao)
+    usarSalvo()
     aoResolver()
   }
 
@@ -203,7 +236,7 @@ function AvisoSecao({ id, secao, vendoSalvo, nomear, naTela, aoResolver }: Props
 
   return (
     <Quadro
-      titulo={nomear && <p className="font-semibold">{naTela ? nomeDaSecao(secao).nome : <LinkDaSecao id={id} secao={secao} className="-my-3" />}</p>}
+      titulo={titulo}
       texto={
         vendoSalvo
           ? "Este é o texto salvo. O seu continua guardado nesta aba."
@@ -221,16 +254,16 @@ function AvisoSecao({ id, secao, vendoSalvo, nomear, naTela, aoResolver }: Props
             <Button key="usar" className="min-h-11" onClick={(evento) => cliqueUnico(evento) && usar()}>
               Usar este texto
             </Button>
-            <Button key="voltar" data-foco variant="outline" className="min-h-11" onClick={() => voltarAoMeuTexto(secao)}>
+            <Button key="voltar" data-foco variant="outline" className="min-h-11" onClick={voltarAoMeu}>
               Voltar ao meu
             </Button>
           </>
         ) : (
           <>
-            <Button key="ver" data-foco variant="outline" className="min-h-11" disabled={lendo} focusableWhenDisabled onClick={() => ler(verTextoSalvo)}>
+            <Button key="ver" data-foco variant="outline" className="min-h-11" disabled={lendo} focusableWhenDisabled onClick={() => ler(ver)}>
               Ver o texto do colega
             </Button>
-            <Button key="manter" variant="outline" className="min-h-11" disabled={lendo} focusableWhenDisabled onClick={(evento) => cliqueUnico(evento) && ler(manterMeuTexto)}>
+            <Button key="manter" variant="outline" className="min-h-11" disabled={lendo} focusableWhenDisabled onClick={(evento) => cliqueUnico(evento) && ler(manter)}>
               Manter o meu
             </Button>
           </>

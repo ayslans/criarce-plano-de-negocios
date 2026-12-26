@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { ComQuery } from "@/features/__tests__/com-query"
 import type { Orientacao } from "@/components/shared/BotaoOrientacao"
+import { TelaPreenchimento } from "@/features/documentos/components/TelaPreenchimento"
+import { SECOES } from "@/features/documentos/secoes"
 import { FormularioCapa } from "@/features/estrategico/components/FormularioCapa"
 import { FormularioFofa } from "@/features/estrategico/components/FormularioFofa"
 import { FormularioMarketing } from "@/features/estrategico/components/FormularioMarketing"
@@ -80,6 +82,16 @@ describe("orientações das telas", () => {
     expect(screen.queryByText(/consultor/i)).not.toBeInTheDocument()
   }, 60000)
 
+  it.each(["requisitos", "levantamento"] as const)("%s: as seis seções têm finalidade, como preencher e exemplo", async (tipo) => {
+    render(<TelaPreenchimento tipo={tipo} situacao="em-preenchimento" prazo={null} valores={{}} mudar={vi.fn()} salvamento={null} />, { wrapper: ComQuery })
+    expect(screen.getAllByRole("region")).toHaveLength(6)
+    await verificarOrientacoes()
+    for (const { orientacao } of SECOES[tipo]) {
+      expect(orientacao.itens).toHaveLength(1)
+      expect(orientacao.itens[0].exemplo).toBeTruthy()
+    }
+  }, 60000)
+
   it.each(financeiras)("%s: cada campo tem orientação e cada orientação existe na tela", async (_nome, Tela, rota, condicionais) => {
     const plano = usePlanStore.getState().plano!
     const { principal } = plano.financeiro.financiamentos
@@ -121,6 +133,7 @@ describe("orientações das telas", () => {
       ...Object.values(ORIENTACOES_ESTRATEGICO),
       ...Object.values(ORIENTACOES_MERCADO),
       ...Object.values(ORIENTACOES_FINANCEIRO),
+      ...[...SECOES.requisitos, ...SECOES.levantamento].map(({ orientacao }) => orientacao),
     ]
     const textos = todas.flatMap((o) => [o.finalidade, ...o.itens.flatMap((i) => [i.campo, i.como, i.exemplo ?? ""])])
     for (const t of textos) expect(t).not.toMatch(/[—–]/)

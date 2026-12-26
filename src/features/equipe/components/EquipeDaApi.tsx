@@ -11,7 +11,9 @@ import { FORA_DA_EQUIPE, type AcoesEquipe, type Equipe, type LeituraEquipe } fro
 import { repetirConsulta, trocarDePagina } from "@/features/plano/cliente-planos"
 import { gravarCampoEmFoco, salvarAntesDeTrocar } from "@/features/plano/hooks"
 import { RecusaError, SessaoExpiradaError } from "@/lib/api"
-import { planoPorSalvar, usePlanStore } from "@/stores/usePlanStore"
+import { lerPendencias } from "@/stores/pendencias"
+import { usePlanStore } from "@/stores/usePlanStore"
+import { esquecerTextosSalvos } from "@/stores/useTextosStore"
 
 const queryKey = ["equipe"]
 const SEM_RESPOSTA = "Não foi possível confirmar. Confira a conexão e tente novamente."
@@ -26,6 +28,7 @@ function esquecerDocumentos(queryClient: QueryClient) {
   queryClient.removeQueries({ predicate: ({ queryKey: [area] }) => area !== "equipe" && area !== "conta" })
   const { dirty, rascunhoInvalido, abandonar } = usePlanStore.getState()
   if (dirty.size === 0 && !rascunhoInvalido) abandonar()
+  esquecerTextosSalvos()
 }
 
 export function EquipeDaApi() {
@@ -99,10 +102,9 @@ export function EquipeDaApi() {
       if (!lida) esquecerDocumentos(queryClient)
       if (!lida || (lida.equipe?.id ?? null) === naTela) throw paraTela(erro)
     }
-    // Quem saiu da tela durante o pedido pode estar escrevendo em um plano, e recarregar tiraria o texto dali.
+    // Quem saiu da tela durante o pedido pode estar escrevendo em um documento, e recarregar tiraria o texto dali.
     gravarCampoEmFoco()
-    const estado = usePlanStore.getState()
-    if (planoPorSalvar(estado) || estado.rascunhoInvalido) return esquecerDocumentos(queryClient)
+    if (lerPendencias().length > 0 || usePlanStore.getState().rascunhoInvalido) return esquecerDocumentos(queryClient)
     await trocarDePagina("/equipe")
   }
 

@@ -3,7 +3,7 @@
 import { PlanoEnviado } from "@/features/mentor/components/PlanoEnviado"
 import { TelaAvaliar } from "@/features/mentor/components/TelaAvaliar"
 import { lerPlanoLocal } from "@/features/plano/cliente-planos"
-import { SECOES } from "@/features/prototipo/secoes-documentos"
+import { SECOES } from "@/features/documentos/secoes"
 import { nomeStartup } from "@/features/prototipo/startups"
 import { registrarParecer, usePrototipo } from "@/features/prototipo/store"
 import { planoDaStartup, type StartupId, type TipoDocumento } from "@/features/prototipo/tipos"

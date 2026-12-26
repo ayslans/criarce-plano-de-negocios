@@ -17,7 +17,7 @@ import { AvisoTextoNaoSalvo } from "@/features/plano/components/AvisoTextoNaoSal
 import { salvarPendentes } from "@/features/plano/hooks"
 import { resumoDoPlano } from "@/features/plano/secoes-salvaveis"
 import { RecusaError, SessaoExpiradaError } from "@/lib/api"
-import { planosPorSalvar, usePlanStore } from "@/stores/usePlanStore"
+import { lerPendencias, usePendencia } from "@/stores/pendencias"
 
 /** O mentor lê o que está no servidor: o que falta gravar nesta aba vai antes da leitura. */
 async function lerPlanos(queryClient: QueryClient, planoId: string | null): Promise<PlanoAberto[]> {
@@ -27,7 +27,7 @@ async function lerPlanos(queryClient: QueryClient, planoId: string | null): Prom
 }
 
 // O texto que não pôde ser salvo pede uma ação da pessoa: repetir sozinho só adiaria o aviso.
-const repetirLeitura = (falhas: number, erro: Error) => planosPorSalvar(usePlanStore.getState()).length === 0 && repetirConsulta(falhas, erro)
+const repetirLeitura = (falhas: number, erro: Error) => lerPendencias().length === 0 && repetirConsulta(falhas, erro)
 
 const paraTela = (plano: PlanoAberto): Candidato => ({
   id: plano.id,
@@ -49,7 +49,7 @@ export function EnvioDaApi() {
     refetchOnReconnect: false,
   })
   const pedido = useRef<{ corpo: string; chave: string }>(undefined)
-  const porSalvar = usePlanStore((s) => planosPorSalvar(s).length > 0)
+  const porSalvar = usePendencia() !== undefined
 
   if (!documento) return <EsperaDaLeitura leitura={documentos} variante="startup" falha="Não foi possível carregar a situação do documento." />
   if (!jornada.data) return <EsperaDaLeitura leitura={jornada} variante="startup" falha="Não foi possível carregar sua jornada." />

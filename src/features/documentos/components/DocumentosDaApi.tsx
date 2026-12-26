@@ -34,7 +34,7 @@ export function DocumentosDaApi() {
   })
 
   const sessaoExpirada = [planos.error, documentos.error, novo.error].some((e) => e instanceof SessaoExpiradaError)
-  const planoPendente = useSessaoExpirada(sessaoExpirada)
+  const pendencia = useSessaoExpirada(sessaoExpirada)
   if (planos.isPending || documentos.isPending || lendo)
     return (
       <TelaDocumentos nome={null}>
@@ -81,8 +81,8 @@ export function DocumentosDaApi() {
   const falha = semPlanos || semSituacao
   return (
     <TelaDocumentos nome={nome} documentos={paraTela()}>
-      {sessaoExpirada && planoPendente ? (
-        <AvisoPendencias planoId={planoPendente} />
+      {sessaoExpirada && pendencia ? (
+        <AvisoPendencias pendencia={pendencia} />
       ) : (
         <>
           {novo.isError && <p role="alert" className="text-negativo">Não foi possível criar o plano.</p>}
