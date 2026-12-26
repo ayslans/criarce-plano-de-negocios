@@ -343,7 +343,7 @@ describe("confirmações", () => {
     ["encerrar", formada, "Encerrar: Bruna Reis", "Encerrar a participação de Bruna Reis?", "Os documentos ficam com a equipe. Bruna volta aos que trouxe, como estavam no dia da entrada.", "Encerrar participação"],
     ["representar", formada, "Passar representação: Bruna Reis", "Passar a representação a Bruna Reis?", "Bruna passa a convidar colegas e a encerrar participações. Você continua na equipe, como integrante.", "Passar representação"],
     ["sair", paraIntegrante, "Sair da equipe", "Sair da equipe da Maré Clara?", "Os documentos ficam com a equipe. Você volta aos que trouxe, como estavam no dia da entrada.", "Sair da equipe"],
-    ["desfazer", equipe, "Desfazer equipe", "Desfazer a equipe da Maré Clara?", "Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam.", "Desfazer equipe"],
+    ["desfazer", equipe, "Desfazer equipe", "Desfazer a equipe da Maré Clara?", "Os documentos voltam para a sua conta, no estado mais recente. Se você guardou um do mesmo tipo ao entrar, vale o da equipe. Os convites pendentes e o vínculo com o mentor terminam.", "Desfazer equipe"],
   ]
 
   it.each(casos)("%s diz o efeito, e Esc volta ao botão sem agir", async (_nome, lida, abre, titulo, efeito, acao) => {

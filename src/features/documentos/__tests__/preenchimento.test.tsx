@@ -204,6 +204,19 @@ describe("sem perder texto", () => {
     await waitFor(() => expect(versoes.at(-1)?.objetivos).toBe("A"))
   })
 
+  it("a seção que falhou é reenviada quando outra é salva", async () => {
+    await abrir()
+    falhar = () => Promise.reject(new TypeError("Failed to fetch"))
+    escrever("Objetivos", "A")
+    await sair("Objetivos")
+    await screen.findByText("Não salvo")
+    falhar = undefined
+    escrever("Requisitos", "B")
+    await sair("Requisitos")
+    await waitFor(() => expect(versoes.at(-1)).toMatchObject({ objetivos: "A", requisitos: "B" }))
+    expect(await screen.findByText(/^Salvo há/)).toBeInTheDocument()
+  })
+
   it("sessão expirada mantém o texto, avisa e não navega", async () => {
     await abrir()
     falhar = () => json(401, {})
@@ -326,6 +339,11 @@ describe("texto de um colega", () => {
     await sair("Objetivos")
     await expect(salvarTextos(client)).rejects.toThrow()
     expect(pedidos).toHaveLength(antes)
+    // Salvar outra seção também não repete a que espera a escolha.
+    escrever("Entregas", "C")
+    await sair("Entregas")
+    await waitFor(() => expect(versoes.at(-1)!.entregas).toBe("C"))
+    expect(pedidos).toHaveLength(antes + 1)
   })
 
   it.each([

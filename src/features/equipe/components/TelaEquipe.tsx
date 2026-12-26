@@ -171,7 +171,7 @@ function ComEquipe({ equipe, acoes, comEnvios }: Omit<Props, "dados"> & { equipe
   }
   const desfazer: Pergunta = {
     titulo: `Desfazer a equipe da ${startup}?`,
-    efeito: `Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam.${comEnvios ? ENVIOS_FICAM : ""}`,
+    efeito: `Os documentos voltam para a sua conta, no estado mais recente. Se você guardou um do mesmo tipo ao entrar, vale o da equipe. Os convites pendentes e o vínculo com o mentor terminam.${comEnvios ? ENVIOS_FICAM : ""}`,
     acao: "Desfazer equipe",
     confirmar: acoes.desfazer,
   }

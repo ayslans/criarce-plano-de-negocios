@@ -76,8 +76,15 @@ export function agendarTexto(queryClient: QueryClient, tipo: TipoDeTexto, campo:
   clearTimeout(timers.get(id))
   const gravar = () =>
     gravarSecao(queryClient, tipo, campo)
-      // Texto escrito durante o envio.
-      .then(() => porGravar(tipo, campo) && agendarTexto(queryClient, tipo, campo))
+      .then(() => {
+        // Texto escrito durante o envio.
+        if (porGravar(tipo, campo)) agendarTexto(queryClient, tipo, campo)
+        // O servidor voltou a responder: as seções que falharam vão de novo.
+        for (const outra of textosPorSalvar()) {
+          const falhou = secaoEmEdicao(outra.tipo, outra.campo)?.estado === "erro" && porGravar(outra.tipo, outra.campo)
+          if (falhou && outra.campo !== campo) agendarTexto(queryClient, outra.tipo, outra.campo, 0)
+        }
+      })
       .catch(() => undefined)
   if (espera === 0) return void gravar()
   timers.set(id, setTimeout(gravar, espera))
