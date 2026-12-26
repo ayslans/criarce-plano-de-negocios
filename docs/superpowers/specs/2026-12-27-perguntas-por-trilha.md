@@ -18,8 +18,8 @@ A startup escolhe a trilha desde a entrega 1, mas responde às mesmas perguntas 
 - Perfil e trilha ficam fora do que vai para a IA (RNF12).
 
 **Não objetivos**
-- Redigir perguntas, alternativas ou régua. Elas vêm do CriarCE (seção 9).
-- Nota calculada pelo app (D9).
+- Redigir perguntas, alternativas ou régua. Elas vêm do CriarCE (seção 3).
+- Nota calculada pelo app (D7).
 - IA para avaliar respostas ou aplicar a régua.
 - Novo desenho das telas do plano (entrega 6).
 
@@ -29,14 +29,16 @@ A startup escolhe a trilha desde a entrega 1, mas responde às mesmas perguntas 
 - Publicar no app um texto que o CriarCE não entregou, ou copiar o texto do formulário do BNDES Garagem.
 - Impedir quem ainda não tem trilha de usar as demais seções do plano.
 
-## 3. Temas fixados pela proposta
+## 3. Temas e questionário
 
 | Trilha | Valor gravado | Temas |
 |---|---|---|
 | Ideação e Desenvolvimento | `ideacao` | Problema, solução e protótipo |
 | Operação e Tração | `tracao` | Clientes, receita e escala |
 
-Os temas vêm da proposta e das histórias E12.1 e E12.2. Quantas perguntas cada tema tem, e o texto de cada uma, dependem do questionário do CriarCE.
+- Os temas são fixados pela proposta e pelas histórias E12.1 e E12.2. Esta especificação não acrescenta temas.
+- O questionário vem do CriarCE: texto e ajuda de cada pergunta, tipo de resposta, alternativas, limites, obrigatoriedade e régua. A equipe técnica não redige perguntas nem régua, e não copia o formulário do BNDES Garagem. O pedido está na seção 9.
+- Quantas perguntas cada tema tem, e o texto de cada uma, dependem do questionário. Até a entrega dele, #158 fica bloqueado (seção 8).
 
 ## 4. O que o código já faz
 
@@ -46,39 +48,16 @@ Os temas vêm da proposta e das histórias E12.1 e E12.2. Quantas perguntas cada
 | Em equipe, a trilha é da equipe e pode ser nula | `DadosDaEquipe` em `backend/src/criarce/jornada/schema.py` | Uma equipe pode chegar ao envio sem trilha |
 | O plano é gravado por seção, e a gravação substitui a seção inteira | `secaoSchemas` em `src/features/plano/schema.ts`, `SECOES` em `backend/src/criarce/planos/schema.py` | Uma seção nova com as duas trilhas precisa gravar sempre os dois objetos |
 | A conta pode ter vários planos. Depois do primeiro envio, vale o plano da jornada | `planoId` em `src/features/documentos/tipos.ts` | Cada plano guarda as próprias respostas |
-| O envio grava a versão do documento enviada | `versao` em `backend/src/criarce/documentos/ciclo.py` | O mentor lê sempre o conteúdo enviado, sem a trilha |
-| O envio exige o plano completo | `pendencias` em `backend/src/criarce/documentos/repositorio.py`, `verificarCompletude` em `src/features/plano/completude.ts` | Pergunta obrigatória passa a contar para o envio, nos dois lados |
+| O envio grava a versão do documento enviada | `versao` em `backend/src/criarce/documentos/ciclo.py` | O mentor lê o conteúdo enviado inteiro, sem a trilha |
+| O envio exige o plano completo | `pendencias` em `backend/src/criarce/planos/completude.py`, usada em `backend/src/criarce/documentos/repositorio.py`; `verificarCompletude` em `src/features/plano/completude.ts` | Pergunta obrigatória passa a contar para o envio, nos dois lados |
 | A IA só recebe o que está em `BLOCOS`, mais resumo e setor, com dados pessoais ocultados. Dados financeiros ficam em `EXCLUIDOS` | `src/features/assistente/blocos.ts`, `backend/src/criarce/ia/contexto.py` | Cada pergunta entra ou não no catálogo, uma a uma |
 | O consentimento descreve o que é enviado e tem versão | `VERSAO_CONSENTIMENTO` em `blocos.ts`, texto em `DialogoAssistente.tsx` | Mudar o que é enviado exige texto e versão novos |
 
 ## 5. Decisões
 
-Todas são **Recomendação, aguarda o CriarCE**. A numeração segue a lista da [#156](https://github.com/ayslans/criarce-plano-de-negocios/issues/156).
+Todas são **Recomendação, aguarda o CriarCE**. D1 a D7 seguem, na ordem, os itens 3 a 9 da [#156](https://github.com/ayslans/criarce-plano-de-negocios/issues/156). Os itens 1 e 2 da issue são tarefas, cumpridas nas seções 3 e 9.
 
-### D1. Temas e especificação própria
-
-**Recomendação, aguarda o CriarCE.**
-
-| Opção | Resumo |
-|---|---|
-| **Só os temas da proposta** | Problema, solução e protótipo; clientes, receita e escala |
-| Temas acrescentados pela equipe técnica | Outros temas julgados úteis |
-
-**Recomendação:** só os temas da proposta, nesta especificação. **Motivo:** são os que RF34 e RF35 pedem. Um tema novo é mudança de requisito, e cabe ao CriarCE.
-
-### D2. Origem do questionário
-
-**Recomendação, aguarda o CriarCE.**
-
-| Opção | Resumo |
-|---|---|
-| **O CriarCE entrega o questionário** | Texto, ajuda, tipo, alternativas, limites, obrigatoriedade e régua |
-| A equipe técnica redige e o CriarCE aprova | Rascunho para revisão |
-| Usar o texto do formulário do BNDES Garagem | Cópia do formulário oficial |
-
-**Recomendação:** o CriarCE entrega, pelo pedido da seção 9. **Motivo:** a #156 veda redigir as perguntas e copiar o formulário do BNDES. O conteúdo é pedagógico e é avaliado pelo CriarCE. Até a entrega, #158 fica bloqueado (seção 8).
-
-### D3. Onde ficam as perguntas
+### D1. Onde ficam as perguntas
 
 **Recomendação, aguarda o CriarCE.**
 
@@ -86,11 +65,11 @@ Todas são **Recomendação, aguarda o CriarCE**. A numeração segue a lista da
 |---|---|---|
 | **A. Seção do Plano de Negócios** | Uma seção nova do plano, com um objeto para `ideacao` e outro para `tracao` | Herda gravação por seção, cifra, isolamento, envio, parecer, PDF e paridade |
 | B. Documento próprio | Um quinto documento, uma resposta por startup | Exige situação, envio, parecer, cartão em Meus documentos e PDF novos |
-| C. Seções no Documento de Requisitos e no Levantamento Técnico | As perguntas divididas entre os dois | Mistura o momento do negócio com conteúdo técnico, e o aceite do Levantamento não conclui fase (D3 da entrega 4) |
+| C. Seções no Documento de Requisitos e no Levantamento Técnico | As perguntas divididas entre os dois | Mistura o momento do negócio com conteúdo técnico, e o aceite do Levantamento não conclui fase ([entrega 4](2026-12-26-documentos-e-lista-de-compras.md), D3) |
 
 **Recomendação:** opção A. **Motivo:** a especificação geral, seção 3, fala em "mudar as perguntas do plano conforme a trilha". A guarda, o ciclo de envio e a paridade do plano já existem (seção 4). Com vários planos, cada plano tem as próprias respostas, e o plano da jornada é o que vai ao mentor.
 
-### D4. Respostas da trilha anterior
+### D2. Respostas da trilha anterior
 
 **Recomendação, aguarda o CriarCE.**
 
@@ -102,9 +81,9 @@ Todas são **Recomendação, aguarda o CriarCE**. A numeração segue a lista da
 
 Em nenhuma opção há exclusão.
 
-**Recomendação:** guardar e ocultar. A trilha oculta fica fora da lista do que falta, da conferência do envio, do PDF e da leitura do mentor. Ela reaparece como estava quando a trilha volta. **Motivo:** atende E2.4 e RF18 sem ruído na tela. Mostrar as duas faria a startup responder a uma trilha que não é a dela, e contaria perguntas que não se aplicam.
+**Recomendação:** guardar e ocultar. A trilha oculta fica fora da lista do que falta, da conferência do envio, do PDF e da leitura do mentor. Ela reaparece como estava quando a trilha volta. **Motivo:** atende E2.4 e RF18 sem ruído na tela. Mostrar as duas faria a startup responder a uma trilha que não é a dela, e contaria perguntas que não se aplicam. **Consequência para #158:** o mentor lê a versão enviada inteira. O servidor filtra pela trilha do documento na conferência do envio, no PDF e na leitura do mentor.
 
-### D5. Troca de trilha com documento em avaliação ou aceito
+### D3. Troca de trilha com documento em avaliação ou aceito
 
 **Recomendação, aguarda o CriarCE.**
 
@@ -114,11 +93,19 @@ Em nenhuma opção há exclusão.
 | O documento passa a mostrar a trilha atual | Um documento aceito mudaria de conteúdo visível |
 | A troca fica bloqueada | Enquanto houver documento em avaliação ou aceito |
 
-**Recomendação:** o documento enviado ou aceito mantém a trilha do envio. Com ajustes solicitados, a edição reabre com a trilha atual, e o novo envio grava a trilha dele. **Motivo:** o mentor avalia um conteúdo estável (especificação geral, seção 2.2), e o aceito fica só para leitura. Bloquear a troca contraria a tela de trilha, que promete troca sem perda. **Consequência para #158:** o conteúdo do plano não traz a trilha. O servidor grava a trilha da jornada junto do envio, lida no próprio servidor, como já faz com a versão. O campo de trilha continua fora da gravação das seções.
+**Recomendação:** o documento enviado ou aceito mantém a trilha do envio. Os documentos em preenchimento passam a mostrar a nova trilha na hora. **Motivo:** o mentor avalia um conteúdo estável (especificação geral, seção 2.2), e o aceito fica só para leitura. Bloquear a troca contraria a tela de trilha, que promete troca sem perda. **Consequência para #158:** o conteúdo do plano não traz a trilha. O servidor grava a trilha da jornada junto do envio, lida no próprio servidor, como já faz com a versão. O campo de trilha continua fora da gravação das seções.
 
-### D6. Sem trilha ou com plano antigo
+**Em aberto:** com ajustes solicitados, a edição reabre. Se a startup trocou de trilha durante a avaliação, o parecer pode tratar de respostas que D2 ocultou. Falta decidir se a edição reabre na trilha do envio ou na atual (seção 8).
+
+### D4. Sem trilha ou com plano antigo
 
 **Recomendação, aguarda o CriarCE.**
+
+| Opção | Resumo |
+|---|---|
+| **Convite, sem impedir** | Sem trilha, a tela de perguntas convida a escolher. O resto do plano segue livre |
+| Exigir perfil e trilha em `/planos` | Quem não escolheu não abre os planos |
+| Exigir a trilha no envio | O envio ganha um impedimento novo |
 
 **Recomendação:**
 - Sem trilha, a tela de perguntas mostra um convite com link para `/jornada/trilha`. As demais seções seguem livres, e `/planos` continua sem exigir perfil.
@@ -128,26 +115,31 @@ Em nenhuma opção há exclusão.
 
 **Motivo:** a especificação geral, seção 3, proíbe impedir quem já usa o app de chegar aos planos. **Ponto para o CriarCE:** uma equipe pode enviar sem trilha, porque a trilha da equipe pode ser nula. Se o CriarCE quiser exigir a trilha no envio, isso vira um impedimento novo, com texto próprio.
 
-### D7. Ajuda da IA e RNF12
+### D5. Ajuda da IA e RNF12
 
 **Recomendação, aguarda o CriarCE.**
 
-O tema da seção enviada permite deduzir a trilha, mesmo sem o campo: quem pede ajuda sobre o protótipo está, quase sempre, em Ideação.
+O tema da pergunta enviada permite deduzir a trilha, mesmo sem o campo: quem pede ajuda sobre o protótipo está, quase sempre, em Ideação. Essa dedução é nova, porque as seções do plano de hoje são iguais nas duas trilhas.
 
 | Opção | Resumo |
 |---|---|
 | **Blocos por tema, sem o nome da trilha** | A IA recebe só o tema da pergunta, como hoje recebe a seção |
 | Sem IA nessas perguntas | As perguntas aparecem sem "Sugerir com IA" |
 
-**Recomendação:** um bloco por tema em `BLOCOS`, com título, finalidade e id sem o nome da trilha. O pedido continua só com `bloco` e `rascunho`. O texto do consentimento passa a citar as perguntas do momento da startup, com `VERSAO_CONSENTIMENTO` nova. **Motivo:** RNF12 trata do campo de perfil e de trilha, que continua fora. A dedução pelo tema é a mesma que já ocorre nas seções do plano. A nota no consentimento deixa isso claro para quem aceita. Se o CriarCE preferir a outra opção, #160 é fechado sem código.
+**Recomendação:** um bloco por tema em `BLOCOS`, com título, finalidade e id sem o nome da trilha. O pedido continua só com `bloco` e `rascunho`. O texto do consentimento passa a citar as perguntas do momento da startup e a avisar que o tema permite deduzir a trilha, com `VERSAO_CONSENTIMENTO` nova. **Motivo:** RNF12 trata do campo de perfil e de trilha, que continua fora. O tema da pergunta permite deduzir a trilha, e o consentimento passa a avisar isso. Se o CriarCE preferir a outra opção, #160 é fechado sem código.
 
-### D8. Respostas de receita
+### D6. Respostas de receita
 
 **Recomendação, aguarda o CriarCE.**
 
-**Recomendação:** nenhuma pergunta de receita entra no catálogo da IA. A regra vale também para qualquer pergunta, de qualquer tema, cuja resposta traga valor financeiro, nome de cliente ou dado pessoal. Essas perguntas entram em `EXCLUIDOS`, ao lado dos campos financeiros de hoje. **Motivo:** o app não envia dados financeiros à IA (`EXCLUIDOS` em `blocos.ts`) e oculta valores em reais antes do envio. Clientes e escala podem trazer números e nomes, por isso a marcação é por pergunta, e o pedido da seção 9 pede essa informação.
+| Opção | Resumo |
+|---|---|
+| **Fora do catálogo da IA** | As perguntas de receita aparecem sem "Sugerir com IA" |
+| Enviar com os valores ocultados | As respostas vão à IA depois da ocultação de valores em reais |
 
-### D9. Uso da régua
+**Recomendação:** nenhuma pergunta de receita entra no catálogo da IA. A regra vale também para qualquer pergunta, de qualquer tema, cuja resposta traga valor financeiro, nome de cliente ou dado pessoal. Essas perguntas entram em `EXCLUIDOS`, ao lado dos campos financeiros de hoje. **Motivo:** o app não envia dados financeiros à IA (`EXCLUIDOS` em `blocos.ts`), e a ocultação de valores só cobre valores em moeda, e não números como quantidade de clientes ou crescimento. Clientes e escala podem trazer números e nomes, por isso a marcação é por pergunta, e o pedido da seção 9 pede essa informação.
+
+### D7. Uso da régua
 
 **Recomendação, aguarda o CriarCE.**
 
@@ -171,18 +163,19 @@ O tema da seção enviada permite deduzir a trilha, mesmo sem o campo: quem pede
 
 | Ticket | Precisa de |
 |---|---|
-| [#157](https://github.com/ayslans/criarce-plano-de-negocios/issues/157) Desenho | D3 para o lugar da tela, D4 e D6 para os estados sem trilha, Ideação, Tração e só leitura, D5 para o documento enviado. Do questionário, os tipos de resposta, para saber se o Campo ganha múltipla escolha. A confirmação da troca de trilha (E2.4) é decisão do desenho |
-| [#158](https://github.com/ayslans/criarce-plano-de-negocios/issues/158) Dados | D3 para a seção, D5 para a trilha gravada no envio, D6 para o plano antigo, e o questionário completo: ids, tipos, alternativas, limites e obrigatoriedade. **Bloqueado até o questionário** |
-| [#159](https://github.com/ayslans/criarce-plano-de-negocios/issues/159) Telas | D4 para o que falta e o relatório, D5 para a trilha do documento enviado, D6 para o convite, e os textos de ajuda "(i)" do CriarCE |
-| [#160](https://github.com/ayslans/criarce-plano-de-negocios/issues/160) IA | D7 para oferecer ou não a IA, D8 para as exclusões e a marcação de cada pergunta no questionário |
+| [#157](https://github.com/ayslans/criarce-plano-de-negocios/issues/157) Desenho | D1 para o lugar da tela, D2 e D4 para os estados sem trilha, Ideação, Tração e só leitura, D3 para o documento enviado. Do questionário, os tipos de resposta, para saber se o Campo ganha múltipla escolha. A confirmação da troca de trilha (E2.4) é decisão do desenho |
+| [#158](https://github.com/ayslans/criarce-plano-de-negocios/issues/158) Dados | D1 para a seção, D2 para a conferência do envio e o filtro da trilha oculta na leitura do mentor e no PDF, D3 para a trilha gravada no envio, D4 para o plano antigo, e o questionário completo: ids, tipos, alternativas, limites e obrigatoriedade. **Bloqueado até o questionário** |
+| [#159](https://github.com/ayslans/criarce-plano-de-negocios/issues/159) Telas | D2 para o que falta e o relatório, D3 para a trilha do documento enviado, D4 para o convite, e os textos de ajuda "(i)" do CriarCE |
+| [#160](https://github.com/ayslans/criarce-plano-de-negocios/issues/160) IA | D5 para oferecer ou não a IA, D6 para as exclusões e a marcação de cada pergunta no questionário |
 | [#161](https://github.com/ayslans/criarce-plano-de-negocios/issues/161) Validação | Os critérios da seção 10 e as decisões aprovadas, para conferir o percurso |
 
 ## 8. Em aberto
 
 - **Questionário do CriarCE.** Bloqueio declarado de #158 e, por consequência, de #159 a #161. Sem ele, nenhuma pergunta entra no código, no protótipo ou no design system. A prévia de #157 pode usar perguntas marcadas como exemplo de formato.
-- Aprovação das decisões D1 a D9.
-- Se a régua pode ficar em repositório público (D9).
-- Se o envio exige trilha (D6).
+- Aprovação das decisões D1 a D7.
+- Trilha mostrada quando a edição reabre com ajustes, se a startup trocou de trilha durante a avaliação (D3).
+- Se o envio exige trilha (D4).
+- Se a régua pode ficar em repositório público (D7).
 - Passo de confirmação na troca de trilha, que E2.4 cita (#157).
 - Posição da tela de perguntas entre as telas do plano (#157).
 
@@ -194,7 +187,7 @@ Texto pronto para enviar.
 >
 > Olá, equipe do CriarCE.
 >
-> A próxima etapa da Jornada Hard apresenta perguntas próprias para cada trilha. Na trilha Ideação e Desenvolvimento, as perguntas tratam de problema, solução e protótipo. Na trilha Operação e Tração, de clientes, receita e escala. Esses temas vêm da proposta. Para construir a tela, precisamos do questionário de vocês, porque não redigimos as perguntas nem usamos o texto do formulário do BNDES Garagem.
+> A próxima etapa da Jornada Hard apresenta perguntas próprias para cada trilha. Na trilha Ideação e Desenvolvimento, as perguntas tratam de problema, solução e protótipo. Na trilha Operação e Tração, de clientes, receita e escala. Esses temas vêm da proposta, e não acrescentamos outros. Para construir a tela, precisamos do questionário de vocês, porque não redigimos as perguntas nem usamos o texto do formulário do BNDES Garagem.
 >
 > **1. Para cada pergunta, pedimos:**
 >
@@ -207,7 +200,7 @@ Texto pronto para enviar.
 > | Alternativas | A lista completa, quando houver. Diga se existe a opção "Outro" com texto livre |
 > | Limites | Tamanho máximo do texto, ou valor mínimo e máximo do número |
 > | Obrigatória | Sim ou não. A pergunta obrigatória precisa estar respondida para o envio ao mentor |
-> | Ajuda da IA | Se a resposta pode trazer valores em reais, nomes de clientes ou outros dados pessoais. Nesses casos, a pergunta fica sem a sugestão da IA |
+> | Ajuda da IA | Se a resposta pode trazer valores, nomes de clientes ou outros dados pessoais. Nesses casos, a pergunta fica sem a sugestão da IA |
 >
 > Exemplo de formato, sem conteúdo real: "Trilha: Ideação. Tema: problema. Pergunta: [texto]. Ajuda: [texto]. Tipo: texto longo. Limite: 2.000 caracteres. Obrigatória: sim. Pode trazer dado pessoal ou financeiro: não."
 >
@@ -219,18 +212,14 @@ Texto pronto para enviar.
 > - como ela será usada: como orientação ao mentor, como nota registrada no parecer ou só fora do app;
 > - se ela pode ser pública. O código do app e o protótipo ficam abertos na internet, e um texto dentro do app pode ser lido por qualquer pessoa.
 >
-> Nossa recomendação é usar a régua como orientação ao mentor, sem nota calculada pelo app.
->
-> **3. Decisões que pedem a aprovação de vocês:**
-> 1. Os temas de cada trilha são só os da proposta.
-> 2. O questionário vem do CriarCE.
-> 3. As perguntas ficam dentro do Plano de Negócios. Assim, elas seguem o mesmo envio, parecer e PDF que vocês já conhecem.
-> 4. Ao trocar de trilha, as respostas da trilha anterior ficam guardadas e escondidas. Elas voltam como estavam se a startup retornar à trilha. Nada é apagado.
-> 5. Um plano já enviado ou aceito continua mostrando a trilha com que foi enviado. A nova trilha vale a partir do próximo envio.
-> 6. Quem ainda não escolheu a trilha recebe um convite para escolher e continua usando as demais partes do plano. Pedimos que digam se o envio ao mentor deve exigir a trilha escolhida.
-> 7. A IA pode sugerir respostas, recebendo só o tema da pergunta, nunca o nome da trilha nem o perfil. O texto de autorização da IA passa a dizer isso.
-> 8. Perguntas sobre receita, valores ou dados de pessoas ficam sem sugestão da IA.
-> 9. A régua orienta o mentor, e o app não calcula nota.
+> **3. Decisões que pedem a aprovação de vocês.** Em cada uma, indicamos a nossa recomendação e a principal alternativa.
+> 1. **Onde ficam as perguntas.** Recomendamos colocá-las dentro do Plano de Negócios, com o mesmo envio, parecer e PDF que vocês já conhecem. A alternativa seria um documento novo, com envio e parecer próprios.
+> 2. **Respostas da trilha anterior.** Ao trocar de trilha, recomendamos guardar e esconder as respostas da trilha anterior. Elas voltam como estavam se a startup retornar à trilha. Nada é apagado. A alternativa seria mostrá-las abaixo, só para leitura.
+> 3. **Troca de trilha com plano em avaliação ou aceito.** Os documentos em preenchimento passam a mostrar a nova trilha na hora. Um documento já enviado ou aceito continua com a trilha do envio. A alternativa seria impedir a troca enquanto houver plano em avaliação ou aceito. Pedimos também que digam: se o mentor pedir ajustes e a startup tiver trocado de trilha nesse meio tempo, o plano reabre na trilha do envio ou na nova?
+> 4. **Quem ainda não escolheu a trilha.** Recomendamos um convite para escolher, sem impedir o uso das demais partes do plano. A alternativa seria exigir a trilha antes do envio ao mentor. Pedimos que digam se o envio deve exigir a trilha.
+> 5. **Ajuda da IA nessas perguntas.** A IA receberia só o tema da pergunta, nunca o nome da trilha nem o perfil. Mesmo assim, o tema permite deduzir a trilha: quem pede ajuda sobre o protótipo está, quase sempre, em Ideação. Recomendamos oferecer a IA e avisar isso no texto de autorização. A alternativa é não oferecer a IA nessas perguntas. Pedimos que escolham uma das duas.
+> 6. **Perguntas de receita.** Recomendamos que perguntas sobre receita, valores ou dados de pessoas fiquem sem a sugestão da IA. A alternativa seria enviá-las com os valores em reais ocultados, o que não cobre números como quantidade de clientes.
+> 7. **Uso da régua.** Recomendamos que a régua oriente o mentor, sem nota calculada pelo app. As alternativas são registrar uma nota no parecer ou manter a régua fora do app.
 >
 > Para cada item, basta responder "de acordo" ou indicar o que preferem.
 >
@@ -240,13 +229,13 @@ Texto pronto para enviar.
 
 1. Na trilha Ideação e Desenvolvimento, só aparecem as perguntas de problema, solução e protótipo (E12.1, RF34).
 2. Na trilha Operação e Tração, só aparecem as perguntas de clientes, receita e escala (E12.2, RF35).
-3. Gravar as respostas de uma trilha mantém as da outra. Trocar de trilha e voltar mostra as respostas como estavam (E2.4, RF18, D4).
-4. A trilha oculta não conta no que falta, no envio, no PDF nem na leitura do mentor (D4).
-5. Plano gravado antes desta entrega abre sem erro e sem perder conteúdo (RF18, D6).
-6. Documento em avaliação ou aceito mostra a trilha do envio, só para leitura, mesmo depois da troca de trilha (D5).
-7. Sem trilha, a tela mostra o convite, e as demais seções seguem livres (D6).
+3. Gravar as respostas de uma trilha mantém as da outra. Trocar de trilha e voltar mostra as respostas como estavam (E2.4, RF18, D2).
+4. A trilha oculta não conta no que falta, no envio, no PDF nem na leitura do mentor (D2).
+5. Plano gravado antes desta entrega abre sem erro e sem perder conteúdo (RF18, D4).
+6. Documento em avaliação ou aceito mostra a trilha do envio, só para leitura, mesmo depois da troca de trilha (D3).
+7. Sem trilha, a tela mostra o convite, e as demais seções seguem livres (D4).
 8. Zod e Pydantic aceitam e recusam as mesmas respostas, com a paridade regerada sem diferença (RNF10).
-9. O conteúdo montado para a IA não traz perfil, nome de trilha, resposta de receita nem pergunta marcada com dado pessoal ou financeiro (RNF12, D7, D8).
+9. O conteúdo montado para a IA não traz perfil, nome de trilha, resposta de receita nem pergunta marcada com dado pessoal ou financeiro (RNF12, D5, D6).
 10. As respostas não aparecem em log, auditoria nem e-mail (RNF11).
-11. As perguntas, alternativas, ajudas e régua publicadas são as entregues pelo CriarCE, sem dados de pessoas ou startups reais (D2).
-12. O app não calcula nota pela régua (D9).
+11. As perguntas, alternativas, ajudas e régua publicadas são as entregues pelo CriarCE, sem dados de pessoas ou startups reais (seção 3).
+12. O app não calcula nota pela régua (D7).
