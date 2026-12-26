@@ -18,7 +18,7 @@ export function DocumentosDoPrototipo() {
       <main className={CORPO_TELA}>
         <TelaDocumentos
           nome={nome}
-          documentos={documentosPara(jornada).map((documento) => ({ ...documento, ...enderecos(id, documento.tipo) }))}
+          documentos={documentosPara(jornada).map((documento) => ({ ...documento, ...enderecos(id, documento.tipo), podeEnviar: true }))}
           outros={
             <CartaoDocumento Icone={ShoppingCart} titulo="Lista de Compras" resumo="Componentes que a startup precisa adquirir para o protótipo." origem="Enviada pelo mentor">
               <Etiqueta>Aguardando o mentor</Etiqueta>

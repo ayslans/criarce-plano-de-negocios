@@ -49,7 +49,7 @@ afterEach(() => {
 })
 
 describe("Meus documentos no app", () => {
-  it("mostra o título, a seção, os planos e Novo plano, sem os documentos das próximas entregas", async () => {
+  it("mostra o título, a seção, os planos e Novo plano, sem o que ainda não chegou", async () => {
     fetchMock.mockResolvedValue(resposta(200, [plano]))
     abrir()
     expect(await screen.findByRole("link", { name: "Continuar: Plano de Negócios" })).toHaveAttribute("href", "/planos/p1/capa")
@@ -58,8 +58,7 @@ describe("Meus documentos no app", () => {
     expect(botao("Novo plano")).toBeInTheDocument()
     expect(botao("Começar")).not.toBeInTheDocument()
     expect(screen.queryByText(VAZIO)).not.toBeInTheDocument()
-    for (const nome of ["Documento de Requisitos", "Levantamento Técnico", "Lista de Compras"])
-      expect(screen.queryByText(nome)).not.toBeInTheDocument()
+    expect(screen.queryByText("Lista de Compras")).not.toBeInTheDocument()
   })
 
   it("a barra leva à jornada, marca Meus documentos e traz tema e Sair", async () => {
@@ -90,7 +89,7 @@ describe("Meus documentos no app", () => {
     fetchMock.mockReturnValue(new Promise(() => {}))
     abrir()
     expect(screen.getByRole("heading", { level: 1, name: "Meus documentos" })).toBeInTheDocument()
-    expect(screen.getByText("Carregando planos")).toBeInTheDocument()
+    expect(screen.getByText("Carregando documentos")).toBeInTheDocument()
     expect(screen.queryByText(VAZIO)).not.toBeInTheDocument()
     expect(botao("Começar") ?? botao("Novo plano")).toBeNull()
   })

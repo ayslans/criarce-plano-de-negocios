@@ -22,17 +22,18 @@ export type DocumentoNaTela = NaOrdem & {
   /** Nulo enquanto há mais de um plano e nenhum foi escolhido para a jornada. */
   editar: string | null
   ler: string
+  podeEnviar: boolean
   /** No lugar do link "Começar", quando começar cria o documento. */
   comecar?: ReactNode
 }
 
-function acoes({ tipo, situacao, editar, ler }: DocumentoNaTela): [string, string | null][] {
+function acoes({ tipo, situacao, editar, ler, podeEnviar }: DocumentoNaTela): [string, string | null][] {
   const base = `/documentos/${tipo}`
   const porSituacao: Record<Situacao, [string, string | null][]> = {
     "nao-iniciado": [["Começar", editar]],
     "em-preenchimento": [
       ["Continuar", editar],
-      ["Enviar ao mentor", `${base}/enviar`],
+      ["Enviar ao mentor", podeEnviar ? `${base}/enviar` : null],
     ],
     "em-avaliacao": [["Abrir", ler]],
     ajustes: [["Ver parecer", `${base}/parecer`]],
@@ -80,21 +81,22 @@ export function CartaoDocumento({ Icone, titulo, resumo, origem, prazo, children
 
 type Props = {
   nome: string | null
-  /** Ausente enquanto a leitura não chega. */
+  /** Só os que já foram lidos. */
   documentos?: DocumentoNaTela[]
   /** Cartões que não são documentos da startup, como a Lista de Compras. */
   outros?: ReactNode
   children?: ReactNode
 }
 
-export function TelaDocumentos({ nome, documentos, outros, children }: Props) {
+export function TelaDocumentos({ nome, documentos = [], outros, children }: Props) {
   return (
     <>
       <TituloTela>Meus documentos</TituloTela>
       <AvisoTextoNaoSalvo />
-      {documentos && (
+      {documentos.length > 0 && (
         <>
-          <Personagem pose="apontando">{fala(nome, documentos)}</Personagem>
+          {/* Sem um deles, a prioridade poderia ser outra. */}
+          {documentos.length === Object.keys(SOBRE).length && <Personagem pose="apontando">{fala(nome, documentos)}</Personagem>}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,400px),1fr))] gap-4">
             {documentos.map((documento) => {
               const { tipo, situacao, prazo, resumo = SOBRE[tipo].resumo, comecar } = documento

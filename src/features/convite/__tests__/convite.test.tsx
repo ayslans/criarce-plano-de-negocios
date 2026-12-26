@@ -295,9 +295,10 @@ describe("convite de equipe", () => {
     tipo: "equipe",
     startup: "Maré Clara",
     documentos: [
-      { id: "d1", nome: "Sensores de maré" },
-      { id: "d2", nome: "Boia conectada" },
+      { id: "d1", nome: "Sensores de maré", tipo: "plano" },
+      { id: "d2", nome: "Boia conectada", tipo: "plano" },
     ],
+    repetidos: [] as string[],
   }
   const TITULO = "Convite para a equipe da Maré Clara"
   const EMPRESA = "Boia conectada"
@@ -359,10 +360,39 @@ describe("convite de equipe", () => {
 
   it("um documento criado em outra aba aparece na lista antes do aceite", async () => {
     await abrirConvite()
-    rotas[CONSULTAR] = () => resposta(200, { ...DE_EQUIPE, documentos: [...DE_EQUIPE.documentos, { id: "d3", nome: "Rede de sensores" }] })
+    rotas[CONSULTAR] = () => resposta(200, { ...DE_EQUIPE, documentos: [...DE_EQUIPE.documentos, { id: "d3", nome: "Rede de sensores", tipo: "plano" }] })
     await userEvent.click(botao("Aceitar convite"))
     expect(await screen.findByRole("alert")).toHaveTextContent("Os seus documentos mudaram. Confira a lista antes de aceitar.")
     expect(screen.getByText("Plano de Negócios: Rede de sensores")).toBeInTheDocument()
+    expect(corpos(ACEITAR)).toEqual([])
+    await userEvent.click(botao("Aceitar convite"))
+    await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/jornada"))
+  })
+
+  const REQUISITOS = { id: "requisitos", nome: "Documento de Requisitos", tipo: "requisitos" }
+  const LEVANTAMENTO = { id: "levantamento", nome: "Levantamento Técnico", tipo: "levantamento" }
+  const repetido = (nome: string) => `A equipe já tem um ${nome}. O seu fica guardado na sua conta e volta se você sair. Copie dele o que quiser aproveitar.`
+
+  it("o documento que a equipe também tem sai da lista, com o aviso do que acontece com ele", async () => {
+    await abrirConvite({ documentos: [REQUISITOS, LEVANTAMENTO], repetidos: ["requisitos"] })
+    expect(screen.getAllByRole("listitem").map((i) => i.textContent)).toEqual(["Levantamento Técnico"])
+    expect(screen.getByText(repetido("Documento de Requisitos"))).toBeInTheDocument()
+  })
+
+  it("com todos repetidos, não há lista nem a frase de quem não tem documentos", async () => {
+    await abrirConvite({ documentos: [REQUISITOS, LEVANTAMENTO], repetidos: ["requisitos", "levantamento"] })
+    expect(screen.queryByRole("list")).not.toBeInTheDocument()
+    for (const nome of ["Documento de Requisitos", "Levantamento Técnico"]) expect(screen.getByText(repetido(nome))).toBeInTheDocument()
+    expect(screen.queryByText(/ainda não tem documentos/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/volta a eles/)).not.toBeInTheDocument()
+  })
+
+  it("a equipe criou o documento depois da consulta: nada é aceito, e o aviso aparece", async () => {
+    await abrirConvite({ documentos: [REQUISITOS] })
+    rotas[CONSULTAR] = () => resposta(200, { ...DE_EQUIPE, documentos: [REQUISITOS], repetidos: ["requisitos"] })
+    await userEvent.click(botao("Aceitar convite"))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Os seus documentos mudaram. Confira a lista antes de aceitar.")
+    expect(screen.getByText(repetido("Documento de Requisitos"))).toBeInTheDocument()
     expect(corpos(ACEITAR)).toEqual([])
     await userEvent.click(botao("Aceitar convite"))
     await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith("/jornada"))

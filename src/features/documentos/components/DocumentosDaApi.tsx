@@ -38,7 +38,7 @@ export function DocumentosDaApi() {
   if (planos.isPending || documentos.isPending || lendo)
     return (
       <TelaDocumentos nome={null}>
-        <p className="text-texto-suave">Carregando planos</p>
+        <p className="text-texto-suave">Carregando documentos</p>
       </TelaDocumentos>
     )
 
@@ -50,13 +50,17 @@ export function DocumentosDaApi() {
   )
 
   const lista = planos.data
-  const documento = documentos.data?.documentos.find(({ tipo }) => tipo === "plano")
+  const situacoes = documentos.data?.documentos ?? []
+  const documento = situacoes.find(({ tipo }) => tipo === "plano")
   // Antes do primeiro envio, um só plano é o da jornada. Com mais de um, a escolha é feita no envio.
   const daJornada = documento?.planoId ?? (lista?.length === 1 ? lista[0].id : null)
   const rascunhos = lista?.filter(({ id }) => !documento || id !== daJornada) ?? []
 
-  function paraTela(): DocumentoNaTela[] | undefined {
-    if (!lista || (!documento && lista.length > 0)) return undefined
+  function paraTela(): DocumentoNaTela[] {
+    const textos = situacoes
+      .filter(({ tipo }) => tipo !== "plano")
+      .map(({ tipo, situacao, prazo }) => ({ tipo, situacao, prazo, editar: `/documentos/${tipo}`, ler: `/documentos/${tipo}`, podeEnviar: false }))
+    if (!lista || (!documento && lista.length > 0)) return textos
     const antesDoEnvio = lista.length > 0 ? "em-preenchimento" : "nao-iniciado"
     return [
       {
@@ -66,8 +70,10 @@ export function DocumentosDaApi() {
         resumo: lista.find(({ id }) => id === daJornada)?.nome,
         editar: daJornada && `/planos/${daJornada}/capa`,
         ler: `/planos/${daJornada}/relatorio`,
+        podeEnviar: true,
         comecar: criarPlano("Começar"),
       },
+      ...textos,
     ]
   }
 
@@ -77,7 +83,7 @@ export function DocumentosDaApi() {
   }
 
   const semPlanos = !lista && { texto: "Não foi possível carregar os planos.", leitura: planos }
-  const semSituacao = !documento && lista?.length && { texto: "Não foi possível carregar a situação do documento.", leitura: documentos }
+  const semSituacao = !documento && { texto: "Não foi possível carregar a situação dos documentos.", leitura: documentos }
   const falha = semPlanos || semSituacao
   return (
     <TelaDocumentos nome={nome} documentos={paraTela()}>

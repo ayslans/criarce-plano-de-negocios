@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { DESTINOS, lerConta, pedirSaida } from "@/features/conta/cliente-conta"
 import { useLeitura } from "@/features/conta/leitura"
 import { aceitar, consultar, receberToken, type Aceite, type Consulta } from "@/features/convite/cliente-convite"
+import { nomeCompleto, nomesDocumento } from "@/features/documentos/tipos"
 import { estiloCampo, estiloCartao, estiloRotulo, estiloTitulo } from "@/features/entrada/components/estilos"
 import { OpcoesEntrada } from "@/features/entrada/components/OpcoesEntrada"
 import { repetirConsulta, trocarDePagina } from "@/features/plano/cliente-planos"
@@ -71,7 +72,7 @@ function Convite({ id, token, erro, comEmail }: Props & { id: number; token: str
   if (consulta.situacao === "valido" && consulta.tipo === "mentor")
     return <ConfirmarMentor token={token} nomeSugerido={consulta.nomeSugerido} aoImpedir={mostrar} />
   if (consulta.situacao === "valido")
-    return <ConfirmarEquipe token={token} startup={consulta.startup} documentos={consulta.documentos} aoImpedir={mostrar} />
+    return <ConfirmarEquipe token={token} consulta={consulta} aoImpedir={mostrar} />
   return (
     <Cartao key="indisponivel" titulo="Convite não disponível">
       <p>Este convite não está mais disponível. Peça um novo a quem convidou você.</p>
@@ -131,16 +132,23 @@ const useAceite = (mutationFn: () => Promise<Aceite>, aoImpedir: AoImpedir, onEr
     onError,
   })
 
-type PropsEquipe = Pick<Extract<Consulta, { tipo: "equipe" }>, "startup" | "documentos"> & { token: string; aoImpedir: AoImpedir }
+type ParaEquipe = Extract<Consulta, { tipo: "equipe" }>
+type PropsEquipe = { token: string; consulta: ParaEquipe; aoImpedir: AoImpedir }
 
-function ConfirmarEquipe({ token, startup, documentos, aoImpedir }: PropsEquipe) {
+/** Há um documento novo na conta, ou a equipe passou a ter um que a pessoa também tem. */
+const mudaram = (antes: ParaEquipe, agora: ParaEquipe) =>
+  agora.documentos.some(({ id }) => !antes.documentos.some((visto) => visto.id === id)) || agora.repetidos.some((tipo) => !antes.repetidos.includes(tipo))
+
+function ConfirmarEquipe({ token, consulta, aoImpedir }: PropsEquipe) {
+  const { startup, documentos, repetidos } = consulta
+  const levados = documentos.filter(({ tipo }) => !repetidos.includes(tipo))
   const queryClient = useQueryClient()
   const envio = useAceite(async () => {
     await salvarAntesDeTrocar(queryClient)
-    // Um documento criado em outra aba depois da consulta. Reler a cada volta para a aba gastaria o limite por IP, que é também o do login.
+    // Um documento criado depois da consulta, em outra aba ou pela equipe. Reler a cada volta para a aba gastaria o limite por IP, que é também o do login.
     const atual = await consultar(token)
     if (atual.situacao !== "valido") return atual
-    if (atual.tipo === "equipe" && atual.documentos.some(({ id }) => !documentos.some((visto) => visto.id === id))) {
+    if (atual.tipo === "equipe" && mudaram(consulta, atual)) {
       await aoImpedir(atual)
       throw new RecusaError("Os seus documentos mudaram. Confira a lista antes de aceitar.")
     }
@@ -149,22 +157,26 @@ function ConfirmarEquipe({ token, startup, documentos, aoImpedir }: PropsEquipe)
 
   return (
     <Cartao titulo={`Convite para a equipe da ${startup}`} texto="Você passa a ver e editar a jornada e os documentos da equipe.">
-      {documentos.length === 0 ? (
-        <p>Você ainda não tem documentos para levar à equipe.</p>
-      ) : (
+      {documentos.length === 0 && <p>Você ainda não tem documentos para levar à equipe.</p>}
+      {levados.length > 0 && (
         <>
           <p>Os colegas passam a ver e editar estes documentos seus:</p>
           <ul className="grid gap-3">
-            {documentos.map(({ id, nome }) => (
-              <li key={id} className="flex items-start gap-2">
+            {levados.map((documento) => (
+              <li key={documento.id} className="flex items-start gap-2">
                 <FileText size={16} aria-hidden className="mt-1 shrink-0 text-link" />
-                <span className="min-w-0 wrap-anywhere">Plano de Negócios: {nome}</span>
+                <span className="min-w-0 wrap-anywhere">{nomeCompleto(documento)}</span>
               </li>
             ))}
           </ul>
           <p className="text-sm text-white/75">Se você sair da equipe, volta a eles como estavam no dia da entrada.</p>
         </>
       )}
+      {repetidos.map((tipo) => (
+        <p key={tipo}>
+          A equipe já tem um {nomesDocumento[tipo]}. O seu fica guardado na sua conta e volta se você sair. Copie dele o que quiser aproveitar.
+        </p>
+      ))}
       <AvisoFalha erro={envio.error} acao="aceitar o convite" />
       <Button className={BOTAO} disabled={envio.isPending} focusableWhenDisabled onClick={() => envio.mutate()}>
         Aceitar convite

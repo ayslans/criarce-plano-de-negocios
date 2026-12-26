@@ -9,6 +9,9 @@ export const nomesDocumento: Record<TipoDocumento, string> = {
   levantamento: "Levantamento Técnico",
 }
 
+/** Os planos têm nome próprio. Os outros são únicos, e o nome é o do tipo. */
+export const nomeCompleto = ({ tipo, nome }: { tipo: TipoDocumento; nome: string }) => (tipo === "plano" ? `${nomesDocumento.plano}: ${nome}` : nomesDocumento[tipo])
+
 /** `prazo` em AAAA-MM-DD, só nos ajustes. `data`: um dia, no protótipo, ou um instante, na API. */
 export type Parecer = { id: string; resultado: "aceito" | "ajustes"; orientacao: string; prazo: string | null; autoria: string; data: string }
 

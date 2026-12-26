@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import EquipePage from "@/app/equipe/page"
 import type { Convite } from "@/features/convite/enviados"
 import { EquipeDaApi } from "@/features/equipe/components/EquipeDaApi"
-import type { Equipe, Pessoa } from "@/features/equipe/tipos"
+import type { Equipe, LeituraEquipe, Pessoa } from "@/features/equipe/tipos"
 import { jornada, resposta } from "@/features/jornada/__tests__/api-falsa"
 import { planoPadrao } from "@/features/plano/schema"
 import { comToken, expirarSessao, pedidoDeDocumentos, responderDocumento, responderToken } from "@/lib/__tests__/com-token"
@@ -59,7 +59,7 @@ const paraIntegrante = () =>
   equipe({ representante: false, convites: null, pessoas: [{ ...caio, voce: false }, { ...bruna, voce: true }] })
 
 /** O que o servidor tem gravado; cada teste troca o que precisar. */
-let servidor: { equipe: Equipe | null; documentos: { id: string; nome: string }[]; jornada: typeof jornada | null }
+let servidor: { equipe: Equipe | null; documentos: LeituraEquipe["documentos"]; jornada: typeof jornada | null }
 let aoPostar: (url: string) => unknown
 
 let aoGravar: () => unknown
@@ -168,14 +168,15 @@ describe("leitura", () => {
 describe("antes de criar", () => {
   it("mostra o Ivo, o que muda e os documentos, e só cria com o clique", async () => {
     servidor.documentos = [
-      { id: "d1", nome: "Horta Viva" },
-      { id: "d2", nome: "Irrigação por sensores" },
+      { id: "d1", nome: "Horta Viva", tipo: "plano" },
+      { id: "d2", nome: "Irrigação por sensores", tipo: "plano" },
+      { id: "requisitos", nome: "Documento de Requisitos", tipo: "requisitos" },
     ]
     await abrir(null)
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Equipe da Horta Viva")
     expect(screen.getByText("Ivo Criativo")).toBeInTheDocument()
     const itens = within(secao("Documentos que passam a ser da equipe")).getAllByRole("listitem")
-    expect(itens.map((i) => i.textContent)).toEqual(["Plano de Negócios: Horta Viva", "Plano de Negócios: Irrigação por sensores"])
+    expect(itens.map((i) => i.textContent)).toEqual(["Plano de Negócios: Horta Viva", "Plano de Negócios: Irrigação por sensores", "Documento de Requisitos"])
     expect(postados()).toEqual([])
 
     aoPostar = () => resposta(201, equipe())
