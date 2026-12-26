@@ -8,7 +8,7 @@
 
 **Stack:** Next 16.5.3, React 19, Tailwind 4, TanStack Query, zustand, zod 4; FastAPI, asyncpg, httpx, openai, Pydantic 2, PostgreSQL 17. Nenhuma dependência nova.
 
-**Especificação:** [`2026-12-26-documentos-e-lista-de-compras.md`](../specs/2026-12-26-documentos-e-lista-de-compras.md), aprovada em 26/12/2026. **Design system:** [`docs/design-system/`](../../design-system/README.md), já atualizado. **Tickets:** fase 13, [#147](https://github.com/ayslans/criarce-plano-de-negocios/issues/147) a [#154](https://github.com/ayslans/criarce-plano-de-negocios/issues/154) e [#162](https://github.com/ayslans/criarce-plano-de-negocios/issues/162), mais um ticket novo para a pesquisa de preços, a criar com autorização do usuário. Os textos de cada tela estão no README do componente, em `docs/design-system/components/`, e são usados sem alteração. Este plano registra o que falta decidir.
+**Especificação:** [`2026-12-26-documentos-e-lista-de-compras.md`](../specs/2026-12-26-documentos-e-lista-de-compras.md), aprovada em 26/12/2026. **Design system:** [`docs/design-system/`](../../design-system/README.md), já atualizado. **Tickets:** fase 13, [#147](https://github.com/ayslans/criarce-plano-de-negocios/issues/147) a [#154](https://github.com/ayslans/criarce-plano-de-negocios/issues/154) e [#162](https://github.com/ayslans/criarce-plano-de-negocios/issues/162), e [#177](https://github.com/ayslans/criarce-plano-de-negocios/issues/177), a pesquisa de preços. Os textos de cada tela estão no README do componente, em `docs/design-system/components/`, e são usados sem alteração. Este plano registra o que falta decidir.
 
 ## Restrições globais
 
@@ -39,7 +39,7 @@
 | 1. Guardar e preencher | `feat/entrega-4-documentos` | 1 a 4 | #147, #148 |
 | 2. IA, avaliação e PDF | `feat/entrega-4-avaliacao` | 5 a 8 | #149 a #151 |
 | 3. Dica do Ivo no plano | `feat/entrega-4-dica` | 9 | #162 |
-| 4. Lista de Compras | `feat/entrega-4-lista` | 10 a 15 | #152 a #154 e o ticket novo |
+| 4. Lista de Compras | `feat/entrega-4-lista` | 10 a 15 | #152 a #154, #177 |
 
 As tarefas seguem a ordem numérica. A `main` funciona ao fim de cada parte. **A tarefa 10 termina com uma parada:** o usuário executa o teste com as chaves reais, e o resultado confirma ou muda as tarefas 12 a 14. A tarefa 11 não depende dele.
 
@@ -343,7 +343,7 @@ export function dicaDaTela(slug: string, plano: BusinessPlan): SecaoDaTela | nul
 
 ## Parte 4: Lista de Compras
 
-### Tarefa 10: os dois JSON e o teste com as chaves reais (ticket novo)
+### Tarefa 10: os dois JSON e o teste com as chaves reais (#177)
 
 **Arquivos**
 - Criar: `backend/src/criarce/lista/{__init__,pedido,serper,pesquisa}.py`, `operacao/testar_precos.py`, `backend/tests/lista/{test_pedido,test_serper,test_pesquisa}.py`
@@ -441,7 +441,7 @@ Item = { id, item, quantidade, especificacoes, referencia, pesquisadoEm: string|
 - [ ] Um e-mail por pessoa, sem item, mentor nem startup; o Resend fora do ar não desfaz o envio; sem `avisos`, nenhum evento
 - [ ] Implementar, verificar e fazer o commit `feat: lista de compras com versões e envio`
 
-### Tarefa 12: pesquisa de preços na API (ticket novo)
+### Tarefa 12: pesquisa de preços na API (#177)
 
 **Arquivos**
 - Alterar: `lista/{rotas,repositorio}.py`, `ia/{rotas,limite}.py`, `migracoes/0020_lista_versoes.sql`, `login/dependencias.py`, `app.py`, `README.md`
