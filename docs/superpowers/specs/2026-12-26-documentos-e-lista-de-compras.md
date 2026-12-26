@@ -1,6 +1,6 @@
 # Jornada Hard: novos documentos e Lista de Compras
 
-Quarta entrega da evolução do app. Situação: proposta, aguarda aprovação. Complementa a [especificação geral](2026-12-24-jornada-hard-design.md), seção 2.1, e a da [entrega 3](2026-12-24-envio-parecer-e-avanco.md). Tickets: [#144](https://github.com/ayslans/criarce-plano-de-negocios/issues/144) a [#154](https://github.com/ayslans/criarce-plano-de-negocios/issues/154) e [#162](https://github.com/ayslans/criarce-plano-de-negocios/issues/162).
+Quarta entrega da evolução do app. Situação: aprovada pelo usuário em 26/12/2026. Complementa a [especificação geral](2026-12-24-jornada-hard-design.md), seção 2.1, e a da [entrega 3](2026-12-24-envio-parecer-e-avanco.md). Tickets: [#144](https://github.com/ayslans/criarce-plano-de-negocios/issues/144) a [#154](https://github.com/ayslans/criarce-plano-de-negocios/issues/154) e [#162](https://github.com/ayslans/criarce-plano-de-negocios/issues/162).
 
 ## 1. Intenção
 

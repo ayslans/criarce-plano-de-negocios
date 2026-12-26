@@ -1,4 +1,4 @@
-Confirmação do envio de um documento ao mentor, em `/documentos/plano/enviar`. No protótipo navegável. No app com servidor, chega na entrega 3.
+Confirmação do envio de um documento ao mentor, em `/documentos/plano/enviar`. No protótipo navegável e, desde a entrega 3, no app com servidor.
 
 - A tela explica a pausa na edição antes da confirmação e avisa que "Dados dos empreendedores" também será lido.
 - No Plano de Negócios, a fala é "O essencial do seu plano está preenchido, {nome}. Revise com calma e, quando quiser, envie para {mentor}." O app confere só quatro pontos, e por isso não diz que todas as seções foram respondidas.
@@ -18,3 +18,4 @@ Confirmação do envio de um documento ao mentor, em `/documentos/plano/enviar`.
 | Não é representante | "Quem envia é {nome}, que representa a equipe. Avise que o plano está pronto." | Ver equipe |
 
 - As faixas da prévia separam as situações e não fazem parte da tela.
+- Na entrega 4, a tela serve também ao Documento de Requisitos e ao Levantamento Técnico, com o nome de cada um e sem a escolha de plano. A fala é "As seis seções estão preenchidas, {nome}. Revise com calma e, quando quiser, envie para {mentor}."

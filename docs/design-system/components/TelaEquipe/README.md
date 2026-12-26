@@ -5,6 +5,7 @@ A equipe da startup, em `/equipe`, com pessoas e convites. No app com servidor e
 - Com a equipe em formação ou formada, a tela não tem o Ivo, nem para a representante nem para integrante.
 - As faixas da prévia separam as situações e não fazem parte da tela.
 - Quem ainda não preencheu as boas-vindas vai primeiro a elas, porque a equipe usa o nome da startup.
+- Na entrega 4, a equipe tem um só Documento de Requisitos e um só Levantamento Técnico. Se já houver um, o aceite do convite diz antes: "A equipe já tem um Documento de Requisitos. O seu fica guardado na sua conta e volta se você sair. Copie dele o que quiser aproveitar."
 - Prazos de convite aparecem por extenso: "Válido até 31 de dezembro de 2026".
 
 | Situação | O que a tela mostra |
@@ -34,7 +35,7 @@ Toda ação que encerra algo pede confirmação, diz o efeito e traz a opção "
 | Encerrar participação | "Os documentos ficam com a equipe. Bruna volta aos que trouxe, como estavam no dia da entrada." |
 | Sair da equipe | "Os documentos ficam com a equipe. Você volta aos que trouxe, como estavam no dia da entrada." |
 | Passar representação | "Bruna passa a convidar colegas e a encerrar participações. Você continua na equipe, como integrante." |
-| Desfazer equipe | "Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam." Na entrega 3, com um documento já enviado, continua com "Envios, pareceres e fases concluídas ficam guardados com esta equipe e não passam à próxima." |
+| Desfazer equipe | "Os documentos voltam para a sua conta, no estado mais recente. Os convites pendentes e o vínculo com o mentor terminam." Na entrega 3, com um documento já enviado, continua com "Envios, pareceres e fases concluídas ficam guardados com esta equipe e não passam à próxima." Na entrega 4, com uma lista já enviada, começa com "Envios, pareceres, listas de compras e fases concluídas". |
 | Cancelar convite | "O link enviado deixa de valer." |
 
 Os títulos são "Encerrar a participação de Bruna Reis?", "Sair da equipe da Maré Clara?", "Passar a representação a Bruna Reis?" e "Desfazer a equipe da Maré Clara?". Títulos e avisos levam o nome completo, porque duas pessoas podem ter o mesmo primeiro nome.

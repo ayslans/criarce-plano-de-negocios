@@ -1,4 +1,4 @@
-Primeira tela do mentor, com os documentos enviados pelas startups que ele acompanha. No protótipo navegável. No app com servidor, chegou na entrega 2, ainda sem documentos, e recebe os envios na entrega 3.
+Primeira tela do mentor, com os documentos enviados pelas startups que ele acompanha. No protótipo navegável e, desde a entrega 3, no app com servidor.
 
 - Os documentos que aguardam parecer vêm primeiro, do envio mais antigo ao mais novo. Depois vêm os ajustes, pelo prazo mais próximo, e por fim os aceitos.
 - O mentor lê a versão enviada, a mesma que a startup vê durante a pausa.
@@ -11,3 +11,4 @@ Primeira tela do mentor, com os documentos enviados pelas startups que ele acomp
 - O Ivo não aparece na área do mentor.
 - Sem documentos, o texto é "Nenhum documento aguarda o seu parecer agora."
 - A opção "Startups", na barra, leva à TelaStartupsMentor.
+- Na entrega 4, a lista reúne os três documentos de cada startup. A Lista de Compras não entra aqui, porque não recebe parecer.

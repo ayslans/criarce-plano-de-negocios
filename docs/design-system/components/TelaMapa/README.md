@@ -12,3 +12,5 @@ As 11 fases da jornada, em `/jornada`. No protótipo navegável e no app com ser
 - Se a leitura falhar, a mensagem é "Não foi possível carregar sua jornada.", com a ação "Tentar novamente" e sem o Ivo. A pessoa nunca volta às boas-vindas por causa de uma falha.
 - Se só o avanço não puder ser lido, as 11 fases continuam à vista, sem etiqueta, com "Não foi possível carregar o seu avanço." e "Tentar novamente". O próximo passo e os selos não aparecem.
 - Sem fase que dependa da startup ou do CriarCE, e com alguma ainda aberta, o próximo passo não aparece.
+- Na entrega 4, o próximo passo considera os três documentos da startup. Entre dois pareceres com ajustes, vale o prazo mais próximo.
+- A fase 5 abre o Documento de Requisitos e é concluída pelo aceite dele. O Levantamento Técnico aparece no próximo passo pelo nome, sem fase.
