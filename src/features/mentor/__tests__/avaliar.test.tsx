@@ -25,6 +25,7 @@ type Documento = StartupDoMentor["documentos"][number]
 const startup = (nome: string, documento: Partial<Documento>): StartupDoMentor => ({
   id: nome.toLowerCase(),
   nome,
+  listaEnviadaEm: null,
   documentos: [{ tipo: "plano", situacao: "nao-iniciado", enviadoEm: null, prazo: null, ...documento }],
 })
 const STARTUPS = [
@@ -136,7 +137,7 @@ describe("lista de avaliações", () => {
       ["Sem plano", "Não iniciado"],
     ]) {
       expect(cartao(nome).getByText(situacao)).toBeInTheDocument()
-      expect(cartao(nome).queryByRole("link")).not.toBeInTheDocument()
+      expect(cartao(nome).queryByRole("link", { name: /Plano de Negócios/ })).not.toBeInTheDocument()
     }
   })
 })

@@ -9,7 +9,7 @@ const FAIXAS: readonly Situacao[] = ["em-avaliacao", "ajustes", "aceito"]
 const data = ({ situacao, enviadoEm, prazo }: Avaliacao) => (situacao === "ajustes" ? prazo : enviadoEm) ?? ""
 
 /** Só o que já foi enviado: o que aguarda parecer, do envio mais antigo ao mais novo; os ajustes, pelo prazo; e os aceitos. */
-export const ordenarAvaliacoes = (startups: StartupDoMentor[]): Avaliacao[] =>
+export const ordenarAvaliacoes = (startups: Omit<StartupDoMentor, "listaEnviadaEm">[]): Avaliacao[] =>
   startups
     .flatMap(({ id, nome, documentos }) => documentos.map((documento) => ({ ...documento, startup: id, nome })))
     .filter(({ situacao }) => !antesDoEnvio(situacao))

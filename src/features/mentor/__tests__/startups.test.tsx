@@ -19,6 +19,7 @@ const AVISO = "O conteúdo aparece aqui quando a startup enviar cada documento."
 const startup = (nome: string, situacao: StartupDoMentor["documentos"][number]["situacao"] = "nao-iniciado"): StartupDoMentor => ({
   id: nome,
   nome,
+  listaEnviadaEm: null,
   documentos: (["plano", "requisitos", "levantamento"] as const).map((tipo) => ({ tipo, situacao, enviadoEm: null, prazo: null })),
 })
 const HORTA = startup("Horta Viva")
@@ -58,9 +59,20 @@ describe("startups do mentor", () => {
     for (const texto of ["Plano de Negócios", "Documento de Requisitos", "Levantamento Técnico", AVISO]) expect(mare.getByText(texto)).toBeInTheDocument()
     expect(mare.getAllByText("Em preenchimento")).toHaveLength(3)
     expect(within(screen.getByRole("main")).queryByRole("button")).not.toBeInTheDocument()
-    expect(within(screen.getByRole("main")).queryByRole("link")).not.toBeInTheDocument()
+    expect(within(screen.getByRole("main")).queryByRole("link", { name: /Avaliar|Ver parecer/ })).not.toBeInTheDocument()
     expect(screen.queryByText(SEM_VINCULOS)).not.toBeInTheDocument()
     expect(pedidos.mock.calls.map(([url]) => url)).toEqual(["/api/mentor/startups"])
+  })
+
+  it("cada cartão traz a Lista de Compras, com o último envio e a ação que leva a ela", async () => {
+    responder(HORTA, { ...MARE, listaEnviadaEm: "2027-01-05T15:00:00.000Z" })
+    abrir()
+    const horta = await cartao("Horta Viva")
+    expect(horta.getByText("Não enviada")).toBeInTheDocument()
+    expect(horta.getByRole("link", { name: "Montar lista: Lista de Compras, Horta Viva" })).toHaveAttribute("href", "/mentor/Horta Viva/lista")
+    const mare = await cartao("Maré Clara")
+    expect(mare.getByText("Enviada em 5 de janeiro de 2027")).toBeInTheDocument()
+    expect(mare.getByRole("link", { name: "Atualizar lista: Lista de Compras, Maré Clara" })).toBeInTheDocument()
   })
 
   it("a barra traz Avaliações e Startups, com a página atual marcada", async () => {

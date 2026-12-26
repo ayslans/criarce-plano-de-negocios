@@ -190,6 +190,9 @@ function AvisoSecao({ id, secao, vendoSalvo, nomear, naTela, aoResolver }: Props
 
 type PropsEscolha = {
   titulo?: ReactNode
+  /** Quando o que mudou não é uma seção. */
+  mudou?: string
+  rotuloVer?: string
   vendoSalvo: boolean
   ver: () => Promise<void>
   manter: () => Promise<void>
@@ -200,7 +203,18 @@ type PropsEscolha = {
 }
 
 /** A mesma seção mudou enquanto a pessoa escrevia: nenhum texto é substituído sem escolha. */
-export function EscolhaDeTexto({ titulo, vendoSalvo, ver, manter, emAberto, usarSalvo, voltarAoMeu, aoResolver }: PropsEscolha) {
+export function EscolhaDeTexto({
+  titulo,
+  mudou = "Esta seção mudou em outra janela ou por um colega.",
+  rotuloVer = "Ver o texto do colega",
+  vendoSalvo,
+  ver,
+  manter,
+  emAberto,
+  usarSalvo,
+  voltarAoMeu,
+  aoResolver,
+}: PropsEscolha) {
   const acoes = useRef<HTMLDivElement>(null)
   const [lendo, setLendo] = useState(false)
   const [falhou, setFalhou] = useState(false)
@@ -237,11 +251,7 @@ export function EscolhaDeTexto({ titulo, vendoSalvo, ver, manter, emAberto, usar
   return (
     <Quadro
       titulo={titulo}
-      texto={
-        vendoSalvo
-          ? "Este é o texto salvo. O seu continua guardado nesta aba."
-          : "Esta seção mudou em outra janela ou por um colega. O seu texto está na tela e ainda não foi salvo."
-      }
+      texto={vendoSalvo ? "Este é o texto salvo. O seu continua guardado nesta aba." : `${mudou} O seu texto está na tela e ainda não foi salvo.`}
     >
       {falhou && (
         <p role="alert" className="text-negativo">
@@ -261,7 +271,7 @@ export function EscolhaDeTexto({ titulo, vendoSalvo, ver, manter, emAberto, usar
         ) : (
           <>
             <Button key="ver" data-foco variant="outline" className="min-h-11" disabled={lendo} focusableWhenDisabled onClick={() => ler(ver)}>
-              Ver o texto do colega
+              {rotuloVer}
             </Button>
             <Button key="manter" variant="outline" className="min-h-11" disabled={lendo} focusableWhenDisabled onClick={(evento) => cliqueUnico(evento) && ler(manter)}>
               Manter o meu

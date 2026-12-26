@@ -19,7 +19,7 @@ import { modoDemo, repetirConsulta } from "@/features/plano/cliente-planos"
 import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
 import { SessaoExpiradaError } from "@/lib/api"
 
-const CHAVE = ["assistente"]
+export const CHAVE_ASSISTENTE = ["assistente"]
 const FALHA_DE_REDE = "Não foi possível falar com o assistente. Confira sua conexão e tente de novo."
 
 // `isPending` só chega à tela depois do segundo clique de um clique duplo, e cada pedido é pago.
@@ -29,7 +29,7 @@ const umaVez = (acao: () => void) => (evento: MouseEvent) => {
 
 /** `undefined` sem a IA no servidor, na demonstração e enquanto quem chama não precisa dela. */
 export function useAssistente(precisa = true) {
-  const { data } = useQuery({ queryKey: CHAVE, queryFn: consultarAssistente, enabled: precisa && !modoDemo, retry: repetirConsulta })
+  const { data } = useQuery({ queryKey: CHAVE_ASSISTENTE, queryFn: consultarAssistente, enabled: precisa && !modoDemo, retry: repetirConsulta })
   return data?.disponivel ? data : undefined
 }
 
@@ -57,7 +57,7 @@ function Dialogo({ titulo, campos, observacao, lerAtuais, pedir, aplicar, consen
   const cancelar = useRef<AbortController>(null)
 
   const guardarEstado = (estado: Partial<EstadoAssistente>) =>
-    queryClient.setQueryData<EstadoAssistente>(CHAVE, (atual) => atual && { ...atual, ...estado })
+    queryClient.setQueryData<EstadoAssistente>(CHAVE_ASSISTENTE, (atual) => atual && { ...atual, ...estado })
 
   const sugestao = useMutation({
     // A revisão compara com os textos que foram enviados.

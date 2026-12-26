@@ -10,6 +10,7 @@ type Props = {
   titulo: string
   efeito: string
   acao: string
+  recusar?: string
   confirmar: () => Promise<void>
   /** Botão que abriu a confirmação: recebe o foco quando a pessoa volta, se ainda estiver na tela. */
   origem: HTMLElement
@@ -19,7 +20,7 @@ type Props = {
 }
 
 /** Pergunta antes de encerrar algo e diz o efeito. Aparece aberta: quem usa a monta ao pedir e a retira em `aoFechar`. */
-export function Confirmacao({ titulo, efeito, acao, confirmar, origem, destino, aoFechar }: Props) {
+export function Confirmacao({ titulo, efeito, acao, recusar = "Voltar", confirmar, origem, destino, aoFechar }: Props) {
   const painel = useRef<HTMLDivElement>(null)
   // Com valor, a confirmação está fechando, e o foco vai para ele.
   const [foco, setFoco] = useState<HTMLElement | null>(null)
@@ -50,7 +51,7 @@ export function Confirmacao({ titulo, efeito, acao, confirmar, origem, destino, 
               {acao}
             </Button>
             <Dialog.Close disabled={pedido.isPending} render={<Button variant="outline" className="min-h-11" />}>
-              Voltar
+              {recusar}
             </Dialog.Close>
           </div>
         </Dialog.Popup>

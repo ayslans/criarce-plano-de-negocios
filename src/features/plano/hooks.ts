@@ -18,6 +18,7 @@ import {
   versaoPosterior,
   type PlanoAberto,
 } from "@/features/plano/cliente-planos"
+import { salvarListas } from "@/features/lista/salvar-lista"
 import { calcularProgresso } from "@/features/plano/progresso"
 import { schemasSalvaveis } from "@/features/plano/secoes-salvaveis"
 import { SessaoExpiradaError } from "@/lib/api"
@@ -133,12 +134,12 @@ const semFalha = (erro: unknown) => erro instanceof GravacaoSuperadaError || err
 
 export class RascunhoInvalidoError extends Error {}
 
-/** Grava o que ainda está sujo, também em planos e documentos deixados antes, e só resolve com tudo confirmado. Para antes de encerrar a sessão. */
+/** Grava o que ainda está sujo, também em planos, documentos e listas deixados antes, e só resolve com tudo confirmado. Para antes de encerrar a sessão. */
 export async function salvarPendentes(queryClient: QueryClient): Promise<void> {
   // Valor fora do schema nunca chegou à store: sair agora o perderia.
   if (usePlanStore.getState().rascunhoInvalido) throw new RascunhoInvalidoError("Há um valor inválido na tela")
-  // Os dois até o fim: a falha de um não deixa o outro sem gravar.
-  const resultados = await Promise.allSettled([salvarPlanos(queryClient), salvarTextos(queryClient)])
+  // Todos até o fim: a falha de um não deixa os outros sem gravar.
+  const resultados = await Promise.allSettled([salvarPlanos(queryClient), salvarTextos(queryClient), salvarListas()])
   const falha = resultados.find((resultado) => resultado.status === "rejected")
   if (falha) throw falha.reason
 }

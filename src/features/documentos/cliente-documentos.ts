@@ -16,9 +16,10 @@ export async function lerPareceres(tipo: TipoDocumento): Promise<Parecer[]> {
  * Pedido com efeito único por `chave`. Só a recusa definitiva vira `RecusaError`: qualquer outra falha pode ter dado certo,
  * e a repetição usa a mesma chave.
  */
-export async function pedirUmaVez<T>(url: string, dados: unknown, chave: string): Promise<T> {
+export async function pedirUmaVez<T>(url: string, dados: unknown, chave: string, opcoes: { method?: "PUT"; keepalive?: boolean } = {}): Promise<T> {
   const resposta = await fetchApi(url, {
     method: "POST",
+    ...opcoes,
     headers: { "content-type": "application/json", "idempotency-key": chave },
     body: JSON.stringify(dados),
   })

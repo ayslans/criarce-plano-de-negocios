@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from criarce.documentos.textos import conferir_texto
 from criarce.erros import CampoInvalido, JsonInvalido
+from criarce.lista.pedido import Informado
 from criarce.planos.completude import pendencias
 from criarce.planos.schema import (
     SECOES,
@@ -29,6 +30,7 @@ CASOS: Any = ler_json((PASTA / "planos.json").read_bytes())
 CORPOS: Any = ler_json((PASTA / "json.json").read_bytes())
 COMPLETUDE: Any = ler_json((PASTA / "completude.json").read_bytes())
 TEXTOS: Any = ler_json((PASTA / "textos.json").read_bytes())
+ITENS: Any = ler_json((PASTA / "lista.json").read_bytes())
 DATA_ISO = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z")
 
 
@@ -62,6 +64,15 @@ def test_o_tamanho_de_uma_secao_e_o_mesmo_na_tela_e_no_servidor(caso: dict[str, 
         return
     with pytest.raises(CampoInvalido, match="10.000 caracteres" if isinstance(texto, str) else "Pedido inválido"):
         conferir_texto(texto)
+
+
+@pytest.mark.parametrize("caso", ITENS, ids=lambda c: c["nome"])
+def test_o_item_da_lista_tem_os_mesmos_limites_na_tela_e_no_servidor(caso: dict[str, Any]) -> None:
+    if caso["valido"]:
+        assert Informado.model_validate(caso["entrada"]).model_dump() == caso["saida"]
+        return
+    with pytest.raises(ValidationError):
+        Informado.model_validate(caso["entrada"])
 
 
 @pytest.mark.parametrize("caso", CORPOS, ids=lambda c: c["nome"])

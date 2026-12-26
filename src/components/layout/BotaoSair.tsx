@@ -13,6 +13,7 @@ import { RascunhoInvalidoError, salvarPendentes } from "@/features/plano/hooks"
 import { sair as sairDoPrototipo } from "@/features/prototipo/store"
 import { SessaoExpiradaError } from "@/lib/api"
 import { lerPendencias } from "@/stores/pendencias"
+import { descartarListas } from "@/stores/useListasStore"
 import { usePlanStore } from "@/stores/usePlanStore"
 import { descartarTextos } from "@/stores/useTextosStore"
 
@@ -85,6 +86,7 @@ export function BotaoSair() {
     // Sem pendências o beforeunload não pede uma segunda confirmação.
     usePlanStore.setState({ dirty: new Set(), guardados: {}, rascunhoInvalido: false })
     descartarTextos()
+    descartarListas()
     descartarRascunhos()
     irParaEntrada()
   }

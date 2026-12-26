@@ -5,6 +5,7 @@ import { CANAIS_DISTRIBUICAO, POSICIONAMENTOS_PRECO } from "@/features/estrategi
 import { ATIVIDADES_SIMPLES } from "@/features/financeiro/schema"
 import { MAX_TEXTO, textoSchema } from "@/features/documentos/textos"
 import { FASES } from "@/features/jornada/fases"
+import { itemSchema } from "@/features/lista/schema"
 import { SELOS } from "@/features/jornada/selos"
 import { CICLOS_VIDA } from "@/features/mercado/schema"
 import { verificarCompletude } from "@/features/plano/completude"
@@ -301,6 +302,23 @@ const textos = TEXTOS.map(([nome, trecho, vezes]) => {
   return JSON.stringify({ nome, trecho, vezes, valido: success })
 })
 
-for (const [arquivo, linhas] of [["planos.json", casos], ["json.json", corpos], ["completude.json", incompletos], ["fases.json", fases], ["textos.json", textos]] as const)
+// Os limites de um item da Lista de Compras.
+const ITEM = { item: "Sensor", quantidade: 1, especificacoes: "", referencia: "" }
+const ITENS: [string, Objeto][] = [
+  ["mínimo", {}],
+  ...[["item", 120], ["especificacoes", 500], ["referencia", 300]].flatMap(([campo, maximo]): [string, Objeto][] =>
+    [["vazio", ""], ["só espaços", " \t "], ["no limite", "a".repeat(+maximo)], ["acima do limite", "a".repeat(+maximo + 1)], ["emojis no limite", "🚀".repeat(+maximo)], ["espaços nas pontas", ` ${"a".repeat(+maximo)} `], ["nulo", null], ["número", 1]].map(
+      ([nome, valor]) => [`${campo} ${nome}`, { [campo]: valor }],
+    ),
+  ),
+  ...[0, 1, 9999, 10_000, -1, 1.5, "4", null, true].map((valor): [string, Objeto] => [`quantidade ${JSON.stringify(valor)}`, { quantidade: valor }]),
+]
+const itens = ITENS.map(([nome, mudanca]) => {
+  const entrada = { ...ITEM, ...mudanca }
+  const { success, data = null } = itemSchema.safeParse(entrada)
+  return JSON.stringify({ nome, entrada, valido: success, saida: data })
+})
+
+for (const [arquivo, linhas] of [["planos.json", casos], ["json.json", corpos], ["completude.json", incompletos], ["fases.json", fases], ["textos.json", textos], ["lista.json", itens]] as const)
   writeFileSync(new URL(`../backend/tests/paridade/${arquivo}`, import.meta.url), `[\n${linhas.join(",\n")}\n]\n`)
-console.log(`${casos.length} casos do plano, ${incompletos.length} de completude e ${corpos.length} corpos, ${fases.length} fases, ${textos.length} textos`)
+console.log(`${casos.length} casos do plano, ${incompletos.length} de completude e ${corpos.length} corpos, ${fases.length} fases, ${textos.length} textos, ${itens.length} itens da lista`)

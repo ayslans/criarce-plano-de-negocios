@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { verificarCompletude } from "@/features/plano/completude"
 import { businessPlanSchema } from "@/features/plano/schema"
-import { hojeMais } from "@/features/prototipo/dados-iniciais"
+import { hojeMais, listasIniciais } from "@/features/prototipo/dados-iniciais"
 import { editavel, planoDaStartup, type Jornada } from "@/features/prototipo/tipos"
 import publicado from "./registro-publicado.json"
 
@@ -226,7 +226,7 @@ describe("registro no navegador", () => {
     const startups = abrirPublicado()
     expect(startups.marina).toMatchObject({ trilha: "tracao", documentos: { requisitos: { situacao: "ajustes" } } })
     const { escolherTrilha, usePrototipo } = await carregar()
-    expect(usePrototipo.getState()).toEqual({ sessao: "marina", startups, equipes: { marina: null, caio: { colega: "integrante", mentoria: true } }, mentoraAtiva: true, conclusoes: CONCLUSOES })
+    expect(usePrototipo.getState()).toEqual({ sessao: "marina", startups, equipes: { marina: null, caio: { colega: "integrante", mentoria: true } }, mentoraAtiva: true, conclusoes: CONCLUSOES, listas: listasIniciais() })
     escolherTrilha("marina", "tracao")
     expect((await carregar()).usePrototipo.getState().startups).toEqual(startups)
     // Os planos, inclusive o da demonstração antiga, continuam como a pessoa os deixou.
@@ -244,7 +244,7 @@ describe("registro no navegador", () => {
     ["mentoraAtiva", { equipes: { marina, caio }, mentoraAtiva: "sim" }, { equipes: { marina, caio }, mentoraAtiva: true }],
   ])("%s com defeito volta ao inicial, e o restante permanece", async (_, mudanca, esperado) => {
     const startups = abrirPublicado(mudanca)
-    expect((await carregar()).usePrototipo.getState()).toEqual({ sessao: "marina", startups, conclusoes: CONCLUSOES, ...esperado })
+    expect((await carregar()).usePrototipo.getState()).toEqual({ sessao: "marina", startups, conclusoes: CONCLUSOES, listas: listasIniciais(), ...esperado })
   })
 
   it.each([
@@ -253,6 +253,13 @@ describe("registro no navegador", () => {
   ])("%s com defeito volta ao inicial, e os documentos permanecem", async (_, conclusoes, esperado) => {
     const startups = abrirPublicado({ conclusoes })
     expect((await carregar()).usePrototipo.getState()).toMatchObject({ startups, conclusoes: esperado })
+  })
+
+  it("a lista com defeito volta à inicial, e a outra permanece", async () => {
+    const marina = { versao: 3, itens: [], envios: [], alteracoes: [] }
+    const link = { item: "Sonda", quantidade: 1, especificacoes: "", referencia: "", id: "1", pesquisadoEm: "2027-01-05T15:00:00.000Z", ofertas: [{ loja: "A", produto: "B", precoCentavos: 1, moeda: "BRL", link: "sem endereço" }] }
+    const startups = abrirPublicado({ listas: { marina, caio: { ...marina, itens: [link] } } })
+    expect((await carregar()).usePrototipo.getState()).toMatchObject({ startups, listas: { marina, caio: listasIniciais().caio } })
   })
 
   it("usuário que esta versão não conhece sai da sessão, e os documentos ficam depois de uma ação", async () => {

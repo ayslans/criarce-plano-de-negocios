@@ -1,8 +1,9 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { useEffect } from "react"
+import { useCallback, useEffect } from "react"
 import { SaveStatus } from "@/components/shared/SaveStatus"
+import { useEnvioAoSair } from "@/components/shared/useEnvioAoSair"
 import { AssistenteDocumento } from "@/features/assistente/components/AssistenteDocumento"
 import { useAssistente } from "@/features/assistente/components/DialogoAssistente"
 import { EsperaDaLeitura, useLeitura } from "@/features/conta/leitura"
@@ -14,9 +15,9 @@ import { SECOES, type TipoDeTexto } from "@/features/documentos/secoes"
 import { useDocumentos, useSituacaoDoTexto } from "@/features/documentos/situacao"
 import { editavel } from "@/features/documentos/tipos"
 import { motivoDaPausa, repetirConsulta } from "@/features/plano/cliente-planos"
-import { LinkEntrarEmOutraAba } from "@/features/plano/components/LinkEntrarEmOutraAba"
+import { SemSessao } from "@/features/plano/components/SemSessao"
 import { useSessaoExpirada } from "@/features/plano/useSessaoExpirada"
-import { manterToken, SessaoExpiradaError } from "@/lib/api"
+import { SessaoExpiradaError } from "@/lib/api"
 import {
   cabeNaSecao,
   editarTexto,
@@ -49,12 +50,8 @@ function erroDe({ atual, conflito }: EmEdicao) {
 function Salvamento({ secoes, novo, sessaoExpirada }: { secoes: SecoesEmEdicao; novo: boolean; sessaoExpirada: boolean }) {
   const estado = situacaoDosTextos(secoes)
   const horas = Object.values(secoes).flatMap(({ salvoEm }) => salvoEm?.getTime() ?? [])
-  if (sessaoExpirada)
-    return (
-      <p role="alert" className="text-negativo">
-        Sua sessão expirou, e há texto que ainda não foi salvo. Entre de novo em outra aba e volte a esta. <LinkEntrarEmOutraAba />
-      </p>
-    )
+  if (sessaoExpirada) return <SemSessao />
+
   if (novo && estado === "salvo") return <p>O texto é salvo enquanto você escreve.</p>
   return <SaveStatus estado={estado} salvoEm={horas.length > 0 ? new Date(Math.max(...horas)) : undefined} />
 }
@@ -79,32 +76,6 @@ function useTexto(tipo: TipoDeTexto, travado: boolean) {
   return leitura
 }
 
-/** Envia o que falta ao sair da tela, ao ocultar ou fechar a aba, e de novo ao voltar a ela. */
-function useEnvioAoSair(tipo: TipoDeTexto) {
-  const queryClient = useQueryClient()
-
-  // Token sempre válido: ao fechar a aba, só sai o que não espera por outro pedido.
-  useEffect(() => manterToken(), [])
-  useEffect(() => {
-    // A falha fica na situação de cada seção.
-    const enviar = (keepalive: boolean) => void salvarTextos(queryClient, { tipo, keepalive }).catch(() => undefined)
-    // A confirmação ao fechar é de `Providers`.
-    const aoFechar = () => enviar(true)
-    const aoTrocarDeAba = () => enviar(document.visibilityState === "hidden")
-    const aoReconectar = () => enviar(false)
-    enviar(false)
-    window.addEventListener("beforeunload", aoFechar)
-    window.addEventListener("online", aoReconectar)
-    document.addEventListener("visibilitychange", aoTrocarDeAba)
-    return () => {
-      window.removeEventListener("beforeunload", aoFechar)
-      window.removeEventListener("online", aoReconectar)
-      document.removeEventListener("visibilitychange", aoTrocarDeAba)
-      enviar(false)
-    }
-  }, [queryClient, tipo])
-}
-
 export function PreenchimentoDaApi({ tipo }: { tipo: TipoDeTexto }) {
   const queryClient = useQueryClient()
   const documentos = useDocumentos()
@@ -116,7 +87,7 @@ export function PreenchimentoDaApi({ tipo }: { tipo: TipoDeTexto }) {
   const travado = documento ? !editavel(documento.situacao) : recusado
   const leitura = useTexto(tipo, travado)
   const comIa = useAssistente() !== undefined
-  useEnvioAoSair(tipo)
+  useEnvioAoSair(useCallback((keepalive) => salvarTextos(queryClient, { tipo, keepalive }), [queryClient, tipo]))
 
   const sessaoExpirada = leitura.error instanceof SessaoExpiradaError
   useSessaoExpirada(sessaoExpirada)
