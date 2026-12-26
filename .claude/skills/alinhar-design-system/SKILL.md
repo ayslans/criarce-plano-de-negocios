@@ -37,15 +37,23 @@ O usuário já autorizou esta atualização: faça-a sem pedir de novo. Percorra
 | `tokens.json` | Token novo ou alterado |
 | `components/` | Componente ou tela, com prévia nos dois temas e em 360 px |
 | `docs/superpowers/specs/`, no repositório | Especificação vigente |
-| `docs/design-system/`, no repositório | Cópia versionada do artefato, gerada por `node scripts/copiar-design-system.mjs <pasta project/>` e salva no Git |
+| `docs/design-system/`, no repositório | Cópia versionada do artefato, gerada por `node scripts/copiar-design-system.mjs <pasta project/>` e salva no Git. Fonte da mudança quando o artefato não abre (abaixo) |
 
 - Códigos novos continuam a numeração. Os existentes não mudam, porque outros textos os citam.
 - Decisão que só o usuário pode tomar entra em "Decisões em aberto".
 - Entregue ao usuário a tabela com o resultado de cada ponto.
 
-**Como atualizar o artefato:** localize-o com `list_artifacts` (título "Jornada Hard"), confira a versão com `get_artifact`, leia com `list_files` e `read_file`, e grave com `publish_files` em modo `patch`, só com os arquivos alterados. Atualize `lastChange` em `design-system.json`. Preserve edições feitas pelo usuário. Não grave `tokens.css`, `api/` nem `manifest.json`. Se `read` for diferente de `owner`, outras pessoas veem o artefato: pergunte antes de gravar.
+**Onde está o artefato:** `https://claude.ai/artifact/E6vc2LRfZxErkLCLUr5k9Y`, na organização de outra conta do usuário. Comece com `get_artifact` nessa URL.
 
-Se o artefato estiver indisponível, avise e aguarde. O código espera a atualização.
+**Se `get_artifact` encontrar o artefato:** confira a versão, leia com `list_files` e `read_file`, e grave com `publish_files` em modo `patch`, só com os arquivos alterados. Atualize `lastChange` em `design-system.json`. Preserve edições feitas pelo usuário. Não grave `tokens.css`, `api/` nem `manifest.json`. Se `read` for diferente de `owner`, outras pessoas veem o artefato: pergunte antes de gravar. Depois, gere a cópia com `node scripts/copiar-design-system.mjs <pasta project/>` e salve no Git.
+
+**Se `get_artifact` responder "not found" ou recusar:** a conta atual não alcança o artefato. Não espere por ele. O endereço público em `frame.claudeusercontent.com`, sugerido no erro, devolve só a página vazia do tipo, sem os arquivos: não o use.
+
+1. Atualize os mesmos pontos direto em `docs/design-system/`, que passa a ser a fonte desta mudança. Nas prévias (`preview.html`), mantenha os caminhos de imagem e de estilo que já estão no arquivo.
+2. Na resposta ao usuário e na descrição do PR, inclua a linha: **Artefato a sincronizar:** arquivos de `docs/design-system/` alterados, para aplicar no artefato pela outra conta.
+3. Não rode `scripts/copiar-design-system.mjs` enquanto houver mudança a sincronizar: ele apaga `docs/design-system/` e grava só o que veio do artefato.
+
+Na outra conta, a sincronização aplica ao artefato as mudanças dos arquivos `.md` e de `tokens.json` e refaz nas prévias do artefato o que mudou nas do repositório, sem copiar as do repositório, que têm caminhos reescritos.
 
 ## 3. Sugira subagentes para a execução
 
