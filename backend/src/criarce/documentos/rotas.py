@@ -1,19 +1,31 @@
-"""Rotas `/api/documentos`: a situação de cada documento da startup, o envio ao mentor e os pareceres."""
+"""Rotas `/api/documentos`: a situação e o texto dos documentos da startup, o envio ao mentor e os pareceres."""
+
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from criarce.documentos.pareceres import ler_da_equipe
 from criarce.documentos.repositorio import enviar, ler_documento
+from criarce.documentos.textos import SECOES, TextoLido, TipoDeTexto, conferir_texto, ler, salvar_secao
+from criarce.erros import CampoInvalido
 from criarce.login.dependencias import AcessoStartup
 from criarce.login.rotas import ler_corpo
 from criarce.login.sessoes import Acesso
-from criarce.planos.rotas import chave_idempotencia, chaves_do_app, resposta_json
+from criarce.planos.rotas import FORMATO_VERSAO, chave_idempotencia, chaves_do_app, resposta_json
 
 rotas = APIRouter()
 
-# O ciclo não depende do tipo. Os outros três documentos entram aqui quando existirem no app.
+# Os que seguem para o mentor. O ciclo não depende do tipo.
 TIPOS = ("plano",)
+# Os que a startup escreve.
+DA_STARTUP = ("plano", "requisitos", "levantamento")
+
+
+class PedidoDeSecao(BaseModel):
+    texto: object
+    # Como veio em `versao`. Nula quando o documento ainda não existia.
+    base: str | None
 
 
 class PedidoDeEnvio(BaseModel):
@@ -35,8 +47,48 @@ async def _ler(request: Request, acesso: Acesso | None, tipo: str) -> dict[str, 
 @rotas.get("/api/documentos")
 async def listar(request: Request, acesso: AcessoStartup) -> Response:
     login = request.app.state.config.login
-    documentos = [await _ler(request, acesso, tipo) for tipo in TIPOS]
+    documentos = [await _ler(request, acesso, tipo) for tipo in DA_STARTUP]
     return resposta_json({"documentos": documentos, "avisoPorEmail": bool(login and login.avisos)})
+
+
+def _exigir_tipo_de_texto(tipo: str) -> TipoDeTexto:
+    for conhecido in SECOES:
+        if tipo == conhecido:
+            return conhecido
+    raise HTTPException(404, "Documento desconhecido.")
+
+
+def _texto_na_tela(tipo: TipoDeTexto, lido: TextoLido | None) -> Response:
+    return resposta_json(
+        {
+            "tipo": tipo,
+            "versao": f"{lido.entity_id}.{lido.versao}" if lido else None,
+            "atualizadoEm": lido.atualizado_em if lido else None,
+            "secoes": lido.secoes if lido else dict.fromkeys(SECOES[tipo], ""),
+        }
+    )
+
+
+@rotas.get("/api/documentos/{tipo}")
+async def ler_secoes(tipo: str, request: Request, acesso: AcessoStartup) -> Response:
+    conhecido = _exigir_tipo_de_texto(tipo)
+    return _texto_na_tela(conhecido, await ler(request.app.state.pool, chaves_do_app(request.app), acesso, conhecido))
+
+
+@rotas.patch("/api/documentos/{tipo}/secoes/{secao}")
+async def gravar_secao(tipo: str, secao: str, request: Request, acesso: AcessoStartup) -> Response:
+    conhecido = _exigir_tipo_de_texto(tipo)
+    if secao not in SECOES[conhecido]:
+        raise HTTPException(404, "Seção desconhecida.")
+    chave = chave_idempotencia(request)
+    pedido = await ler_corpo(request, PedidoDeSecao, "Pedido inválido.")
+    texto = conferir_texto(pedido.texto)
+    lida = FORMATO_VERSAO.fullmatch(pedido.base) if pedido.base is not None else None
+    if pedido.base is not None and not lida:
+        raise CampoInvalido("base", "Envie em base o valor recebido em versao.")
+    base = (UUID(lida[1]), int(lida[2])) if lida else None
+    pool, chaves = request.app.state.pool, chaves_do_app(request.app)
+    return _texto_na_tela(conhecido, await salvar_secao(pool, chaves, acesso, conhecido, secao, texto, base, chave))
 
 
 @rotas.post("/api/documentos/{tipo}/envio")

@@ -92,7 +92,7 @@ async def ler_documento(pool: Pool, chaves: Chaves, acesso: Acesso | None, tipo:
         iniciado = await tem_ativo(con, conta.account_hash, tipo)
         await assumir_conta(con, "app_agent_rw", conta.account_hash)
         ciclo = await ler_ciclo(con, conta.account_hash, tipo)
-        plano_id = await ler_id(con, conta, ciclo.envio.entity_id) if ciclo.envio else None
+        plano_id = await ler_id(con, conta, ciclo.envio.entity_id) if ciclo.envio and tipo == "plano" else None
     prazo = ciclo.parecer.prazo if ciclo.parecer else None
     return Documento(
         tipo=tipo,

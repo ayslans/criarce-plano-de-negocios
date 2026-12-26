@@ -254,7 +254,9 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
 | `GET /api/plans/{plano_id}` | Abrir um plano. Devolve `Plano-Versao` | Bearer |
 | `PATCH /api/plans/{plano_id}/sections/{secao}` | Gravar uma seção do plano, a partir da versão em `Plano-Base`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
-| `GET /api/documentos` | Saber a situação do Plano de Negócios, o prazo, quem acompanha a startup, o que falta para o envio e se há aviso por e-mail | Bearer |
+| `GET /api/documentos` | Saber a situação de cada documento que a startup escreve, o prazo, quem acompanha a startup, o que falta para o envio e se há aviso por e-mail | Bearer |
+| `GET /api/documentos/{tipo}` | Ler as seções e a versão do Documento de Requisitos (`requisitos`) ou do Levantamento Técnico (`levantamento`) | Bearer |
+| `PATCH /api/documentos/{tipo}/secoes/{secao}` | Gravar uma seção, com `{ "texto": "...", "base": "..." }`. `base` é a versão lida, ou nula se o documento ainda não existia | Bearer e `Idempotency-Key` |
 | `POST /api/documentos/{tipo}/envio` | Enviar o plano ao mentor, com `{ "planoId": "...", "versao": "..." }`, a versão recebida em `Plano-Versao`. A edição fica pausada até o parecer | Bearer da representante e `Idempotency-Key` |
 | `GET /api/documentos/{tipo}/pareceres` | Ler os pareceres do mentor, do mais novo ao mais antigo | Bearer |
 | `GET /api/jornada` | Ler o perfil e a trilha da conta, com o nome sugerido pela conta Google e, para quem está em uma equipe, a startup, a cidade e a trilha dela | Bearer |

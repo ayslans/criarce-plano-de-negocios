@@ -19,7 +19,7 @@ from criarce.seguranca.chaves import Chaves, ler_chaves
 rotas = APIRouter()
 
 # Como `Plano-Versao` a escreve. O tamanho mantém o número dentro do inteiro do banco.
-_FORMATO_BASE = re.compile(r"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.([1-9][0-9]{0,8})")
+FORMATO_VERSAO = re.compile(r"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.([1-9][0-9]{0,8})")
 _LIMITE_PENDENTES = 20
 
 
@@ -84,7 +84,7 @@ def _base(request: Request) -> Base | None:
     pendentes = _pendentes(request)
     if "plano-base" not in request.headers:
         return None
-    base = _FORMATO_BASE.fullmatch(", ".join(request.headers.getlist("plano-base")))
+    base = FORMATO_VERSAO.fullmatch(", ".join(request.headers.getlist("plano-base")))
     if not base:
         raise HTTPException(400, "Envie em Plano-Base o valor recebido em Plano-Versao.")
     return Base(UUID(base[1]), int(base[2]), pendentes)

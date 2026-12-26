@@ -99,11 +99,11 @@ PATCH /api/documentos/{tipo}/secoes/{secao}   { "texto": string, "base": "<docum
 - **Base.** A gravação vale se a seção atual é igual ao texto recebido ou ao da versão de `base`. Base nula equivale a seção vazia. Fora disso: `secao_alterada`. Se o texto recebido já é o atual, nenhuma versão é criada.
 - Base de outro documento: se for o original que esta pessoa trouxe na participação atual, a versão é lida na conta pessoal, porque a cópia mantém a contagem. Se for de uma equipe que ela deixou, `fora_da_equipe`. Nos demais casos, `outro_documento`. A consulta de `_conferir_saida` vira `da_equipe_deixada(con, conta, chaves, entity_id) -> bool`, usada pelos dois repositórios.
 - A pausa vem antes da comparação, com `exigir_editavel`, como no plano.
-- Limite de 10.000 unidades UTF-16, a contagem do JavaScript: `len(texto.encode("utf-16-le", "surrogatepass")) // 2`. Acima dele, 400 com `campo` e "Use até 10.000 caracteres nesta seção." `textos.ts` exporta `textoSchema` e `MAX_TEXTO`.
+- Limite de 10.000 caracteres, em que cada emoji vale um: é a contagem do Zod instalado e a de `len(texto)`. Acima dele, 400 com `campo` e "Use até 10.000 caracteres nesta seção." `textos.ts` exporta `textoSchema` e `MAX_TEXTO`.
 - `GET /api/documentos` passa a trazer os três. Nos novos, `planoId` é sempre nulo. Envio, pareceres e área do mentor seguem só com `plano` até a tarefa 6: a tupla `TIPOS` continua a valer para eles, e `DA_STARTUP` traz os três.
 
 - [ ] Mover o código comum para `guarda.py`, com a suíte atual verde e nenhum teste alterado além do nome importado. Commit `refactor: guarda de documentos por tipo`
-- [ ] Paridade: vazio, só espaços, 10.000 e 10.001 caracteres, e 5.000 e 5.001 emojis, com o mesmo resultado nos dois lados
+- [ ] Paridade: vazio, só espaços, 10.000 e 10.001 caracteres, também com emojis, com o mesmo resultado nos dois lados
 - [ ] Rotas: leitura sem documento; primeira seção cria e devolve `versao` com final `.1`; segunda seção com base nula é aceita; repetição da chave não cria versão; seção e tipo desconhecidos respondem 404; sem `Idempotency-Key`, 400; mentor e CriarCE, 403
 - [ ] `test_mesma_secao_com_base_antiga` (`secao_alterada`, texto do colega intacto) e `test_primeira_gravacao_simultanea` (dois 200, um documento, as duas seções presentes)
 - [ ] `test_isolamento.py`: uma conta não lê o documento da outra, e o envelope não abre com o contexto de outro tipo

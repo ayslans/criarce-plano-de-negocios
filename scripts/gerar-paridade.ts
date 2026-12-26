@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs"
 import type { z } from "zod"
 import { CANAIS_DISTRIBUICAO, POSICIONAMENTOS_PRECO } from "@/features/estrategico/schema"
 import { ATIVIDADES_SIMPLES } from "@/features/financeiro/schema"
+import { MAX_TEXTO, textoSchema } from "@/features/documentos/textos"
 import { FASES } from "@/features/jornada/fases"
 import { SELOS } from "@/features/jornada/selos"
 import { CICLOS_VIDA } from "@/features/mercado/schema"
@@ -289,6 +290,17 @@ for (const [nome, corpo] of CORPOS) {
 
 const fases = FASES.map(({ titulo, documento = null }, i) => JSON.stringify({ numero: i + 1, titulo, documento, ...SELOS[i] }))
 
-for (const [arquivo, linhas] of [["planos.json", casos], ["json.json", corpos], ["completude.json", incompletos], ["fases.json", fases]] as const)
+// O tamanho de uma seção dos outros documentos: cada emoji conta como um. Só a repetição, para o arquivo ficar pequeno.
+const TEXTOS: [string, unknown, number][] = [
+  ["vazio", "", 1], ["só espaços", " ", 40], ["no limite", "a", MAX_TEXTO], ["acima do limite", "a", MAX_TEXTO + 1],
+  ["emojis no limite", "🚀", MAX_TEXTO], ["emojis acima do limite", "🚀", MAX_TEXTO + 1], ["espaços acima do limite", " ", MAX_TEXTO + 1],
+  ["surrogate solto no limite", "\ud800", MAX_TEXTO], ["nulo", null, 1], ["número", 1, 1], ["lista", ["a"], 1],
+]
+const textos = TEXTOS.map(([nome, trecho, vezes]) => {
+  const { success } = textoSchema.safeParse(typeof trecho === "string" ? trecho.repeat(vezes) : trecho)
+  return JSON.stringify({ nome, trecho, vezes, valido: success })
+})
+
+for (const [arquivo, linhas] of [["planos.json", casos], ["json.json", corpos], ["completude.json", incompletos], ["fases.json", fases], ["textos.json", textos]] as const)
   writeFileSync(new URL(`../backend/tests/paridade/${arquivo}`, import.meta.url), `[\n${linhas.join(",\n")}\n]\n`)
-console.log(`${casos.length} casos do plano, ${incompletos.length} de completude e ${corpos.length} corpos, ${fases.length} fases`)
+console.log(`${casos.length} casos do plano, ${incompletos.length} de completude e ${corpos.length} corpos, ${fases.length} fases, ${textos.length} textos`)

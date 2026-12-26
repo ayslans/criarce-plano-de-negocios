@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from criarce.erros import JsonInvalido
+from criarce.documentos.textos import conferir_texto
+from criarce.erros import CampoInvalido, JsonInvalido
 from criarce.planos.completude import pendencias
 from criarce.planos.schema import (
     SECOES,
@@ -27,6 +28,7 @@ PASTA = Path(__file__).parent / "paridade"
 CASOS: Any = ler_json((PASTA / "planos.json").read_bytes())
 CORPOS: Any = ler_json((PASTA / "json.json").read_bytes())
 COMPLETUDE: Any = ler_json((PASTA / "completude.json").read_bytes())
+TEXTOS: Any = ler_json((PASTA / "textos.json").read_bytes())
 DATA_ISO = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z")
 
 
@@ -49,6 +51,17 @@ def test_paridade_com_o_zod(caso: dict[str, Any]) -> None:
 @pytest.mark.parametrize("caso", COMPLETUDE, ids=lambda c: c["nome"])
 def test_o_servidor_ve_as_mesmas_pendencias_que_a_tela(caso: dict[str, Any]) -> None:
     assert pendencias(Plano.model_validate(caso["entrada"])) == caso["pendencias"]
+
+
+@pytest.mark.parametrize("caso", TEXTOS, ids=lambda c: c["nome"])
+def test_o_tamanho_de_uma_secao_e_o_mesmo_na_tela_e_no_servidor(caso: dict[str, Any]) -> None:
+    trecho = caso["trecho"]
+    texto = trecho * caso["vezes"] if isinstance(trecho, str) else trecho
+    if caso["valido"]:
+        assert conferir_texto(texto) == texto
+        return
+    with pytest.raises(CampoInvalido, match="10.000 caracteres" if isinstance(texto, str) else "Pedido inválido"):
+        conferir_texto(texto)
 
 
 @pytest.mark.parametrize("caso", CORPOS, ids=lambda c: c["nome"])

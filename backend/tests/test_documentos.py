@@ -272,8 +272,9 @@ async def pedir_envio(
 async def ler_documento(cliente: Cliente) -> Any:
     r = await cliente.http.get(URL, headers=cliente.headers)
     assert (r.status_code, r.headers["cache-control"]) == (200, "no-store")
-    (documento,) = r.json()["documentos"]
-    return documento
+    documentos = {documento["tipo"]: documento for documento in r.json()["documentos"]}
+    assert list(documentos) == ["plano", "requisitos", "levantamento"]
+    return documentos["plano"]
 
 
 async def recusa(pedido: Awaitable[httpx.Response]) -> tuple[int, str]:
@@ -422,7 +423,10 @@ async def test_o_aviso_por_email_so_e_prometido_com_o_envio_configurado(equipe: 
         http = await subir(**env)
         assert (await http.get(URL, headers=equipe.ana[0].headers)).json()["avisoPorEmail"] == esperado
     sem_login = await subir(AUTH_DESATIVADA="1")
-    assert (await sem_login.get(URL)).json() == {"documentos": [VAZIO], "avisoPorEmail": False}
+    assert (await sem_login.get(URL)).json() == {
+        "documentos": [{**VAZIO, "tipo": tipo} for tipo in ("plano", "requisitos", "levantamento")],
+        "avisoPorEmail": False,
+    }
 
 
 # As filas do envio
