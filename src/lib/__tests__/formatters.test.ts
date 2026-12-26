@@ -17,6 +17,8 @@ describe("formatarPercentual", () => {
 
 describe("formatarData", () => {
   it("formata Date", () => expect(formatarData(new Date(2026, 11, 17))).toBe("17/12/2026"))
+  it("um instante com horário vira o dia de quem lê, como na data por extenso", () =>
+    expect(formatarData(new Date(2026, 11, 25, 22, 30).toISOString())).toBe("25/12/2026"))
   it("formata ISO sem deslocar fuso", () => expect(formatarData("2026-12-17")).toBe("17/12/2026"))
 })
 
