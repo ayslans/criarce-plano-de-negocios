@@ -14,6 +14,7 @@ from criarce.banco import Conexao
 from criarce.convites.repositorio import travar_de_mentor
 from criarce.equipes.nome import abrir_nome
 from criarce.erros import Conflito, NaoEncontrado, sem_mensagem
+from criarce.jornada.avanco import FaseRegistrada, fases_registradas, ler_conclusoes
 from criarce.seguranca.canonico import ESPACOS_JS
 from criarce.seguranca.chaves import Chaves
 
@@ -40,6 +41,8 @@ class Startup(BaseModel):
     pessoas: int
     mentor: MentorDaStartup | None
     vinculoId: UUID | None
+    # Só as que o CriarCE conclui.
+    fases: list[FaseRegistrada]
 
 
 # Um nome que não abre não esconde as demais startups.
@@ -106,6 +109,7 @@ async def listar_startups(con: Conexao, chaves: Chaves) -> list[Startup]:
         where e.encerrada_em is null order by e.criada_em, e.id
         """
     )
+    conclusoes = await ler_conclusoes(con, [linha["id"] for linha in linhas])
     startups = [
         Startup(
             id=linha["id"],
@@ -113,6 +117,7 @@ async def listar_startups(con: Conexao, chaves: Chaves) -> list[Startup]:
             pessoas=linha["pessoas"],
             mentor=MentorDaStartup(id=linha["mentor_id"], nome=linha["mentor"]) if linha["vinculo_id"] else None,
             vinculoId=linha["vinculo_id"],
+            fases=fases_registradas(conclusoes.get(linha["id"], {})),
         )
         for linha in linhas
     ]

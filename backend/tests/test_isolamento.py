@@ -615,6 +615,7 @@ async def test_criarce_app_nao_e_superusuario_nao_ignora_rls_e_nao_le_planos(dad
             for t in ("convites", "equipe_passagens", "equipe_pessoas", "equipes")
             for p in ("INSERT", "SELECT", "UPDATE")
         ),
+        *(f"public.fase_conclusoes:{p}" for p in ("INSERT", "SELECT", "UPDATE(desfeita_em,desfeita_por)")),
         *(
             f"public.{t}:{p}"
             for t in ("oauth_accounts", "senhas_login", "sessoes")
@@ -790,6 +791,28 @@ async def test_um_vinculo_ativo_por_equipe_e_nenhuma_linha_se_apaga_nem_troca_de
     for mudanca in ("encerrado_em = null", "encerrado_em = now()", f"encerrado_por = '{rafael}'"):
         assert await tentar(dados, "criarce_app", None, f"update vinculos set {mudanca}") == "42501", mudanca
     assert await sqlstate(dados.execute(outro)) == "ok"
+
+
+async def test_uma_conclusao_ativa_por_fase_e_nenhuma_linha_se_apaga_nem_muda(
+    dados: Conexao, equipes: list[str]
+) -> None:
+    rafael = equipes[2]
+
+    def concluir(fase: int, equipe: str = EQUIPE) -> str:
+        return f"insert into fase_conclusoes (equipe_id, fase, concluida_por) values ('{equipe}', {fase}, '{rafael}')"
+
+    esperados = {0: "23514", 1: "ok", 2: "23514", 5: "23514", 11: "ok", 12: "23514"}
+    assert {fase: await sqlstate(dados.execute(concluir(fase))) for fase in esperados} == esperados
+    assert await sqlstate(dados.execute(concluir(1))) == "23505"
+    assert await sqlstate(dados.execute(concluir(1, OUTRA_EQUIPE))) == "ok"
+    for comando in ("delete from fase_conclusoes", "update fase_conclusoes set fase = 3"):
+        assert await tentar(dados, "criarce_app", None, comando) == "42501", comando
+    for papel in ("app_agent_rw", "app_mentor_ro", "app_provisioning_rw", "app_outbox_worker"):
+        assert await tentar(dados, papel, A, "select 1 from fase_conclusoes") == "42501", papel
+    await dados.execute("update fase_conclusoes set desfeita_em = now()")
+    for mudanca in ("desfeita_em = null", "desfeita_em = now()", f"desfeita_por = '{rafael}'"):
+        assert await tentar(dados, "criarce_app", None, f"update fase_conclusoes set {mudanca}") == "42501", mudanca
+    assert await sqlstate(dados.execute(concluir(1))) == "ok"
 
 
 async def test_security_chave_mestra_aceita_uma_unica_impressao_em_64_hex(con: Conexao) -> None:

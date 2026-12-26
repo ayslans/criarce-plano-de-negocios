@@ -41,6 +41,7 @@ ROTAS = [
     ("GET", f"{BASE}/startups"),
     ("POST", VINCULOS),
     ("POST", f"{VINCULOS}/{ID}/encerrar"),
+    *(("POST", f"{BASE}/startups/{ID}/fases/1/{a}") for a in ("concluir", "desfazer")),
 ]
 JA_TEM_MENTOR = {
     "erro": "Esta startup já tem mentor. Encerre o vínculo atual antes de criar outro.",
@@ -256,8 +257,10 @@ async def test_vincular_encerrar_e_trocar_de_mentor_aparecem_nas_duas_listas(
     ]
     assert await pedir(rafael, "GET", f"{BASE}/mentores") == (200, {"mentores": mentores})
     sem_mentor = {"mentor": None, "vinculoId": None}
-    da_horta = {"id": str(horta), "nome": "Horta Viva \ud800", "pessoas": 1, **sem_mentor}
-    da_mare = {"id": str(mare), "nome": "Maré Clara", "pessoas": 2}
+    # As fases 2 e 5 ficam de fora: quem as conclui é o aceite do documento.
+    fases = [{"numero": n, "concluidaEm": None, "por": None} for n in (1, 3, 4, 6, 7, 8, 9, 10, 11)]
+    da_horta = {"id": str(horta), "nome": "Horta Viva \ud800", "pessoas": 1, "fases": fases, **sem_mentor}
+    da_mare = {"id": str(mare), "nome": "Maré Clara", "pessoas": 2, "fases": fases}
     com_helena = {"mentor": {"id": helena_id, "nome": "Helena Prado"}, "vinculoId": criado["id"]}
     assert await pedir(rafael, "GET", f"{BASE}/startups") == (
         200,

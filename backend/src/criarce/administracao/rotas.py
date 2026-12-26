@@ -1,5 +1,6 @@
 """Rotas `/api/administracao`, só para a equipe do CriarCE."""
 
+from collections.abc import Awaitable, Callable
 from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
@@ -7,10 +8,11 @@ from pydantic import BaseModel
 
 from criarce import vinculos
 from criarce.auditoria import registrar_ato
-from criarce.banco import conexao
+from criarce.banco import Conexao, conexao
 from criarce.convites import repositorio
 from criarce.convites.repositorio import Convite
 from criarce.convites.rotas import conta_de_quem_age, enviar, exigir_envio
+from criarce.jornada import avanco
 from criarce.login.dependencias import AcessoCriarce
 from criarce.login.rotas import Email, ler_corpo
 from criarce.planos.rotas import chaves_do_app, resposta_json
@@ -105,6 +107,30 @@ async def listar_startups(request: Request, acesso: AcessoCriarce) -> Response:
     async with conexao(pool) as con:
         startups = await vinculos.listar_startups(con, chaves)
     return resposta_json({"startups": [startup.model_dump(mode="json") for startup in startups]})
+
+
+async def _registrar_fase(
+    request: Request,
+    acesso: AcessoCriarce,
+    startup_id: UUID,
+    fase: int,
+    acao: str,
+    mudar: Callable[[Conexao, UUID, int, UUID], Awaitable[bool]],
+) -> None:
+    conta = await conta_de_quem_age(request, acesso)
+    async with conexao(request.app.state.pool) as con, con.transaction(isolation="read_committed"):
+        if await mudar(con, startup_id, fase, acesso.usuario_id):
+            await registrar_ato(con, conta.account_hash, acao, equipe=str(startup_id), fase=str(fase))
+
+
+@rotas.post("/api/administracao/startups/{startup_id}/fases/{fase}/concluir", status_code=204)
+async def concluir_fase(startup_id: UUID, fase: int, request: Request, acesso: AcessoCriarce) -> None:
+    await _registrar_fase(request, acesso, startup_id, fase, "fase.concluir", avanco.concluir)
+
+
+@rotas.post("/api/administracao/startups/{startup_id}/fases/{fase}/desfazer", status_code=204)
+async def desfazer_fase(startup_id: UUID, fase: int, request: Request, acesso: AcessoCriarce) -> None:
+    await _registrar_fase(request, acesso, startup_id, fase, "fase.desfazer", avanco.desfazer)
 
 
 @rotas.post("/api/administracao/vinculos")
