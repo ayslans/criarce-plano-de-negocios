@@ -538,6 +538,7 @@ async def test_o_aviso_por_email_so_e_prometido_com_o_envio_configurado(equipe: 
     sem_login = await subir(AUTH_DESATIVADA="1")
     assert (await sem_login.get(URL)).json() == {
         "documentos": [{**VAZIO, "tipo": tipo} for tipo in ("plano", "requisitos", "levantamento")],
+        "lista": {"situacao": "aguardando", "enviadaEm": None},
         "avisoPorEmail": False,
     }
 

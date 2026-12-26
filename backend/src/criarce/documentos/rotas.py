@@ -5,15 +5,18 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
+from criarce.banco import com_conta
 from criarce.documentos import DA_STARTUP, TipoDocumento
 from criarce.documentos.pareceres import ler_da_equipe
 from criarce.documentos.repositorio import enviar, ler_documento
 from criarce.documentos.textos import SECOES, TextoLido, TipoDeTexto, conferir_texto, ler, salvar_secao
 from criarce.erros import CampoInvalido
+from criarce.lista.repositorio import enviada_em
 from criarce.login.dependencias import AcessoStartup
 from criarce.login.rotas import ler_corpo
 from criarce.login.sessoes import Acesso
 from criarce.planos.rotas import FORMATO_VERSAO, chave_idempotencia, chaves_do_app, resposta_json
+from criarce.seguranca.conta import abrir_conta
 
 rotas = APIRouter()
 
@@ -46,7 +49,12 @@ async def _ler(request: Request, acesso: Acesso | None, tipo: str) -> dict[str, 
 async def listar(request: Request, acesso: AcessoStartup) -> Response:
     login = request.app.state.config.login
     documentos = [await _ler(request, acesso, tipo) for tipo in DA_STARTUP]
-    return resposta_json({"documentos": documentos, "avisoPorEmail": bool(login and login.avisos)})
+    pool, chaves = request.app.state.pool, chaves_do_app(request.app)
+    conta = await abrir_conta(pool, chaves, acesso)
+    async with com_conta(pool, conta.account_hash) as con:
+        enviada = await enviada_em(con, conta.account_hash)
+    lista = {"situacao": "recebida" if enviada else "aguardando", "enviadaEm": enviada}
+    return resposta_json({"documentos": documentos, "lista": lista, "avisoPorEmail": bool(login and login.avisos)})
 
 
 def exigir_tipo_de_texto(tipo: str) -> TipoDeTexto:

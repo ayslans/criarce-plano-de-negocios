@@ -323,6 +323,7 @@ class RepositorioPlanos:
 
     # A versão é a do texto devolvido, e não a atual: como base da próxima gravação, ela revela o que mudou depois.
     async def _resposta(self, conta: Conta, r: Gravado) -> PlanoLido:
+        assert r.entity_id
         async with com_conta(self._pool, conta.account_hash) as con:
             plano = await _ler_versao(con, conta, r.entity_id, r.versao)
         assert plano
@@ -332,7 +333,7 @@ class RepositorioPlanos:
     async def _resposta_na_equipe(self, equipe: Conta, pessoal: Conta, r: Gravado) -> PlanoLido:
         lido = await self._resposta(pessoal, r)
         async with com_conta(self._pool, equipe.account_hash) as con:
-            copia = await _ler_copia(con, equipe, r.entity_id)
+            copia = await _ler_copia(con, equipe, lido.entity_id)
         return replace(lido, plano=lido.plano.model_copy(update={"id": copia.plano.id})) if copia else lido
 
     async def listar(self) -> list[dict[str, str]]:

@@ -121,6 +121,39 @@ async def test_o_aviso_traz_o_nome_do_documento(
     assert externo.email["text"].startswith(f"A sua equipe recebeu um parecer sobre o {nome}.")
 
 
+async def test_cada_pessoa_recebe_um_aviso_da_lista_sem_item_mentor_nem_startup(
+    avisada: Equipe, login: ConfigLogin, con: Con, pool: Pool, http: httpx.AsyncClient, externo: Externo
+) -> None:
+    from lista.test_lista import CHAVE, gravar, item, recebida
+    from lista.test_lista import enviar as enviar_lista
+
+    await gravar(avisada, None, item("Sonda da enseada"))
+    # O rascunho não avisa ninguém, e repetir o envio não repete o aviso.
+    assert await con.fetchval("select count(*) from ledger.outbox_events") == 0
+    for _ in range(2):
+        assert (await enviar_lista(avisada, 1, CHAVE)).status_code == 201
+    evento = await con.fetchrow("select event_id, event_type, payload from ledger.outbox_events")
+    assert evento and (evento["event_type"], json.loads(evento["payload"])) == ("lista.enviada", {"lista": "2"})
+    # O Resend fora do ar não desfaz o envio.
+    externo.respostas = [httpx.ConnectError("sem rede"), httpx.ConnectError("sem rede")]
+    assert await processar_um(pool, http, login)
+    assert (await fila(con))["status"] == "pending" and len((await recebida(avisada))[1]) == 1
+    await vencer(con)
+    externo.pedidos.clear()
+    assert await processar_um(pool, http, login)
+    assert sorted(enviados(externo)) == [
+        (f"{nome}@exemplo.com", f"lista/{evento['event_id']}/{pessoa[1].usuario_id}")
+        for nome, pessoa in (("ana", avisada.ana), ("bia", avisada.bia))
+    ]
+    corpo = externo.email
+    assert corpo["subject"] == "Há uma lista de compras nova na Jornada Hard"
+    assert corpo["text"] == (
+        "A sua equipe recebeu uma lista de compras. Ela está em Meus documentos.\n\nhttp://localhost:3000/planos"
+    )
+    for trecho in ("enseada", "Sonda", "Helena", "Maré Clara"):
+        assert trecho not in corpo["html"], trecho
+
+
 async def achados(con: Con, texto: str) -> list[str]:
     """As tabelas do banco em que o texto aparece, também dentro de uma coluna binária."""
     tabelas = await con.fetch(
@@ -275,7 +308,12 @@ async def test_quem_saiu_nao_recebe_e_equipe_vazia_encerra_o_aviso(
 
 
 async def test_sem_remetente_nao_ha_evento(equipe: Equipe, con: Con) -> None:
+    from lista.test_lista import enviar as enviar_lista
+    from lista.test_lista import gravar, item
+
     await avaliar(equipe)
+    await gravar(equipe, None, item())
+    assert (await enviar_lista(equipe, 1)).status_code == 201
     assert await con.fetchval("select count(*) from ledger.outbox_events") == 0
 
 

@@ -13,6 +13,7 @@ from criarce.documentos.pareceres import ler_enviado, ler_pedido, registrar
 from criarce.documentos.pareceres import listar as listar_pareceres
 from criarce.documentos.rotas import exigir_tipo
 from criarce.erros import JsonInvalido, SemVinculo
+from criarce.lista.repositorio import enviada_em
 from criarce.login.dependencias import AcessoMentor
 from criarce.login.sessoes import Acesso
 from criarce.planos.rotas import chave_idempotencia, chaves_do_app, resposta_json
@@ -35,6 +36,7 @@ class StartupDoMentor(BaseModel):
     id: UUID
     nome: str
     documentos: list[DocumentoDaStartup]
+    listaEnviadaEm: str | None
 
 
 # Lido aqui, e não pelo FastAPI: um id fora do formato vira um que nenhuma equipe tem, e segue o caminho dos demais.
@@ -63,10 +65,13 @@ async def _documento(con: Conexao, mentor_id: UUID, conta: str, tipo: str) -> tu
 async def _startup(con: Conexao, chaves: Chaves, mentor_id: UUID, equipe_id: UUID, nome: str) -> StartupDoMentor:
     conta = account_hash(chaves, sujeito_da_equipe(equipe_id))
     documentos = [(await _documento(con, mentor_id, conta, tipo))[1] for tipo in DA_STARTUP]
-    return StartupDoMentor(id=equipe_id, nome=nome, documentos=documentos)
+    await assumir_mentor(con, mentor_id, conta)
+    enviada = await enviada_em(con, conta)
+    await voltar_ao_app(con)
+    return StartupDoMentor(id=equipe_id, nome=nome, documentos=documentos, listaEnviadaEm=enviada)
 
 
-async def _exigir_vinculo(con: Conexao, acesso: Acesso, equipe_id: UUID) -> None:
+async def exigir_vinculo(con: Conexao, acesso: Acesso, equipe_id: UUID) -> None:
     if not await ha_vinculo(con, acesso.usuario_id, equipe_id):
         raise SemVinculo
 
@@ -86,17 +91,18 @@ async def ler(startup_id: str, request: Request, acesso: AcessoMentor) -> Respon
     pool, chaves, equipe_id = request.app.state.pool, chaves_do_app(request.app), _id(startup_id)
     await conferir_chave_mestra(pool, chaves)
     async with conexao(pool) as con, con.transaction(isolation="read_committed"):
-        await _exigir_vinculo(con, acesso, equipe_id)
+        await exigir_vinculo(con, acesso, equipe_id)
         nome = await ler_nome(con, chaves, equipe_id)
         startup = await _startup(con, chaves, acesso.usuario_id, equipe_id, nome)
     return resposta_json(startup.model_dump(mode="json"))
 
 
 # O vínculo vem antes da conta: abrir a de uma startup que não existe a criaria.
-async def _abrir_conta(pool: Pool, chaves: Chaves, acesso: Acesso, equipe_id: UUID) -> Conta:
+async def abrir_conta_da_startup(request: Request, acesso: Acesso, startup_id: str) -> Conta:
+    pool, chaves, equipe_id = request.app.state.pool, chaves_do_app(request.app), _id(startup_id)
     await conferir_chave_mestra(pool, chaves)
     async with conexao(pool) as con:
-        await _exigir_vinculo(con, acesso, equipe_id)
+        await exigir_vinculo(con, acesso, equipe_id)
     return await abrir_conta_da_equipe(pool, chaves, equipe_id, acesso)
 
 
@@ -106,7 +112,7 @@ async def _ler_documento(
 ) -> dict[str, object]:
     assert conta.equipe_id
     async with conexao(pool) as con, con.transaction(isolation="repeatable_read"):
-        await _exigir_vinculo(con, acesso, conta.equipe_id)
+        await exigir_vinculo(con, acesso, conta.equipe_id)
         nome = await ler_nome(con, chaves, conta.equipe_id)
         ciclo, documento = await _documento(con, acesso.usuario_id, conta.account_hash, tipo)
         await assumir_mentor(con, acesso.usuario_id, conta.account_hash)
@@ -127,7 +133,7 @@ async def _ler_documento(
 async def ler_documento(startup_id: str, tipo: str, request: Request, acesso: AcessoMentor) -> Response:
     conhecido = exigir_tipo(tipo)
     pool, chaves = request.app.state.pool, chaves_do_app(request.app)
-    conta = await _abrir_conta(pool, chaves, acesso, _id(startup_id))
+    conta = await abrir_conta_da_startup(request, acesso, startup_id)
     return resposta_json(await _ler_documento(pool, chaves, conta, acesso, conhecido))
 
 
@@ -141,7 +147,7 @@ async def avaliar(startup_id: str, tipo: str, request: Request, acesso: AcessoMe
         corpo = None
     pedido = ler_pedido(corpo)
     pool, chaves = request.app.state.pool, chaves_do_app(request.app)
-    conta = await _abrir_conta(pool, chaves, acesso, _id(startup_id))
+    conta = await abrir_conta_da_startup(request, acesso, startup_id)
     login = request.app.state.config.login
     await registrar(pool, conta, acesso.usuario_id, conhecido, pedido, chave, bool(login and login.avisos))
     return resposta_json(await _ler_documento(pool, chaves, conta, acesso, conhecido), 201)

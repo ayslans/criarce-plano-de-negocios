@@ -42,7 +42,7 @@ class Informado(_Json):
     """O que o mentor escreveu. A IA nunca altera estes campos."""
 
     item: Annotated[str, _texto(120), _LEGIVEL]
-    quantidade: Annotated[int, Field(ge=1, le=9999)]
+    quantidade: Annotated[int, Field(ge=1, le=9999, strict=True)]
     especificacoes: Annotated[str, _texto(500, 0), _LEGIVEL]
     # Link ou modelo.
     referencia: Annotated[str, _texto(300, 0), _LEGIVEL]

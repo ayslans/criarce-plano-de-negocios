@@ -1,4 +1,4 @@
-"""O aviso por e-mail de parecer novo: a fila é o outbox, lida por cada réplica da API."""
+"""Os avisos por e-mail de parecer novo e de lista de compras nova: a fila é o outbox, lida por cada réplica da API."""
 
 import asyncio
 import json
@@ -17,7 +17,8 @@ from criarce.login.email import pedir_envio
 
 log = logging.getLogger("criarce")
 
-EVENTO = "parecer.registrado"
+PARECER = "parecer.registrado"
+LISTA = "lista.enviada"
 # Minutos até a próxima tentativa, a contar da reserva. O último é só o tempo de uma réplica que parou no meio dela.
 _ESPERAS_MIN = (2, 10, 60, 360, 10)
 # A chave já foi usada para esta pessoa, com outro endereço: ela recebeu o aviso.
@@ -28,19 +29,27 @@ _JA_ENTREGUE = "invalid_idempotent_request"
 class _Reserva:
     evento_id: UUID
     account_hash: str
-    parecer_id: UUID
+    tipo: str
+    payload: dict[str, str]
     tentativa: int
+
+
+@dataclass(frozen=True)
+class _Aviso:
+    assunto: str
+    texto: str
+    pessoas: list[tuple[UUID, str]]
 
 
 # O Resend reconhece a chave repetida por 24 horas: depois de 23, uma nova tentativa poderia avisar duas vezes.
 async def _reservar(con: Conexao) -> tuple[bool, _Reserva | None]:
     """Se havia um evento vencido, e a reserva dele. Sem reserva, ele se esgotou e foi encerrado."""
     linha = await con.fetchrow(
-        "select event_id, account_hash, payload, attempts,"
+        "select event_id, account_hash, event_type, payload, attempts,"
         " attempts >= $2 or (attempts > 0 and created_at < now() - interval '23 hours') as esgotado"
-        " from ledger.outbox_events where status = 'pending' and next_retry_at <= now() and event_type = $1"
+        " from ledger.outbox_events where status = 'pending' and next_retry_at <= now() and event_type = any($1)"
         " order by next_retry_at limit 1 for update skip locked",
-        EVENTO,
+        [PARECER, LISTA],
         len(_ESPERAS_MIN),
     )
     if not linha:
@@ -58,26 +67,43 @@ async def _reservar(con: Conexao) -> tuple[bool, _Reserva | None]:
         linha["event_id"],
         _ESPERAS_MIN[linha["attempts"]],
     )
-    parecer_id = UUID(json.loads(linha["payload"])["parecer"])
-    return True, _Reserva(linha["event_id"], linha["account_hash"], parecer_id, linha["attempts"] + 1)
+    payload = json.loads(linha["payload"])
+    return True, _Reserva(linha["event_id"], linha["account_hash"], linha["event_type"], payload, linha["attempts"] + 1)
 
 
-# Lidos na hora do envio: quem saiu da equipe não recebe, e quem trocou de endereço recebe no novo.
-async def _destinatarios(con: Conexao, reserva: _Reserva) -> tuple[str, list[tuple[UUID, str]]]:
-    await assumir_conta(con, "app_agent_rw", reserva.account_hash)
+async def _do_parecer(con: Conexao, reserva: _Reserva) -> tuple[UUID, str, str]:
     envio = await con.fetchrow(
         "select e.equipe_id, e.tipo from entities.pareceres p"
         " join entities.documento_envios e on e.account_hash = p.account_hash and e.id = p.envio_id where p.id = $1",
-        reserva.parecer_id,
+        UUID(reserva.payload["parecer"]),
     )
     assert envio
+    texto = f"A sua equipe recebeu um parecer sobre o {NOMES[envio['tipo']]}. Ele está em Meus documentos."
+    return envio["equipe_id"], "Há um parecer novo na Jornada Hard", texto
+
+
+async def _da_lista(con: Conexao, reserva: _Reserva) -> tuple[UUID, str, str]:
+    equipe_id: UUID | None = await con.fetchval(
+        "select equipe_id from entities.lista_versoes where account_hash = $1 and numero = $2",
+        reserva.account_hash,
+        int(reserva.payload["lista"]),
+    )
+    assert equipe_id
+    texto = "A sua equipe recebeu uma lista de compras. Ela está em Meus documentos."
+    return equipe_id, "Há uma lista de compras nova na Jornada Hard", texto
+
+
+# Lidos na hora do envio: quem saiu da equipe não recebe, e quem trocou de endereço recebe no novo.
+async def _montar(con: Conexao, reserva: _Reserva) -> _Aviso:
+    await assumir_conta(con, "app_agent_rw", reserva.account_hash)
+    equipe_id, assunto, texto = await (_do_parecer if reserva.tipo == PARECER else _da_lista)(con, reserva)
     await voltar_ao_app(con)
     pessoas = await con.fetch(
         "select u.id, u.email from equipe_pessoas p join users u on u.id = p.usuario_id"
         " where p.equipe_id = $1 and p.saida_em is null order by p.entrada_em, u.id",
-        envio["equipe_id"],
+        equipe_id,
     )
-    return NOMES[envio["tipo"]], [(pessoa["id"], pessoa["email"]) for pessoa in pessoas]
+    return _Aviso(assunto, texto, [(pessoa["id"], pessoa["email"]) for pessoa in pessoas])
 
 
 async def _concluir(con: Conexao, reserva: _Reserva, erro: str | None) -> None:
@@ -99,21 +125,21 @@ async def processar_um(pool: Pool, http: httpx.AsyncClient, login: ConfigLogin) 
     if not reserva:
         return havia
     async with conexao(pool) as con, con.transaction():
-        documento, pessoas = await _destinatarios(con, reserva)
+        aviso = await _montar(con, reserva)
 
     link = f"{origem_do_app(login.app_url)}/planos"
-    texto = f"A sua equipe recebeu um parecer sobre o {documento}. Ele está em Meus documentos."
+    prefixo = "parecer" if reserva.tipo == PARECER else "lista"
     erro: str | None = None
-    for usuario_id, email in pessoas:
+    for usuario_id, email in aviso.pessoas:
         falha = await pedir_envio(
             http,
             login.resend_api_key or "",
             login.resend_from,
             email,
-            "Há um parecer novo na Jornada Hard",
-            f"{texto}\n\n{link}",
-            f'<p>{texto}</p><p><a href="{link}">{link}</a></p>',
-            f"parecer/{reserva.evento_id}/{usuario_id}",
+            aviso.assunto,
+            f"{aviso.texto}\n\n{link}",
+            f'<p>{aviso.texto}</p><p><a href="{link}">{link}</a></p>',
+            f"{prefixo}/{reserva.evento_id}/{usuario_id}",
         )
         erro = falha if falha and falha != _JA_ENTREGUE else erro
 

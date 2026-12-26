@@ -246,15 +246,20 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/administracao/startups/{startup_id}/fases/{fase}/desfazer` | Desfazer a conclusão. O registro anterior permanece | Bearer da equipe do CriarCE |
 | `POST /api/administracao/vinculos` | Vincular um mentor a uma startup, com `{ "mentorId": "...", "equipeId": "..." }`. Repetir devolve o mesmo vínculo | Bearer da equipe do CriarCE |
 | `POST /api/administracao/vinculos/{vinculo_id}/encerrar` | Encerrar o vínculo | Bearer da equipe do CriarCE |
-| `GET /api/mentor/startups` | Listar as startups que o mentor acompanha, com a situação dos três documentos, a data do envio e o prazo de cada um, sem título nem conteúdo | Bearer de mentor |
+| `GET /api/mentor/startups` | Listar as startups que o mentor acompanha, com a situação dos três documentos, a data do envio e o prazo de cada um, sem título nem conteúdo, e a data do último envio da lista de compras | Bearer de mentor |
 | `GET /api/mentor/startups/{startup_id}` | Ler uma dessas startups. Sem vínculo ativo, a resposta é 403, exista ou não a startup | Bearer de mentor com vínculo ativo |
 | `GET /api/mentor/startups/{startup_id}/documentos/{tipo}` | Ler os pareceres e, em avaliação ou aceito, a versão enviada: o plano, ou `{ "secoes", "atualizadoEm" }` nos outros dois | Bearer de mentor com vínculo ativo |
 | `POST /api/mentor/startups/{startup_id}/documentos/{tipo}/pareceres` | Registrar o parecer, com `{ "resultado": "aceito" ou "ajustes", "orientacao": "...", "prazo": "AAAA-MM-DD", "envioId": "...", "parecerVisto": "..." }`. O prazo vale só para os ajustes | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
+| `GET /api/mentor/startups/{startup_id}/lista` | Ler a versão atual da lista de compras da startup, com as ofertas de cada item e a data do último envio | Bearer de mentor com vínculo ativo |
+| `PUT /api/mentor/startups/{startup_id}/lista` | Gravar os itens, com `{ "versao": 3, "itens": [{ "id", "item", "quantidade", "especificacoes", "referencia", "retiradas" }] }`. `versao` é a lida, ou nula na primeira gravação, e `retiradas` traz os links das ofertas a retirar. Ofertas e preços enviados pela tela são recusados | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
+| `POST /api/mentor/startups/{startup_id}/lista/envios` | Enviar à startup a versão lida, com `{ "versao": 3 }` | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
+| `GET /api/mentor/startups/{startup_id}/lista/historico` | Ler as alterações, da mais nova à mais antiga, em páginas de 20. A próxima vem com `?antes=`, o valor de `proxima` | Bearer de mentor com vínculo ativo |
 | `GET /api/plans` | Listar os planos da conta | Bearer |
 | `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
 | `GET /api/plans/{plano_id}` | Abrir um plano. Devolve `Plano-Versao` | Bearer |
 | `PATCH /api/plans/{plano_id}/sections/{secao}` | Gravar uma seção do plano, a partir da versão em `Plano-Base`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
-| `GET /api/documentos` | Saber a situação de cada documento que a startup escreve, o prazo, quem acompanha a startup, o que falta para o envio e se há aviso por e-mail | Bearer |
+| `GET /api/documentos` | Saber a situação de cada documento que a startup escreve, o prazo, quem acompanha a startup, o que falta para o envio, a situação da lista de compras e se há aviso por e-mail | Bearer |
+| `GET /api/documentos/lista` | Ler as listas de compras que o mentor enviou, da mais nova à mais antiga | Bearer |
 | `GET /api/documentos/{tipo}` | Ler as seções e a versão do Documento de Requisitos (`requisitos`) ou do Levantamento Técnico (`levantamento`) | Bearer |
 | `PATCH /api/documentos/{tipo}/secoes/{secao}` | Gravar uma seção, com `{ "texto": "...", "base": "..." }`. `base` é a versão lida, ou nula se o documento ainda não existia | Bearer e `Idempotency-Key` |
 | `POST /api/documentos/{tipo}/envio` | Enviar um dos três documentos ao mentor, com `{ "versao": "..." }`, a versão lida. O plano leva também `planoId`, e a sua versão vem em `Plano-Versao`. A edição fica pausada até o parecer | Bearer da representante e `Idempotency-Key` |

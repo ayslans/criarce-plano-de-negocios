@@ -105,6 +105,7 @@ async def passar_para(con: Conexao, conta: Conta, chaves: Chaves, documento: Doc
     """Grava o conteúdo nesta conta, já assumida. Se ela tem um ativo deste tipo, entra como nova versão dele."""
     natural = natural_key_hash(chaves, documento.tipo, _UNICO)
     gravado = await gravar(con, conta, documento.tipo, natural, documento.conteudo, 200)
+    assert gravado.entity_id
     await conferir(con, conta, replace(documento, entity_id=gravado.entity_id, versao=gravado.versao))
 
 
@@ -192,6 +193,7 @@ async def salvar_secao(
 
     # A resposta é a versão que o pedido gravou: como base da próxima gravação, ela revela o que mudou depois.
     async def resposta(conta: Conta, feito: Gravado) -> TextoLido:
+        assert feito.entity_id
         async with com_conta(pool, conta.account_hash) as con:
             lido = await _da_versao(con, conta, tipo, feito.entity_id, feito.versao)
         assert lido

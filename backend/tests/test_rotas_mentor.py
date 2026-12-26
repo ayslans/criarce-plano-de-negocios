@@ -40,7 +40,7 @@ def cartao(equipe_id: uuid.UUID, nome: str, situacao: str = "nao-iniciado") -> d
         {"tipo": tipo, "situacao": situacao if tipo == "plano" else "nao-iniciado", "enviadoEm": None, "prazo": None}
         for tipo in DA_STARTUP
     ]
-    return {"id": str(equipe_id), "nome": nome, "documentos": documentos}
+    return {"id": str(equipe_id), "nome": nome, "documentos": documentos, "listaEnviadaEm": None}
 
 
 async def vincular(con: Con, mentor: Pessoa, equipe_id: uuid.UUID) -> None:
