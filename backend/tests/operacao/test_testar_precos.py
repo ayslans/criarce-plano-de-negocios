@@ -62,9 +62,10 @@ def test_mostra_loja_preco_e_site_e_guarda_as_respostas_sem_as_chaves(
     assert operacao.main(["testar-precos"]) == 0
     saida = capsys.readouterr()
     assert "R$ 1.018,90  Loja Exemplo  loja.example  Sensor" in saida.out
-    assert "Campos de cada resultado: link, price, source, title. Créditos informados: 20." in saida.out
+    assert "Campos de cada resultado: link, price, source, title. Créditos informados: 40." in saida.out
     arquivos = sorted((ambiente / "data/teste-precos").iterdir())
-    assert len(arquivos) == 10
+    # Uma pesquisa de preço e uma busca da loja por item.
+    assert len(arquivos) == 20
     assert json.loads(arquivos[0].read_text("utf8"))["shopping"] == [OFERTA]
     tudo = saida.out + saida.err + "".join(a.read_text("utf8") for a in arquivos)
     assert not [chave for chave in CHAVES.values() if chave in tudo]

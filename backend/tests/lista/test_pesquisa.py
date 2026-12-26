@@ -55,13 +55,19 @@ def achado(loja: str, reais: int, produto: str = "Sensor capacitivo") -> dict[st
 class _FakeSerper:
     """Um resultado por consulta, na ordem."""
 
-    def __init__(self, *paginas: Any) -> None:
+    def __init__(self, *paginas: Any, organicos: dict[str, Any] | None = None) -> None:
         self._paginas = list(paginas)
+        self._organicos = organicos or {}
         self.consultas: list[str] = []
+        self.buscas: list[str] = []
         self.http = httpx.AsyncClient(transport=httpx.MockTransport(self._responder))
 
     def _responder(self, pedido: httpx.Request) -> httpx.Response:
-        self.consultas.append(json.loads(pedido.content)["q"])
+        consulta = json.loads(pedido.content)["q"]
+        if pedido.url.path == "/search":
+            self.buscas.append(consulta)
+            return httpx.Response(200, json={"organic": self._organicos.get(consulta, [])})
+        self.consultas.append(consulta)
         pagina = self._paginas.pop(0)
         return pagina if isinstance(pagina, httpx.Response) else httpx.Response(200, json={"shopping": pagina})
 
@@ -156,6 +162,19 @@ async def test_ofertas_copiadas_do_serper_uma_por_loja_e_as_tres_mais_baratas() 
     ]
     assert (resultado.situacao, resultado.itemId, resultado.pedidoVersao) == ("encontrado", "item-1", 7)
     assert serper.consultas == resultado.consultas == ["sensor umidade solo v1.2"]
+
+
+async def test_so_as_ofertas_escolhidas_sao_levadas_a_loja() -> None:
+    pagina = [achado("Alfa", 30), achado("Beta", 20), achado("Gama", 50), achado("Delta", 40)]
+    na_loja = {"link": "https://www.beta.com.br/sensor", "title": "Sensor capacitivo"}
+    serper = _FakeSerper(pagina, organicos={"Sensor capacitivo Beta": [na_loja]})
+    resultado = await pesquisar_com(_FakeLLM({"escolhidos": [0, 1, 2, 3]}), serper)
+    assert resumo(resultado) == [
+        ("Beta", 2000, "https://www.beta.com.br/sensor"),
+        ("Alfa", 3000, "https://alfa.example/30"),
+        ("Delta", 4000, "https://delta.example/40"),
+    ]
+    assert sorted(serper.buscas) == ["Sensor capacitivo Alfa", "Sensor capacitivo Beta", "Sensor capacitivo Delta"]
 
 
 async def test_a_escolha_nao_recebe_preco_link_nem_quantidade() -> None:

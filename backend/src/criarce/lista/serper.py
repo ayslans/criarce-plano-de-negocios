@@ -1,14 +1,16 @@
 """Ofertas do Google Shopping, pela API do Serper."""
 
 import re
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from pydantic import ValidationError
 
 from criarce.lista.pedido import Oferta
 
-_URL = "https://google.serper.dev/shopping"
+_URL = "https://google.serper.dev"
+# Onde cada busca traz os resultados.
+_LISTAS = {"shopping": "shopping", "search": "organic"}
 _TEMPO_S = 10
 # Só o valor à vista, em reais. O Google acrescenta "agora" ao preço em promoção. Parcela, mensalidade, faixa e outra
 # moeda não cabem neste formato.
@@ -20,21 +22,26 @@ class FalhaDaPesquisa(Exception):
 
 
 async def consultar(http: httpx.AsyncClient, chave: str, consulta: str) -> list[Oferta]:
-    """As ofertas válidas, na ordem recebida. Sem nova tentativa: cada consulta é paga."""
+    """As ofertas válidas, na ordem recebida."""
+    return [oferta for achado in await pedir(http, chave, "shopping", consulta) if (oferta := _ler(achado))]
+
+
+async def pedir(http: httpx.AsyncClient, chave: str, busca: Literal["shopping", "search"], consulta: str) -> list[Any]:
+    """Os resultados, na ordem recebida. Sem nova tentativa: cada consulta é paga."""
     corpo = {"q": consulta, "gl": "br", "hl": "pt-br"}
     try:
-        resposta = await http.post(_URL, headers={"X-API-KEY": chave}, json=corpo, timeout=_TEMPO_S)
+        resposta = await http.post(f"{_URL}/{busca}", headers={"X-API-KEY": chave}, json=corpo, timeout=_TEMPO_S)
     except httpx.HTTPError as erro:
         raise FalhaDaPesquisa(type(erro).__name__) from None
     if resposta.status_code != 200:
         raise FalhaDaPesquisa(f"status {resposta.status_code}")
     try:
-        achados = resposta.json()["shopping"]
+        achados = resposta.json()[_LISTAS[busca]]
     except (ValueError, KeyError, TypeError) as erro:
         raise FalhaDaPesquisa(type(erro).__name__) from None
     if not isinstance(achados, list):
         raise FalhaDaPesquisa("formato inesperado")
-    return [oferta for achado in achados if (oferta := _ler(achado))]
+    return achados
 
 
 def _ler(achado: Any) -> Oferta | None:

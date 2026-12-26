@@ -420,7 +420,7 @@ docker compose up -d --wait api && docker compose restart nginx
 
 Para desligar, esvazie `OPENAI_API_KEY` e repita o passo 3: o botão some, e os documentos ficam como estão. O que é enviado à OpenAI, o custo e os limites estão no [README](../README.md#preenchimento-assistido-por-ia).
 
-**Pesquisa de preços.** Consulta o Google Shopping pelo [Serper](https://serper.dev), com a IA preparando a busca e escolhendo os resultados. Usa a `OPENAI_API_KEY` e a `SERPER_API_KEY`: sem uma delas, a pesquisa não é oferecida. O Serper recebe só a frase de busca, o país e o idioma. Ele anuncia 2.500 consultas gratuitas e, depois, um pacote inicial de US$ 50 com 50 mil créditos, válidos por seis meses.
+**Pesquisa de preços.** Consulta o Google Shopping pelo [Serper](https://serper.dev), com a IA preparando a busca e escolhendo os resultados. Usa a `OPENAI_API_KEY` e a `SERPER_API_KEY`: sem uma delas, a pesquisa não é oferecida. O Serper recebe só a frase de busca, o país e o idioma e, de cada oferta escolhida, o nome do produto e da loja, para achar a página dele na loja. Ele anuncia 2.500 consultas gratuitas e, depois, um pacote inicial de US$ 50 com 50 mil créditos, válidos por seis meses.
 
 Para conferir as chaves e o formato das respostas, crie a chave no painel do Serper, grave-a no `.env` e rode, na raiz do projeto:
 
@@ -428,15 +428,16 @@ Para conferir as chaves e o formato das respostas, crie a chave no painel do Ser
 npm run testar:precos
 ```
 
-O comando pesquisa dez componentes comuns, com até 20 consultas ao Serper e 30 pedidos curtos à OpenAI. Ele mostra a loja, o preço e o site de cada oferta e guarda as respostas em `data/teste-precos/`, fora do Git. As chaves não aparecem. Nos containers, o comando é `docker compose run --rm api python -m criarce.operacao testar-precos`, e as respostas não ficam guardadas. Para desligar a pesquisa, esvazie `SERPER_API_KEY` e recrie a API.
+O comando pesquisa dez componentes comuns, com até 70 créditos do Serper e 30 pedidos curtos à OpenAI. Ele mostra a loja, o preço e o site de cada oferta e guarda as respostas em `data/teste-precos/`, fora do Git. As chaves não aparecem. Nos containers, o comando é `docker compose run --rm api python -m criarce.operacao testar-precos`, e as respostas não ficam guardadas. Para desligar a pesquisa, esvazie `SERPER_API_KEY` e recrie a API.
 
 No teste de 26 de dezembro de 2026, com dez itens e 14 consultas:
 
 | Ponto | Resultado |
 |---|---|
 | Campos usados | `title`, `source`, `price` e `link`. O preço em promoção vem com "agora" no fim, como em "R$ 74,26 agora" |
-| Custo | 2 créditos por consulta, com 40 resultados. Pedir menos resultados não muda a quantidade nem o custo |
-| Links | 208 dos 560 resultados trazem link, e os outros são descartados. O link abre a página do produto no Google, que tem o botão "Visitar o site" da loja |
+| Custo | 2 créditos por consulta, com 40 resultados. Pedir menos resultados não muda a quantidade nem o custo. A busca da página da loja custa 1 crédito por oferta. Com ela, os dez itens usaram 52 créditos |
+| Página da loja | Em 30 ofertas, 20 levam à página do produto na loja, e 10 ficam com a do Google. O site da loja em outro país e a embalagem com outra quantidade são recusados |
+| Links | 208 dos 560 resultados trazem link, e os outros são descartados. O link abre a página do produto no Google, que tem o botão "Visitar o site" da loja. Por isso o app busca a página da loja e só usa a do Google quando não a encontra |
 | Preços | Em 3 de 4 páginas abertas, a loja e o preço eram os da resposta. Na outra, a página mostrou outro anúncio. O frete não entra no preço |
 
 **Base de conhecimento da IA.** É opcional e fica no mesmo PostgreSQL, no banco `criarce_ia`, com papéis que não leem planos nem usuários. Preencha `IA_DB_SENHA_LEITURA` e `IA_DB_SENHA_INGESTAO` no `.env` e rode, com a stack no ar:

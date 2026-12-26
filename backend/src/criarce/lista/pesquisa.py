@@ -1,5 +1,6 @@
 """A pesquisa de preços em duas camadas: a IA prepara a busca e, depois, aponta quais resultados servem."""
 
+import asyncio
 import json
 import re
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from criarce.ia.mascarar import mascarar
 from criarce.ia.sugestoes import RespostaInvalida
+from criarce.lista.loja import levar_a_loja
 from criarce.lista.pedido import (
     MAX_ATRIBUTO,
     MAX_ATRIBUTOS,
@@ -42,8 +44,8 @@ de site. Marcas como [valor] e [documento] indicam dados ocultados: deixe-as de 
 _ESCOLHER = f"""\
 Você compara resultados do Google Shopping com um item que uma startup de hardware vai comprar.
 Devolva a posição de cada resultado que corresponde ao item e às especificações. Deixe de fora outro produto, \
-acessório, peça avulsa de reposição, outro modelo e o que o pedido manda excluir. Sem correspondência, devolva uma \
-lista vazia.
+acessório, peça avulsa de reposição, outro modelo e o que o pedido manda excluir. Quando o pedido traz um modelo ou \
+código, o nome do produto precisa trazer o mesmo. Sem correspondência, devolva uma lista vazia.
 {_DADOS}"""
 _MARCA = re.compile(r"\[(?:e-mail|valor|documento|telefone)\]")
 
@@ -90,7 +92,7 @@ async def pesquisar(
         servem += await _escolher(llm, modelo, pedido, (await consultar(http, chave, consulta))[:_MAX_RESULTADOS])
         if len(_mais_baratas(servem)) == MAX_OFERTAS:
             break
-    ofertas = _mais_baratas(servem)
+    ofertas = await asyncio.gather(*(levar_a_loja(http, chave, oferta) for oferta in _mais_baratas(servem)))
     return ResultadoDaPesquisa(
         itemId=pedido.itemId,
         pedidoVersao=versao,
