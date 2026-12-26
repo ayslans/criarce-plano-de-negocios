@@ -430,6 +430,15 @@ npm run testar:precos
 
 O comando pesquisa dez componentes comuns, com até 20 consultas ao Serper e 30 pedidos curtos à OpenAI. Ele mostra a loja, o preço e o site de cada oferta e guarda as respostas em `data/teste-precos/`, fora do Git. As chaves não aparecem. Nos containers, o comando é `docker compose run --rm api python -m criarce.operacao testar-precos`, e as respostas não ficam guardadas. Para desligar a pesquisa, esvazie `SERPER_API_KEY` e recrie a API.
 
+No teste de 26 de dezembro de 2026, com dez itens e 14 consultas:
+
+| Ponto | Resultado |
+|---|---|
+| Campos usados | `title`, `source`, `price` e `link`. O preço em promoção vem com "agora" no fim, como em "R$ 74,26 agora" |
+| Custo | 2 créditos por consulta, com 40 resultados. Pedir menos resultados não muda a quantidade nem o custo |
+| Links | 208 dos 560 resultados trazem link, e os outros são descartados. O link abre a página do produto no Google, que tem o botão "Visitar o site" da loja |
+| Preços | Em 3 de 4 páginas abertas, a loja e o preço eram os da resposta. Na outra, a página mostrou outro anúncio. O frete não entra no preço |
+
 **Base de conhecimento da IA.** É opcional e fica no mesmo PostgreSQL, no banco `criarce_ia`, com papéis que não leem planos nem usuários. Preencha `IA_DB_SENHA_LEITURA` e `IA_DB_SENHA_INGESTAO` no `.env` e rode, com a stack no ar:
 
 ```bash

@@ -10,8 +10,9 @@ from criarce.lista.pedido import Oferta
 
 _URL = "https://google.serper.dev/shopping"
 _TEMPO_S = 10
-# Só o valor à vista, em reais. Parcela, mensalidade, faixa e outra moeda não cabem neste formato.
-_PRECO = re.compile(r"R\$\s?([0-9]{1,3}(?:\.[0-9]{3}){0,2})(?:,([0-9]{2}))?")
+# Só o valor à vista, em reais. O Google acrescenta "agora" ao preço em promoção. Parcela, mensalidade, faixa e outra
+# moeda não cabem neste formato.
+_PRECO = re.compile(r"R\$\s?([0-9]{1,3}(?:\.[0-9]{3}){0,2})(?:,([0-9]{2}))?(?: agora)?")
 
 
 class FalhaDaPesquisa(Exception):

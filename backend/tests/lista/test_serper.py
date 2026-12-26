@@ -58,6 +58,8 @@ async def test_pede_ao_shopping_do_brasil_so_a_frase_de_busca() -> None:
         ("R$ 1.234", 123400),
         ("R$5,00", 500),
         ("R$ 1.234.567,89", 123456789),
+        ("R$ 74,26 agora", 7426),
+        ("R$ 1.299 agora", 129900),
     ],
 )
 async def test_le_o_preco_em_reais(preco: str, centavos: int) -> None:
