@@ -157,6 +157,26 @@ async def test_corta_o_valor_longo_demais() -> None:
     assert (await s.sugerir(pedido("promocao.brindes"))).campos[0].valores == ["a" * 1500]
 
 
+async def test_no_documento_o_prompt_e_o_limite_sao_os_dele() -> None:
+    s, _, llm = servico(resposta(("objetivos", ["a" * 4001])))
+    do_plano = pedido("objetivos")
+    r = await s.sugerir(
+        do_plano.model_copy(update={"documento": "um levantamento técnico", "maximo": 4000, "extensao": "EXTENSAO"})
+    )
+    assert r.campos[0].valores == ["a" * 4000]
+    sistema = llm.kwargs["messages"][0]["content"]
+    assert "a escrever um levantamento técnico em português" in sistema and "EXTENSAO por campo" in sistema
+    await s.sugerir(do_plano)
+    sistema = llm.kwargs["messages"][0]["content"]
+    assert "a escrever um plano de negócios em português" in sistema and "no máximo quatro frases por campo" in sistema
+
+
+async def test_a_numeracao_das_linhas_nao_vira_lacuna() -> None:
+    s, _, _ = servico(resposta(("promocao.brindes", ["1. Montar a placa.\n2) Testar por 30 dias.\n12 meses"])))
+    (campo,) = (await s.sugerir(pedido("promocao.brindes"))).campos
+    assert campo.valores == ["- Montar a placa.\n- Testar por [complete aqui] dias.\n[complete aqui] meses"]
+
+
 @pytest.mark.parametrize(
     "content", [None, "", "nao-json", '{"campos":3}', '{"campos":[{"id":"x","valores":[1]}]}', "[]"]
 )
@@ -211,7 +231,7 @@ def test_recusa_pedido_fora_dos_limites(mudanca: dict[str, Any]) -> None:
         PedidoSugestao(**{**dict(pedido("a")), **mudanca})
 
 
-@pytest.mark.parametrize("atual", [["a"] * 6, ["a" * 4001]], ids=["6 textos", "texto longo"])
+@pytest.mark.parametrize("atual", [["a"] * 6, ["a" * 10_001]], ids=["6 textos", "texto longo"])
 def test_recusa_campo_fora_dos_limites(atual: list[str]) -> None:
     with pytest.raises(ValidationError):
         CampoPedido(id="a", rotulo="r", orientacao="o", atual=atual, lista=True)

@@ -50,7 +50,7 @@ async def listar(request: Request, acesso: AcessoStartup) -> Response:
     return resposta_json({"documentos": documentos, "avisoPorEmail": bool(login and login.avisos)})
 
 
-def _exigir_tipo_de_texto(tipo: str) -> TipoDeTexto:
+def exigir_tipo_de_texto(tipo: str) -> TipoDeTexto:
     for conhecido in SECOES:
         if tipo == conhecido:
             return conhecido
@@ -70,13 +70,13 @@ def _texto_na_tela(tipo: TipoDeTexto, lido: TextoLido | None) -> Response:
 
 @rotas.get("/api/documentos/{tipo}")
 async def ler_secoes(tipo: str, request: Request, acesso: AcessoStartup) -> Response:
-    conhecido = _exigir_tipo_de_texto(tipo)
+    conhecido = exigir_tipo_de_texto(tipo)
     return _texto_na_tela(conhecido, await ler(request.app.state.pool, chaves_do_app(request.app), acesso, conhecido))
 
 
 @rotas.patch("/api/documentos/{tipo}/secoes/{secao}")
 async def gravar_secao(tipo: str, secao: str, request: Request, acesso: AcessoStartup) -> Response:
-    conhecido = _exigir_tipo_de_texto(tipo)
+    conhecido = exigir_tipo_de_texto(tipo)
     if secao not in SECOES[conhecido]:
         raise HTTPException(404, "Seção desconhecida.")
     chave = chave_idempotencia(request)

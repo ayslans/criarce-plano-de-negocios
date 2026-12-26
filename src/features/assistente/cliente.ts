@@ -1,4 +1,5 @@
 import type { BlocoId, Rascunho } from "@/features/assistente/blocos"
+import type { TipoDeTexto } from "@/features/documentos/secoes"
 import { fetchApi } from "@/lib/api"
 
 export type EstadoAssistente = { disponivel: boolean; consentido: boolean }
@@ -11,7 +12,7 @@ export type Sugestao = {
 export class ErroAssistente extends Error {
   constructor(
     readonly status: number,
-    mensagem = "Não foi possível falar com o assistente agora. Seu plano não foi alterado.",
+    mensagem = "Não foi possível falar com o assistente agora. Seu texto não foi alterado.",
   ) {
     super(mensagem)
   }
@@ -36,3 +37,5 @@ export const consentir = (versao: number) => pedir<EstadoAssistente>("/api/assis
 export const retirarConsentimento = () => pedir<EstadoAssistente>("/api/assistente", { method: "DELETE" })
 export const pedirSugestao = (planoId: string, bloco: BlocoId, rascunho: Rascunho, signal: AbortSignal) =>
   pedir<Sugestao>(`/api/plans/${planoId}/sugestoes`, { ...enviarJson({ bloco, rascunho }), signal })
+export const pedirSugestaoDoDocumento = (tipo: TipoDeTexto, secao: string, texto: string, signal: AbortSignal) =>
+  pedir<Sugestao>(`/api/documentos/${tipo}/sugestoes`, { ...enviarJson({ secao, texto }), signal })

@@ -28,7 +28,7 @@ function montarPropostas(campos: Props["campos"], atuais: Rascunho, sugestao: Su
 
 const nomeDaFonte = ({ arquivo, pagina }: Sugestao["fontes"][number]) => (pagina ? `${arquivo}, página ${pagina}` : arquivo)
 
-/** Cada proposta pode ser editada, e só o que estiver marcado vai para o plano. */
+/** Cada proposta pode ser editada, e só o que estiver marcado vai para a tela. */
 export function RevisaoSugestoes({ campos, atuais, sugestao, aplicar }: Props) {
   const [propostas, setPropostas] = useState(() => montarPropostas(campos, atuais, sugestao))
   const base = useId()

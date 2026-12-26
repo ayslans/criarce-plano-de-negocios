@@ -418,7 +418,7 @@ São opcionais. Para ativá-las na stack Docker:
 docker compose up -d --wait api && docker compose restart nginx
 ```
 
-Para desligar, esvazie `OPENAI_API_KEY` e repita o passo 3: o botão some, e os planos ficam como estão. O que é enviado à OpenAI, o custo e os limites estão no [README](../README.md#preenchimento-assistido-por-ia).
+Para desligar, esvazie `OPENAI_API_KEY` e repita o passo 3: o botão some, e os documentos ficam como estão. O que é enviado à OpenAI, o custo e os limites estão no [README](../README.md#preenchimento-assistido-por-ia).
 
 **Base de conhecimento da IA.** É opcional e fica no mesmo PostgreSQL, no banco `criarce_ia`, com papéis que não leem planos nem usuários. Preencha `IA_DB_SENHA_LEITURA` e `IA_DB_SENHA_INGESTAO` no `.env` e rode, com a stack no ar:
 

@@ -90,7 +90,9 @@ it("no primeiro uso, só gera depois da autorização", async () => {
   estado.consentido = false
   emTela(<FormularioOperacional />)
   const { user, dialogo } = await abrir()
-  expect(dialogo.getByText(/envia à OpenAI, empresa que processa dados fora do Brasil/)).toBeInTheDocument()
+  expect(dialogo.getByText(/envia à OpenAI, empresa que processa dados fora do Brasil/)).toHaveTextContent(
+    "o que você já escreveu na seção em que pedir a sugestão, no Plano de Negócios, no Documento de Requisitos ou no Levantamento Técnico.",
+  )
 
   await user.click(dialogo.getByRole("button", { name: "Agora não" }))
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
@@ -101,7 +103,7 @@ it("no primeiro uso, só gera depois da autorização", async () => {
   const segunda = await abrir()
   await user.dblClick(segunda.dialogo.getByRole("button", { name: "Concordo e continuar" }))
   expect(await segunda.dialogo.findByRole("textbox", { name: /Capacidade máxima/ })).toBeInTheDocument()
-  expect(pedidos("POST").map(([, init]) => init?.body)).toEqual(['{"versao":1}'])
+  expect(pedidos("POST").map(([, init]) => init?.body)).toEqual(['{"versao":2}'])
   expect(sugerir).toHaveBeenCalledTimes(1)
 })
 

@@ -18,6 +18,7 @@ from criarce.documentos.pareceres import PedidoDeParecer, hoje, registrar
 from criarce.documentos.repositorio import enviar as enviar_documento
 from criarce.equipes.repositorio import desfazer_equipe
 from criarce.erros import Conflito, NaoEncontrado
+from criarce.planos.repositorio import RepositorioPlanos
 from criarce.seguranca.chaves import Chaves, account_hash
 from criarce.seguranca.conta import abrir_conta_da_equipe, sujeito_da_equipe, travar_pessoas
 
@@ -180,6 +181,24 @@ async def test_outro_plano_continua_livre(ana: Cliente, con: Con) -> None:
     outro_id, outro = await criar(ana, "B")
     await enviar(con, enviado)
     assert (await capa(ana, outro_id, outro)).status_code == 200
+
+
+async def test_depois_do_envio_o_resumo_e_o_do_plano_da_jornada(
+    entrar: Entrar, con: Con, pool: Pool, chaves: Chaves
+) -> None:
+    ana, acesso, _ = await entrar("ana@exemplo.com")
+    repositorio = RepositorioPlanos(pool, chaves, acesso)
+    assert await repositorio.sumario() is None
+    versoes = {}
+    for resumo in ("Da jornada", "Alterado depois"):
+        plano = (await ana.criar({"nome": resumo})).json()
+        r = await ana.salvar(plano["id"], "sumario", {**plano["sumario"], "resumoNegocio": resumo})
+        versoes[resumo] = r.headers["plano-versao"]
+    sumario = await repositorio.sumario()
+    assert sumario and sumario.resumoNegocio == "Alterado depois"
+    await enviar(con, versoes["Da jornada"])
+    sumario = await repositorio.sumario()
+    assert sumario and sumario.resumoNegocio == "Da jornada"
 
 
 async def test_repeticao_na_pausa_devolve_o_original(ana: Cliente, con: Con) -> None:

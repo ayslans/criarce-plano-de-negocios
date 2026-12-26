@@ -8,7 +8,7 @@ from typing import Any
 import asyncpg
 
 from criarce.banco import Conexao, Pool, assumir_conta, com_conta
-from criarce.documentos.ciclo import exigir_editavel
+from criarce.documentos.ciclo import exigir_editavel, ler_ciclo
 from criarce.documentos.guarda import (
     Documento,
     abrir_linha,
@@ -46,6 +46,7 @@ from criarce.login.sessoes import Acesso
 from criarce.planos.schema import (
     SECOES,
     Plano,
+    Sumario,
     id_valido,
     plano_padrao,
     proxima_atualizacao,
@@ -145,6 +146,17 @@ async def ler_id(con: Conexao, conta: Conta, entity_id: uuid.UUID) -> str | None
         entity_id,
     )
     return abrir_linha(conta, linha)["id"] if linha else None
+
+
+async def ler_sumario(con: Conexao, conta: Conta) -> Sumario | None:
+    """O do plano da jornada ou, antes do primeiro envio, o do alterado por último. Na conta já assumida."""
+    linhas = await linhas_ativas(con, conta, _TIPO)
+    envio = (await ler_ciclo(con, conta.account_hash, _TIPO)).envio
+    da_jornada = [linha for linha in linhas if envio and linha["entity_id"] == envio.entity_id]
+    planos = [abrir_linha(conta, linha) for linha in da_jornada or linhas]
+    if not planos:
+        return None
+    return Plano.model_validate(max(planos, key=lambda plano: plano["atualizadoEm"])).sumario
 
 
 async def gravar_plano(
@@ -330,6 +342,11 @@ class RepositorioPlanos:
         # Sem o schema: o resumo só usa campos que todo plano gravado tem, e validar cada plano inteiro custaria mais.
         resumos = [resumo_do_plano(abrir_linha(conta, linha)) for linha in linhas]
         return sorted(resumos, key=lambda resumo: resumo["atualizadoEm"], reverse=True)
+
+    async def sumario(self) -> Sumario | None:
+        conta = await self._entrar()
+        async with com_conta(self._pool, conta.account_hash) as con:
+            return await ler_sumario(con, conta)
 
     async def obter(self, plano_id: str) -> PlanoLido | None:
         if not id_valido(plano_id):

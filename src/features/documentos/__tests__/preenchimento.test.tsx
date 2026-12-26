@@ -31,6 +31,8 @@ let recusa: string | undefined
 let falhar: (() => Promise<never> | Response) | undefined
 /** Grava e perde a resposta. */
 let perder: boolean
+let assistente: { disponivel: boolean; consentido: boolean }
+const sugerir = vi.fn<(url: string, corpo: { secao: string; texto: string }) => Response>()
 
 const aberto = (numero = versoes.length) => ({
   tipo: "requisitos",
@@ -42,6 +44,8 @@ const lidaEm = (base: string | null, campo: string) => (base ? versoes[Number(ba
 const doColega = (campo: string, texto: string) => versoes.push({ ...(versoes.at(-1) ?? VAZIAS), [campo]: texto })
 
 async function servidor(url: string, init?: RequestInit) {
+  if (url === "/api/assistente") return json(200, assistente)
+  if (url.endsWith("/sugestoes")) return sugerir(url, JSON.parse(String(init!.body)))
   if (!init?.method) return json(200, aberto())
   if (init.method === "POST") return new Response(null, { status: 204 })
   const campo = url.split("/").at(-1)!
@@ -70,6 +74,8 @@ beforeEach(() => {
   recusa = undefined
   falhar = undefined
   perder = false
+  assistente = { disponivel: false, consentido: false }
+  sugerir.mockReset().mockImplementation((_, { secao }) => json(200, { campos: [{ id: secao, valores: ["Proposta da IA"] }], fontes: [] }))
   assign.mockReset()
   client = new QueryClient({ defaultOptions: { queries: { retryDelay: 1 } } })
   vi.stubGlobal("fetch", comToken(servidor))
@@ -395,6 +401,81 @@ describe("pausa", () => {
     expect(campo("Objetivos")).toHaveValue("Tarde demais")
     expect(screen.getByRole("link", { name: "Ver parecer" })).toHaveAttribute("href", "/documentos/requisitos/parecer")
     expect(secaoEmEdicao("requisitos", "objetivos")?.conflito).toEqual({ motivo: "secao_alterada" })
+  })
+})
+
+describe("sugestão da IA", () => {
+  const pedir = async (titulo: string) => {
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: `Sugerir com IA: ${titulo}` }))
+    return { user, dialogo: within(await screen.findByRole("dialog")) }
+  }
+  beforeEach(() => void (assistente = { disponivel: true, consentido: true }))
+
+  it("envia só a seção, e a proposta aplicada entra no campo e é salva", async () => {
+    doColega("entregas", "Outra seção")
+    await abrir()
+    const { user, dialogo } = await pedir("Objetivos")
+    expect(await dialogo.findByRole("checkbox", { name: "Objetivos" })).toBeChecked()
+    expect(sugerir.mock.calls).toEqual([["/api/documentos/requisitos/sugestoes", { secao: "objetivos", texto: "" }]])
+    await user.click(dialogo.getByRole("button", { name: "Aplicar selecionadas" }))
+    expect(campo("Objetivos")).toHaveValue("Proposta da IA")
+    await waitFor(() => expect(versoes.at(-1)!.objetivos).toBe("Proposta da IA"))
+  })
+
+  it("um texto de 9.000 caracteres vai inteiro, e a proposta que o substitui fica desmarcada, com ele à vista", async () => {
+    const texto = "a".repeat(9_000)
+    doColega("objetivos", texto)
+    await abrir()
+    const { user, dialogo } = await pedir("Objetivos")
+    expect(await dialogo.findByRole("checkbox", { name: "Objetivos" })).not.toBeChecked()
+    expect(sugerir.mock.calls[0][1].texto).toBe(texto)
+    expect(dialogo.getByText(/Texto atual, que será substituído/).parentElement).toHaveTextContent(texto)
+    await user.click(dialogo.getByRole("button", { name: "Fechar" }))
+    expect(campo("Objetivos")).toHaveValue(texto)
+    expect(pedidos).toEqual([])
+  })
+
+  it("o texto que um colega salvou com o diálogo aberto não é substituído sem escolha", async () => {
+    doColega("objetivos", "Lido")
+    await abrir()
+    const { user, dialogo } = await pedir("Objetivos")
+    await user.click(await dialogo.findByRole("checkbox", { name: "Objetivos" }))
+    doColega("objetivos", "Do colega")
+    await relerTela()
+    await user.click(dialogo.getByRole("button", { name: "Aplicar selecionadas" }))
+    expect(await screen.findByText(/Esta seção mudou em outra janela ou por um colega/)).toBeInTheDocument()
+    expect(versoes.at(-1)!.objetivos).toBe("Do colega")
+  })
+
+  it.each([422, 429, 502])("a falha %i mostra a mensagem e mantém o texto", async (status) => {
+    doColega("objetivos", "Meu")
+    sugerir.mockImplementation(() => json(status, { erro: `Motivo ${status}.` }))
+    await abrir()
+    const { user, dialogo } = await pedir("Objetivos")
+    expect(await dialogo.findByRole("alert")).toHaveTextContent(`Motivo ${status}.`)
+    await user.click(dialogo.getByRole("button", { name: "Fechar" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(campo("Objetivos")).toHaveValue("Meu")
+  })
+
+  it("só em Tarefas e Aprovação, o diálogo prefere funções a nomes", async () => {
+    await abrir()
+    const { user, dialogo } = await pedir("Tarefas")
+    expect(dialogo.getByText("Prefira funções a nomes de pessoas.")).toBeInTheDocument()
+    await user.click(dialogo.getByRole("button", { name: "Fechar" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect((await pedir("Entregas")).dialogo.queryByText("Prefira funções a nomes de pessoas.")).toBeNull()
+  })
+
+  it("com a IA, a dica a indica; na pausa, não há botão", async () => {
+    const { unmount } = await abrir()
+    expect(await screen.findByText(/Se preferir, peça uma sugestão da IA e revise antes de aplicar\.$/)).toBeInTheDocument()
+    unmount()
+    responderDocumento({ tipo: "requisitos", situacao: "em-avaliacao" })
+    await act(() => client.refetchQueries({ queryKey: ["documentos"] }))
+    await abrir()
+    expect(screen.queryByRole("button", { name: /Sugerir com IA/ })).not.toBeInTheDocument()
   })
 })
 

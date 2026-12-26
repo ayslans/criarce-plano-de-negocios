@@ -3,6 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
 import { SaveStatus } from "@/components/shared/SaveStatus"
+import { AssistenteDocumento } from "@/features/assistente/components/AssistenteDocumento"
+import { useAssistente } from "@/features/assistente/components/DialogoAssistente"
 import { EsperaDaLeitura, useLeitura } from "@/features/conta/leitura"
 import { lerTexto, type TextoAberto } from "@/features/documentos/cliente-textos"
 import { AvisoConflitoTexto } from "@/features/documentos/components/AvisoConflitoTexto"
@@ -21,7 +23,6 @@ import {
   receberEnviado,
   receberLeitura,
   retomarEscolhas,
-  secaoEmEdicao,
   situacaoDosTextos,
   textosPorSalvar,
   useTextosStore,
@@ -114,6 +115,7 @@ export function PreenchimentoDaApi({ tipo }: { tipo: TipoDeTexto }) {
   // Sem a situação, vale a recusa que o servidor já deu a uma gravação.
   const travado = documento ? !editavel(documento.situacao) : recusado
   const leitura = useTexto(tipo, travado)
+  const comIa = useAssistente() !== undefined
   useEnvioAoSair(tipo)
 
   const sessaoExpirada = leitura.error instanceof SessaoExpiradaError
@@ -132,6 +134,9 @@ export function PreenchimentoDaApi({ tipo }: { tipo: TipoDeTexto }) {
   const semSituacao = travado ? "em-avaliacao" : novo ? "nao-iniciado" : "em-preenchimento"
   const campos = SECOES[tipo].map(({ campo }) => campo).filter((campo) => secoes[campo])
   const porCampo = <T,>(valor: (secao: EmEdicao) => T) => Object.fromEntries(campos.map((campo) => [campo, valor(secoes[campo])]))
+
+  // Enquanto mostram o texto do colega, elas não recebem outro.
+  const soLeitura = campos.filter((campo) => secoes[campo].conflito?.meu !== undefined)
 
   function mudar(campo: string, valor: string) {
     editarTexto(tipo, campo, valor)
@@ -152,11 +157,12 @@ export function PreenchimentoDaApi({ tipo }: { tipo: TipoDeTexto }) {
       prazo={documento?.prazo ?? null}
       valores={porCampo(({ atual }) => atual)}
       erros={porCampo(erroDe)}
-      soLeitura={campos.filter((campo) => secaoEmEdicao(tipo, campo)?.conflito?.meu !== undefined)}
+      soLeitura={soLeitura}
       mudar={mudar}
       aoSair={aoSair}
       salvamento={<Salvamento secoes={secoes} novo={novo} sessaoExpirada={(expirou || sessaoExpirada) && textosPorSalvar().length > 0} />}
       avisos={<AvisoConflitoTexto tipo={tipo} secoes={secoes} />}
+      sugerir={comIa ? (secao) => !soLeitura.includes(secao.campo) && <AssistenteDocumento tipo={tipo} secao={secao} /> : undefined}
     />
   )
 }

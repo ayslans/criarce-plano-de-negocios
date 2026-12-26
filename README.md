@@ -139,7 +139,7 @@ As funcionalidades abaixo são as do app com servidor.
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
-| Assistente de IA | Sugestões de texto por seção, com autorização, revisão e aceite de quem escreve o plano (opcional) |
+| Assistente de IA | Sugestões de texto por seção, com autorização, revisão e aceite de quem escreve (opcional) |
 | Envio e parecer | Envio do plano ao mentor, com a edição pausada durante a avaliação, parecer com orientação e prazo, e reabertura de um plano aceito |
 | Relatório | Versão para impressão, com a lista do que falta preencher |
 | Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
@@ -272,9 +272,10 @@ Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, 
 | `POST /api/equipe/sair` | Sair da equipe, com `{ "equipe": "..." }`, e voltar aos próprios documentos. Se não for a equipe atual, nada muda | Bearer de integrante |
 | `POST /api/equipe/desfazer` | Encerrar a equipe, com `{ "equipe": "..." }`, e receber os documentos no estado mais recente. Se não for a equipe atual, nada muda | Bearer da representante sem colegas |
 | `GET /api/assistente` | Saber se o assistente de IA está disponível e autorizado pela pessoa | Bearer |
-| `POST /api/assistente` | Autorizar o uso da IA, com `{ "versao": 1 }` | Bearer |
+| `POST /api/assistente` | Autorizar o uso da IA, com `{ "versao": 2 }`, a versão do texto de consentimento | Bearer |
 | `DELETE /api/assistente` | Retirar a autorização | Bearer |
-| `POST /api/plans/{plano_id}/sugestoes` | Pedir sugestões de texto para uma seção, até 20 por hora | Bearer e autorização |
+| `POST /api/plans/{plano_id}/sugestoes` | Pedir sugestões de texto para uma seção do plano, até 20 por hora, somadas às dos documentos | Bearer e autorização |
+| `POST /api/documentos/{tipo}/sugestoes` | Pedir uma sugestão para uma seção do Documento de Requisitos ou do Levantamento Técnico, com `{ "secao": "...", "texto": "..." }` | Bearer e autorização |
 | `GET /auth/google` | Iniciar o login com Google | Público |
 | `GET /auth/google/callback` | Receber o retorno do Google e abrir a sessão | Só o Google |
 | `POST /auth/email` | Enviar o código de login por e-mail | `Origin` do app |
@@ -388,17 +389,17 @@ Com o login ativo, defina antes `CRIARCE_SESSAO` com o valor do cookie `criarce_
 
 ## Preenchimento assistido por IA
 
-O botão "Sugerir com IA" aparece em 16 seções de texto: sumário, mercado, FOFA, marketing e operação. Ele propõe um texto para cada campo, a partir do que a pessoa já escreveu e dos materiais do CriarCE. Capa, preço, fornecedores, concorrentes e financeiro continuam manuais.
+O botão "Sugerir com IA" aparece em 16 seções do Plano de Negócios, de sumário, mercado, FOFA, marketing e operação, e em todas as seções do Documento de Requisitos e do Levantamento Técnico. Ele propõe um texto para cada campo, a partir do que a pessoa já escreveu e dos materiais do CriarCE. Capa, preço, fornecedores, concorrentes e financeiro continuam manuais. Os três documentos partem do Resumo do negócio, escrito no plano.
 
 1. **Autorização.** No primeiro uso, a pessoa lê o que será enviado e decide. Sem o aceite, nada é enviado à OpenAI, e ele pode ser retirado a qualquer momento.
 2. **Revisão.** Cada proposta pode ser editada. Campo já preenchido vem desmarcado, com o texto atual à vista.
-3. **Aplicação.** Só o que estiver marcado vai para o plano. Na FOFA, os itens são acrescentados à lista.
+3. **Aplicação.** Só o que estiver marcado vai para o documento. Na FOFA, os itens são acrescentados à lista.
 
 | | O que acontece com os dados |
 | --- | --- |
 | Enviado à OpenAI | Resumo do negócio, setor e textos dos campos atendidos da seção |
 | Ocultado antes do envio | E-mails, telefones, CPF, CNPJ e valores em reais |
-| Não enviado | Capa, com o nome da empresa e os empreendedores, valores financeiros, e-mail da conta, perfil, trilha e as demais seções |
+| Não enviado | Capa, com o nome da empresa e os empreendedores, valores financeiros, e-mail da conta, perfil, trilha, as demais seções e os outros documentos |
 | Registrado pelo app | Conta, seção e horário de cada pedido, sem o conteúdo |
 
 **Como ativar.** O recurso é opcional: sem `OPENAI_API_KEY`, o botão não aparece, e o restante do app funciona igual. As variáveis, a base de materiais e a carga de documentos estão em [Sugestões de IA](docs/operacao.md#sugestões-de-ia).
