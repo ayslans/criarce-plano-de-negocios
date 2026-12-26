@@ -289,13 +289,13 @@ A coluna **Origem** cita o critério de aceitação que o requisito atende. "App
 | RF78 | O sistema deve mostrar "Aguardando o mentor", sem os itens, até o envio. | E11.1, M5.2 | 4 |
 | RF79 | O sistema deve exibir a lista recebida só para leitura. | E11.2 | 4 |
 | RF116 | O sistema deve pesquisar, a pedido do mentor, até três ofertas por item, de lojas diferentes, da mais barata à mais cara. | M5.3 | 4 |
-| RF117 | O sistema deve copiar loja, produto, preço e link da fonte da pesquisa, sem alteração pela IA ou pela tela. | M5.3, M5.4 | 4 |
+| RF117 | O sistema deve copiar loja, produto, preço e link da fonte da pesquisa, sem alteração pela IA ou pela tela. O link é o da página do produto na loja e, sem ela, o da página do produto no Google. | M5.3, M5.4 | 4 |
 | RF118 | O sistema deve permitir ao mentor retirar uma oferta antes do envio. | M5.4 | 4 |
 | RF119 | O sistema deve retirar as ofertas de um item quando o nome, as especificações ou o link dele mudarem. | M5.5 | 4 |
 | RF120 | O sistema deve explicar a falta de resultado ou a falha da pesquisa e permitir o envio da lista sem preços. | M5.6 | 4 |
 | RF121 | O sistema deve guardar uma versão a cada alteração da lista e mostrar ao mentor o histórico, com autoria, data, valor anterior e novo. | M5.7 | 4 |
 | RF122 | O sistema deve mostrar à startup a lista mais recente e as enviadas antes, com autoria e data. | E11.3 | 4 |
-| RF123 | O sistema deve mostrar, junto de cada oferta, o link e a data da pesquisa, com o pedido de conferir no site. | E11.4 | 4 |
+| RF123 | O sistema deve mostrar, junto de cada oferta, o link, com o endereço à vista, e a data da pesquisa, com o pedido de conferir no site. | E11.4 | 4 |
 | RF124 | O sistema deve avisar por e-mail cada pessoa da equipe de que há lista nova, sem os itens, quando o envio estiver configurado. | E11.5 | 4 |
 | RF125 | O sistema deve pedir a autorização do mentor antes da primeira pesquisa e enviar só os dados do item aos serviços de IA e de busca. | M5.8 | 4 |
 

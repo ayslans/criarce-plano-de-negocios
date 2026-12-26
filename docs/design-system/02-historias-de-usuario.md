@@ -141,7 +141,7 @@ Como empreendedor, quero receber a lista de compras do mentor, para adquirir os 
 1. Dado que o mentor ainda não enviou, quando abro "Meus documentos", então a lista mostra "Aguardando o mentor", sem botão.
 2. Dado que a lista chegou, quando a abro, então consulto os itens só para leitura.
 3. Dado que o mentor atualizou a lista, quando a abro, então vejo primeiro a mais recente, e as anteriores continuam disponíveis, com autoria e data.
-4. Dado um item com preços, quando o consulto, então vejo até três ofertas, com loja, preço, link e data da pesquisa, e o pedido de conferir no site.
+4. Dado um item com preços, quando o consulto, então vejo até três ofertas, com loja, preço, link com o endereço à vista e data da pesquisa, e o pedido de conferir no site.
 5. Dada uma lista enviada e o envio de e-mails configurado, quando ela chega, então cada pessoa da equipe recebe um aviso, sem os itens.
 
 ### E12. Responder perguntas da minha trilha
@@ -213,7 +213,7 @@ Como mentor, quero montar e enviar a lista de compras, para que a startup saiba 
 
 1. Dada uma startup vinculada, quando envio a lista, então ela aparece como "Recebida" em "Meus documentos" da startup.
 2. Dado que ainda não enviei, quando a startup consulta, então os itens não ficam visíveis.
-3. Dado um item, quando pesquiso preços, então recebo até três ofertas de lojas diferentes, da mais barata à mais cara, com loja, preço, link e data.
+3. Dado um item, quando pesquiso preços, então recebo até três ofertas de lojas diferentes, da mais barata à mais cara, com loja, preço, link e data. O link leva à página do produto na loja ou, sem ela, à do Google.
 4. Dada uma oferta que não serve, quando a retiro, então ela não segue para a startup. Loja e preço nunca são digitados.
 5. Dado que mudo o item, as especificações ou o link, quando a mudança é salva, então as ofertas daquele item saem, e posso pesquisar de novo.
 6. Dada a pesquisa sem resultado ou indisponível, quando leio o aviso, então entendo o motivo e posso enviar a lista sem preços.

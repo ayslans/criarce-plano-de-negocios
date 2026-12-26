@@ -58,6 +58,7 @@ Cada um dos três documentos da startup é único e não tem versões à vista. 
 - A equipe tem um só documento de cada um desses tipos. Quem chega com um repetido é avisado antes, e o seu fica guardado.
 - O mentor informa item, quantidade, especificações e link. A IA prepara a busca e escolhe até três ofertas entre os resultados do Serper.
 - Loja, produto, preço e link são sempre os da fonte. A IA e a tela nunca os alteram, e o mentor pode retirar uma oferta.
+- O link leva à página do produto na loja, encontrada por outra busca no Serper. Sem ela, leva à página do produto no Google. O endereço fica à vista nos dois casos.
 - Todo preço traz a data da pesquisa e o pedido de conferir no site.
 - Toda alteração da lista fica no histórico, com autoria, data, valor anterior e novo.
 

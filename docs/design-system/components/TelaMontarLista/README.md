@@ -11,6 +11,8 @@ O mentor monta a Lista de Compras de uma startup, em `/mentor/[startup]/lista`. 
 
 - "Pesquisar preços com IA" percorre os itens que ainda não têm ofertas, um por vez. Durante a pesquisa, a ação passa a "Parar". Cada item também pode ser pesquisado sozinho.
 - Cada item mostra até três ofertas, da mais barata à mais cara, com loja, produto anunciado, preço e link que abre em outra aba.
+- O link leva à página do produto na loja, com o texto "Ver em" e o endereço. Quando essa página não é encontrada, leva à do produto no Google, e o texto é "Ver em google.com".
+- O preço não inclui o frete, e o aviso junto das ofertas diz isso.
 - Loja, produto e preço são só para leitura. A ação disponível é "Retirar".
 - Mudar o item, as especificações ou o link retira as ofertas dele, com o aviso "As ofertas saíram porque o item mudou. Pesquise de novo quando quiser." Mudar a quantidade não afeta os preços.
 - Antes da primeira pesquisa, a tela pede a autorização e diz o que é enviado. "Retirar autorização" fica no fim da tela depois do aceite.

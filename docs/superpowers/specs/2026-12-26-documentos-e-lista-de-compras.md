@@ -54,6 +54,7 @@ O usuário escolheu D1 a D4 e D15 a D17 em 26/12/2026. As demais são propostas 
 | D16 | Forma da pesquisa | **Duas camadas de JSON canônico.** A primeira reúne o que foi informado e os campos que facilitam a busca. A segunda traz os preços e vai para o banco | Escolha do usuário |
 | D17 | Histórico da lista | **Toda alteração cria uma versão no banco**, com autoria, data e o que mudou | Escolha do usuário |
 | D18 | Quem vê o histórico | O mentor vinculado vê todas as alterações. A startup vê as listas enviadas | A startup não vê a lista antes do envio |
+| D19 | Para onde o link da oferta leva | **Direto na loja**, por uma busca a mais no Serper para cada oferta. Sem a página da loja, a do produto no Google | Escolha do usuário, depois do teste real |
 
 **Alinhamento com o design system: Amplia, com uma exceção.** A pesquisa de preços com o Serper, o campo de especificações e o histórico de alterações são novos. O histórico da lista (D2 e D17) diverge da regra "Cada documento é único e não tem versões", que passa a valer só para os três documentos da startup. Tudo entra em regras, histórias, requisitos, blueprint e desenhos antes do código (seção 12, parte 0).
 
@@ -179,25 +180,25 @@ Mentor preenche → Camada 1: pedido.json → Serper → Camada 2: resultado.jso
 ```
 
 **Regras**
-1. A IA devolve só a posição de cada resultado escolhido. Loja, produto, preço e link são copiados da resposta do Serper pelo servidor. Assim, ela não tem como criar nem mudar um preço.
+1. A IA devolve só a posição de cada resultado escolhido. Loja, produto, preço e link são copiados da resposta do Serper pelo servidor. Assim, ela não tem como criar nem mudar um preço. **O link da oferta (D19):** no teste real, os links da pesquisa abriam o Google. Para cada oferta escolhida, o servidor faz uma busca comum no Serper com o produto e a loja. O link passa a ser o do resultado que está no site da loja e tem o nome mais próximo do produto. Sem um resultado assim, ou com a busca em falha, fica o link do Google.
 2. O servidor descarta resultados sem link `https`, sem preço maior que zero, em outra moeda ou com valor de parcela. Fica uma oferta por loja, da mais barata à mais cara.
 3. A tela pesquisa um item por vez, mostra o andamento e pode ser interrompida. Cada item também tem a sua própria ação.
 4. Se a segunda camada falha, o pedido continua gravado, e a nova tentativa parte dele.
 5. Mudar item, especificações, link ou modelo retira o pedido e as ofertas daquele item. Se a mudança ocorre durante a pesquisa, o resultado antigo não é gravado. Mudar a quantidade não afeta os preços.
 6. O mentor pode retirar uma oferta ou pesquisar de novo. Ele não digita preços.
 7. Sem ofertas, o item mostra "Não encontramos preços para este item." A falha da pesquisa tem outra mensagem e outra tentativa.
-8. Junto das ofertas: "Preços pesquisados em 26 de dezembro de 2026, no Google, por meio do Serper. Confira no site antes de comprar." O link abre em outra aba.
+8. Junto das ofertas: "Preços pesquisados em 26 de dezembro de 2026, no Google, por meio do Serper, sem o frete. Confira no site antes de comprar." O link abre em outra aba, com o endereço no texto.
 
 **O que sai do app**
 
 | Destino | Recebe | Nunca recebe |
 |---|---|---|
 | OpenAI | Item, especificações, link ou modelo e, de cada resultado, a posição, o produto e a loja | Preços, quantidade, startup, mentor e documentos |
-| Serper | A frase de busca, o país e o idioma | Todo o resto |
+| Serper | A frase de busca, o país e o idioma e, de cada oferta escolhida, o nome do produto e da loja | Todo o resto |
 
 O link vai sem a parte depois de "?". A ocultação de e-mails, telefones, documentos e valores vale antes dos dois envios. As páginas públicas do Serper não informam se as consultas ficam registradas, nem por quanto tempo.
 
-**Limite e custo:** até 60 itens pesquisados por hora por mentor, à parte das sugestões. Cada item usa até duas consultas ao Serper e até três pedidos curtos à OpenAI. O Serper anuncia 2.500 consultas gratuitas e, depois, um pacote inicial de US$ 50 com 50 mil créditos, válidos por seis meses.
+**Limite e custo:** até 60 itens pesquisados por hora por mentor, à parte das sugestões. Cada item usa até duas pesquisas de preço, com 2 créditos cada, até três buscas da página da loja, com 1 crédito cada, e até três pedidos curtos à OpenAI. O Serper anuncia 2.500 consultas gratuitas e, depois, um pacote inicial de US$ 50 com 50 mil créditos, válidos por seis meses.
 
 **Sem uma das chaves:** a pesquisa não aparece, e a lista segue com os campos do mentor.
 

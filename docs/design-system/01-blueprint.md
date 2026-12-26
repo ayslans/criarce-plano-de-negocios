@@ -117,7 +117,7 @@ Chegou na entrega 2. Prepara a etapa 6, porque o envio precisa de uma equipe com
 | **Tela** | TelaMontarLista | TelaMontarLista | TelaMontarLista | TelaDocumentos e TelaListaCompras | TelaMontarLista e TelaListaCompras |
 | **Ivo Criativo** | Não aparece | Não aparece | Não aparece | Não aparece na lista | Não aparece |
 | **O que a tela mostra** | Itens e campos | Andamento por item e, no fim, até três ofertas com loja, preço, link e data | Confirmação com o nome da startup | "Recebida", itens e ofertas | Histórico de alterações, para o mentor |
-| **Bastidores** | Grava uma versão a cada alteração | Camada 1: a IA completa o pedido de busca, em JSON. O Serper responde. Camada 2: a IA escolhe os resultados, e o servidor grava os preços, em JSON | Marca a versão enviada | Avisa a equipe por e-mail, sem os itens | Guarda todas as versões, sem apagar nenhuma |
+| **Bastidores** | Grava uma versão a cada alteração | Camada 1: a IA completa o pedido de busca, em JSON. O Serper responde. Camada 2: a IA escolhe os resultados, o Serper encontra a página de cada loja, e o servidor grava os preços, em JSON | Marca a versão enviada | Avisa a equipe por e-mail, sem os itens | Guarda todas as versões, sem apagar nenhuma |
 | **Momento de cuidado** | Item descrito de forma vaga | Oferta de um produto diferente, ou nenhum resultado | Enviar à startup errada | Preço antigo parecer atual | Perder o que foi enviado antes |
 | **Resposta do design** | Campo de especificações, com exemplo | Texto "Não encontramos preços para este item.", com a opção de detalhar e pesquisar de novo | Nome da startup na confirmação | Data da pesquisa e pedido de conferir no site | Envios anteriores à vista, com data e autoria |
 
