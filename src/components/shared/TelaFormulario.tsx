@@ -24,8 +24,10 @@ export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao
   const { slug } = analisarCaminho(usePathname())
   // A store só recebe o texto quando a pessoa sai do campo: enquanto ela escreve, a dica fica onde está.
   const secao = usePlanStore(({ plano }) => (plano && !somenteLeitura ? dicaDaTela(slug, plano) : null))
-  const ia = useAssistente() !== undefined
-  const dica = useMemo(() => secao && { orientacao: secao.orientacao, comIa: ia && secao.bloco !== undefined }, [secao, ia])
+  const comBloco = secao?.bloco !== undefined
+  // Telas sem sugestão da IA não perguntam por ela.
+  const comIa = useAssistente(comBloco) !== undefined && comBloco
+  const dica = useMemo(() => secao && { orientacao: secao.orientacao, comIa }, [secao, comIa])
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-1">

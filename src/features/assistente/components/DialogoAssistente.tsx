@@ -27,9 +27,9 @@ const umaVez = (acao: () => void) => (evento: MouseEvent) => {
   if (evento.detail < 2) acao()
 }
 
-/** `undefined` sem a IA no servidor, e na demonstração. */
-export function useAssistente() {
-  const { data } = useQuery({ queryKey: CHAVE, queryFn: consultarAssistente, enabled: !modoDemo, retry: repetirConsulta })
+/** `undefined` sem a IA no servidor, na demonstração e enquanto quem chama não precisa dela. */
+export function useAssistente(precisa = true) {
+  const { data } = useQuery({ queryKey: CHAVE, queryFn: consultarAssistente, enabled: precisa && !modoDemo, retry: repetirConsulta })
   return data?.disponivel ? data : undefined
 }
 
