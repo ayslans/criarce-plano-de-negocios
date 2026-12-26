@@ -15,7 +15,7 @@ POR_PAGINA = 20
 
 class Mudanca(BaseModel):
     tipo: Literal["incluido", "retirado", "campo", "preco", "oferta", "pedido", "envio"]
-    # Vazio no envio, que é da lista inteira.
+    # Vazio no envio, que é da lista inteira: `depois` traz o total de itens.
     item: str
     # O campo do item ou, em `preco` e `oferta`, a loja.
     campo: str | None = None
@@ -47,7 +47,7 @@ def montar(versoes: list[Versao]) -> list[Alteracao]:
 
 def comparar(antes: Versao | None, depois: Versao) -> list[Mudanca]:
     if depois.acao == "envio":
-        return [Mudanca(tipo="envio", item="")]
+        return [Mudanca(tipo="envio", item="", depois=str(len(depois.itens)))]
     antigos = {item.id: item for item in antes.itens} if antes else {}
     ficaram = {item.id for item in depois.itens}
     return [

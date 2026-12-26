@@ -561,9 +561,9 @@ async def test_mentor_e_criarce_recebem_403_em_planos_jornada_e_ia(tipo: str, an
         ("PATCH", "/api/plans/abc/sections/capa"),
         ("GET", "/api/jornada"),
         ("PUT", "/api/jornada"),
-        ("GET", "/api/assistente"),
-        ("POST", "/api/assistente"),
         ("POST", "/api/plans/abc/sugestoes"),
+        # Para o mentor, o assistente é a pesquisa de preços: `tests/lista/test_rota_precos.py`.
+        *([("GET", "/api/assistente"), ("POST", "/api/assistente")] if tipo == "criarce" else []),
     ]
     for metodo, rota in rotas:
         r = await ana.gravar(metodo, rota, {})

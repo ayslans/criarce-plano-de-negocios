@@ -87,7 +87,7 @@ def versao(*itens: ItemDaLista, acao: Acao = "itens", numero: int = 1) -> Versao
             versao(item(), acao="oferta"),
             [{"tipo": "oferta", "item": "Sensor", "campo": "Alfa", "antes": "R$ 18,90"}],
         ),
-        (versao(item()), versao(item(), acao="envio"), [{"tipo": "envio", "item": ""}]),
+        (versao(item()), versao(item(), acao="envio"), [{"tipo": "envio", "item": "", "depois": "1"}]),
     ],
 )
 def test_comparar(antes: Versao | None, depois: Versao, esperado: list[dict[str, str]]) -> None:
