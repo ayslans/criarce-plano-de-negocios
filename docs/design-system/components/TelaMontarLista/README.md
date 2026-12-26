@@ -1,4 +1,4 @@
-O mentor monta a Lista de Compras de uma startup, em `/mentor/[startup]/lista`. Proposta para a entrega 4, no app com servidor e no protótipo navegável. Os exemplos são fictícios.
+O mentor monta a Lista de Compras de uma startup, em `/mentor/[startup]/lista`. Desde a entrega 4, no app com servidor e no protótipo navegável. Os exemplos são fictícios.
 
 - Chega-se a ela pela TelaStartupsMentor, em "Montar lista" ou "Atualizar lista". A barra mantém "Startups" como página atual.
 - Cada item tem "Item", "Quantidade", "Especificações" e "Link ou modelo". Os dois últimos são opcionais. A lista tem de 1 a 50 itens.

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Teste de fumaça da stack: balanceamento, login com Bearer, divisão entre API e Next.js, gravação/leitura de plano e
-# jornada via Nginx, tipos de conta, equipe de duas pessoas, envio, parecer e avanço, pgvector, leitura do banco pelas réplicas, limite de tentativas
+# jornada via Nginx, tipos de conta, equipe de duas pessoas, envio, parecer e avanço, documentos de texto, lista de compras, pgvector, leitura do banco pelas réplicas, limite de tentativas
 # de login e, com a IA configurada, a base dela. Nenhum e-mail é enviado: o convite da equipe é gravado direto no banco,
-# e o parecer, que avisa a equipe, é pulado quando a stack tem o envio configurado.
+# e o parecer e o envio da lista, que avisam a equipe, são pulados quando a stack tem o envio configurado.
 # Precisa das variáveis de login com que a stack subiu (.env ou ambiente). Tudo o que ele cria no banco é apagado no fim.
 # Outra stack: COMPOSE_PROJECT_NAME (padrão criarce), COMPOSE_FILE e BASE, com a mesma origem de APP_FRONTEND_URL.
 set -euo pipefail
@@ -34,7 +34,7 @@ limpar() {
     create temp table smoke_equipes on commit drop as select distinct equipe_id from equipe_pessoas where usuario_id in $PESSOAS;
     set local session_replication_role = replica;
     delete from equipe_passagens where participacao_id in (select id from equipe_pessoas where equipe_id in (select equipe_id from smoke_equipes));
-delete from equipe_guardados where participacao_id in (select id from equipe_pessoas where equipe_id in (select equipe_id from smoke_equipes));
+    delete from equipe_guardados where participacao_id in (select id from equipe_pessoas where equipe_id in (select equipe_id from smoke_equipes));
     delete from audit.agent_action_log where account_hash in $CONTA;
     delete from ledger.outbox_events where account_hash in $CONTA;
     delete from ledger.transactions where account_hash in $CONTA;
@@ -42,6 +42,7 @@ delete from equipe_guardados where participacao_id in (select id from equipe_pes
     delete from entities.dedup_candidates where account_hash in $CONTA;
     delete from entities.entity_aliases where account_hash in $CONTA;
     delete from entities.pareceres where account_hash in $CONTA;
+    delete from entities.lista_versoes where account_hash in $CONTA;
     delete from entities.documento_envios where account_hash in $CONTA;
     delete from entities.entity_versions where account_hash in $CONTA;
     delete from entities.entity_registry where account_hash in $CONTA;
@@ -299,7 +300,7 @@ if grep -qF '"avisoPorEmail":true' <<<"$(pedir "$ana" GET /api/documentos)"; the
   echo "   parecer pulado: esta stack avisa a equipe por e-mail"
 else
   exigir "$(avaliar ajustes "\"$(date -d '+10 days' +%F)\"")" 201 "o parecer com ajustes"
-  grep -qF '"proximo":{"tipo":"parecer","fase":2,"prazo":"' <<<"$(avanco)" || falhar "o próximo passo não é o parecer"
+  grep -qF '"proximo":{"tipo":"parecer","fase":2,"documento":"plano","prazo":"' <<<"$(avanco)" || falhar "o próximo passo não é o parecer"
   resposta=$(gravar "$bia" sumario '{"resumoNegocio":"Smoke Texto Ajustado"}' "$versao")
   exigir "$resposta" 200 "a gravação durante os ajustes"
   exigir "$(enviar "$(versao_em "$resposta")")" 201 "o novo envio"
@@ -323,14 +324,53 @@ grep -qF '"nome":"Fundamentos de Hardware"' <<<"$(avanco)" || falhar "a fase 1 n
 exigir "$(pedir "$criarce" POST "$fases/1/desfazer")" 204 "o desfazer da fase 1"
 ! grep -qF '"nome":"Fundamentos de Hardware"' <<<"$(avanco)" || falhar "a fase 1 continua concluída depois de desfeita"
 
+echo "10) documentos de texto e lista de compras"
+texto="/api/documentos/requisitos"
+# gravar_texto <Bearer> <texto> <versão lida, em JSON>
+gravar_texto() { pedir "$1" PATCH "$texto/secoes/objetivos" -H "Idempotency-Key: smoke-$(openssl rand -hex 16)" -d "{\"texto\":\"$2\",\"base\":$3}"; }
+resposta=$(gravar_texto "$ana" "Smoke Objetivo da Ana" null)
+exigir "$resposta" 200 "a primeira gravação do Documento de Requisitos"
+base=$(sed -n 's/.*"versao":\("[^"]*"\).*/\1/p' <<<"$resposta")
+grep -qF 'Smoke Objetivo da Ana' <<<"$(pedir "$bia" GET "$texto")" || falhar "a colega não lê o Documento de Requisitos"
+exigir "$(gravar_texto "$bia" "Smoke Objetivo da Bia" "$base")" 200 "a gravação da colega"
+resposta=$(gravar_texto "$ana" "Smoke Objetivo Perdido" "$base")
+exigir "$resposta" 409 "a gravação da seção já mudada pela colega"
+grep -qF '"motivo":"secao_alterada"' <<<"$resposta" || falhar "o conflito do texto veio sem o motivo$(erro_em "$(corpo_em "$resposta")")"
+
+da_lista="/api/mentor/startups/$equipe/lista"
+item=$(openssl rand -hex 16)
+# mudar_lista <método> <caminho> <corpo>: pelo mentor.
+mudar_lista() { pedir "$mentor" "$1" "$da_lista$2" -H "Idempotency-Key: smoke-$(openssl rand -hex 16)" -d "$3"; }
+itens() { echo "[{\"id\":\"$item\",\"item\":\"Smoke Sensor\",\"quantidade\":$1,\"especificacoes\":\"\",\"referencia\":\"\"}]"; }
+exigir "$(pedir "$ana" GET "$da_lista")" 403 "a startup na lista do mentor"
+exigir "$(mudar_lista PUT "" "{\"versao\":null,\"itens\":$(itens 2)}")" 200 "a primeira gravação da lista"
+exigir "$(mudar_lista PUT "" "{\"versao\":1,\"itens\":$(itens 3)}")" 200 "a segunda gravação da lista"
+resposta=$(mudar_lista PUT "" "{\"versao\":1,\"itens\":$(itens 4)}")
+exigir "$resposta" 409 "a gravação sobre uma versão antiga da lista"
+grep -qF '"motivo":"lista_alterada"' <<<"$resposta" || falhar "a recusa da lista veio sem o motivo$(erro_em "$(corpo_em "$resposta")")"
+grep -qF '"envios":[]' <<<"$(pedir "$ana" GET /api/documentos/lista)" || falhar "a startup vê a lista antes do envio"
+# Sem autorização, nenhuma pesquisa é paga, com ou sem as chaves.
+codigo=$(codigo_em "$(mudar_lista POST "/itens/$item/precos" '{}')")
+[[ "$codigo" =~ ^40[34]$ ]] || falhar "a pesquisa de preços sem autorização devolveu $codigo"
+if grep -qF '"avisoPorEmail":true' <<<"$(pedir "$ana" GET /api/documentos)"; then
+  echo "   envio da lista pulado: esta stack avisa a equipe por e-mail"
+else
+  exigir "$(mudar_lista POST /envios '{"versao":2}')" 201 "o envio da lista"
+  resposta=$(pedir "$bia" GET /api/documentos/lista)
+  { grep -qF 'Smoke Sensor' <<<"$resposta" && grep -qF '"quantidade":3' <<<"$resposta"; } || falhar "a colega não lê a lista enviada"
+  grep -qF '"depois":"3"' <<<"$(pedir "$mentor" GET "$da_lista/historico")" || falhar "o histórico não traz o valor novo"
+fi
+abertos=$(psql_stack "select count(*) filter (where to_jsonb(l)::text like '%Smoke%' or position(convert_to('Smoke Sensor', 'UTF8') in envelope) > 0) from entities.lista_versoes l where account_hash in $CONTA")
+[ "$abertos" = 0 ] || falhar "$abertos versões da lista estão em texto claro"
+
 exigir "$(pedir "$bia" POST /api/equipe/sair -d "{\"equipe\":\"$equipe\"}")" 204 "a saída da equipe"
 exigir "$(pedir "$bia" GET "/api/plans/$id")" 404 "o plano da equipe, para quem saiu,"
 exigir "$(pedir "$ana" GET "/api/plans/$id")" 200 "o plano da equipe, para quem ficou,"
 
-echo "10) extensão pgvector"
+echo "11) extensão pgvector"
 [ -n "$(psql_stack "select extversion from pg_extension where extname='vector'")" ] || falhar "extensão vector ausente"
 
-echo "11) réplicas leem startups_portfolio"
+echo "12) réplicas leem startups_portfolio"
 nome="Smoke Containers $(date +%s)"
 inserir_portfolio "$nome"
 for i in 1 2 3; do
@@ -338,7 +378,7 @@ for i in 1 2 3; do
   grep -qF "$nome" <<<"$corpo" || falhar "/entrar sem '$nome' na requisição $i"
 done
 
-echo "12) limite de tentativas de login por IP"
+echo "13) limite de tentativas de login por IP"
 # Mais pedidos do que a rajada de 20: ao menos um é recusado, mesmo logo depois de outra execução.
 # O limite é por IP: por cerca de 40 s, o login por e-mail desta máquina também o encontra.
 recusada=""
@@ -353,9 +393,9 @@ for esperado in "Content-Type: application/json" "Retry-After: 60" "Cache-Contro
 done
 
 if [ -z "$IA_LEITURA" ]; then
-  echo "13) base da IA: pulada, sem IA_DB_SENHA_LEITURA"
+  echo "14) base da IA: pulada, sem IA_DB_SENHA_LEITURA"
 else
-  echo "13) base da IA isolada dos planos"
+  echo "14) base da IA isolada dos planos"
   ia_dono "delete from documents where tenant_id = 'smoke';
     with d as (insert into documents (tenant_id, source_uri, filename, content_hash)
       values ('smoke', 'smoke', 'smoke', repeat('0', 64)) returning id)
@@ -389,7 +429,7 @@ else
   [ "$atributos" = 2 ] || falhar "papéis da IA com atributos inesperados"
 fi
 
-echo "14) limpeza"
+echo "15) limpeza"
 limpar_tudo
 restou=$(psql_stack "select (select count(*) from users where id in $PESSOAS) + (select count(*) from equipes where id = '$equipe')
   + (select count(*) from security.accounts where external_subject_ref = 'equipe:$equipe') + (select count(*) from convites where email in ('$EMAIL', '$COLEGA', '$MENTOR', '$CRIARCE'))")

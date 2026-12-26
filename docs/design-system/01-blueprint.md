@@ -153,10 +153,10 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 |---|---|---|
 | Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
 | Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento: parecer com prazo, documento em avaliação e novo envio |
-| Helena Prado | Mentora | Avaliações: leitura dos documentos de Marina e Caio e parecer. Startups: só as vinculadas e, na entrega 4, a Lista de Compras |
+| Helena Prado | Mentora | Avaliações: leitura dos documentos de Marina e Caio e parecer. Startups: só as vinculadas, com a Lista de Compras de cada uma |
 | Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups e, na entrega 3, conclusão de fases |
 
-**O que o protótipo mostra:** etapas 1 a 8, com o Plano de Negócios, o Documento de Requisitos e o Levantamento Técnico. Os selos e o avanço no mapa chegaram na entrega 3. A montagem, o envio e a leitura da Lista de Compras chegam na entrega 4, com ofertas de exemplo.
+**O que o protótipo mostra:** etapas 1 a 8, com o Plano de Negócios, o Documento de Requisitos e o Levantamento Técnico. Os selos e o avanço no mapa chegaram na entrega 3. A montagem, o envio e a leitura da Lista de Compras chegaram na entrega 4, com ofertas de exemplo.
 
 **O que fica para o app com servidor:** contas reais, IA, pesquisa de preços e e-mails de verdade.
 
@@ -172,10 +172,10 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 | 5 | Perguntas próprias de cada trilha |
 | 6 | Etapa 5 no Plano de Negócios: as telas atuais passam para o desenho da Jornada Hard, com as mesmas respostas e os mesmos cálculos |
 
-**Situação:** a entrega 1 está implementada, e o CriarCE a validou em 24/12/2026. A aprovação do texto de finalidade dos dados continua em aberto, à parte. As entregas 2 e 3 estão implementadas, a segunda desde 25/12/2026 e a terceira desde 26/12/2026, e aguardam a validação do CriarCE. A especificação da entrega 4 foi aprovada em 26/12/2026.
+**Situação:** a entrega 1 está implementada, e o CriarCE a validou em 24/12/2026. A aprovação do texto de finalidade dos dados continua em aberto, à parte. As entregas 2, 3 e 4 estão implementadas, a segunda desde 25/12/2026 e as outras duas desde 26/12/2026, e aguardam a validação do CriarCE.
 
 **Ordem:** o código de uma entrega começa depois da validação da entrega anterior. Especificações, decisões e desenhos podem adiantar. As entregas 3 e 4 são exceções: em 25/12/2026 e em 26/12/2026, o trabalho nelas foi liberado antes da validação das anteriores.
 
-A etapa 5 já funciona hoje para o Plano de Negócios, com ajuda da IA e sem a dica do Ivo. O relatório em PDF mantém o visual atual em todas as entregas.
+A etapa 5 já funciona hoje nos três documentos, com ajuda da IA e a dica do Ivo. No Plano de Negócios, ela segue nas telas atuais até a entrega 6. O relatório em PDF mantém o visual atual em todas as entregas.
 
 **Componentes ainda sem desenho, para a entrega 6:** abas, tabelas, gráficos, cartões de indicador e painel de ajuda "(i)".

@@ -1,4 +1,4 @@
-O PDF do Documento de Requisitos e do Levantamento Técnico, gerado pela impressão do navegador, em `/documentos/[tipo]/relatorio`. Proposta para a entrega 4.
+O PDF do Documento de Requisitos e do Levantamento Técnico, gerado pela impressão do navegador, em `/documentos/[tipo]/relatorio`. Desde a entrega 4, no app com servidor e no protótipo navegável.
 
 - Usa o visual atual do relatório do Plano de Negócios: capa em azul-marinho, títulos numerados em maiúsculas e rodapé com o número da página.
 - A capa traz o nome do documento, o da startup e a data da última atualização. O rodapé leva o nome do documento: "CriarCE · Documento de Requisitos".

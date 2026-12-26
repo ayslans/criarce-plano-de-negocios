@@ -79,7 +79,7 @@ describe("lista recebida", () => {
     const anteriores = within(await screen.findByRole("region", { name: "Listas anteriores" }))
     expect(anteriores.getByText("28 de dezembro de 2026")).toBeInTheDocument()
     expect(anteriores.getByText("1 item, por Rui Melo")).toBeInTheDocument()
-    await userEvent.click(anteriores.getByRole("button", { name: "Ver a lista de 28 de dezembro de 2026" }))
+    await userEvent.click(anteriores.getByRole("button", { name: "Ver lista de 28 de dezembro de 2026" }))
     await cartao("Caixa")
     expect(screen.getByText("Enviada por Rui Melo, mentoria, em 28 de dezembro de 2026.")).toBeInTheDocument()
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus()

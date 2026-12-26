@@ -93,7 +93,7 @@ O app evolui para a **Jornada Hard**, que acompanha a startup da ideia ao DemoDa
 | --- | --- | --- |
 | Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
 | Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento, com parecer, prazo e novo envio, e equipe formada com Bruna Reis |
-| Helena Prado | Mentora | Leitura dos documentos enviados, registro do parecer e startups que acompanha |
+| Helena Prado | Mentora | Leitura dos documentos enviados, registro do parecer, startups que acompanha e Lista de Compras |
 | Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups |
 
 Pessoas e startups são fictícias, e o que se preenche fica só no navegador de quem visita. Use apenas dados fictícios. A ação "Recomeçar" restaura os dados iniciais. O site é atualizado a cada mudança na `main`.
@@ -132,18 +132,19 @@ As funcionalidades abaixo são as do app com servidor.
 | Área | O que oferece |
 | --- | --- |
 | Entrada | Login com Google, com e-mail e senha ou com código por e-mail, ao lado das startups do portfólio [criarce.info](https://criarce.info) |
-| Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases, com o próximo passo e os selos conquistados, e Meus documentos, com o Plano de Negócios |
-| Equipe | Convite de colegas por e-mail, edição do mesmo plano ao mesmo tempo e escolha da pessoa quando dois textos disputam uma seção |
-| Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação do plano de cada uma, e o parecer sobre a versão enviada |
+| Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases, com o próximo passo e os selos conquistados, e Meus documentos, com o Plano de Negócios, o Documento de Requisitos, o Levantamento Técnico e a Lista de Compras |
+| Equipe | Convite de colegas por e-mail, edição dos mesmos documentos ao mesmo tempo e escolha da pessoa quando dois textos disputam uma seção |
+| Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação dos documentos de cada uma, e o parecer sobre a versão enviada |
+| Lista de Compras | Itens informados pelo mentor, com até três ofertas pesquisadas por IA no Google Shopping (opcional), histórico de cada alteração e envio à startup |
 | Administração | Convites de mentores, acessos e vínculos com as startups, para a equipe do CriarCE |
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
 | Assistente de IA | Sugestões de texto por seção, com autorização, revisão e aceite de quem escreve (opcional) |
-| Envio e parecer | Envio do plano ao mentor, com a edição pausada durante a avaliação, parecer com orientação e prazo, e reabertura de um plano aceito |
+| Envio e parecer | Envio dos três documentos ao mentor, com a edição pausada durante a avaliação, parecer com orientação e prazo, e reabertura de um documento aceito |
 | Relatório | Versão para impressão, com a lista do que falta preencher |
 | Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
-| Privacidade | Planos, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe. O mentor vinculado lê só a versão enviada para avaliação |
+| Privacidade | Documentos, lista, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe. O mentor vinculado lê só a versão enviada para avaliação |
 
 ### Tecnologias
 
@@ -191,7 +192,7 @@ O design system da Jornada Hard é a proposta aprovada do produto. Toda decisão
 
 As prévias abrem no navegador depois de clonar o repositório, sem instalar nada.
 
-**Onde a proposta está hoje.** O app com servidor traz as três primeiras entregas: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios; depois equipes, acesso do mentor e administração do CriarCE; e agora o envio do plano, o parecer da mentoria e o avanço pelas fases, com selos. As páginas da [fase 10](docs/fases/fase-10-jornada-hard.md), da [fase 11](docs/fases/fase-11-equipes-e-mentores.md) e da [fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md) registram o que foi verificado. Os outros documentos funcionam só no protótipo e chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
+**Onde a proposta está hoje.** O app com servidor traz as quatro primeiras entregas: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios; depois equipes, acesso do mentor e administração do CriarCE; o envio, o parecer da mentoria e o avanço pelas fases, com selos; e agora o Documento de Requisitos, o Levantamento Técnico, a Lista de Compras e a dica do Ivo no preenchimento. As páginas da [fase 10](docs/fases/fase-10-jornada-hard.md), da [fase 11](docs/fases/fase-11-equipes-e-mentores.md), da [fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md) e da [fase 13](docs/fases/fase-13-documentos-e-lista-de-compras.md) registram o que foi verificado. As perguntas por trilha e o plano no novo desenho chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
@@ -410,6 +411,8 @@ O botão "Sugerir com IA" aparece em 16 seções do Plano de Negócios, de sumá
 
 **Como ativar.** O recurso é opcional: sem `OPENAI_API_KEY`, o botão não aparece, e o restante do app funciona igual. As variáveis, a base de materiais e a carga de documentos estão em [Sugestões de IA](docs/operacao.md#sugestões-de-ia).
 
+**Pesquisa de preços.** Na Lista de Compras, o mentor autoriza a pesquisa, e a IA prepara a busca e escolhe as ofertas entre os resultados do Google Shopping, trazidos pelo [Serper](https://serper.dev). O item, as especificações e o modelo ou link vão à OpenAI, com os mesmos dados ocultados. O Serper recebe só as frases de busca e, de cada oferta escolhida, o nome do produto e da loja. Nome da startup, do mentor, quantidade e preços não são enviados, e loja, preço e link são sempre os da fonte. As chaves, o custo e o teste estão em [Sugestões de IA](docs/operacao.md#sugestões-de-ia).
+
 **Custo.** Cada pedido é cobrado na conta da OpenAI. No teste com o modelo padrão, `gpt-4o-mini`, uma seção usou em média cerca de 830 tokens de entrada e 310 de saída. Cada conta faz até 20 pedidos por hora.
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
@@ -426,7 +429,8 @@ O botão "Sugerir com IA" aparece em 16 seções do Plano de Negócios, de sumá
 - [x] Primeira entrega da Jornada Hard no app com servidor: boas-vindas, trilha, mapa e Meus documentos ([fase 10](docs/fases/fase-10-jornada-hard.md))
 - [x] Segunda entrega da Jornada Hard: equipes, acesso do mentor e administração do CriarCE ([fase 11](docs/fases/fase-11-equipes-e-mentores.md))
 - [x] Terceira entrega da Jornada Hard: envio, parecer da mentoria, avanço e selos ([fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md))
-- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: novos documentos, perguntas por trilha e plano no novo desenho
+- [x] Quarta entrega da Jornada Hard: Documento de Requisitos, Levantamento Técnico, Lista de Compras e dica do Ivo ([fase 13](docs/fases/fase-13-documentos-e-lista-de-compras.md))
+- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: perguntas por trilha e plano no novo desenho
 - [ ] Retenção de versões e troca da chave mestra ([#46](https://github.com/ayslans/criarce-plano-de-negocios/issues/46), [#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47), [#48](https://github.com/ayslans/criarce-plano-de-negocios/issues/48), [#49](https://github.com/ayslans/criarce-plano-de-negocios/issues/49))
 - [ ] Refinamento do Simples Nacional e do Fator R ([#78](https://github.com/ayslans/criarce-plano-de-negocios/issues/78), [#79](https://github.com/ayslans/criarce-plano-de-negocios/issues/79), [#80](https://github.com/ayslans/criarce-plano-de-negocios/issues/80), [#81](https://github.com/ayslans/criarce-plano-de-negocios/issues/81))
 - [ ] Revisão de acessibilidade, responsividade e desempenho ([#41](https://github.com/ayslans/criarce-plano-de-negocios/issues/41))
@@ -435,7 +439,7 @@ A lista completa está nas [issues abertas][issues-url].
 
 ### Limitações conhecidas
 
-- **Aviso ao mentor:** ele encontra os documentos recebidos em Avaliações, e ainda não há e-mail que o avise. A equipe da startup recebe um e-mail por parecer, com o [envio configurado](docs/operacao.md#login-com-e-mail).
+- **Aviso ao mentor:** ele encontra os documentos recebidos em Avaliações, e ainda não há e-mail que o avise. A equipe da startup recebe um e-mail por parecer e por lista enviada, com o [envio configurado](docs/operacao.md#login-com-e-mail).
 - **Volta à mesma equipe:** quem sai e entra de novo leva outra vez o plano que tinha guardado, e a equipe vê dois planos com o mesmo nome.
 - **Versões sem prazo de retenção:** no banco, cada salvamento automático grava uma versão completa e cifrada do plano, e nenhuma é apagada. O banco cresce com o uso.
 - **Chave mestra sem troca:** ainda não há comando para substituí-la. Proteja o arquivo e o backup dele.

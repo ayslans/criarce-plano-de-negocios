@@ -89,7 +89,7 @@ export function TelaListaCompras({ envios, exemplo }: { envios: [Envio, ...Envio
                       {totalDeItens(length)}, por {de}
                     </p>
                   </div>
-                  <Button variant="outline" className="min-h-11" aria-label={`Ver a lista de ${formatarDataExtenso(data)}`} disabled={data === enviadaEm} focusableWhenDisabled onClick={() => abrir(data)}>
+                  <Button variant="outline" className="min-h-11" aria-label={`Ver lista de ${formatarDataExtenso(data)}`} disabled={data === enviadaEm} focusableWhenDisabled onClick={() => abrir(data)}>
                     Ver lista
                   </Button>
                 </li>

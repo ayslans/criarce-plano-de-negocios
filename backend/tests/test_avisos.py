@@ -10,7 +10,10 @@ from uuid import UUID
 import httpx
 import pytest
 from conftest import Cliente, Con, Externo, Subir, app_de, sair_da_equipe
-from test_documentos import Equipe, completo, dar_parecer, ler_do_mentor, pedir_envio
+from lista.test_lista import enviar, gravar, item
+from lista.test_pesquisa import BUSCA, _FakeLLM, _FakeSerper, achado
+from lista.test_rota_precos import consentir, pesquisar, usar
+from test_documentos import Equipe, completo, dar_parecer, editar, ler_do_mentor, pedir_envio
 from test_documentos import equipe as equipe  # noqa: PLC0414
 
 from criarce.banco import Pool
@@ -204,6 +207,49 @@ async def test_nada_vaza(
     # A busca encontra o que está em texto claro.
     assert await achados(con, "parecer.registrar") != []
     assert await achados(con, "Prado") == ["public.users"]
+
+
+async def test_nada_vaza_dos_documentos_de_texto_nem_da_lista(
+    avisada: Equipe,
+    login: ConfigLogin,
+    con: Con,
+    pool: Pool,
+    http: httpx.AsyncClient,
+    externo: Externo,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    da_secao, do_item, da_oferta = "marca-da-secao-41bd", "marca-do-item-8e02", "marca-da-oferta-c65f"
+    caplog.set_level("DEBUG")
+    ana = avisada.ana[0]
+    texto = await editar(ana, await completo(ana, tipo="requisitos"), da_secao, "requisitos")
+    assert (await pedir_envio(ana, None, texto.json()["versao"], tipo="requisitos")).status_code == 201
+    assert (await editar(ana, (None, texto.json()["versao"]), da_secao * 2, "requisitos")).status_code == 409
+    assert (await dar_parecer(avisada, tipo="requisitos", orientacao=da_secao)).status_code == 201
+
+    busca = {**BUSCA, "consultas": [do_item]}
+    serper = _FakeSerper([achado("Alfa", 20, da_oferta)], httpx.Response(500, text=da_oferta))
+    usar(avisada, _FakeLLM(busca, {"escolhidos": [0]}), serper)
+    await consentir(avisada)
+    sensor = item(do_item, especificacoes=do_item, referencia=do_item)
+    assert (await gravar(avisada, None, sensor)).status_code == 200
+    assert da_oferta in (await pesquisar(avisada, sensor["id"])).text
+    assert (await pesquisar(avisada, sensor["id"])).status_code == 502
+    assert (await gravar(avisada, 3, sensor, item(do_item))).status_code == 200
+    assert (await gravar(avisada, 1, sensor)).status_code == 409
+    assert (await enviar(avisada, 4)).status_code == 201
+    assert (await enviar(avisada, 5)).status_code == 409
+
+    externo.respostas = [recusado("rate_limit_exceeded", 429)]
+    while await processar_um(pool, http, login):
+        pass
+    await vencer(con)
+    while await processar_um(pool, http, login):
+        pass
+    emails = "".join(p.content.decode() for p in externo.pedidos)
+    assert "parecer" in emails and "ista de " in emails
+    for marca in (da_secao, do_item, da_oferta):
+        assert await achados(con, marca) == [], marca
+        assert marca not in caplog.text + emails, marca
 
 
 async def test_duas_replicas_ao_mesmo_tempo_enviam_uma_vez(

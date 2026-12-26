@@ -65,6 +65,8 @@ export function ItemDaLista({ numero, item, salvo, soLeitura, conferir, exemplo,
     return item.ofertasSairam && "As ofertas saíram porque o item mudou. Pesquise de novo quando quiser."
   }
 
+  const acao = salvo?.pesquisadoEm ? "Pesquisar de novo" : "Pesquisar preços"
+
   return (
     <section aria-labelledby={`titulo-${item.id}`} className="flex min-w-0 flex-col gap-4 rounded-card border border-borda bg-superficie p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -120,12 +122,12 @@ export function ItemDaLista({ numero, item, salvo, soLeitura, conferir, exemplo,
         <Button
           variant="outline"
           className="min-h-11 self-start aria-disabled:opacity-50"
-          aria-label={`${salvo?.pesquisadoEm ? "Pesquisar preços de novo" : "Pesquisar preços"}: ${nome || `item ${numero}`}`}
+          aria-label={`${acao}: ${nome || `item ${numero}`}`}
           disabled={ocupada}
           focusableWhenDisabled
           onClick={(evento) => pesquisar(evento.currentTarget)}
         >
-          {salvo?.pesquisadoEm ? "Pesquisar de novo" : "Pesquisar preços"}
+          {acao}
         </Button>
       )}
     </section>
