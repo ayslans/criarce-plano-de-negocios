@@ -28,9 +28,9 @@ Tabelas, gráficos e indicadores ficam nos componentes Tabela, Grafico e CartaoI
 **Toque e teclado**
 - Cada aba mede pelo menos `alvo-toque`. Um toque troca o conteúdo.
 - Só a aba atual entra na ordem do Tab. As setas esquerda e direita passam de uma aba a outra e já mostram o conteúdo. Home e End vão à primeira e à última.
-- Do conteúdo, Shift+Tab volta para a aba atual.
+- Do conteúdo, Shift+Tab volta para a aba atual. Se o conteúdo não tiver campo ou botão, o próprio painel recebe o foco, com `tabindex="0"`.
 
 **Celular e leitor de tela**
-- As abas quebram em mais de uma linha e ficam todas à vista. Não há rolagem lateral nem aba escondida. Em 360 px, os cinco anos ocupam duas linhas.
+- As abas quebram em mais de uma linha e ficam todas à vista. Não há rolagem lateral nem aba escondida. Em 360 px, os cinco anos ocupam três linhas. No limite da regra, seis abas de duas palavras ficam uma por linha, como uma lista, sem nada cortado.
 - O leitor de tela anuncia "Ano 1, aba, selecionada, 1 de 5".
 - Use abas para até seis partes do mesmo tipo, com rótulos de até duas palavras. Mais do que isso pede outra organização da tela.

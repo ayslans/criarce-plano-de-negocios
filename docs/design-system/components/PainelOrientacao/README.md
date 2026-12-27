@@ -1,4 +1,4 @@
-Mostra a orientação "(i)" de uma seção dentro da própria seção. Evolui `src/components/shared/BotaoOrientacao.tsx` e o cabeçalho de `src/components/shared/CartaoSecao.tsx`. A dica do Ivo continua em `src/components/shared/DicaDoIvo.tsx`, com o Personagem.
+Mostra a orientação "(i)" de uma seção dentro da própria seção. Evolui `src/components/shared/BotaoOrientacao.tsx` e o cabeçalho de `src/components/shared/CartaoSecao.tsx`. A dica do Ivo continua em `src/components/shared/DicaDoIvo.tsx`, com o Personagem. O inventário completo do que as telas do plano usam hoje está no README de Abas.
 
 **O que muda em relação ao app**
 - Hoje o painel flutua sobre a tela, abre ao passar o mouse e calcula se cabe acima ou abaixo do botão. Pode cobrir o Ivo, os campos e as barras fixas.
@@ -11,8 +11,8 @@ Mostra a orientação "(i)" de uma seção dentro da própria seção. Evolui `s
 - O Ivo, quando a seção tem a dica, fica no fim da seção, depois dos campos. Painel e Ivo ocupam lugares fixos e diferentes da mesma seção.
 
 **Estados**
-- Fechado: o "(i)" aparece em `texto-suave`, sem contorno, com `aria-expanded="false"`.
-- Aberto: o "(i)" ganha contorno `borda` e fundo `superficie-elevada`, com `aria-expanded="true"`, e o painel fica à vista.
+- Fechado: o "(i)" aparece em `texto-suave`, sem contorno, com `aria-expanded="false"`. O painel sai da página e o botão fica sem `aria-controls`.
+- Aberto: o "(i)" ganha contorno `borda` e fundo `superficie-elevada`, com `aria-expanded="true"` e `aria-controls` apontando para o painel, que fica à vista.
 - Foco: contorno `foco` no "(i)" e no "Fechar".
 - Telas só de leitura, como DRE e indicadores, usam "Como ler" e não têm dica do Ivo.
 
@@ -28,5 +28,6 @@ Mostra a orientação "(i)" de uma seção dentro da própria seção. Evolui `s
 - O painel é uma região com `aria-labelledby` no próprio título. A lista usa `dl`, com o campo em `dt` e a orientação e o exemplo em `dd`.
 - O texto do exemplo começa com "Exemplo:".
 - No celular, o painel ocupa a largura da seção, sem rolagem própria, e o Ivo segue no tamanho mini.
-- A frase do topo da tela, de `DicaOrientacao`, deixa de falar em passar o mouse. Proposta, a confirmar com o CriarCE: "Toque ou clique nos ícones (i) ao lado de cada seção para ver orientações e exemplos de preenchimento."
+- A frase do topo da tela, de `DicaOrientacao`, perde a variante "Passe o mouse". Vale em todos os aparelhos a variante de toque que o app já tem: "Toque nos ícones (i) ao lado de cada seção para ver orientações e exemplos de preenchimento."
+- Com uma lista longa, como os sete campos de Promoção, o painel cresce no fluxo e empurra os campos para baixo, sem rolagem própria. "Fechar" fica no topo, ao lado do título do painel, e o "(i)" continua acima dele.
 - Na impressão, o "(i)" e o painel não aparecem.

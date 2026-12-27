@@ -19,7 +19,7 @@ Uma seção de documento com a dica do Ivo. Proposta de evolução das telas atu
 
 ## Navegação entre etapas do Plano de Negócios
 
-Desenho da entrega 6. Evolui `src/components/layout/Sidebar.tsx`, `MenuMovel.tsx`, `WizardNavigation.tsx` e `src/components/shared/SaveStatus.tsx`, montados em `AppShell.tsx`. A orientação "(i)" de cada seção está no componente PainelOrientacao.
+Desenho da entrega 6. Evolui `src/components/layout/Sidebar.tsx`, `MenuMovel.tsx`, `WizardNavigation.tsx` e `src/components/shared/SaveStatus.tsx`, montados em `AppShell.tsx`. O inventário completo do que as telas do plano usam hoje está no README de Abas. A orientação "(i)" de cada seção está no componente PainelOrientacao.
 
 **Menu de etapas**
 - A partir de 1024 px, o menu fica à esquerda, com 256 px, fundo `superficie` e contorno `borda` à direita. Abaixo disso, ele sai, e o botão "Abrir menu" aparece no início da barra superior.
@@ -57,5 +57,10 @@ Desenho da entrega 6. Evolui `src/components/layout/Sidebar.tsx`, `MenuMovel.tsx
 | Conflito | "Não salvo, escolha o texto" | `negativo`, peso 600 |
 
 - O texto diz a situação, e a cor só reforça. Erro e conflito usam o ícone de alerta, e as demais, a nuvem.
-- Só a situação fica em `role="status"`. O tempo decorrido, "há 2 min", fica fora da região anunciada e muda a cada minuto. Hoje o app atualiza o texto a cada segundo dentro da região, e o leitor de tela pode repetir o aviso.
+- A tela tem uma só região `role="status"`, cujo texto muda com a situação. A prévia repete o papel em cada exemplo só para mostrar as cinco situações lado a lado.
+- Só a situação fica na região. O tempo decorrido fica fora dela e muda a cada minuto: "há menos de 1 min" no primeiro minuto, depois "há 2 min", "há 1 h". Hoje o app mostra segundos e atualiza o texto a cada segundo dentro da região, e o leitor de tela pode repetir o aviso.
+- A aprovar: anunciar Erro e Conflito de forma assertiva, com `aria-live="assertive"` na mesma região enquanto durar a falha, porque a pessoa precisa saber logo que o texto não foi salvo.
 - Uma falha ao salvar nunca apaga o que a pessoa digitou.
+
+**Prévia**
+- As molduras de 360 px usam container query: o `.jh-plano` muda de layout pela própria largura, e não pela da tela. Assim, a moldura mostra o celular dentro de uma prévia larga. No app, valem os pontos de quebra `lg` do Tailwind, equivalentes a 1024 px de tela.
