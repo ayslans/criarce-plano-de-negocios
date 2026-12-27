@@ -11,8 +11,15 @@ export type Pendencia = { codigo: string; tela: string; pendencias: string[] }
  *   (algum produto ou serviço) e custos (algum custo fixo informado, nomeado ou em "outros").
  */
 
-const nomeDaTela = (codigo: string) =>
-  ETAPAS.flatMap((e) => e.telas).find((t) => t.codigo.startsWith(codigo))?.nome ?? codigo
+const telaDe = (codigo: string) => ETAPAS.flatMap((e) => e.telas).find((t) => t.codigo.startsWith(codigo))
+const nomeDaTela = (codigo: string) => telaDe(codigo)?.nome ?? codigo
+
+/** O que falta no plano, com o endereço da tela em que se resolve. */
+export const faltasDoPlano = (plano: BusinessPlan) =>
+  verificarCompletude(plano).map(({ codigo, tela, pendencias }) => ({
+    nome: `${tela}: ${pendencias.join(", ")}`,
+    href: `/planos/${plano.id}/${telaDe(codigo)?.slug}`,
+  }))
 
 const temInvestimento = ({ investimentoFixo }: BusinessPlan["financeiro"]) =>
   Object.values(investimentoFixo).some((grupo) => grupo.itens.length > 0)

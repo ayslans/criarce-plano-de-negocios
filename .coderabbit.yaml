@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: pt-BR
+reviews:
+  auto_review:
+    # Inclui os PRs empilhados, cuja base é outro ramo em vez da main.
+    base_branches: [".*"]

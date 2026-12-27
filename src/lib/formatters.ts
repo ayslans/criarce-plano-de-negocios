@@ -8,11 +8,29 @@ export const formatarPercentual = (v: number | null, casas = 2) =>
     ? "n/d"
     : new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: casas, maximumFractionDigits: casas }).format(v)
 
+/** O dia escrito não passa pelo fuso. Um instante vira o dia de quem lê, como em `formatarDataExtenso`. */
 export const formatarData = (d: Date | string) => {
-  const iso = typeof d === "string" ? /^(\d{4})-(\d{2})-(\d{2})/.exec(d) : null
+  const iso = typeof d === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(d) : null
   if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`
   return dataBR.format(typeof d === "string" ? new Date(d) : d)
 }
+
+const dataExtenso = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" })
+
+/** "2027-01-15" vira "15 de janeiro de 2027", sem passar pelo fuso. Um instante (`Date` ou com horário) vira o dia de quem lê. */
+export const formatarDataExtenso = (data: Date | string) => {
+  if (data instanceof Date || data.includes("T")) return dataExtenso.format(new Date(data))
+  const [ano, mes, dia] = data.split("-").map(Number)
+  return dataExtenso.format(new Date(ano, mes - 1, dia))
+}
+
+const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" })
+
+/** "5 de janeiro de 2027, 14:30", no fuso de quem lê. */
+export const formatarDataHora = (instante: string) => `${formatarDataExtenso(instante)}, ${hora.format(new Date(instante))}`
+
+/** O dia é o do Ceará, como no servidor. O formato sueco é AAAA-MM-DD. */
+export const hojeNoCeara = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Fortaleza" }).format()
 
 const FORMATO_BR = /^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/
 

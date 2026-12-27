@@ -1,6 +1,7 @@
 "use client"
 
 import { get, useFormContext, type FieldValues } from "react-hook-form"
+import { useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { cn } from "@/lib/utils"
 
 export type OpcaoCampo = { valor: string; rotulo: string }
@@ -9,7 +10,7 @@ export type CampoDef = {
   nome: string
   rotulo: string
   ajuda?: string
-  tipo?: "linha" | "area" | "selecao" | "data"
+  tipo?: "linha" | "area" | "selecao" | "data" | "telefone" | "confirmacao"
   opcoes?: readonly OpcaoCampo[]
   /** Seleções obrigatórias (sem valor nulo no schema) não oferecem a opção em branco. */
   semOpcaoVazia?: boolean
@@ -19,19 +20,47 @@ export type CampoDef = {
 
 type Props = CampoDef & { rotuloOculto?: boolean; tabIndex?: number }
 
-const estiloControle = cn(
+/** Só para leitura: sem fundo e com contorno tracejado. O texto fica na cor plena. */
+export const estiloLeitura =
+  "disabled:border-dashed disabled:bg-transparent disabled:opacity-100 [&[readonly]]:border-dashed [&[readonly]]:bg-transparent"
+
+/** Caixas e opções só para leitura: o navegador as apaga. O sinal é texto, porque o fundo não sai na impressão. */
+export const estiloMarcaLeitura =
+  "disabled:grid disabled:shrink-0 disabled:appearance-none disabled:place-content-center disabled:border disabled:border-dashed disabled:border-borda disabled:text-xs disabled:leading-none disabled:font-bold disabled:text-texto disabled:checked:before:content-['✓']"
+
+export const estiloControle = cn(
   "min-h-11 w-full rounded-lg border border-borda bg-superficie-elevada px-3 py-2 text-base text-texto",
   "transition-colors duration-150 ease-padrao motion-reduce:transition-none",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco",
   "aria-invalid:border-negativo",
+  estiloLeitura,
 )
 
 export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = [], semOpcaoVazia = false, rotuloOculto = false, tabIndex, list }: Props) {
   const { register, formState } = useFormContext<FieldValues>()
+  const leitura = useSomenteLeitura()
   const id = `campo-${nome.replaceAll(".", "-")}`
   const erro = (get(formState.errors, nome) as { message?: string } | undefined)?.message
   const descricoes = [ajuda && `${id}-ajuda`, erro && `${id}-erro`].filter(Boolean).join(" ") || undefined
   const comum = { id, tabIndex, "aria-invalid": Boolean(erro), "aria-describedby": descricoes, className: estiloControle }
+
+  const mensagem = erro && (
+    <p id={`${id}-erro`} role="alert" className="text-sm text-negativo">
+      {erro}
+    </p>
+  )
+
+  // Na confirmação, o rótulo envolve a caixa: o alvo de toque é a linha inteira.
+  if (tipo === "confirmacao")
+    return (
+      <div className="flex flex-col gap-1.5">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-texto">
+          <input type="checkbox" id={id} tabIndex={tabIndex} aria-invalid={Boolean(erro)} aria-describedby={descricoes} className={cn("size-5 accent-acao", estiloMarcaLeitura)} {...register(nome)} disabled={leitura} />
+          {rotulo}
+        </label>
+        {mensagem}
+      </div>
+    )
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -43,11 +72,13 @@ export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = 
           {ajuda}
         </p>
       )}
-      {tipo === "area" && <textarea rows={3} {...comum} {...register(nome)} />}
-      {tipo === "linha" && <input type="text" list={list} {...comum} {...register(nome)} />}
-      {tipo === "data" && <input type="date" {...comum} {...register(nome)} />}
+      {/* Só para leitura, mostra o texto inteiro. */}
+      {tipo === "area" && <textarea rows={3} {...comum} {...register(nome)} readOnly={leitura} className={cn(estiloControle, "[&[readonly]]:field-sizing-content [&[readonly]]:min-h-[5.625rem]")} />}
+      {tipo === "linha" && <input type="text" list={leitura ? undefined : list} {...comum} {...register(nome)} readOnly={leitura} />}
+      {tipo === "telefone" && <input type="tel" autoComplete="tel-national" {...comum} {...register(nome)} readOnly={leitura} />}
+      {tipo === "data" && <input type="date" {...comum} {...register(nome)} readOnly={leitura} />}
       {tipo === "selecao" && (
-        <select {...comum} {...register(nome, { setValueAs: (v: string) => (v === "" ? null : v) })}>
+        <select {...comum} {...register(nome, { setValueAs: (v: string) => (v === "" ? null : v) })} disabled={leitura}>
           {!semOpcaoVazia && <option value="">Selecione</option>}
           {opcoes.map((o) => (
             <option key={o.valor} value={o.valor}>
@@ -56,11 +87,7 @@ export function CampoFormulario({ nome, rotulo, ajuda, tipo = "linha", opcoes = 
           ))}
         </select>
       )}
-      {erro && (
-        <p id={`${id}-erro`} role="alert" className="text-sm text-negativo">
-          {erro}
-        </p>
-      )}
+      {mensagem}
     </div>
   )
 }

@@ -8,3 +8,10 @@ next-env.d.ts
 !.env.example
 
 out/
+
+# Python (backend/)
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/

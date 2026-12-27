@@ -1,0 +1,747 @@
+{
+  "versaoConsentimento": 2,
+  "blocos": {
+    "sumario": {
+      "secao": "sumario",
+      "titulo": "Visão geral do negócio",
+      "finalidade": "Apresenta o negócio em poucos minutos de leitura. Você pode escrever uma versão inicial agora e revisar quando terminar as outras etapas.",
+      "campos": [
+        {
+          "id": "resumoNegocio",
+          "rotulo": "Resumo do negócio (obrigatório)",
+          "orientacao": "Responda em três a cinco frases: o que você vende, para quem, que problema resolve e o que o diferencia dos concorrentes.",
+          "lista": false
+        },
+        {
+          "id": "setor",
+          "rotulo": "Setor de atividade",
+          "orientacao": "Indique o setor (indústria, comércio, serviços ou agropecuária) e o ramo dentro dele.",
+          "lista": false
+        }
+      ]
+    },
+    "forcas": {
+      "secao": "fofa",
+      "titulo": "Forças",
+      "finalidade": "Reconhece as vantagens que já existem dentro do negócio e dependem de você.",
+      "campos": [
+        {
+          "id": "forcas",
+          "rotulo": "Forças",
+          "orientacao": "Adicione um item por vantagem, em uma frase curta. Pergunte-se: o que fazemos melhor do que os concorrentes? Que conhecimento, parceria ou recurso já temos?",
+          "lista": true
+        }
+      ]
+    },
+    "fraquezas": {
+      "secao": "fofa",
+      "titulo": "Fraquezas",
+      "finalidade": "Mostra o que precisa melhorar dentro do negócio, para planejar a solução.",
+      "campos": [
+        {
+          "id": "fraquezas",
+          "rotulo": "Fraquezas",
+          "orientacao": "Adicione um item por ponto a desenvolver. Pergunte-se: o que falta em equipe, dinheiro, experiência ou processo? Seja franco, pois isso orienta o apoio da incubadora.",
+          "lista": true
+        }
+      ]
+    },
+    "oportunidades": {
+      "secao": "fofa",
+      "titulo": "Oportunidades",
+      "finalidade": "Registra o que acontece fora da empresa e pode favorecer o negócio.",
+      "campos": [
+        {
+          "id": "oportunidades",
+          "rotulo": "Oportunidades",
+          "orientacao": "Adicione um item por situação externa favorável: tendências, novas regras, editais, mudanças de hábito. Se depende só de você, o lugar é em Forças.",
+          "lista": true
+        }
+      ]
+    },
+    "ameacas": {
+      "secao": "fofa",
+      "titulo": "Ameaças",
+      "finalidade": "Antecipa o que acontece fora da empresa e pode dificultar o negócio.",
+      "campos": [
+        {
+          "id": "ameacas",
+          "rotulo": "Ameaças",
+          "orientacao": "Adicione um item por risco externo: novos concorrentes, alta de custos, dependência de importação, mudanças nas regras. Se está sob o seu controle, o lugar é em Fraquezas.",
+          "lista": true
+        }
+      ]
+    },
+    "produto": {
+      "secao": "marketing",
+      "titulo": "Produto",
+      "finalidade": "Descreve o valor que o cliente recebe e como ele se compara ao que já existe no mercado. Responda aos aspectos que se aplicam e deixe os demais em branco.",
+      "campos": [
+        {
+          "id": "produto.qualidade.descricao",
+          "rotulo": "Qualidade",
+          "orientacao": "Fale de durabilidade, resistência e confiabilidade, com números se tiver.",
+          "lista": false
+        },
+        {
+          "id": "produto.imagem.descricao",
+          "rotulo": "Imagem",
+          "orientacao": "Descreva marca, embalagem e a impressão que o produto deve passar.",
+          "lista": false
+        },
+        {
+          "id": "produto.inovacao.descricao",
+          "rotulo": "Inovação",
+          "orientacao": "Diga o que o seu produto tem que os outros ainda não oferecem.",
+          "lista": false
+        },
+        {
+          "id": "produto.informacao.descricao",
+          "rotulo": "Informação",
+          "orientacao": "Conte que informações ajudam o cliente a decidir e como ele as recebe.",
+          "lista": false
+        },
+        {
+          "id": "produto.garantia.descricao",
+          "rotulo": "Garantia",
+          "orientacao": "Explique como o cliente corre menos risco: prazo, troca, teste ou devolução.",
+          "lista": false
+        },
+        {
+          "id": "produto.conveniencia.descricao",
+          "rotulo": "Conveniência",
+          "orientacao": "Mostre como você economiza tempo e esforço do cliente.",
+          "lista": false
+        },
+        {
+          "id": "produto.servicos.descricao",
+          "rotulo": "Serviços",
+          "orientacao": "Liste os serviços que acompanham o produto, como entrega, instalação e suporte.",
+          "lista": false
+        },
+        {
+          "id": "produto.outros.descricao",
+          "rotulo": "Outros",
+          "orientacao": "Registre qualquer outro valor percebido pelo cliente.",
+          "lista": false
+        }
+      ]
+    },
+    "promocao": {
+      "secao": "marketing",
+      "titulo": "Promoção",
+      "finalidade": "Planeja as ações que despertam interesse e aceleram a venda. Preencha só as que pretende fazer, dizendo o que, quando e para quem.",
+      "campos": [
+        {
+          "id": "promocao.concursos",
+          "rotulo": "Concursos e sorteios",
+          "orientacao": "Descreva o prêmio e como participar. Verifique antes se a ação exige autorização.",
+          "lista": false
+        },
+        {
+          "id": "promocao.liquidacoes",
+          "rotulo": "Liquidações",
+          "orientacao": "Diga o desconto, o período e o motivo.",
+          "lista": false
+        },
+        {
+          "id": "promocao.cartoes",
+          "rotulo": "Cartões de fidelidade",
+          "orientacao": "Explique o benefício de quem volta a comprar.",
+          "lista": false
+        },
+        {
+          "id": "promocao.brindes",
+          "rotulo": "Brindes",
+          "orientacao": "Diga o item e em que situação o cliente ganha.",
+          "lista": false
+        },
+        {
+          "id": "promocao.eventos",
+          "rotulo": "Eventos",
+          "orientacao": "Liste feiras, demonstrações e visitas, com data aproximada.",
+          "lista": false
+        },
+        {
+          "id": "promocao.parcerias",
+          "rotulo": "Parcerias",
+          "orientacao": "Cite quem pode indicar ou vender com você e o que cada lado ganha.",
+          "lista": false
+        },
+        {
+          "id": "promocao.outros",
+          "rotulo": "Outras ações de promoção",
+          "orientacao": "Registre ideias que não cabem nos campos anteriores.",
+          "lista": false
+        }
+      ]
+    },
+    "comunicacao": {
+      "secao": "marketing",
+      "titulo": "Comunicação",
+      "finalidade": "Define o que dizer, para quem e por quais meios. Preencha só os meios que pretende usar e deixe os demais em branco.",
+      "campos": [
+        {
+          "id": "comunicacao.objetivoMensagem",
+          "rotulo": "Objetivo da mensagem",
+          "orientacao": "Complete a frase: \"depois de ver a nossa mensagem, o cliente deve entender que...\".",
+          "lista": false
+        },
+        {
+          "id": "comunicacao.publico",
+          "rotulo": "Público a atingir",
+          "orientacao": "Diga quem precisa receber a mensagem: consumidor final, empresas, revendedores ou representantes.",
+          "lista": false
+        },
+        {
+          "id": "comunicacao.panfletos",
+          "rotulo": "Panfletos e cartazes",
+          "orientacao": "Informe onde, quantos e com que frequência.",
+          "lista": false
+        },
+        {
+          "id": "comunicacao.internet",
+          "rotulo": "Internet e redes sociais",
+          "orientacao": "Cite os canais, o tipo de conteúdo e a frequência.",
+          "lista": false
+        },
+        {
+          "id": "comunicacao.catalogos",
+          "rotulo": "Catálogos",
+          "orientacao": "Diga se será impresso ou digital e quem recebe.",
+          "lista": false
+        },
+        {
+          "id": "comunicacao.radioTv",
+          "rotulo": "Rádio e televisão",
+          "orientacao": "Informe o veículo, o horário e o período.",
+          "lista": false
+        },
+        {
+          "id": "comunicacao.outdoor",
+          "rotulo": "Outdoor e placas",
+          "orientacao": "Diga o local e por quanto tempo.",
+          "lista": false
+        },
+        {
+          "id": "comunicacao.revistaJornal",
+          "rotulo": "Revistas e jornais",
+          "orientacao": "Cite a publicação e a frequência.",
+          "lista": false
+        },
+        {
+          "id": "comunicacao.outros",
+          "rotulo": "Outros meios",
+          "orientacao": "Registre qualquer outro meio previsto.",
+          "lista": false
+        }
+      ]
+    },
+    "distribuicao": {
+      "secao": "marketing",
+      "titulo": "Distribuição",
+      "finalidade": "Mostra como o produto chega ao cliente e avalia o ponto comercial. Se o negócio não terá ponto físico, responda aos canais e deixe os campos do ponto em branco.",
+      "campos": [
+        {
+          "id": "distribuicao.outrosCanais",
+          "rotulo": "Outros canais",
+          "orientacao": "Descreva canais que não estão na lista.",
+          "lista": false
+        },
+        {
+          "id": "distribuicao.visibilidade",
+          "rotulo": "Visibilidade do ponto",
+          "orientacao": "Responda: é fácil localizar? Há algo que esconda a fachada?",
+          "lista": false
+        },
+        {
+          "id": "distribuicao.acessibilidade",
+          "rotulo": "Acesso ao ponto",
+          "orientacao": "Observe estacionamento, transporte, degraus e rampas para pessoas com deficiência.",
+          "lista": false
+        },
+        {
+          "id": "distribuicao.fluxo",
+          "rotulo": "Fluxo de pessoas",
+          "orientacao": "Conte quantas pessoas passam em horários diferentes e anote quando há mais movimento.",
+          "lista": false
+        },
+        {
+          "id": "distribuicao.concorrencia",
+          "rotulo": "Concorrência próxima",
+          "orientacao": "Liste os concorrentes por perto e diga se atrapalham ou atraem público.",
+          "lista": false
+        },
+        {
+          "id": "distribuicao.estrategiaDestaque",
+          "rotulo": "Estratégia para se destacar",
+          "orientacao": "Diga o que fará o cliente notar e escolher o seu ponto.",
+          "lista": false
+        }
+      ]
+    },
+    "forcaVendas": {
+      "secao": "marketing",
+      "titulo": "Força de vendas",
+      "finalidade": "Planeja quem vende, como é pago e como se prepara. Se os próprios sócios venderem no início, descreva como farão isso.",
+      "campos": [
+        {
+          "id": "forcaVendas.perfil",
+          "rotulo": "Perfil dos vendedores",
+          "orientacao": "Descreva experiência, conhecimento do produto e jeito de atender.",
+          "lista": false
+        },
+        {
+          "id": "forcaVendas.organizacao",
+          "rotulo": "Organização da equipe",
+          "orientacao": "Informe quantas pessoas, a região ou carteira de cada uma e quem acompanha os resultados.",
+          "lista": false
+        },
+        {
+          "id": "forcaVendas.treinamentos",
+          "rotulo": "Treinamentos",
+          "orientacao": "Liste o que a equipe precisa aprender sobre produto e vendas, e quando.",
+          "lista": false
+        },
+        {
+          "id": "forcaVendas.aptidoes",
+          "rotulo": "Aptidões necessárias",
+          "orientacao": "Cite as habilidades indispensáveis para a função.",
+          "lista": false
+        }
+      ]
+    },
+    "processo": {
+      "secao": "operacional",
+      "titulo": "Processo operacional",
+      "finalidade": "Mostra se o negócio consegue produzir e atender o que pretende vender.",
+      "campos": [
+        {
+          "id": "capacidadeMaxima",
+          "rotulo": "Capacidade máxima de produção ou atendimento",
+          "orientacao": "Calcule: quantas unidades ou clientes cada pessoa atende por dia, vezes pessoas, vezes dias de trabalho.",
+          "lista": false
+        },
+        {
+          "id": "volumeInicial",
+          "rotulo": "Volume inicial esperado",
+          "orientacao": "Informe quanto pretende entregar nos primeiros meses. Deve ser menor que a capacidade e combinar com as quantidades da tela Faturamento.",
+          "lista": false
+        },
+        {
+          "id": "estoquesIniciais",
+          "rotulo": "Estoques iniciais",
+          "orientacao": "Liste os materiais necessários para abrir e a quantidade de cada um. O valor total entra em Prazos e estoques.",
+          "lista": false
+        }
+      ]
+    },
+    "layout": {
+      "secao": "operacional",
+      "titulo": "Layout",
+      "finalidade": "Organiza o espaço para o trabalho fluir com segurança e conforto. Imagine o caminho do material, da chegada até a entrega.",
+      "campos": [
+        {
+          "id": "layout.fluxos",
+          "rotulo": "Fluxos de pessoas, materiais e produtos",
+          "orientacao": "Descreva o passo a passo, na ordem em que acontece.",
+          "lista": false
+        },
+        {
+          "id": "layout.espacoUtil",
+          "rotulo": "Espaço útil",
+          "orientacao": "Informe a área em metros quadrados e como será dividida.",
+          "lista": false
+        },
+        {
+          "id": "layout.disposicaoPostos",
+          "rotulo": "Disposição dos postos de trabalho",
+          "orientacao": "Diga onde fica cada atividade e o que precisa estar perto.",
+          "lista": false
+        },
+        {
+          "id": "layout.movimentacao",
+          "rotulo": "Movimentação de pessoas e materiais",
+          "orientacao": "Explique como equipe, clientes e mercadorias circulam sem se cruzar.",
+          "lista": false
+        },
+        {
+          "id": "layout.ambiente",
+          "rotulo": "Ambiente",
+          "orientacao": "Comente iluminação, ventilação, ruído e temperatura, e como isso favorece o trabalho.",
+          "lista": false
+        },
+        {
+          "id": "layout.conforto",
+          "rotulo": "Conforto e acessibilidade",
+          "orientacao": "Diga como recebe bem clientes, equipe e pessoas com deficiência.",
+          "lista": false
+        },
+        {
+          "id": "layout.areasRestritas",
+          "rotulo": "Áreas restritas",
+          "orientacao": "Liste os espaços de acesso limitado e quem pode entrar.",
+          "lista": false
+        }
+      ]
+    },
+    "necessidades": {
+      "secao": "mercado",
+      "titulo": "Necessidades que o produto atende",
+      "finalidade": "Verifica se existe um problema real e se o produto o resolve. Se puder, converse com possíveis clientes antes de responder.",
+      "campos": [
+        {
+          "id": "necessidades.necessidadesClientes",
+          "rotulo": "Necessidades e desejos dos clientes",
+          "orientacao": "Descreva o problema do ponto de vista do cliente, sem citar o seu produto.",
+          "lista": false
+        },
+        {
+          "id": "necessidades.descricaoProdutoServico",
+          "rotulo": "Produto ou serviço oferecido",
+          "orientacao": "Explique o que é, como funciona e o que está incluído, em palavras simples.",
+          "lista": false
+        }
+      ]
+    },
+    "segmentacao": {
+      "secao": "mercado",
+      "titulo": "Segmentação de mercado",
+      "finalidade": "Define o grupo de clientes em que vale concentrar esforço. Evite responder \"todo mundo\": quanto mais claro o grupo, mais fácil vender.",
+      "campos": [
+        {
+          "id": "segmentacao.geografica",
+          "rotulo": "Segmentação geográfica",
+          "orientacao": "Liste bairros, cidades ou regiões onde vai vender primeiro.",
+          "lista": false
+        },
+        {
+          "id": "segmentacao.demografica",
+          "rotulo": "Segmentação demográfica",
+          "orientacao": "Informe idade, renda, escolaridade e ocupação do público.",
+          "lista": false
+        },
+        {
+          "id": "segmentacao.cultural",
+          "rotulo": "Segmentação cultural",
+          "orientacao": "Cite hábitos, crenças e tradições que influenciam a compra.",
+          "lista": false
+        },
+        {
+          "id": "segmentacao.psicografica",
+          "rotulo": "Segmentação psicográfica",
+          "orientacao": "Descreva estilo de vida, valores e preocupações.",
+          "lista": false
+        },
+        {
+          "id": "segmentacao.organizacional",
+          "rotulo": "Segmentação organizacional",
+          "orientacao": "Se vender para empresas, diga o porte, o setor e se são atacado ou varejo. Se só vender para pessoas, escreva \"não se aplica\".",
+          "lista": false
+        }
+      ]
+    },
+    "consumidoresPf": {
+      "secao": "mercado",
+      "titulo": "Consumidores pessoa física",
+      "finalidade": "Traça o perfil de quem compra para si. Responda pensando no cliente mais comum. Se só vende para empresas, deixe em branco.",
+      "campos": [
+        {
+          "id": "consumidores.pf.idade",
+          "rotulo": "Idade",
+          "orientacao": "Informe a faixa que concentra a maioria dos clientes.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.perfilFamiliar",
+          "rotulo": "Perfil familiar",
+          "orientacao": "Diga se são solteiros, casados, com filhos, e se a família participa da compra.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.posicaoProfissional",
+          "rotulo": "Posição profissional",
+          "orientacao": "Informe a ocupação e se é autônomo, empregado ou dono.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.poderAquisitivo",
+          "rotulo": "Poder aquisitivo",
+          "orientacao": "Indique a faixa de renda mensal da família.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.localResidenciaTrabalho",
+          "rotulo": "Local de residência e trabalho",
+          "orientacao": "Diga onde moram e trabalham, e a distância até você.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.comoSeInforma",
+          "rotulo": "Como se informa",
+          "orientacao": "Liste onde o cliente procura informação sobre esse tipo de produto.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.localCompra",
+          "rotulo": "Onde costuma comprar",
+          "orientacao": "Cite as lojas e os canais que usa hoje.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.importanciaConveniencia",
+          "rotulo": "Importância da conveniência",
+          "orientacao": "Diga se é alta, média ou baixa e por quê.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.beneficiosProcurados",
+          "rotulo": "Benefícios procurados",
+          "orientacao": "Liste o que o cliente espera, do mais para o menos importante.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.estrategiasComunicacao",
+          "rotulo": "Estratégias de comunicação",
+          "orientacao": "Anote como os concorrentes falam com esse cliente e o que funciona.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.criteriosDecisao",
+          "rotulo": "Critérios de decisão",
+          "orientacao": "Diga o que pesa na escolha, em ordem de importância.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.quemDecide",
+          "rotulo": "Quem decide a compra",
+          "orientacao": "Separe quem usa, quem decide, quem paga e quem influencia.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pf.regularidadeCompra",
+          "rotulo": "Regularidade de compra",
+          "orientacao": "Informe de quanto em quanto tempo compra.",
+          "lista": false
+        }
+      ]
+    },
+    "consumidoresPj": {
+      "secao": "mercado",
+      "titulo": "Consumidores pessoa jurídica",
+      "finalidade": "Traça o perfil das empresas que compram de você. Se só vende para pessoas, deixe em branco.",
+      "campos": [
+        {
+          "id": "consumidores.pj.tamanhoEmpresa",
+          "rotulo": "Tamanho da empresa",
+          "orientacao": "Informe o porte e o número aproximado de funcionários.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pj.posicaoMercado",
+          "rotulo": "Posição no mercado",
+          "orientacao": "Diga se são líderes, médias ou iniciantes, e se estão crescendo.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pj.frequenciaCompra",
+          "rotulo": "Frequência de compra",
+          "orientacao": "Informe quantas vezes compram por mês ou por ano.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pj.tomadorDecisao",
+          "rotulo": "Quem toma a decisão",
+          "orientacao": "Cite o cargo de quem decide e quem influencia.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pj.beneficiosProcurados",
+          "rotulo": "Benefícios procurados",
+          "orientacao": "Liste o que a empresa espera de um fornecedor.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pj.criteriosDecisao",
+          "rotulo": "Critérios de decisão",
+          "orientacao": "Diga o que pesa na escolha, em ordem de importância.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pj.suporteTecnico",
+          "rotulo": "Suporte técnico",
+          "orientacao": "Informe o peso dado a suporte, serviços de apoio e financiamento.",
+          "lista": false
+        },
+        {
+          "id": "consumidores.pj.canalAtendimento",
+          "rotulo": "Canal de atendimento",
+          "orientacao": "Informe como preferem ser atendidas.",
+          "lista": false
+        }
+      ]
+    }
+  },
+  "documentos": {
+    "requisitos": {
+      "objetivos": {
+        "secao": "objetivos",
+        "titulo": "Objetivos",
+        "finalidade": "Diga o que o projeto quer alcançar e para quem.",
+        "campos": [
+          {
+            "id": "objetivos",
+            "rotulo": "Objetivos",
+            "orientacao": "Escreva de um a três objetivos. Em cada um, diga quem se beneficia e como o resultado será medido.",
+            "lista": false
+          }
+        ]
+      },
+      "requisitos": {
+        "secao": "requisitos",
+        "titulo": "Requisitos",
+        "finalidade": "Liste o que o produto precisa fazer e em quais condições.",
+        "campos": [
+          {
+            "id": "requisitos",
+            "rotulo": "Requisitos",
+            "orientacao": "Um requisito por linha. Comece pelo que é indispensável e inclua condições de uso, como local, energia e conexão.",
+            "lista": false
+          }
+        ]
+      },
+      "entregas": {
+        "secao": "entregas",
+        "titulo": "Entregas",
+        "finalidade": "Descreva o que será entregue ao fim do projeto.",
+        "campos": [
+          {
+            "id": "entregas",
+            "rotulo": "Entregas",
+            "orientacao": "Liste itens que possam ser mostrados ou testados, e não atividades.",
+            "lista": false
+          }
+        ]
+      },
+      "escopoNegativo": {
+        "secao": "escopoNegativo",
+        "titulo": "Escopo negativo",
+        "finalidade": "Registre o que fica fora do projeto.",
+        "campos": [
+          {
+            "id": "escopoNegativo",
+            "rotulo": "Escopo negativo",
+            "orientacao": "Pense no que alguém poderia esperar e que não será feito agora.",
+            "lista": false
+          }
+        ]
+      },
+      "tarefas": {
+        "secao": "tarefas",
+        "titulo": "Tarefas",
+        "finalidade": "Liste os principais passos até a entrega.",
+        "campos": [
+          {
+            "id": "tarefas",
+            "rotulo": "Tarefas",
+            "orientacao": "Coloque os passos em ordem, com o prazo previsto de cada um. Prefira funções a nomes de pessoas.",
+            "lista": false
+          }
+        ]
+      },
+      "aprovacao": {
+        "secao": "aprovacao",
+        "titulo": "Aprovação",
+        "finalidade": "Explique como saber que o projeto atendeu ao esperado.",
+        "campos": [
+          {
+            "id": "aprovacao",
+            "rotulo": "Aprovação",
+            "orientacao": "Descreva o teste, a medida que precisa ser alcançada e quem confirma o resultado.",
+            "lista": false
+          }
+        ]
+      }
+    },
+    "levantamento": {
+      "contexto": {
+        "secao": "contexto",
+        "titulo": "Contexto",
+        "finalidade": "Descreva a situação de hoje e quem convive com ela.",
+        "campos": [
+          {
+            "id": "contexto",
+            "rotulo": "Contexto",
+            "orientacao": "Conte como o problema é resolvido agora e o que isso custa em tempo, dinheiro ou qualidade.",
+            "lista": false
+          }
+        ]
+      },
+      "abordagens": {
+        "secao": "abordagens",
+        "titulo": "Abordagens",
+        "finalidade": "Compare os caminhos técnicos considerados.",
+        "campos": [
+          {
+            "id": "abordagens",
+            "rotulo": "Abordagens",
+            "orientacao": "Descreva dois ou três caminhos, com a vantagem e o limite de cada um, e indique o preferido.",
+            "lista": false
+          }
+        ]
+      },
+      "dados": {
+        "secao": "dados",
+        "titulo": "Dados",
+        "finalidade": "Liste os dados que o produto coleta ou usa.",
+        "campos": [
+          {
+            "id": "dados",
+            "rotulo": "Dados",
+            "orientacao": "Para cada dado, informe a unidade, a frequência e onde ele fica guardado. Indique se algum identifica pessoas.",
+            "lista": false
+          }
+        ]
+      },
+      "sugestoes": {
+        "secao": "sugestoes",
+        "titulo": "Sugestões",
+        "finalidade": "Indique por onde começar.",
+        "campos": [
+          {
+            "id": "sugestoes",
+            "rotulo": "Sugestões",
+            "orientacao": "Escolha o menor teste que responde à maior dúvida e diga o que ele precisa mostrar.",
+            "lista": false
+          }
+        ]
+      },
+      "pontosDeAtencao": {
+        "secao": "pontosDeAtencao",
+        "titulo": "Pontos de atenção",
+        "finalidade": "Registre riscos e cuidados.",
+        "campos": [
+          {
+            "id": "pontosDeAtencao",
+            "rotulo": "Pontos de atenção",
+            "orientacao": "Para cada risco, escreva como percebê-lo cedo e o que fazer.",
+            "lista": false
+          }
+        ]
+      },
+      "pesquisar": {
+        "secao": "pesquisar",
+        "titulo": "O que pesquisar",
+        "finalidade": "Anote as dúvidas que ainda faltam responder.",
+        "campos": [
+          {
+            "id": "pesquisar",
+            "rotulo": "O que pesquisar",
+            "orientacao": "Escreva em forma de pergunta e indique onde procurar a resposta.",
+            "lista": false
+          }
+        ]
+      }
+    }
+  }
+}

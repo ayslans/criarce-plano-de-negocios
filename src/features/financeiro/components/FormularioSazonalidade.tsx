@@ -18,7 +18,6 @@ export function FormularioSazonalidade() {
       tela={tela}
       titulo="Sazonalidade"
       introducao="Como as vendas variam ao longo dos 5 primeiros anos. O índice multiplica o faturamento médio de cada mês."
-      blocoAvaliacao="financeiro/sazonalidade"
     >
       <CartaoSecao titulo="Início da atividade" orientacao={ORIENTACOES_FINANCEIRO.inicio}>
         <div className="max-w-xs">

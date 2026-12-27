@@ -6,7 +6,7 @@ import { calcularFaturamento } from "./faturamento"
 import { calcularFinanciamento } from "./financiamento"
 import { calcularIndicadores } from "./indicadores"
 import { calcularInvestimento } from "./investimento"
-import { calcularSazonalidade } from "./sazonalidade"
+import { anosDosMeses, calcularSazonalidade } from "./sazonalidade"
 import { calcularTributos } from "./tributos"
 
 export type { Cenario, Cenarios, Realizacao, ResultadoIndicadores } from "./indicadores"
@@ -53,7 +53,7 @@ export function calcularPlano({ financeiro: f }: BusinessPlan): ResultadoPlano {
     proLabore: pessoal.proLaboreComInss,
     custosFixos: custosFixos.total,
     parcelaFinanciamento: financiamento.parcelaDre,
-  })
+  }, anosDosMeses(f.dataInicio))
   const outrosCV = calcularOutrosCustosVariaveis(f, faturamento.faturamento)
   const dre = calcularDre({
     faturamento: faturamento.faturamento,
@@ -68,6 +68,7 @@ export function calcularPlano({ financeiro: f }: BusinessPlan): ResultadoPlano {
   const investimento = calcularInvestimento(f, { custosVariaveis: dre.custosVariaveis, custosFixos: dre.custosFixos })
   const sazonalidade = calcularSazonalidade({
     dre,
+    federaisPorMes: tributos.federaisPorMes,
     parcelasMensais: financiamento.parcelasMensais,
     investimentoTotal: investimento.investimentoTotal,
     sazonalidade: f.sazonalidade,

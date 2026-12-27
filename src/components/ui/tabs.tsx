@@ -23,7 +23,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        "rounded-full px-4 py-1.5 text-sm font-semibold uppercase tracking-wide text-texto-suave outline-none",
+        "cursor-pointer select-none rounded-full px-4 py-1.5 text-sm font-semibold uppercase tracking-wide text-texto-suave outline-none",
         "transition-colors duration-150 ease-padrao motion-reduce:transition-none",
         "hover:text-texto focus-visible:ring-2 focus-visible:ring-foco focus-visible:ring-offset-2 focus-visible:ring-offset-fundo",
         "data-[active]:bg-acao data-[active]:text-acao-texto",

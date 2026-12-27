@@ -19,7 +19,7 @@ const dadosAnuais = ({ sazonalidade }: ResultadoPlano): PontoAnual[] =>
 
 const Legenda = () => (
   <ul className="flex gap-4 text-sm text-texto">
-    <li className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-sm bg-info" />Receita</li>
+    <li className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-sm bg-serie-receita" />Receita</li>
     <li className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-sm bg-positivo" />Lucro líquido</li>
   </ul>
 )
@@ -44,7 +44,7 @@ export function GraficoReceitaLucro({ resultado }: { resultado: ResultadoPlano }
               cursor={{ fill: "var(--superficie)", fillOpacity: 0.6 }}
               contentStyle={{ background: "var(--superficie-elevada)", border: "1px solid var(--borda)", borderRadius: 8, color: "var(--texto)" }}
             />
-            <Bar dataKey="receita" name="Receita" fill="var(--info)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+            <Bar dataKey="receita" name="Receita" fill="var(--serie-receita)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
             <Bar dataKey="lucro" name="Lucro líquido" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false}>
               {dados.map((d) => (
                 <Cell key={d.ano} fill={d.lucro < 0 ? "var(--negativo)" : "var(--positivo)"} />

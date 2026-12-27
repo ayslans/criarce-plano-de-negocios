@@ -6,8 +6,6 @@ export type SecaoSalvavel = SecaoPlano | "avaliacoes"
 
 export const schemasSalvaveis = { ...secaoSchemas, avaliacoes: businessPlanSchema.shape.avaliacoes }
 
-export const secaoSalvavel = (chave: string): chave is SecaoSalvavel => Object.hasOwn(schemasSalvaveis, chave)
-
 export type ResumoPlano = { id: string; nome: string; atualizadoEm: string }
 
 /** Na lista, o plano aparece com o nome da empresa da capa; sem empresa, com o nome dado na criação. */
@@ -18,6 +16,3 @@ export const resumoDoPlano = ({ id, nome, atualizadoEm, capa }: DadosDoResumo): 
   nome: capa.empresa.trim() || nome,
   atualizadoEm,
 })
-
-/** Só letras, números, hífen e sublinhado: impede path traversal. */
-export const idValido = (id: string) => /^[a-zA-Z0-9_-]+$/.test(id)

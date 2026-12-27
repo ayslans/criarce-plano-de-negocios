@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Design system antes do código
+
+O design system "Jornada Hard" é a proposta aprovada do produto. Antes de qualquer decisão de desenvolvimento, use a skill `alinhar-design-system` (`.claude/skills/alinhar-design-system/SKILL.md`) e informe ao usuário o alinhamento com a proposta. Funcionalidade nova atualiza primeiro todos os pontos do design system. A execução é sempre sugerida com subagentes, e o usuário decide.

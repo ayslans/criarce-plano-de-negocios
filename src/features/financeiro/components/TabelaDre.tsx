@@ -16,14 +16,14 @@ function Linha({ linha, nivel, expandida }: { linha: LinhaDre; nivel: 0 | 1; exp
     <Fragment>
       <tr className={cn("border-t border-borda/40", nivel === 0 && "bg-superficie-elevada font-semibold")}>
         <th scope="row" className={cn("py-2 pr-3 text-left", recuo, nivel === 1 && "font-normal text-texto-suave")}>
-          {filhos.length === 0 ? (
+          {filhos.length === 0 || expandida ? (
             linha.rotulo
           ) : (
             <button
               type="button"
-              aria-expanded={aberta || expandida}
+              aria-expanded={aberta}
               onClick={() => setAberta((v) => !v)}
-              className="flex w-full items-center gap-2 rounded text-left font-semibold"
+              className="flex min-h-11 w-full items-center gap-2 rounded text-left font-semibold"
             >
               <CaretRight
                 size={16}

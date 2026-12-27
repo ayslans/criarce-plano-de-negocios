@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useFormContext } from "react-hook-form"
 import { PercentInput } from "@/components/shared/PercentInput"
-import { useSalvarRascunho } from "@/components/shared/contexto-rascunho"
+import { useSalvarRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { Button } from "@/components/ui/button"
 import type { Financeiro } from "@/types/business-plan"
 
@@ -16,6 +16,7 @@ const arredondar = (v: number) => Math.round(v * 1e10) / 1e10
 export function ReplicarAno() {
   const { getValues, setValue } = useFormContext<{ sazonalidade: Financeiro["sazonalidade"] }>()
   const salvarRascunho = useSalvarRascunho()
+  const leitura = useSomenteLeitura()
   const [reajuste, setReajuste] = useState(0)
 
   const replicar = () => {
@@ -38,7 +39,7 @@ export function ReplicarAno() {
         </label>
         <PercentInput id="reajuste-sazonalidade" value={reajuste} onChange={setReajuste} />
       </div>
-      <Button type="button" variant="outline" onClick={replicar}>
+      <Button type="button" variant="outline" disabled={leitura} onClick={replicar}>
         Replicar Ano 1 com reajuste de {arredondar(reajuste * 100)}%
       </Button>
     </div>

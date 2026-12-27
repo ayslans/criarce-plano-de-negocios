@@ -5,11 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { ComQuery } from "@/features/__tests__/com-query"
 import type { Orientacao } from "@/components/shared/BotaoOrientacao"
+import { TelaPreenchimento } from "@/features/documentos/components/TelaPreenchimento"
+import { SECOES } from "@/features/documentos/secoes"
 import { FormularioCapa } from "@/features/estrategico/components/FormularioCapa"
 import { FormularioFofa } from "@/features/estrategico/components/FormularioFofa"
 import { FormularioMarketing } from "@/features/estrategico/components/FormularioMarketing"
 import { FormularioOperacional } from "@/features/estrategico/components/FormularioOperacional"
-import { FormularioParecer } from "@/features/estrategico/components/FormularioParecer"
 import { FormularioSumario } from "@/features/estrategico/components/FormularioSumario"
 import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
 import { FormularioCustos } from "@/features/financeiro/components/FormularioCustos"
@@ -50,7 +51,6 @@ const telas: [string, () => ReactNode, string][] = [
   ["FOFA", FormularioFofa, "fofa"],
   ["Marketing", FormularioMarketing, "marketing"],
   ["Operacional", FormularioOperacional, "operacional"],
-  ["Parecer", FormularioParecer, "parecer"],
   ["Mercado", FormularioMercado, "mercado"],
 ]
 
@@ -79,6 +79,17 @@ describe("orientações das telas", () => {
     emTela(<Tela />, `/planos/p1/${rota}`)
     for (const botao of screen.queryAllByRole("button", { name: /^Adicionar/ })) await userEvent.click(botao)
     await verificarOrientacoes()
+    expect(screen.queryByText(/consultor/i)).not.toBeInTheDocument()
+  }, 60000)
+
+  it.each(["requisitos", "levantamento"] as const)("%s: as seis seções têm finalidade, como preencher e exemplo", async (tipo) => {
+    render(<TelaPreenchimento tipo={tipo} situacao="em-preenchimento" prazo={null} valores={{}} mudar={vi.fn()} salvamento={null} />, { wrapper: ComQuery })
+    expect(screen.getAllByRole("region")).toHaveLength(6)
+    await verificarOrientacoes()
+    for (const { orientacao } of SECOES[tipo]) {
+      expect(orientacao.itens).toHaveLength(1)
+      expect(orientacao.itens[0].exemplo).toBeTruthy()
+    }
   }, 60000)
 
   it.each(financeiras)("%s: cada campo tem orientação e cada orientação existe na tela", async (_nome, Tela, rota, condicionais) => {
@@ -92,6 +103,7 @@ describe("orientações das telas", () => {
     for (const botao of screen.queryAllByRole("button", { name: /^Adicionar/ })) await userEvent.click(botao)
     if (rota === "financiamento") expect(screen.getByRole("region", { name: "Tabela de amortização" })).toBeInTheDocument()
     await verificarOrientacoes(condicionais)
+    expect(screen.queryByText(/consultor/i)).not.toBeInTheDocument()
   }, 120000)
 
   it.each(["MEI", "SIMPLES", "PRESUMIDO", "REAL"])("Tributos no regime %s: campos condicionais têm orientação", async (regime) => {
@@ -114,13 +126,14 @@ describe("orientações das telas", () => {
   })
 
   it("os textos seguem o padrão", () => {
-    expect(Object.keys(ORIENTACOES_ESTRATEGICO)).toHaveLength(15)
+    expect(Object.keys(ORIENTACOES_ESTRATEGICO)).toHaveLength(14)
     expect(Object.keys(ORIENTACOES_MERCADO)).toHaveLength(6)
     expect(Object.keys(ORIENTACOES_FINANCEIRO)).toHaveLength(38)
     const todas: Orientacao[] = [
       ...Object.values(ORIENTACOES_ESTRATEGICO),
       ...Object.values(ORIENTACOES_MERCADO),
       ...Object.values(ORIENTACOES_FINANCEIRO),
+      ...[...SECOES.requisitos, ...SECOES.levantamento].map(({ orientacao }) => orientacao),
     ]
     const textos = todas.flatMap((o) => [o.finalidade, ...o.itens.flatMap((i) => [i.campo, i.como, i.exemplo ?? ""])])
     for (const t of textos) expect(t).not.toMatch(/[—–]/)

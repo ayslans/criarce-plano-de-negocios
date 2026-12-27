@@ -1,329 +1,525 @@
+<a id="readme-top"></a>
+
+[![Contribuidores][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Estrelas][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+[![CI][ci-shield]][ci-url]
+
+<br />
 <div align="center">
+  <a href="https://github.com/ayslans/criarce-plano-de-negocios">
+    <img src="public/logo-criarce.webp" alt="Logo do CriarCE" width="96" />
+  </a>
 
-<img src="public/logo-criarce.webp" alt="CriarCE" width="96" />
+<h3 align="center">CriarCE · Jornada Hard</h3>
 
-# CriarCE · Plano de Negócios
-
-**Plano de negócios guiado para as startups de hardware incubadas no CriarCE**, programa da Secitece (Secretaria da Ciência, Tecnologia e Educação Superior do Ceará).
-
-![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?logo=nextdotjs&logoColor=white)
-![React](https://img.shields.io/badge/React-19.3-149ECA?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?logo=tailwindcss&logoColor=white)
-![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-Base_UI-000000?logo=shadcnui&logoColor=white)
-![Zod](https://img.shields.io/badge/Zod-4-3E67B1?logo=zod&logoColor=white)
-![Zustand](https://img.shields.io/badge/Zustand-5-433E38)
-![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
-![React Hook Form](https://img.shields.io/badge/React_Hook_Form-7-EC5990?logo=reacthookform&logoColor=white)
-![Recharts](https://img.shields.io/badge/Recharts-3-22B5BF)
-![Vitest](https://img.shields.io/badge/Vitest-1019_testes-6E9F18?logo=vitest&logoColor=white)
-![Node](https://img.shields.io/badge/Node-26-5FA04E?logo=nodedotjs&logoColor=white)
-
+  <p align="center">
+    A jornada guiada das startups de hardware incubadas no CriarCE, da ideia ao DemoDay. O CriarCE é um programa da Secitece (Secretaria da Ciência, Tecnologia e Educação Superior do Ceará).
+    <br />
+    <a href="#documentação"><strong>Explorar a documentação »</strong></a>
+    <br />
+    <br />
+    <a href="https://ayslans.github.io/criarce-plano-de-negocios/">Abrir o protótipo</a>
+    &middot;
+    <a href="https://github.com/ayslans/criarce-plano-de-negocios/issues/new?labels=bug">Relatar problema</a>
+    &middot;
+    <a href="https://github.com/ayslans/criarce-plano-de-negocios/issues/new?labels=enhancement">Sugerir melhoria</a>
+  </p>
 </div>
 
----
+<details>
+  <summary>Sumário</summary>
+  <ol>
+    <li>
+      <a href="#sobre-o-projeto">Sobre o projeto</a>
+      <ul>
+        <li><a href="#protótipo-navegável">Protótipo navegável</a></li>
+        <li><a href="#funcionalidades">Funcionalidades</a></li>
+        <li><a href="#tecnologias">Tecnologias</a></li>
+      </ul>
+    </li>
+    <li><a href="#design-system">Design system</a></li>
+    <li>
+      <a href="#arquitetura">Arquitetura</a>
+      <ul>
+        <li><a href="#api">API</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#primeiros-passos">Primeiros passos</a>
+      <ul>
+        <li><a href="#requisitos">Requisitos</a></li>
+        <li><a href="#instalação">Instalação</a></li>
+        <li><a href="#stack-em-containers">Stack em containers</a></li>
+      </ul>
+    </li>
+    <li><a href="#como-usar">Como usar</a></li>
+    <li><a href="#preenchimento-assistido-por-ia">Preenchimento assistido por IA</a></li>
+    <li>
+      <a href="#roteiro">Roteiro</a>
+      <ul>
+        <li><a href="#limitações-conhecidas">Limitações conhecidas</a></li>
+      </ul>
+    </li>
+    <li><a href="#documentação">Documentação</a></li>
+    <li><a href="#contribuição">Contribuição</a></li>
+    <li><a href="#licença">Licença</a></li>
+    <li><a href="#contato">Contato</a></li>
+    <li><a href="#agradecimentos">Agradecimentos</a></li>
+  </ol>
+</details>
 
-## Sumário
+## Sobre o projeto
 
-- [Visão geral](#visão-geral)
-- [Funcionalidades](#funcionalidades)
-- [Começando](#começando)
-- [Login com Google](#login-com-google)
-- [Banco de dados](#banco-de-dados)
-- [Containers](#containers)
-- [Comandos](#comandos)
-- [Arquitetura](#arquitetura)
-- [Motor de cálculo](#motor-de-cálculo)
-- [Design system](#design-system)
-- [Boas práticas](#boas-práticas)
-- [Fluxo de contribuição](#fluxo-de-contribuição)
-- [Documentação](#documentação)
-- [Limitações conhecidas](#limitações-conhecidas)
+<a href="https://ayslans.github.io/criarce-plano-de-negocios/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/imagens/prototipo/04-mapa.webp" />
+    <img src="docs/imagens/prototipo/carrossel.webp" alt="Carrossel com nove telas do protótipo: entrada, boas-vindas, trilha, mapa das fases, documentos, preenchimento, indicadores, parecer e avaliação" />
+  </picture>
+</a>
 
----
+<sub>Quem reduz as animações no sistema vê uma imagem parada e pode <a href="docs/imagens/prototipo/carrossel.webp">abrir o carrossel</a>.</sub>
 
-## Visão geral
+O aplicativo transforma a planilha SEBRAE de plano de negócios (48 abas) em uma experiência web guiada, em seis etapas: **Identificação, Mercado, Marketing, Operacional, Financeiro e Relatório**. Cada tela salva sozinha, os cálculos são refeitos a cada edição e o relatório fica pronto para imprimir ou salvar em PDF.
 
-O aplicativo transforma a planilha SEBRAE de plano de negócios (48 abas) em uma experiência web guiada, em seis etapas: **Identificação, Mercado, Marketing, Operacional, Financeiro e Parecer**. Cada tela salva sozinha, os cálculos são refeitos a cada edição e o plano termina em um relatório pronto para imprimir ou salvar em PDF.
+O motor financeiro reproduz a planilha **ao centavo**, validado contra valores recalculados pelo próprio Excel. As diferenças intencionais, como a tabela do Simples por ano, estão documentadas em [`docs/calculos.md`](docs/calculos.md).
 
-O motor financeiro reproduz a planilha **ao centavo**, validado contra valores recalculados pelo próprio Excel.
+### Protótipo navegável
 
-## Funcionalidades
+O app evolui para a **Jornada Hard**, que acompanha a startup da ideia ao DemoDay com o guia Ivo Criativo. O [protótipo](https://ayslans.github.io/criarce-plano-de-negocios/) antecipa esse percurso no GitHub Pages, sem servidor. A entrada oferece quatro usuários de teste, sem e-mail nem senha:
+
+| Usuário de teste | Papel | O que mostra |
+| --- | --- | --- |
+| Marina Lopes, da Horta Viva | Empreendedora | Primeiro acesso: boas-vindas, trilha, mapa e primeiro documento |
+| Caio Torres, da Maré Clara | Empreendedor | Jornada em andamento, com parecer, prazo e novo envio, e equipe formada com Bruna Reis |
+| Helena Prado | Mentora | Leitura dos documentos enviados, registro do parecer, startups que acompanha e Lista de Compras |
+| Rafael Nunes | Equipe do CriarCE | Administração: convites de mentores e vínculos com as startups |
+
+Pessoas e startups são fictícias, e o que se preenche fica só no navegador de quem visita. Use apenas dados fictícios. A ação "Recomeçar" restaura os dados iniciais. O site é atualizado a cada mudança na `main`.
+
+<details>
+  <summary>Ver as telas uma a uma</summary>
+  <br />
+  <table>
+    <tr>
+      <td align="center" width="50%"><img src="docs/imagens/prototipo/01-entrada.webp" alt="Entrada com os usuários de teste e as startups do portfólio" /><br />Entrada</td>
+      <td align="center" width="50%"><img src="docs/imagens/prototipo/02-boas-vindas.webp" alt="Ivo Criativo acenando ao lado do formulário de boas-vindas" /><br />Boas-vindas</td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/imagens/prototipo/03-trilha.webp" alt="Escolha entre as trilhas Ideação e Desenvolvimento e Operação e Tração" /><br />Escolha da trilha</td>
+      <td align="center"><img src="docs/imagens/prototipo/04-mapa.webp" alt="Mapa com as fases da jornada em cartões numerados" /><br />Mapa das fases</td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/imagens/prototipo/05-documentos.webp" alt="Lista de documentos da startup, cada um com a sua situação" /><br />Meus documentos</td>
+      <td align="center"><img src="docs/imagens/prototipo/06-preenchimento.webp" alt="Seção de documento com um exemplo de sugestão da IA para revisar e aplicar" /><br />Preenchimento com sugestão da IA</td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/imagens/prototipo/07-indicadores.webp" alt="Demonstrativo de resultados e indicadores de viabilidade do Plano de Negócios" /><br />Indicadores do Plano de Negócios</td>
+      <td align="center"><img src="docs/imagens/prototipo/08-parecer.webp" alt="Parecer da mentoria com orientação e prazo para os ajustes" /><br />Parecer da mentoria</td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/imagens/prototipo/09-avaliacao.webp" alt="Documento da startup ao lado do formulário de avaliação da mentora" /><br />Avaliação da mentora</td>
+      <td align="center"><img src="docs/imagens/entrada.png" alt="Entrada do app com servidor, com o login e as startups do portfólio" /><br />Login do app com servidor</td>
+    </tr>
+  </table>
+</details>
+
+### Funcionalidades
+
+As funcionalidades abaixo são as do app com servidor.
 
 | Área | O que oferece |
 | --- | --- |
-| Entrada | Login com Google em tela no estilo do portfólio [criarce.info](https://criarce.info), com as startups reais do programa |
+| Entrada | Login com Google, com e-mail e senha ou com código por e-mail, ao lado das startups do portfólio [criarce.info](https://criarce.info) |
+| Jornada | Boas-vindas com o Ivo Criativo, escolha da trilha, mapa das 11 fases, com o próximo passo e os selos conquistados, e Meus documentos, com o Plano de Negócios, o Documento de Requisitos, o Levantamento Técnico e a Lista de Compras |
+| Equipe | Convite de colegas por e-mail, edição dos mesmos documentos ao mesmo tempo e escolha da pessoa quando dois textos disputam uma seção |
+| Mentoria | Entrada própria do mentor, com as startups que ele acompanha e a situação dos documentos de cada uma, e o parecer sobre a versão enviada |
+| Lista de Compras | Itens informados pelo mentor, com até três ofertas pesquisadas por IA no Google Shopping (opcional), histórico de cada alteração e envio à startup |
+| Administração | Convites de mentores, acessos e vínculos com as startups, para a equipe do CriarCE |
 | Bloco estratégico | Sumário, mercado, clientes, fornecedores, concorrentes, matriz FOFA, marketing e operação |
 | Bloco financeiro | Investimentos, faturamento, mão de obra, custos, tributos (MEI, Simples, Presumido e Real), financiamento e projeção de 5 anos |
 | Indicadores | DRE expansível, ponto de equilíbrio, payback, TIR, VPL, cenários e parâmetros editáveis |
-| Avaliação | Nota do consultor por tela (Regular, Bom ou Ótimo) e parecer final |
-| Relatório | Versão para impressão com checklist do que falta preencher |
-| Experiência | Salvamento automático, tema claro e escuro, layout para celular, tablet e computador, orientação (i) em cada seção |
+| Assistente de IA | Sugestões de texto por seção, com autorização, revisão e aceite de quem escreve (opcional) |
+| Envio e parecer | Envio dos três documentos ao mentor, com a edição pausada durante a avaliação, parecer com orientação e prazo, e reabertura de um documento aceito |
+| Relatório | Versão para impressão, com a lista do que falta preencher |
+| Experiência | Salvamento automático, orientação (i) em cada seção, tema claro e escuro, layout para celular, tablet e computador |
+| Privacidade | Documentos, lista, perfil e trilha cifrados no banco, com cada pessoa vendo só os seus e os da sua equipe. O mentor vinculado lê só a versão enviada para avaliação |
 
-## Começando
+### Tecnologias
 
-**Requisitos:** Node 26 e npm 12.
+<table>
+  <tr><th align="left" colspan="4">Interface</th></tr>
+  <tr>
+    <td align="center" width="400"><a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&amp;logo=nextdotjs&amp;logoColor=white" alt="Next.js" /></a></td>
+    <td align="center" width="400"><a href="https://react.dev/"><img src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&amp;logo=react&amp;logoColor=61DAFB" alt="React" /></a></td>
+    <td align="center" width="400"><a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&amp;logo=typescript&amp;logoColor=white" alt="TypeScript" /></a></td>
+    <td align="center" width="400"><a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS_4-0B1120?style=for-the-badge&amp;logo=tailwindcss&amp;logoColor=06B6D4" alt="Tailwind CSS" /></a></td>
+  </tr>
+  <tr><th align="left" colspan="4">API e dados</th></tr>
+  <tr>
+    <td align="center" width="400"><a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&amp;logo=fastapi&amp;logoColor=white" alt="FastAPI" /></a></td>
+    <td align="center" width="400"><a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python" /></a></td>
+    <td align="center" width="400"><a href="https://docs.pydantic.dev/"><img src="https://img.shields.io/badge/Pydantic_2-E92063?style=for-the-badge&amp;logo=pydantic&amp;logoColor=white" alt="Pydantic" /></a></td>
+    <td align="center" width="400"><a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL_17-4169E1?style=for-the-badge&amp;logo=postgresql&amp;logoColor=white" alt="PostgreSQL" /></a></td>
+  </tr>
+  <tr><th align="left" colspan="4">Infraestrutura e testes</th></tr>
+  <tr>
+    <td align="center" width="400"><a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&amp;logo=docker&amp;logoColor=white" alt="Docker" /></a></td>
+    <td align="center" width="400"><a href="https://nginx.org/"><img src="https://img.shields.io/badge/Nginx-009639?style=for-the-badge&amp;logo=nginx&amp;logoColor=white" alt="Nginx" /></a></td>
+    <td align="center" width="400"><a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&amp;logo=vitest&amp;logoColor=white" alt="Vitest" /></a></td>
+    <td align="center" width="400"><a href="https://docs.pytest.org/"><img src="https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&amp;logo=pytest&amp;logoColor=white" alt="Pytest" /></a></td>
+  </tr>
+</table>
+
+A interface usa ainda shadcn/ui sobre Base UI, Zustand, TanStack Query, React Hook Form, Zod e Recharts. A API acessa o banco com asyncpg.
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
+## Design system
+
+O design system da Jornada Hard é a proposta aprovada do produto. Toda decisão de desenvolvimento parte dele, e uma funcionalidade nova entra primeiro nestes documentos e depois no código.
+
+| Documento | O que responde |
+| --- | --- |
+| [Guia](docs/design-system/README.md) | Voz, cores, situações dos documentos, regras do Ivo Criativo e acessibilidade |
+| [Blueprint](docs/design-system/01-blueprint.md) | O percurso da startup, do mentor e do CriarCE, etapa por etapa, e quando cada parte chega |
+| [Histórias de usuário](docs/design-system/02-historias-de-usuario.md) | 22 histórias, com critérios de aceitação numerados e decisões em aberto |
+| [Levantamento de requisitos](docs/design-system/03-levantamento-de-requisitos.md) | 18 funcionalidades, 102 requisitos funcionais e 15 não funcionais, ligados às histórias |
+| [Componentes](docs/design-system/components/) | 25 componentes e telas, com regras de uso e prévia em HTML |
+| [Tokens](docs/design-system/tokens.json) | Cores, tipografia, espaços, raios e movimento, também em [CSS](docs/design-system/tokens.css) |
+| [Especificação](docs/superpowers/specs/2026-12-24-jornada-hard-design.md) | Escopo das entregas, abordagens consideradas e limites do protótipo |
+
+As prévias abrem no navegador depois de clonar o repositório, sem instalar nada.
+
+**Onde a proposta está hoje.** O app com servidor traz as quatro primeiras entregas: boas-vindas, trilha, mapa das fases e Meus documentos, com o Plano de Negócios; depois equipes, acesso do mentor e administração do CriarCE; o envio, o parecer da mentoria e o avanço pelas fases, com selos; e agora o Documento de Requisitos, o Levantamento Técnico, a Lista de Compras e a dica do Ivo no preenchimento. As páginas da [fase 10](docs/fases/fase-10-jornada-hard.md), da [fase 11](docs/fases/fase-11-equipes-e-mentores.md), da [fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md) e da [fase 13](docs/fases/fase-13-documentos-e-lista-de-compras.md) registram o que foi verificado. As perguntas por trilha e o plano no novo desenho chegam nas próximas entregas, na ordem descrita no [blueprint](docs/design-system/01-blueprint.md#quando-cada-parte-chega).
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
+## Arquitetura
+
+São dois processos: a interface em Next.js, organizada por funcionalidade, e a API em FastAPI, a única com acesso ao banco, ao login e às chaves. O motor de cálculo é TypeScript puro, roda no navegador e é a única fonte dos números exibidos.
+
+```mermaid
+flowchart LR
+  subgraph Navegador
+    UI["Telas"] <--> Store["Plano em edição"]
+    Store <--> Motor["Motor de cálculo<br/>src/engine"]
+  end
+  Navegador --> Nginx["Nginx<br/>balanceamento"]
+  Nginx -->|"demais endereços"| Web["Next.js<br/>2 réplicas"]
+  Nginx -->|"/api e /auth"| API["FastAPI<br/>3 réplicas"]
+  API --> Banco[("PostgreSQL<br/>planos e jornada cifrados")]
+  API <--> Externos["Google e Resend<br/>login e convites"]
+  API <-->|"com autorização"| IA["OpenAI<br/>sugestões"]
+  API --> Base[("PostgreSQL<br/>materiais do CriarCE")]
+  Carga["MinIO e Airflow<br/>carga de documentos"] --> Base
+```
+
+- **Preenchimento.** Cada edição atualiza o plano no navegador, refaz os cálculos e grava só a seção alterada.
+- **Sessão e Bearer.** A interface troca o cookie de sessão por um Bearer de 10 minutos. As rotas de planos e da jornada aceitam apenas o Bearer, conferido com a sessão a cada pedido: sair vale na hora.
+- **Validação nas duas pontas.** O Zod valida os formulários, e o Pydantic, os pedidos à API. No plano de negócios, o CI confere que os dois aceitam e recusam o mesmo.
+- **Gravação segura.** Conteúdo, versão, histórico e auditoria são gravados na mesma transação, e reenviar um pedido não duplica nada.
+- **Isolamento por conta.** O PostgreSQL só mostra à API as linhas da conta que fez o pedido, a da pessoa ou a da equipe, por RLS.
+- **IA à parte dos planos.** Os materiais ficam em outro banco, com papéis que não leem planos nem usuários. A API só envia à OpenAI os campos de uma lista de permissão, com os dados pessoais ocultados.
+
+A organização das pastas está em [Estrutura do código](CONTRIBUTING.md#estrutura-do-código).
+
+### API
+
+Todos os endpoints são da FastAPI, em `backend/src/criarce/`. Na stack Docker, o Nginx os serve em `http://localhost:8080`; com `npm run dev`, o Next.js os encaminha a partir de `http://localhost:3000`.
+
+| Endpoint | Para que serve | Acesso |
+| --- | --- | --- |
+| `GET /api/health` | Saúde da API e nome da réplica que respondeu | Público |
+| `GET /api/entrada` | Startups da vitrine e se o login por e-mail está ativo | Público |
+| `GET /api/conta` | Saber o tipo da conta, o nome e se o acesso está ativo | Bearer |
+| `POST /api/convites/consultar` | Saber o que o aceite de um convite faz, com `{ "token": "..." }`. O de equipe traz a startup, os documentos que passam a ser dela e os tipos que ela já tem, cujo documento fica guardado na conta da pessoa | Bearer |
+| `POST /api/convites/aceitar` | Aceitar o convite, com `{ "token": "...", "nome": "..." }`. O nome é obrigatório para mentor | Bearer, com o e-mail convidado |
+| `GET /api/administracao/convites` | Listar os convites de mentor e saber se o envio de e-mails está configurado | Bearer da equipe do CriarCE |
+| `POST /api/administracao/convites` | Convidar um mentor, com `{ "email": "..." }` | Bearer da equipe do CriarCE |
+| `POST /api/administracao/convites/{convite_id}/reenviar` | Enviar um link novo, que invalida o anterior | Bearer da equipe do CriarCE |
+| `POST /api/administracao/convites/{convite_id}/cancelar` | Cancelar o convite | Bearer da equipe do CriarCE |
+| `GET /api/administracao/mentores` | Listar os mentores, com e sem acesso, e quantas startups cada um acompanha | Bearer da equipe do CriarCE |
+| `POST /api/administracao/mentores/{mentor_id}/encerrar` | Encerrar o acesso: as sessões, os vínculos e o convite em aberto terminam juntos | Bearer da equipe do CriarCE |
+| `GET /api/administracao/startups` | Listar as startups com equipe, o número de pessoas, o mentor atual e as fases que o CriarCE registra | Bearer da equipe do CriarCE |
+| `POST /api/administracao/startups/{startup_id}/fases/{fase}/concluir` | Registrar a conclusão de uma fase sem documento. Repetir não muda nada | Bearer da equipe do CriarCE |
+| `POST /api/administracao/startups/{startup_id}/fases/{fase}/desfazer` | Desfazer a conclusão. O registro anterior permanece | Bearer da equipe do CriarCE |
+| `POST /api/administracao/vinculos` | Vincular um mentor a uma startup, com `{ "mentorId": "...", "equipeId": "..." }`. Repetir devolve o mesmo vínculo | Bearer da equipe do CriarCE |
+| `POST /api/administracao/vinculos/{vinculo_id}/encerrar` | Encerrar o vínculo | Bearer da equipe do CriarCE |
+| `GET /api/mentor/startups` | Listar as startups que o mentor acompanha, com a situação dos três documentos, a data do envio e o prazo de cada um, sem título nem conteúdo, e a data do último envio da lista de compras | Bearer de mentor |
+| `GET /api/mentor/startups/{startup_id}` | Ler uma dessas startups. Sem vínculo ativo, a resposta é 403, exista ou não a startup | Bearer de mentor com vínculo ativo |
+| `GET /api/mentor/startups/{startup_id}/documentos/{tipo}` | Ler os pareceres e, em avaliação ou aceito, a versão enviada: o plano, ou `{ "secoes", "atualizadoEm" }` nos outros dois | Bearer de mentor com vínculo ativo |
+| `POST /api/mentor/startups/{startup_id}/documentos/{tipo}/pareceres` | Registrar o parecer, com `{ "resultado": "aceito" ou "ajustes", "orientacao": "...", "prazo": "AAAA-MM-DD", "envioId": "...", "parecerVisto": "..." }`. O prazo vale só para os ajustes | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
+| `GET /api/mentor/startups/{startup_id}/lista` | Ler a versão atual da lista de compras da startup, com as ofertas de cada item e a data do último envio | Bearer de mentor com vínculo ativo |
+| `PUT /api/mentor/startups/{startup_id}/lista` | Gravar os itens, com `{ "versao": 3, "itens": [{ "id", "item", "quantidade", "especificacoes", "referencia", "retiradas" }] }`. `versao` é a lida, ou nula na primeira gravação, e `retiradas` traz os links das ofertas a retirar. Ofertas e preços enviados pela tela são recusados | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
+| `POST /api/mentor/startups/{startup_id}/lista/envios` | Enviar à startup a versão lida, com `{ "versao": 3 }` | Bearer de mentor com vínculo ativo e `Idempotency-Key` |
+| `POST /api/mentor/startups/{startup_id}/lista/itens/{item_id}/precos` | Pesquisar os preços de um item, em até 55 segundos, e ler a lista com as ofertas. Só existe com as chaves da OpenAI e do Serper, e vale para até 60 itens por hora | Bearer de mentor com vínculo ativo, autorização e `Idempotency-Key` |
+| `GET /api/mentor/startups/{startup_id}/lista/historico` | Ler as alterações, da mais nova à mais antiga, em páginas de 20. A próxima vem com `?antes=`, o valor de `proxima` | Bearer de mentor com vínculo ativo |
+| `GET /api/plans` | Listar os planos da conta | Bearer |
+| `POST /api/plans` | Criar um plano, com `{ "nome": "..." }`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
+| `GET /api/plans/{plano_id}` | Abrir um plano. Devolve `Plano-Versao` | Bearer |
+| `PATCH /api/plans/{plano_id}/sections/{secao}` | Gravar uma seção do plano, a partir da versão em `Plano-Base`. Devolve `Plano-Versao` | Bearer e `Idempotency-Key` |
+| `GET /api/documentos` | Saber a situação de cada documento que a startup escreve, o prazo, quem acompanha a startup, o que falta para o envio, a situação da lista de compras e se há aviso por e-mail | Bearer |
+| `GET /api/documentos/lista` | Ler as listas de compras que o mentor enviou, da mais nova à mais antiga | Bearer |
+| `GET /api/documentos/{tipo}` | Ler as seções e a versão do Documento de Requisitos (`requisitos`) ou do Levantamento Técnico (`levantamento`) | Bearer |
+| `PATCH /api/documentos/{tipo}/secoes/{secao}` | Gravar uma seção, com `{ "texto": "...", "base": "..." }`. `base` é a versão lida, ou nula se o documento ainda não existia | Bearer e `Idempotency-Key` |
+| `POST /api/documentos/{tipo}/envio` | Enviar um dos três documentos ao mentor, com `{ "versao": "..." }`, a versão lida. O plano leva também `planoId`, e a sua versão vem em `Plano-Versao`. A edição fica pausada até o parecer | Bearer da representante e `Idempotency-Key` |
+| `GET /api/documentos/{tipo}/pareceres` | Ler os pareceres do mentor, do mais novo ao mais antigo | Bearer |
+| `GET /api/jornada` | Ler o perfil e a trilha da conta, com o nome sugerido pela conta Google e, para quem está em uma equipe, a startup, a cidade e a trilha dela | Bearer |
+| `GET /api/jornada/avanco` | Ler as 11 fases, com a data e o selo das concluídas, e o próximo passo: `{ "tipo", "fase", "documento", "prazo" }`. `fase` é nula no Levantamento Técnico | Bearer |
+| `PUT /api/jornada` | Gravar o perfil e a trilha, substituindo os anteriores | Bearer |
+| `GET /api/equipe` | Ler a equipe, as pessoas e os documentos dela. Para quem não tem equipe, os documentos que iriam para uma | Bearer |
+| `POST /api/equipe` | Criar a equipe e levar os documentos da pessoa para ela. Quem já tem equipe recebe a mesma | Bearer |
+| `POST /api/equipe/convites` | Convidar um colega, com `{ "email": "..." }`, até dez convites pendentes e vinte envios por hora em cada equipe | Bearer da representante |
+| `POST /api/equipe/convites/{convite_id}/reenviar` | Enviar um link novo, que invalida o anterior e conta nos vinte envios por hora | Bearer da representante |
+| `POST /api/equipe/convites/{convite_id}/cancelar` | Cancelar o convite | Bearer da representante |
+| `POST /api/equipe/pessoas/{participacao_id}/encerrar` | Encerrar a participação de um colega, que volta aos documentos que trouxe | Bearer da representante |
+| `POST /api/equipe/pessoas/{participacao_id}/representar` | Passar a representação a um colega | Bearer da representante |
+| `POST /api/equipe/sair` | Sair da equipe, com `{ "equipe": "..." }`, e voltar aos próprios documentos. Se não for a equipe atual, nada muda | Bearer de integrante |
+| `POST /api/equipe/desfazer` | Encerrar a equipe, com `{ "equipe": "..." }`, e receber os documentos no estado mais recente. Se não for a equipe atual, nada muda | Bearer da representante sem colegas |
+| `GET /api/assistente` | Saber se o assistente de IA, que para o mentor é a pesquisa de preços, está disponível e autorizado pela pessoa | Bearer |
+| `POST /api/assistente` | Autorizar o uso da IA, com `{ "versao": 2 }`, a versão do texto de consentimento | Bearer |
+| `DELETE /api/assistente` | Retirar a autorização | Bearer |
+| `POST /api/plans/{plano_id}/sugestoes` | Pedir sugestões de texto para uma seção do plano, até 20 por hora, somadas às dos documentos | Bearer e autorização |
+| `POST /api/documentos/{tipo}/sugestoes` | Pedir uma sugestão para uma seção do Documento de Requisitos ou do Levantamento Técnico, com `{ "secao": "...", "texto": "..." }` | Bearer e autorização |
+| `GET /auth/google` | Iniciar o login com Google | Público |
+| `GET /auth/google/callback` | Receber o retorno do Google e abrir a sessão | Só o Google |
+| `POST /auth/email` | Enviar o código de login por e-mail | `Origin` do app |
+| `POST /auth/email/verificar` | Conferir o código, abrir a sessão e, se enviada, gravar a senha | `Origin` do app |
+| `POST /auth/senha` | Entrar com e-mail e senha | `Origin` do app |
+| `POST /auth/token` | Trocar o cookie de sessão por um Bearer de 10 minutos | Cookie de sessão e `Origin` do app |
+| `POST /auth/logout` | Encerrar a sessão | Cookie de sessão e `Origin` do app |
+
+As três rotas de login por e-mail respondem 404 sem `RESEND_API_KEY`, e as de enviar convite, 409. A `Idempotency-Key` tem de 16 a 128 caracteres, e reenviar a mesma chave com o mesmo conteúdo não duplica a gravação.
+
+**Edição simultânea.** Colegas de equipe editam o mesmo plano, e cada gravação de seção informa em que versão o texto se baseou:
+
+| Cabeçalho | Onde | Valor |
+| --- | --- | --- |
+| `Plano-Versao` | Resposta ao criar, abrir e gravar | Identificador do documento e número da versão do texto devolvido, separados por ponto |
+| `Plano-Base` | Pedido de gravação de seção | A `Plano-Versao` em que o texto daquela seção se baseou. Sem ele, a gravação recebe `secao_alterada`, ou `fora_da_equipe`, se a pessoa já saiu de uma equipe |
+| `Plano-Pendentes` | Pedido de gravação de seção, opcional | Até 20 `Idempotency-Key`, separadas por vírgula, das gravações dessa seção ainda sem resposta |
+
+Um cabeçalho malformado recebe 400. Cinco recusas respondem 409 com `motivo`, sem gravar nada e sem ocupar a `Idempotency-Key`:
+
+- `secao_alterada`: a seção mudou depois daquela versão. Mudanças em outras seções não impedem a gravação.
+- `documento_em_avaliacao` e `documento_aceito`: o plano está com o mentor ou já foi aceito, e a edição fica pausada para toda a equipe.
+- `outro_documento`: a versão não é deste plano, nem do original que a pessoa trouxe para a equipe. A recusa vale mesmo com o texto igual.
+- `fora_da_equipe`: a pessoa não participa mais da equipe em que o texto foi aberto, ou já saiu de uma equipe e não enviou `Plano-Base`. Uma chave usada naquela equipe tem a mesma resposta, também em `Plano-Pendentes`.
+
+**Documentação interativa.** Com `npm run dev:api`, o Swagger abre em `http://127.0.0.1:8000/docs`, e o esquema OpenAPI, em `/openapi.json`. Os dois ficam desligados nos containers. O "Try it out" grava no banco definido em `DATABASE_URL`.
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
+## Primeiros passos
+
+Há duas formas de rodar o projeto: em desenvolvimento, com a interface e a API em terminais separados, ou com a stack completa em containers.
+
+### Requisitos
+
+- Node 26 e npm 12
+- [uv](https://docs.astral.sh/uv/), que instala o Python 3.12 sozinho
+- Docker com Compose, para o PostgreSQL 17 com pgvector e para a stack em containers
+
+### Instalação
+
+O app tem dois processos: a interface (Next.js) e a API (FastAPI, em `backend/`). **O `npm run dev` sozinho não basta:** sem a API, a tela de entrada abre, mas o login e os planos não respondem.
+
+Prepare uma vez:
 
 ```powershell
 npm install
-Add-Content .env.local "`nAUTH_DESATIVADA=1"
+docker compose up -d postgres
+$env:DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce"
+npm run db:migrar
+Add-Content .env.local "`nAUTH_DESATIVADA=1`nDATABASE_URL=postgres://criarce_app@localhost:5432/criarce"
+```
+
+Se o Windows recusar o ambiente Python por causa do caminho longo da pasta, veja [como usar um caminho curto](docs/operacao.md#banco-de-dados), no guia de operação. Com o Docker só no WSL, rode a linha do `docker` nele. Se a stack de containers já rodou nesta máquina, [copie antes as chaves dela](docs/operacao.md#containers): o banco é o mesmo.
+
+Depois, em dois terminais novos, para que a `DATABASE_URL` do superusuário não valha neles:
+
+```powershell
+npm run dev:api
+```
+
+```powershell
 npm run dev
 ```
 
-O app abre em `http://localhost:3000`, na tela de entrada. Com `AUTH_DESATIVADA=1`, o botão "Entrar com Google" leva direto à lista de planos, sem conta nem banco. Sem essa linha, o app só inicia com as variáveis do [login](#login-com-google) definidas. Ela vale só para desenvolvimento: em produção (`npm run start` e containers) o app se recusa a iniciar com ela.
+O app abre em `http://localhost:3000`, na tela de entrada, e o Next.js encaminha `/api` e `/auth` para a API, em `http://127.0.0.1:8000`. Com `AUTH_DESATIVADA=1`, o botão "Entrar com Google" leva direto à jornada, sem conta. Sem essa linha, a API só inicia com as variáveis do [login](docs/operacao.md#login-com-google) definidas. Ela vale só para desenvolvimento: em produção (`npm run start` e containers) a API e o Next.js se recusam a iniciar com ela.
 
-**Plano de exemplo.** Com o servidor rodando e o login desativado (com login, a API responde 401 ao script), crie um plano fictício completo:
+**Onde ficam os dados.** No PostgreSQL, com os planos, o perfil e a trilha cifrados. Os arquivos JSON de `data/plans`, usados por versões anteriores sem banco, entram nele com o comando de [importação](docs/operacao.md#banco-de-dados).
+
+### Stack em containers
+
+No Linux ou no WSL, crie o `.env` a partir do modelo:
+
+```bash
+cp -n .env.example .env
+```
+
+Preencha nele `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `SESSION_SECRET` ([como obter](docs/operacao.md#login-com-google)). Depois suba a stack e confira se ela responde:
+
+```bash
+docker compose up -d --build --wait
+bash scripts/smoke-stack.sh
+```
+
+O app abre em `http://localhost:8080`, e o pgAdmin, em `http://localhost:5050`. Antes de atualizar uma stack com dados, faça o backup do banco e das chaves: **sem a chave mestra, os planos, o perfil e a trilha ficam ilegíveis**. O passo a passo está em [Containers](docs/operacao.md#containers).
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
+## Como usar
+
+1. Entre com a conta Google, com e-mail e senha ou com o código recebido por e-mail.
+2. No primeiro acesso, preencha as boas-vindas e escolha a trilha. O mapa mostra as 11 fases e o que preencher no plano em cada uma.
+3. Em "Meus documentos", crie um plano e preencha as seis etapas, na ordem que preferir. O botão (i) de cada seção explica a finalidade e como responder.
+4. Se quiser um ponto de partida, use "Sugerir com IA" nas seções de texto, revise e aplique o que servir.
+5. Acompanhe os indicadores do bloco financeiro, que mudam a cada edição.
+6. Abra o relatório, veja o que falta preencher e imprima ou salve em PDF.
+
+As boas-vindas podem ficar para depois: o link "Ver meus documentos" leva direto aos planos.
+
+**Em equipe.** No mapa, abra "Equipe", crie a equipe e convide os colegas por e-mail. Quem aceita passa a ver e editar a mesma jornada e os mesmos documentos. Mentores entram pelo convite do CriarCE, e quem administra é definido [por comando](docs/operacao.md#administrador-do-criarce).
+
+**Plano de exemplo.** Com os dois processos de desenvolvimento rodando, este comando cria um plano fictício completo:
 
 ```powershell
 node scripts/criar-plano-exemplo.mjs
 ```
 
-**Onde ficam os dados.** Sem banco, cada plano é um arquivo JSON em `data/plans` (fora do Git). Para usar outra pasta, defina `PLANS_DIR` antes de iniciar o servidor.
+Com o login ativo, defina antes `CRIARCE_SESSAO` com o valor do cookie `criarce_sessao` do navegador, e o plano fica na sua conta.
 
-**Demonstração online.** Uma versão estática roda no GitHub Pages: <https://ayslans.github.io/criarce-plano-de-negocios/>. Ela mantém a entrada própria, sem login com Google: qualquer e-mail válido e senha preenchida levam à lista. Sem servidor, os planos ficam salvos no navegador de quem usa (até 12 por navegador). A publicação acontece a cada push na `main` pelo workflow `.github/workflows/pages.yml`; para gerar localmente, rode `npx next build` com `GITHUB_PAGES=1` e veja a pasta `out/`.
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-## Login com Google
+## Preenchimento assistido por IA
 
-Cada pessoa entra com a conta Google e vê só os planos que criou. A sessão dura 7 dias. **Consultores também só veem os próprios planos** até existirem papéis no sistema.
+O botão "Sugerir com IA" aparece em 16 seções do Plano de Negócios, de sumário, mercado, FOFA, marketing e operação, e em todas as seções do Documento de Requisitos e do Levantamento Técnico. Ele propõe um texto para cada campo, a partir do que a pessoa já escreveu e dos materiais do CriarCE. Capa, preço, fornecedores, concorrentes e financeiro continuam manuais. Os três documentos partem do Resumo do negócio, escrito no plano.
 
-O app confere as variáveis ao iniciar e, se faltar alguma, encerra citando o nome dela:
+1. **Autorização.** No primeiro uso, a pessoa lê o que será enviado e decide. Sem o aceite, nada é enviado à OpenAI, e ele pode ser retirado a qualquer momento.
+2. **Revisão.** Cada proposta pode ser editada. Campo já preenchido vem desmarcado, com o texto atual à vista.
+3. **Aplicação.** Só o que estiver marcado vai para o documento. Na FOFA, os itens são acrescentados à lista.
 
-| Variável | Valor |
+| | O que acontece com os dados |
 | --- | --- |
-| `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` | Credencial criada no Google Cloud (passos abaixo) |
-| `GOOGLE_REDIRECT_URI` | `<origem do app>/auth/google/callback`, igual à cadastrada no Google |
-| `APP_FRONTEND_URL` | `<origem do app>/planos`, para onde a pessoa vai depois de entrar |
-| `DATABASE_URL` | PostgreSQL com as migrações aplicadas |
-| `TOKEN_ENCRYPTION_KEY` | 64 caracteres hexadecimais; cifra os tokens do Google no banco |
-| `SESSION_SECRET` | Ao menos 32 caracteres; assina o cookie temporário do login |
+| Enviado à OpenAI | Resumo do negócio, setor e textos dos campos atendidos da seção |
+| Ocultado antes do envio | E-mails, telefones, CPF, CNPJ e valores em reais |
+| Não enviado | Capa, com o nome da empresa e os empreendedores, valores financeiros, e-mail da conta, perfil, trilha, as demais seções e os outros documentos |
+| Registrado pelo app | Conta, seção e horário de cada pedido, sem o conteúdo |
 
-`GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` precisam ter a mesma origem e ser `https`; `http` só é aceito em `localhost`. Na `DATABASE_URL`, codifique os caracteres especiais da senha (`#` vira `%23`). Gere um valor diferente para cada segredo com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. No `npm run dev` as variáveis ficam no `.env.local`; na stack Docker, no `.env`. O `.env.example` traz o modelo dos dois.
+**Como ativar.** O recurso é opcional: sem `OPENAI_API_KEY`, o botão não aparece, e o restante do app funciona igual. As variáveis, a base de materiais e a carga de documentos estão em [Sugestões de IA](docs/operacao.md#sugestões-de-ia).
 
-**Criando a credencial no Google Cloud**
+**Pesquisa de preços.** Na Lista de Compras, o mentor autoriza a pesquisa, e a IA prepara a busca e escolhe as ofertas entre os resultados do Google Shopping, trazidos pelo [Serper](https://serper.dev). O item, as especificações e o modelo ou link vão à OpenAI, com os mesmos dados ocultados. O Serper recebe só as frases de busca e, de cada oferta escolhida, o nome do produto e da loja. Nome da startup, do mentor, quantidade e preços não são enviados, e loja, preço e link são sempre os da fonte. As chaves, o custo e o teste estão em [Sugestões de IA](docs/operacao.md#sugestões-de-ia).
 
-1. Em [console.cloud.google.com](https://console.cloud.google.com), crie ou escolha um projeto.
-2. Em **APIs e serviços > Tela de permissão OAuth**, informe o nome do app e o e-mail de suporte e escolha o público **Externo**. Os escopos usados são `openid`, `email` e `profile`.
-3. Enquanto o app estiver em teste, cadastre em **Usuários de teste** as contas que vão entrar.
-4. Em **Credenciais > Criar credenciais > ID do cliente OAuth**, escolha **Aplicativo da Web**.
-5. Em **URIs de redirecionamento autorizados**, cadastre as que for usar: `http://localhost:3000/auth/google/callback` (`npm run dev`), `http://localhost:8080/auth/google/callback` (stack Docker) e a do endereço público.
-6. Copie o ID e a chave secreta do cliente para as variáveis. Nunca os envie ao repositório.
+**Custo.** Cada pedido é cobrado na conta da OpenAI. No teste com o modelo padrão, `gpt-4o-mini`, uma seção usou em média cerca de 830 tokens de entrada e 310 de saída. Cada conta faz até 20 pedidos por hora.
 
-**Planos anteriores ao login.** Eles continuam no banco sem dono e não aparecem para ninguém. O mesmo vale para os importados por `npm run db:importar` e os criados com o login desativado. Liste os planos sem dono:
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-```sql
-select id, nome, empresa from planos where usuario_id is null order by atualizado_em desc;
-```
+## Roteiro
 
-Depois atribua cada um a quem já entrou ao menos uma vez:
+- [x] Fundação, design system e modelagem do domínio
+- [x] Telas do bloco estratégico, telas financeiras e indicadores
+- [x] Relatório para impressão, com a lista do que falta preencher
+- [x] Login com Google e com e-mail, com planos cifrados por conta
+- [x] API em FastAPI com Bearer e stack em containers
+- [x] Preenchimento assistido por IA, com materiais do CriarCE, autorização e revisão
+- [x] Design system da Jornada Hard e protótipo navegável, com usuários de teste
+- [x] Primeira entrega da Jornada Hard no app com servidor: boas-vindas, trilha, mapa e Meus documentos ([fase 10](docs/fases/fase-10-jornada-hard.md))
+- [x] Segunda entrega da Jornada Hard: equipes, acesso do mentor e administração do CriarCE ([fase 11](docs/fases/fase-11-equipes-e-mentores.md))
+- [x] Terceira entrega da Jornada Hard: envio, parecer da mentoria, avanço e selos ([fase 12](docs/fases/fase-12-envio-parecer-e-avanco.md))
+- [x] Quarta entrega da Jornada Hard: Documento de Requisitos, Levantamento Técnico, Lista de Compras e dica do Ivo ([fase 13](docs/fases/fase-13-documentos-e-lista-de-compras.md))
+- [ ] Demais [entregas](docs/design-system/01-blueprint.md#quando-cada-parte-chega) da Jornada Hard: perguntas por trilha e plano no novo desenho
+- [ ] Retenção de versões e troca da chave mestra ([#46](https://github.com/ayslans/criarce-plano-de-negocios/issues/46), [#47](https://github.com/ayslans/criarce-plano-de-negocios/issues/47), [#48](https://github.com/ayslans/criarce-plano-de-negocios/issues/48), [#49](https://github.com/ayslans/criarce-plano-de-negocios/issues/49))
+- [ ] Refinamento do Simples Nacional e do Fator R ([#78](https://github.com/ayslans/criarce-plano-de-negocios/issues/78), [#79](https://github.com/ayslans/criarce-plano-de-negocios/issues/79), [#80](https://github.com/ayslans/criarce-plano-de-negocios/issues/80), [#81](https://github.com/ayslans/criarce-plano-de-negocios/issues/81))
+- [ ] Revisão de acessibilidade, responsividade e desempenho ([#41](https://github.com/ayslans/criarce-plano-de-negocios/issues/41))
 
-```sql
-update planos set usuario_id = users.id from users
-where users.email = lower('pessoa@exemplo.com') and planos.id = 'ID_DO_PLANO' and planos.usuario_id is null;
-```
+A lista completa está nas [issues abertas][issues-url].
 
-O resultado esperado é `UPDATE 1`. `UPDATE 0` indica que a pessoa ainda não entrou, que o id não existe ou que o plano já tem dono.
+### Limitações conhecidas
 
-## Banco de dados
+- **Aviso ao mentor:** ele encontra os documentos recebidos em Avaliações, e ainda não há e-mail que o avise. A equipe da startup recebe um e-mail por parecer e por lista enviada, com o [envio configurado](docs/operacao.md#login-com-e-mail).
+- **Volta à mesma equipe:** quem sai e entra de novo leva outra vez o plano que tinha guardado, e a equipe vê dois planos com o mesmo nome.
+- **Versões sem prazo de retenção:** no banco, cada salvamento automático grava uma versão completa e cifrada do plano, e nenhuma é apagada. O banco cresce com o uso.
+- **Chave mestra sem troca:** ainda não há comando para substituí-la. Proteja o arquivo e o backup dele.
+- **Senha do `criarce_app` em extensões:** o `db:migrar` a mantém fora do log do PostgreSQL, mas `pg_stat_statements` ou `pgaudit`, se ativadas, podem registrá-la.
+- **Sugestões de IA podem errar:** algarismos que a pessoa não informou viram `[complete aqui]`, mas a IA ainda pode escrever números por extenso ou afirmar algo que a empresa não tem ou não fez. A tela pede a conferência antes de aplicar.
+- **Nomes em texto livre:** o app não reconhece nomes de pessoas ou da empresa para ocultá-los da OpenAI. O aviso de autorização pede que nomes de pessoas não sejam escritos nesses campos.
+- **Legislação da planilha:** regras tributárias desatualizadas são mantidas por fidelidade e listadas em `docs/calculos.md`.
 
-**Quando usar cada um.** Com o login ativo, o PostgreSQL é obrigatório. Com `AUTH_DESATIVADA=1` e sem `DATABASE_URL`, o app grava arquivos JSON em `data/plans`: é o caminho mais simples para desenvolver e para um único servidor. Com `DATABASE_URL`, os planos ficam em PostgreSQL, indicado para mais de uma instância ou para quem precisa de backup e consulta em SQL. O contrato `PlanRepository` é o mesmo nos dois casos.
-
-**Usando PostgreSQL localmente**
-
-```powershell
-docker compose up -d postgres
-$env:DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce"
-npm run db:migrar
-npm run dev
-```
-
-Em um banco novo, ou ao atualizar um banco criado antes do login, rode `npm run db:migrar` antes de iniciar o app; sem as tabelas ele responde 500. O `drizzle-kit` é devDependency, então execute as migrações onde as dependências de desenvolvimento estão instaladas (por exemplo, na etapa de deploy ou no CI), não na imagem de produção.
-
-Para não repetir a variável a cada terminal, copie a linha `DATABASE_URL` do `.env.example` para o `.env.local`, sem o `#`. O Next.js lê o `.env.local` sozinho; os comandos `db:*` leem só o ambiente do terminal, por isso a variável é definida no passo acima. Se o banco estiver fora do ar, a API responde 503 com uma mensagem clara, sem trocar de repositório em silêncio.
-
-**Migrando os planos existentes.** Com `DATABASE_URL` definida, rode `npm run db:importar`. O comando lê `PLANS_DIR`, pode ser repetido sem duplicar e não sobrescreve um plano que já esteja mais novo no banco. Ele também grava na tabela `startups_portfolio` as startups exibidas na tela de entrada.
-
-**Modelo híbrido.** Sete tabelas:
-- `planos` guarda identificação, dono, empresa, datas e a versão do schema, para listar sem abrir documentos.
-- `plano_secoes` guarda cada seção do plano como `jsonb`, validada por Zod antes de gravar.
-- `plano_avaliacoes` guarda a nota de cada bloco, uma linha por bloco.
-- `startups_portfolio` guarda os metadados das fotos da tela de entrada (nome, segmento, descrição, arquivo e ordem). Os arquivos ficam em `public/portfolio`; sem banco, ou com a tabela vazia, a tela usa a lista padrão do código.
-- `users`, `oauth_accounts` e `sessoes` guardam as pessoas, o vínculo com o Google (tokens cifrados) e as sessões (só o hash do token).
-
-**Testes.** `npm run test` usa PGlite (Postgres em memória), sem Docker e sem rede. No CI, o job `contrato-postgres` roda o mesmo contrato num PostgreSQL 17 real, com `TEST_DATABASE_URL` e `npx vitest run src/server --no-file-parallelism`.
-
-Atenção: com `TEST_DATABASE_URL`, os testes esvaziam todas as tabelas a cada execução. Por segurança, o nome do banco precisa terminar em `_test` e a URL deve ser diferente de `DATABASE_URL`; caso contrário os testes se recusam a rodar. Para testar localmente, crie um banco separado no Postgres do `docker-compose.yml`:
-
-```powershell
-docker compose exec postgres psql -U criarce -c "create database criarce_test"
-$env:TEST_DATABASE_URL = "postgres://criarce:criarce@localhost:5432/criarce_test"
-npx vitest run src/server --no-file-parallelism
-```
-
-Os arquivos rodam em série porque cada teste limpa as tabelas.
-
-## Containers
-
-```
-            navegador
-                |
-        Nginx (127.0.0.1:8080)      pgAdmin (127.0.0.1:5050)
-       least_conn, repassa Host           |
-        /        |        \               |
-    app #1    app #2    app #3            |
-        \        |        /               |
-     PostgreSQL + pgvector (127.0.0.1:5432)
-```
-
-O `migrar` roda uma vez e aplica as migrações; o `app` só inicia depois do banco saudável e da migração concluída. As réplicas não publicam porta: todo o tráfego passa pelo Nginx, que reparte as requisições pela réplica com menos conexões e limita o corpo a 2 MB.
-
-**Subindo no WSL** (Docker instalado na distribuição, sem Docker Desktop):
-
-```bash
-cp -n .env.example .env   # -n mantém um .env existente; preencha antes de subir (veja abaixo)
-docker compose up -d --build --wait
-bash scripts/smoke-stack.sh
-```
-
-No `.env`, descomente e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` e `SESSION_SECRET` ([como obter](#login-com-google)); sem elas as réplicas não iniciam. Deixe `DATABASE_URL`, `GOOGLE_REDIRECT_URI` e `APP_FRONTEND_URL` comentadas: o `docker-compose.yml` já as define para `http://localhost:8080`. Só o banco (`docker compose up -d postgres`) dispensa o `.env`.
-
-Ao atualizar uma stack que já estava no ar, rode também `docker compose restart nginx`: o Compose não recria o Nginx quando só o `docker/nginx.conf` muda, e a configuração antiga registra no log o código de login do Google. Na atual, o endereço de retorno do login (`/auth/google/callback`) não gera log no Nginx, nem em falha de proxy: para investigar um erro nele, use `docker compose logs app`.
-
-- App: http://localhost:8080
-- pgAdmin: http://localhost:5050 abre direto, sem tela de login (modo desktop, só em 127.0.0.1). O servidor "CriarCE" já vem cadastrado, mas a primeira conexão pede a senha do banco (`POSTGRES_PASSWORD`, padrão `criarce`). O `docker/pgadmin/servers.json` assume usuário e banco `criarce`; ajuste-o se mudar `POSTGRES_USER` ou `POSTGRES_DB`.
-- Escalar: `docker compose up -d --scale app=5`
-- Parar: `docker compose down` (mantém os dados; `-v` apaga o volume `criarce_criarce-pgdata`)
-
-Trocar `POSTGRES_PASSWORD` com o volume já criado não altera a senha do banco: rode `docker compose down -v` (apaga os dados) ou `ALTER USER` no Postgres.
-
-A extensão `vector` é criada por um script de inicialização, que só roda em volume vazio. Em um volume já existente, crie a extensão manualmente com `create extension vector`.
-
-Para desenvolver com `npm run dev`, suba só o banco com `docker compose up -d postgres`; o `docker compose up -d` sem argumentos constrói e sobe a stack inteira.
-
-## Comandos
-
-| Comando | Função |
-| --- | --- |
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm run build` | Build de produção |
-| `npm run start` | Servir o build de produção |
-| `npm run test` | Testes unitários, de componentes e golden (Vitest) |
-| `npm run lint` | Análise estática (ESLint) |
-| `npm run typecheck` | Verificação de tipos (TypeScript) |
-| `docker compose up -d postgres` | Sobe só o PostgreSQL local (porta 5432), para o `npm run dev` |
-| `docker compose up -d --build --wait` | Sobe a stack completa: Nginx, 3 réplicas, PostgreSQL com pgvector e pgAdmin |
-| `bash scripts/smoke-stack.sh` | Teste de fumaça da stack em containers |
-| `npm run db:gerar` | Gera a migração SQL após mudar `src/server/db/schema.ts` |
-| `npm run db:migrar` | Aplica as migrações em `DATABASE_URL` |
-| `npm run db:importar` | Importa os planos de `PLANS_DIR` e o portfólio da tela de entrada para o banco |
-| `node scripts/criar-plano-exemplo.mjs` | Cria um plano de exemplo pela API (só com `AUTH_DESATIVADA=1`) |
-| `pwsh scripts/gerar-golden.ps1 -Cenario <nome>` | Recalcula um cenário no Excel e grava a fixture |
-| `python scripts/dump-formulas.py <xlsx> <pasta>` | Exporta as fórmulas da planilha por aba |
-
-## Arquitetura
-
-Monólito modular em Next.js (App Router), organizado por funcionalidade. O motor de cálculo é TypeScript puro, sem React, e é a única fonte dos números exibidos.
-
-```mermaid
-flowchart LR
-  UI["Telas<br/>React Hook Form + Zod"] -->|atualizarSecao| Store["Zustand<br/>usePlanStore"]
-  Store -->|calcularPlano| Engine["Motor<br/>src/engine"]
-  Engine -->|ResultadoPlano| Store
-  Store -->|autosave 800 ms| Query["TanStack Query"]
-  Query -->|PATCH /api/plans/:id/sections/:secao| API["Route Handlers"]
-  API --> Repo["PlanRepository"]
-  Repo -->|sem DATABASE_URL| Arq["Arquivos JSON<br/>data/plans"]
-  Repo -->|com DATABASE_URL| Pg[("PostgreSQL<br/>Drizzle")]
-```
-
-```
-src/
-├── app/                 rotas (App Router): entrada, auth/ (login), (dashboard) com planos e telas, api/
-├── components/
-│   ├── layout/          shell: menu, gaveta móvel, topo, navegação entre telas
-│   ├── shared/          campos de moeda e percentual, tabela editável, cartões
-│   └── ui/              componentes base (shadcn/ui sobre Base UI)
-├── engine/              motor de cálculo puro, tabelas da planilha e testes golden
-├── features/            domínios: entrada, estratégico, mercado, financeiro, plano
-├── server/              PlanRepository: arquivo (gravação atômica) e PostgreSQL (db/, Drizzle); auth/ (login e sessões)
-├── stores/              estado do plano em edição (Zustand)
-└── lib/                 etapas, formatadores pt-BR, utilitários
-reference/               planilha original, fórmulas exportadas e cenários golden
-docs/                    cálculos, tokens, guia, design e planos
-```
-
-**Decisões que sustentam a arquitetura**
-
-- **Uma fonte para os números.** Telas nunca recalculam; leem `resultado` do store, produzido por `calcularPlano`.
-- **Persistência trocável.** As rotas falam com a interface `PlanRepository`; arquivo e PostgreSQL implementam o mesmo contrato e a escolha vem de `DATABASE_URL`, sem tocar nas telas. No navegador, `ClientePlanos` escolhe entre a API e o `localStorage` (demonstração estática).
-- **Validação nas duas pontas.** Os mesmos schemas Zod validam formulários e o corpo das requisições.
-- **Escrita segura.** Gravação atômica (arquivo temporário e `rename`), fila por plano e ids validados contra path traversal.
-
-## Motor de cálculo
-
-- Ordem de dependência: investimento e pessoal, faturamento e custos, tributos, financiamento, DRE, projeção de 5 anos e indicadores.
-- **Golden master:** três cenários (Simples, Lucro Presumido e MEI) recalculados pelo Excel; cada célula é comparada com `toBeCloseTo(valor, 2)`.
-- **Fidelidade acima de correção:** erros conhecidos da planilha (ICMS do Paraná, limite do MEI de R$ 81 mil, datas somadas em dias) são reproduzidos e documentados em [`docs/calculos.md`](docs/calculos.md), cada regra com sua célula de origem.
-- Razões indefinidas viram `null` e aparecem como `n/d`; o motor nunca devolve `NaN` nem lança erro para um plano válido.
-
-## Design system
-
-- **Marca:** logo original do CriarCE, azul `#2AAAE2`, verde Ceará `#0F8E4A` e o vermelho da marca reservado ao logo.
-- **Tokens:** primitivos e semânticos por tema em [`docs/tokens.json`](docs/tokens.json), espelhados em `src/app/globals.css`; componentes usam só tokens semânticos.
-- **Temas:** entrada sempre preta, como o portfólio; app claro por padrão, com tema escuro opcional.
-- **Movimento:** curva `cubic-bezier(.4,0,.2,1)`, durações de 150 a 700 ms, tudo desligado com `prefers-reduced-motion`.
-- **Responsivo:** verificado em 360, 768, 1024 e 1440 px; abaixo de 1024 px o menu vira gaveta e as ações ficam fixas no rodapé.
-
-## Boas práticas
-
-**Código**
-- TypeScript `strict`, sem `any`; nomes de domínio em português (linguagem ubíqua), termos de framework em inglês.
-- Funções curtas, early returns, ternário só em linha única e nunca aninhado.
-- Uma responsabilidade por arquivo; regras de negócio no motor, não nos componentes.
-
-**Testes**
-- TDD nas mudanças de comportamento: teste que falha, implementação mínima, teste verde.
-- Mudança no motor exige teste golden ou derivação manual documentada no próprio teste.
-- Antes de abrir PR: `npm run test`, `npm run lint`, `npm run typecheck` e `npm run build` limpos.
-
-**Interface e acessibilidade**
-- Contraste WCAG AA (verificado em `tokens.test.ts`), foco visível, alvos de toque de 44 px.
-- Todo campo com rótulo; erros anunciados com `aria-invalid` e `role="alert"`.
-- Texto da interface em português do Brasil, sem travessão; moeda `R$ 1.234,56`, percentual `12,50%`.
-
-**Segurança**
-- Nenhum segredo no repositório; configuração por variáveis de ambiente.
-- Entrada validada com Zod no servidor; ids de plano restritos a `[a-zA-Z0-9_-]`.
-
-## Fluxo de contribuição
-
-1. Crie uma branch a partir de `main` (`feat/...`, `fix/...`, `docs/...`).
-2. Commits pequenos e descritivos, em português.
-3. Abra um pull request com o que mudou, por quê e como foi verificado.
-4. `main` é protegida (somente leitura, inclusive para administradores): o merge exige liberar a proteção e reativá-la em seguida.
-5. O PR-Agent comenta a revisão nos pull requests quando o secret `OPENAI_KEY` está cadastrado; quem tem acesso ao repositório pode pedir outra com o comentário `/review`.
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
 ## Documentação
 
 | Documento | Conteúdo |
 | --- | --- |
+| [`docs/operacao.md`](docs/operacao.md) | Login, banco de dados, containers, sugestões de IA, backup e restauração |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Comandos, estrutura do código, motor de cálculo, design system e boas práticas |
+| [`docs/fases/`](docs/fases/README.md) | Especificação de cada fase, com escopo e critérios de conclusão |
 | [`docs/calculos.md`](docs/calculos.md) | Cada fórmula do motor, com id e célula de origem |
-| [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento |
-| [`docs/guia-desenvolvimento.md`](docs/guia-desenvolvimento.md) | Guia de desenvolvimento e stack |
-| [`docs/superpowers/specs/`](docs/superpowers/specs/) | Documentos de design |
-| [`docs/superpowers/plans/`](docs/superpowers/plans/) | Planos de implementação |
+| [`docs/troca-backend.md`](docs/troca-backend.md) | Roteiro de troca do backend para a FastAPI e de volta |
+| [`docs/design-system/`](docs/design-system/README.md) | Proposta do produto, detalhada em [Design system](#design-system) |
+| [`docs/tokens.json`](docs/tokens.json) | Tokens de cor, tipografia e movimento do app com servidor |
+| [`docs/guia-desenvolvimento.md`](docs/guia-desenvolvimento.md) | Guia que orientou a construção do app |
+| [`docs/superpowers/specs/`](docs/superpowers/specs/) e [`plans/`](docs/superpowers/plans/) | Documentos de design e planos de implementação |
 
-## Limitações conhecidas
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-- **Sem papéis:** cada pessoa vê só os próprios planos, inclusive consultores; papéis e envio ao consultor ficam para uma próxima etapa.
-- **Persistência:** sem `DATABASE_URL`, os planos ficam em arquivos JSON, adequados a um único servidor; para mais de uma instância, use PostgreSQL.
-- **Legislação da planilha:** regras tributárias desatualizadas são mantidas por fidelidade e listadas em `docs/calculos.md`.
+## Contribuição
 
----
+1. Crie uma branch a partir da `main` (`git checkout -b feat/minha-melhoria`).
+2. Faça commits pequenos e descritivos, em português.
+3. Rode os testes, o lint, a verificação de tipos e o build.
+4. Envie a branch (`git push origin feat/minha-melhoria`).
+5. Abra um pull request com o que mudou, por quê e como foi verificado.
 
-<div align="center">
+A `main` é protegida, e o merge exige liberar a proteção. Os comandos e padrões estão em [Como contribuir](CONTRIBUTING.md).
 
-Governo do Ceará · Secitece · CriarCE
+O PR-Agent comenta a revisão de cada pull request, inclusive a cada novo commit, quando o secret `OPENAI_KEY` está cadastrado. Quem tem acesso ao repositório pode pedir outra com o comentário `/review`.
 
-<sub>Fotos e nomes das startups do portfólio usados com autorização. Repositório público.</sub>
+### Contribuidores
 
-</div>
+- [Ayslan Regino](https://github.com/ayslans)
+- [Bryan S. Sousa](https://github.com/bryandefender)
+- [Lucas-Leite](https://github.com/Lucas-Leite)
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
+## Licença
+
+O repositório é público e ainda não define uma licença. Para reutilizar o código em outro projeto, consulte antes os mantenedores.
+
+As fotos e os nomes das startups do portfólio e as imagens do Ivo Criativo são usados com autorização.
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
+## Contato
+
+Dúvidas e sugestões: [issues do projeto][issues-url]
+
+Projeto: [github.com/ayslans/criarce-plano-de-negocios](https://github.com/ayslans/criarce-plano-de-negocios)
+
+Portfólio do programa: [criarce.info](https://criarce.info)
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
+## Agradecimentos
+
+- Governo do Ceará, Secitece e CriarCE
+- Startups do portfólio, pelas fotos e histórias
+- SEBRAE, pela planilha de plano de negócios que deu origem ao app
+- [Best-README-Template](https://github.com/othneildrew/Best-README-Template), modelo deste documento
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
+[contributors-shield]: https://img.shields.io/github/contributors/ayslans/criarce-plano-de-negocios.svg?style=for-the-badge&label=contribuidores
+[contributors-url]: https://github.com/ayslans/criarce-plano-de-negocios/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/ayslans/criarce-plano-de-negocios.svg?style=for-the-badge
+[forks-url]: https://github.com/ayslans/criarce-plano-de-negocios/network/members
+[stars-shield]: https://img.shields.io/github/stars/ayslans/criarce-plano-de-negocios.svg?style=for-the-badge&label=estrelas
+[stars-url]: https://github.com/ayslans/criarce-plano-de-negocios/stargazers
+[issues-shield]: https://img.shields.io/github/issues/ayslans/criarce-plano-de-negocios.svg?style=for-the-badge
+[issues-url]: https://github.com/ayslans/criarce-plano-de-negocios/issues
+[ci-shield]: https://img.shields.io/github/actions/workflow/status/ayslans/criarce-plano-de-negocios/ci.yml?branch=main&style=for-the-badge&label=CI
+[ci-url]: https://github.com/ayslans/criarce-plano-de-negocios/actions/workflows/ci.yml

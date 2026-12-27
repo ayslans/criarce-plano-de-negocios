@@ -1,13 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render as renderSemProvedor, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { use } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { BotaoSair } from "@/components/layout/BotaoSair"
 import { SaveStatus } from "@/components/shared/SaveStatus"
 import { WizardNavigation } from "@/components/layout/WizardNavigation"
+import type { ServicoDaLista } from "@/features/lista/tipos"
+import { descartarRascunhos, guardarRascunho, haRascunho } from "@/features/mentor/rascunhos"
+import { listasPorSalvar, mudarItens, receberLista } from "@/stores/useListasStore"
 import { planoPadrao } from "@/features/plano/schema"
-import { ETAPAS, proximaTela, telaAnterior, telaPorSlug } from "@/lib/etapas"
+import { analisarCaminho, ETAPAS, proximaTela, telaAnterior, telaPorSlug } from "@/lib/etapas"
+import { comToken, responderToken } from "@/lib/__tests__/com-token"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const push = vi.hoisted(() => vi.fn())
@@ -38,12 +43,30 @@ describe("shell da aplicação", () => {
     renderizar()
     const menu = screen.getByRole("navigation", { name: "Etapas do plano" })
     expect(within(menu).getAllByRole("listitem")).toHaveLength(6)
+    expect(within(menu).getByRole("link", { name: "6. Relatório" })).toHaveAttribute("href", "/planos/p1/relatorio")
+  })
+
+  it("mostra o progresso só das etapas com algo a preencher", () => {
+    renderizar()
+    const barras = within(screen.getByRole("navigation", { name: "Etapas do plano" })).getAllByRole("progressbar")
+    expect(barras.map((b) => b.getAttribute("aria-label"))).toEqual(
+      ["Identificação", "Mercado", "Marketing", "Operacional", "Financeiro"].map((nome) => `Progresso da etapa ${nome}`),
+    )
+  })
+
+  it("marca em vermelho só a etapa atual", () => {
+    renderizar()
+    const itens = within(screen.getByRole("navigation", { name: "Etapas do plano" })).getAllByRole("link")
+    const marcados = itens.filter((item) => item.querySelector(".bg-vermelho-logo[aria-hidden]"))
+    expect(marcados).toEqual(itens.filter((item) => item.getAttribute("aria-current") === "step"))
+    expect(marcados).toHaveLength(1)
   })
 
   it("mostra a marca e o nome no topo", () => {
     renderizar()
-    expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
-    expect(screen.getByText("Plano de Negócios")).toBeInTheDocument()
+    const logo = screen.getByAltText("CriarCE")
+    expect(screen.getByText("Jornada Hard")).toHaveClass("sr-only", "sm:not-sr-only")
+    expect(logo.compareDocumentPosition(screen.getByRole("navigation", { name: "Trilha" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it("mostra o rodapé institucional", () => {
@@ -87,27 +110,31 @@ describe("shell na lista de planos", () => {
     caminho.atual = "/planos/p1/financeiro/dre-indicadores"
   })
 
-  it("mostra só a marca e o tema, sem etapas, progresso nem botão Salvar", () => {
-    renderizar()
-    expect(screen.getByText("conteudo")).toBeInTheDocument()
-    expect(screen.getByAltText("CriarCE")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Alternar tema" })).toBeInTheDocument()
+  it("mostra a barra da jornada e o conteúdo, sem etapas, progresso nem botão Salvar", () => {
+    const { container } = renderizar()
+    expect(screen.getByRole("main")).toHaveTextContent("conteudo")
+    expect(screen.getByRole("navigation", { name: "Principal" })).toBeInTheDocument()
+    // Escondido até a rolagem, o botão fica fora da árvore de acessibilidade: busca pelo rótulo.
+    expect(screen.getByLabelText("Voltar ao topo")).toBeInTheDocument()
+    expect(container.querySelector("aside")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Abrir menu" })).not.toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Etapas do plano" })).not.toBeInTheDocument()
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Salvar/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Voltar" })).not.toBeInTheDocument()
   })
+})
 
-  it("não tem barra lateral nem menu do celular, e a marca fica à esquerda, uma vez só", () => {
-    const { container } = renderizar()
-    expect(container.querySelector("aside")).toBeNull()
-    expect(screen.queryByRole("button", { name: "Abrir menu" })).not.toBeInTheDocument()
-    expect(screen.getAllByText("Plano de Negócios")).toHaveLength(1)
-    expect(screen.getByText("Plano de Negócios")).toHaveClass("font-bold")
-    const topo = container.querySelector("header")!
-    const filhos = [...topo.children]
-    expect(filhos[0]).toContainElement(screen.getByAltText("CriarCE"))
-    expect(filhos.at(-1)).toContainElement(screen.getByRole("button", { name: "Sair" }))
+describe("carregamento da rota", () => {
+  it("avisa enquanto os arquivos da tela chegam", () => {
+    const nunca = new Promise<never>(() => {})
+    const Suspensa = () => use(nunca)
+    render(
+      <DashboardLayout>
+        <Suspensa />
+      </DashboardLayout>,
+    )
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando")
   })
 })
 
@@ -136,7 +163,7 @@ describe("WizardNavigation", () => {
   })
 
   it("nas demais telas Salvar e continuar vai para a próxima tela", async () => {
-    render(<WizardNavigation slug="parecer" planId="p1" />)
+    render(<WizardNavigation slug="financeiro/dre-indicadores" planId="p1" />)
     await userEvent.click(screen.getByRole("button", { name: "Salvar e continuar" }))
     expect(push).toHaveBeenCalledExactlyOnceWith("/planos/p1/relatorio")
   })
@@ -151,7 +178,8 @@ describe("Sair", () => {
   const sair = () => userEvent.click(screen.getByRole("button", { name: "Sair" }))
 
   beforeEach(() => {
-    vi.stubGlobal("fetch", fetchMock)
+    vi.stubGlobal("fetch", comToken(fetchMock))
+    responderToken(200)
     vi.stubGlobal("location", { assign })
     fetchMock.mockReset().mockResolvedValue(ok)
     assign.mockReset()
@@ -191,6 +219,8 @@ describe("Sair", () => {
 
   it("grava as edições pendentes antes de encerrar a sessão", async () => {
     const plano = editarCapa()
+    // O plano aberto está no cache.
+    client.setQueryData(["plan", plano.id], plano)
     render(<BotaoSair />)
     await sair()
     expect(chamadas()).toEqual([`PATCH /api/plans/${plano.id}/sections/capa`, "POST /auth/logout"])
@@ -206,7 +236,7 @@ describe("Sair", () => {
     render(<BotaoSair />)
     await sair()
     expect(chamadas()).toEqual([`PATCH /api/plans/${plano.id}/sections/capa`])
-    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações. Você continua conectado.")
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações em Pendente. Você continua conectado.")
     expect(usePlanStore.getState().dirty.has("capa")).toBe(true)
     expect(assign).not.toHaveBeenCalled()
   })
@@ -253,13 +283,33 @@ describe("Sair", () => {
     expect(pendentesAoNavegar).toBe(0)
   })
 
+  it("Sair sem salvar descarta também o texto por salvar de um plano deixado antes", async () => {
+    editarCapa()
+    usePlanStore.getState().hidratar({ ...planoPadrao("Outro"), id: "outro" })
+    fetchMock.mockResolvedValueOnce(falha)
+    let guardadosAoNavegar = {}
+    assign.mockImplementation(() => (guardadosAoNavegar = usePlanStore.getState().guardados))
+    render(<BotaoSair />)
+    await sair()
+    expect(Object.keys(usePlanStore.getState().guardados)).toHaveLength(1)
+    // O plano aberto não tem pendência: a mensagem nomeia o que ficou para trás.
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações em Pendente. Você continua conectado.")
+    guardadosAoNavegar = { naoNavegou: true }
+    await sairSemSalvar()
+    expect(guardadosAoNavegar).toEqual({})
+  })
+
   it("Sair sem salvar também vale para valor inválido na tela", async () => {
     usePlanStore.getState().marcarRascunhoInvalido(true)
+    let invalidoAoNavegar = true
+    assign.mockImplementation(() => (invalidoAoNavegar = usePlanStore.getState().rascunhoInvalido))
     render(<BotaoSair />)
     await sair()
     await sairSemSalvar()
     expect(chamadas()).toEqual(["POST /auth/logout"])
     expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
+    // O beforeunload também pede confirmação com valor inválido na tela.
+    expect(invalidoAoNavegar).toBe(false)
   })
 
   it("se o logout de Sair sem salvar falhar, avisa e mantém a edição", async () => {
@@ -273,6 +323,46 @@ describe("Sair", () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
+  it("com um parecer por enviar, Sair pergunta antes de encerrar, e Sair sem enviar o descarta", async () => {
+    guardarRascunho("mare/plano", { resultado: "ajustes", orientacao: "Rever o preço", prazo: "" })
+    let porEnviarAoNavegar = true
+    assign.mockImplementation(() => (porEnviarAoNavegar = haRascunho()))
+    render(<BotaoSair />)
+    await sair()
+    expect(chamadas()).toEqual([])
+    expect(screen.getByRole("alert")).toHaveTextContent("Há um parecer que ainda não foi enviado. Ao sair, o texto é descartado.")
+    await userEvent.click(screen.getByRole("button", { name: "Sair sem enviar" }))
+    expect(chamadas()).toEqual(["POST /auth/logout"])
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/entrar")
+    expect(porEnviarAoNavegar).toBe(false)
+  })
+
+  it("com a lista de compras por salvar, Sair grava antes; se falhar, pergunta, e Sair sem salvar a descarta", async () => {
+    const salva = { startup: "Maré Clara", versao: 1, itens: [], enviadaEm: null }
+    const gravar = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")))
+    receberLista("mare", { gravar } as unknown as ServicoDaLista, salva)
+    mudarItens("mare", () => [{ id: "a".repeat(32), item: "Sensor", quantidade: "1", especificacoes: "", referencia: "", retiradas: [] }])
+    render(<BotaoSair />)
+    await sair()
+    expect(gravar).toHaveBeenCalledOnce()
+    expect(chamadas()).toEqual([])
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível salvar suas alterações em Lista de Compras de Maré Clara. Você continua conectado.")
+    await sairSemSalvar()
+    expect(chamadas()).toEqual(["POST /auth/logout"])
+    expect(listasPorSalvar()).toEqual([])
+  })
+
+  it("se o logout de Sair sem enviar falhar, avisa e mantém o parecer", async () => {
+    guardarRascunho("mare/plano", { resultado: "ajustes", orientacao: "Rever o preço", prazo: "" })
+    fetchMock.mockResolvedValue(falha)
+    render(<BotaoSair />)
+    await sair()
+    await userEvent.click(screen.getByRole("button", { name: "Sair sem enviar" }))
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível sair. Tente novamente.")
+    expect(haRascunho()).toBe(true)
+    descartarRascunhos()
+  })
+
   it("na demonstração continua um link para a entrada", async () => {
     vi.stubEnv("NEXT_PUBLIC_MODO_DEMO", "1")
     vi.resetModules()
@@ -284,6 +374,11 @@ describe("Sair", () => {
 })
 
 describe("etapas", () => {
+  it("lê o plano e a tela com ou sem barra no fim", () => {
+    for (const fim of ["", "/"]) expect(analisarCaminho(`/planos/p1/financeiro/custos${fim}`)).toEqual({ planId: "p1", slug: "financeiro/custos" })
+    for (const semPlano of ["/planos/", "/jornada/trilha"]) expect(analisarCaminho(semPlano)).toEqual({ planId: "", slug: "" })
+  })
+
   it("define seis etapas", () => {
     expect(ETAPAS.map((e) => e.numero)).toEqual([1, 2, 3, 4, 5, 6])
   })
@@ -303,6 +398,7 @@ describe("SaveStatus", () => {
     ["erro", "Não salvo"],
     ["salvando", "Salvando"],
     ["pendente", "Alterações pendentes"],
+    ["conflito", "Não salvo, escolha o texto"],
   ] as const)("estado %s mostra %s", (estado, texto) => {
     render(<SaveStatus estado={estado} />)
     expect(screen.getByText(texto)).toBeInTheDocument()

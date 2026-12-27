@@ -43,7 +43,7 @@ export function GraficoComposicaoCustos({ resultado }: { resultado: ResultadoPla
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <table aria-label="Composição dos custos mensais" className="sr-only">
+      <div className="sr-only"><table aria-label="Composição dos custos mensais">
         <thead>
           <tr><th scope="col">Categoria</th><th scope="col">Valor mensal</th><th scope="col">Participação</th></tr>
         </thead>
@@ -56,7 +56,7 @@ export function GraficoComposicaoCustos({ resultado }: { resultado: ResultadoPla
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </CartaoSecao>
   )
 }

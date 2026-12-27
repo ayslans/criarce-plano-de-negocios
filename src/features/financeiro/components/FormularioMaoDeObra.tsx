@@ -25,7 +25,6 @@ export function FormularioMaoDeObra() {
       tela={tela}
       titulo="Mão de obra"
       introducao="A equipe que trabalha no negócio e o pró-labore dos sócios. Os encargos são calculados conforme o regime tributário."
-      blocoAvaliacao="financeiro/mao-de-obra"
     >
       <CartaoTabela
         caminho="maoDeObra.funcionarios"

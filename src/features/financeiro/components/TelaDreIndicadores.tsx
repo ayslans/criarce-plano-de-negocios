@@ -1,10 +1,9 @@
 "use client"
 
 import { FormProvider } from "react-hook-form"
-import { AvaliacaoConsultor } from "@/components/shared/AvaliacaoConsultor"
 import { DicaOrientacao } from "@/components/shared/BotaoOrientacao"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
-import { ProvedorRascunho } from "@/components/shared/contexto-rascunho"
+import { ProvedorLeitura, ProvedorRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { useFormularioSecao } from "@/features/plano/useFormularioSecao"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -19,7 +18,8 @@ import { TabelaIndicadores } from "./TabelaIndicadores"
 /** Resultados vêm do motor; a única entrada da tela são os parâmetros dos indicadores. */
 export function TelaDreIndicadores() {
   const resultado = usePlanStore((s) => s.resultado)
-  const { form, salvarRascunho } = useFormularioSecao({ secao: "financeiro" })
+  const pausado = useSomenteLeitura()
+  const { form, salvarRascunho, somenteLeitura } = useFormularioSecao({ secao: "financeiro" })
 
   if (!resultado) return null
   return (
@@ -31,20 +31,21 @@ export function TelaDreIndicadores() {
       </header>
       <FormProvider {...form}>
         <ProvedorRascunho value={salvarRascunho}>
-          <form noValidate onBlur={salvarRascunho} onSubmit={(e) => e.preventDefault()}>
-            <ParametrosIndicadores />
-          </form>
+          <ProvedorLeitura value={somenteLeitura}>
+            <form noValidate onBlur={salvarRascunho} onSubmit={(e) => e.preventDefault()}>
+              <ParametrosIndicadores />
+            </form>
+          </ProvedorLeitura>
         </ProvedorRascunho>
       </FormProvider>
       <KpisPlano resultado={resultado} />
       <CartaoSecao titulo="Demonstrativo de resultados (DRE)" descricao="Valores mensais. Abra uma linha para ver o detalhe." orientacao={ORIENTACOES_FINANCEIRO.dre}>
-        <TabelaDre linhas={resultado.dre.linhas} />
+        <TabelaDre linhas={resultado.dre.linhas} expandida={pausado} />
       </CartaoSecao>
       <TabelaIndicadores indicadores={resultado.indicadores} />
       <GraficoReceitaLucro resultado={resultado} />
       <GraficoComposicaoCustos resultado={resultado} />
       <Cenarios cenarios={resultado.indicadores.cenarios} />
-      <AvaliacaoConsultor blocoId="financeiro/dre-indicadores" />
     </div>
   )
 }

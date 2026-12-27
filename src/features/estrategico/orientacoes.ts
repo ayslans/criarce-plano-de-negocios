@@ -151,11 +151,4 @@ export const ORIENTACOES_ESTRATEGICO = {
       { campo: "Áreas restritas", como: "Liste os espaços de acesso limitado e quem pode entrar.", exemplo: "Estoque, só sócios e montador" },
     ],
   },
-  // Observações do consultor
-  parecer: {
-    finalidade: "Reúne a análise final do consultor. O empreendedor não precisa preencher esta seção.",
-    itens: [
-      { campo: "Observações", como: "Consultor: registre os pontos fortes, os ajustes pedidos e os próximos passos com prazo.", exemplo: "Rever o preço e validar a demanda com 10 clientes em 30 dias" },
-    ],
-  },
 } satisfies Record<string, Orientacao>

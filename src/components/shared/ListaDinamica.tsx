@@ -3,7 +3,7 @@
 import { Plus, Trash } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 import { useFieldArray, useFormContext, type FieldValues } from "react-hook-form"
-import { useSalvarRascunho } from "@/components/shared/contexto-rascunho"
+import { useSalvarRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { Button } from "@/components/ui/button"
 
 type Props = {
@@ -21,6 +21,7 @@ export function ListaDinamica({ nome, novoItem, renderItem, rotuloAdicionar, rot
   const { control } = useFormContext<FieldValues>()
   const { fields, append, remove } = useFieldArray({ control, name: nome })
   const salvarRascunho = useSalvarRascunho()
+  const leitura = useSomenteLeitura()
   const cheia = max !== undefined && fields.length >= max
 
   const adicionar = () => {
@@ -38,13 +39,13 @@ export function ListaDinamica({ nome, novoItem, renderItem, rotuloAdicionar, rot
       {fields.map((campo, indice) => (
         <div key={campo.id} className="flex items-start gap-2">
           <div className="min-w-0 flex-1">{renderItem(indice)}</div>
-          <Button type="button" variant="outline" size="icon" aria-label={rotuloRemover(indice)} onClick={() => remover(indice)}>
+          <Button type="button" variant="outline" size="icon" disabled={leitura} aria-label={rotuloRemover(indice)} onClick={() => remover(indice)}>
             <Trash size={18} aria-hidden />
           </Button>
         </div>
       ))}
       <div>
-        <Button type="button" variant="outline" size="sm" disabled={cheia} onClick={adicionar}>
+        <Button type="button" variant="outline" size="sm" disabled={cheia || leitura} onClick={adicionar}>
           <Plus size={14} aria-hidden />
           {rotuloAdicionar}
         </Button>

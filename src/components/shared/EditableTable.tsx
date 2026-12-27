@@ -4,7 +4,7 @@ import { Plus, Trash } from "@phosphor-icons/react"
 import { useState, type KeyboardEvent, type ReactNode } from "react"
 import type { UseFieldArrayReturn } from "react-hook-form"
 import { CampoFormulario, type OpcaoCampo } from "@/components/shared/CampoFormulario"
-import { useSalvarRascunho } from "@/components/shared/contexto-rascunho"
+import { useSalvarRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { CampoValor, type TipoValor } from "@/components/shared/CampoValor"
 import { Button } from "@/components/ui/button"
 import { TabelaTotais, type LinhaTotal } from "@/components/shared/TabelaTotais"
@@ -46,6 +46,7 @@ type Props = {
  */
 export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, rotuloAdicionar, novaLinha, max, textoVazio, rodape }: Props) {
   const salvarRascunho = useSalvarRascunho()
+  const leitura = useSomenteLeitura()
   const [ativaBruta, setAtiva] = useState("0-0")
   const { fields, append, remove } = linhas
   // Se a linha ativa foi removida, a última linha assume o ponto de entrada da grade.
@@ -174,7 +175,7 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
                       tabIndex={ativa === `${linha}-${colunas.length}` ? 0 : -1}
                       className="border-b border-borda px-1 py-1 align-top focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco"
                     >
-                      <Button type="button" variant="outline" size="icon" tabIndex={-1} aria-label={`Remover ${nomeLinha} ${linha + 1}`} onClick={() => remover(linha)}>
+                      <Button type="button" variant="outline" size="icon" tabIndex={-1} disabled={leitura} aria-label={`Remover ${nomeLinha} ${linha + 1}`} onClick={() => remover(linha)}>
                         <Trash size={18} aria-hidden />
                       </Button>
                     </td>
@@ -187,7 +188,7 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
       )}
       {editavel && rotuloAdicionar && (
         <div>
-          <Button type="button" variant="outline" size="sm" disabled={cheia} onClick={adicionar}>
+          <Button type="button" variant="outline" size="sm" disabled={cheia || leitura} onClick={adicionar}>
             <Plus size={14} aria-hidden />
             {rotuloAdicionar}
           </Button>

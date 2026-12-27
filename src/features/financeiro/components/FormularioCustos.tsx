@@ -33,7 +33,6 @@ export function FormularioCustos() {
       tela={tela}
       titulo="Custos"
       introducao="Os gastos fixos do mês e os custos que variam com as vendas, como comissões, taxas de cartão e inadimplência."
-      blocoAvaliacao="financeiro/custos"
     >
       <CamposCustosFixos />
       <CartaoTabela

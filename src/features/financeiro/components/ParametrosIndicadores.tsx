@@ -3,8 +3,10 @@
 import { useFormContext } from "react-hook-form"
 import { CampoValor } from "@/components/shared/CampoValor"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
-import { useSalvarRascunho } from "@/components/shared/contexto-rascunho"
+import { estiloLeitura } from "@/components/shared/CampoFormulario"
+import { useSalvarRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
+import { cn } from "@/lib/utils"
 import type { Financeiro } from "@/types/business-plan"
 
 const METODOS = [
@@ -18,6 +20,7 @@ const FATORES = [0, 1, 2, 3] as const
 export function ParametrosIndicadores() {
   const { setValue, register } = useFormContext<{ indicadores: Financeiro["indicadores"] }>()
   const salvarRascunho = useSalvarRascunho()
+  const leitura = useSomenteLeitura()
   const trocarMetodo = (metodo: string) => {
     setValue("indicadores.capitalGiro", metodo as Financeiro["indicadores"]["capitalGiro"], { shouldDirty: true })
     salvarRascunho()
@@ -42,7 +45,8 @@ export function ParametrosIndicadores() {
           <select
             id="indicadores-capital-giro"
             {...register("indicadores.capitalGiro", { onChange: (e) => trocarMetodo(e.target.value) })}
-            className="w-full rounded-md border border-borda bg-superficie-elevada px-3 py-2 text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+            disabled={leitura}
+            className={cn("w-full rounded-md border border-borda bg-superficie-elevada px-3 py-2 text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco", estiloLeitura)}
           >
             {METODOS.map((m) => (
               <option key={m.valor} value={m.valor}>

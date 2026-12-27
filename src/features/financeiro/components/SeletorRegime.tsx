@@ -1,9 +1,11 @@
 "use client"
 
 import { useFormContext } from "react-hook-form"
-import { useSalvarRascunho } from "@/components/shared/contexto-rascunho"
+import { estiloLeitura } from "@/components/shared/CampoFormulario"
+import { useSalvarRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { regimeTributarioSchema } from "@/features/financeiro/schema"
 import { usePlanStore } from "@/stores/usePlanStore"
+import { cn } from "@/lib/utils"
 import type { Financeiro } from "@/types/business-plan"
 
 const REGIMES = [
@@ -20,6 +22,7 @@ const REGIMES = [
 export function SeletorRegime() {
   const { getValues, setValue, register } = useFormContext<{ regimeTributario: Financeiro["regimeTributario"] }>()
   const salvarRascunho = useSalvarRascunho()
+  const leitura = useSomenteLeitura()
   const trocar = (tipo: string) => {
     const novo = regimeTributarioSchema.safeParse({ ...getValues("regimeTributario"), tipo })
     usePlanStore.getState().marcarRascunhoInvalido(!novo.success)
@@ -36,7 +39,8 @@ export function SeletorRegime() {
       <select
         id="regime-tipo"
         {...register("regimeTributario.tipo", { onChange: (e) => trocar(e.target.value) })}
-        className="w-full rounded-md border border-borda bg-superficie-elevada px-3 py-2 text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+        disabled={leitura}
+        className={cn("w-full rounded-md border border-borda bg-superficie-elevada px-3 py-2 text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco", estiloLeitura)}
       >
         {REGIMES.map((r) => (
           <option key={r.valor} value={r.valor}>

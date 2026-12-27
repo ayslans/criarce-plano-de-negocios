@@ -57,11 +57,9 @@ export const ETAPAS: readonly Etapa[] = [
   },
   {
     numero: 6,
-    nome: "Parecer",
-    telas: [
-      { codigo: "T6.01", nome: "Parecer", slug: "parecer", secao: "parecer" },
-      { codigo: "T6.02", nome: "Relatório", slug: "relatorio", secao: "parecer" },
-    ],
+    nome: "Relatório",
+    // `parecer` guarda o que o consultor escreveu antes do parecer do mentor. O relatório é a única tela que o mostra.
+    telas: [{ codigo: "T6.02", nome: "Relatório", slug: "relatorio", secao: "parecer" }],
   },
 ]
 
@@ -83,8 +81,9 @@ export const telaAnterior = (slug: string): Posicao | undefined => {
   return i < 0 ? undefined : TELAS[i - 1]
 }
 
-/** Extrai planId e slug de `/planos/{planId}/{slug}`. */
+/** Extrai planId e slug de `/planos/{planId}/{slug}`. Fora de `/planos`, os dois vêm vazios. */
 export function analisarCaminho(pathname: string): { planId: string; slug: string } {
-  const [, planId = "", ...resto] = pathname.replace(/^\/planos/, "").split("/")
-  return { planId, slug: resto.join("/") }
+  // A demonstração estática usa barra no fim: sem o filtro, o slug sairia "sumario/".
+  const [raiz, planId = "", ...resto] = pathname.split("/").filter(Boolean)
+  return raiz === "planos" ? { planId, slug: resto.join("/") } : { planId: "", slug: "" }
 }

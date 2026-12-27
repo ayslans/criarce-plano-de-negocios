@@ -2,7 +2,7 @@
 
 import { Warning } from "@phosphor-icons/react"
 import { useFormContext } from "react-hook-form"
-import { useSalvarRascunho } from "@/components/shared/contexto-rascunho"
+import { useSalvarRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { Button } from "@/components/ui/button"
 import { formatarMoeda } from "@/lib/formatters"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -31,6 +31,7 @@ export function ajustarAtividades(atividades: Atividades, faturamento: number): 
 export function AvisoReceitaAtividades() {
   const { setValue } = useFormContext<{ regimeTributario: Financeiro["regimeTributario"] }>()
   const salvarRascunho = useSalvarRascunho()
+  const leitura = useSomenteLeitura()
   const faturamento = usePlanStore((s) => s.resultado?.faturamento.faturamento)
   const tipo = usePlanStore((s) => s.plano?.financeiro.regimeTributario.tipo)
   const atividades = usePlanStore((s) => s.plano?.financeiro.regimeTributario.atividades)
@@ -51,7 +52,7 @@ export function AvisoReceitaAtividades() {
         A soma da receita das atividades ({formatarMoeda(informado)}) é diferente do faturamento do plano ({formatarMoeda(faturamento)}).
         Os impostos do Simples, do Lucro Presumido e do Lucro Real usam a receita das atividades.
       </p>
-      <Button type="button" variant="outline" onClick={usarFaturamento}>
+      <Button type="button" variant="outline" disabled={leitura} onClick={usarFaturamento}>
         Usar o faturamento
       </Button>
     </div>

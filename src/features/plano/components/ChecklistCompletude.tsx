@@ -28,7 +28,7 @@ export function ChecklistCompletude() {
               <li key={codigo} className="flex items-start gap-2">
                 <WarningCircle size={20} weight="duotone" aria-hidden className="mt-0.5 shrink-0 text-alerta" />
                 <div className="flex flex-col">
-                  <Link href={`/planos/${plano.id}/${slugDe(codigo)}`} className="font-semibold text-acao underline underline-offset-2">
+                  <Link href={`/planos/${plano.id}/${slugDe(codigo)}`} className="font-semibold text-link underline underline-offset-2">
                     {tela} ({codigo})
                   </Link>
                   <ul className="text-sm text-texto">

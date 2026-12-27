@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, type ComponentProps } from "react"
+import { estiloLeitura } from "@/components/shared/CampoFormulario"
+import { useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { cn } from "@/lib/utils"
 
 export type CampoNumericoProps = Omit<ComponentProps<"input">, "value" | "onChange" | "type"> & {
@@ -21,6 +23,7 @@ export function CampoNumerico({ value, onChange, onFocus, onBlur, className, con
   const [rascunho, setRascunho] = useState<string | null>(null)
   const [invalido, setInvalido] = useState(false)
   const emFoco = rascunho !== null
+  const leitura = useSomenteLeitura()
 
   const digitar = (texto: string) => {
     setRascunho(texto)
@@ -39,9 +42,11 @@ export function CampoNumerico({ value, onChange, onFocus, onBlur, className, con
       type="text"
       inputMode="decimal"
       autoComplete="off"
+      readOnly={leitura}
       aria-invalid={invalido || props["aria-invalid"] === true}
       value={emFoco ? rascunho : conversao.exibir(value)}
       onFocus={(e) => {
+        if (leitura) return
         setRascunho(conversao.editar(value))
         setInvalido(false)
         onFocus?.(e)
@@ -55,6 +60,7 @@ export function CampoNumerico({ value, onChange, onFocus, onBlur, className, con
         "min-h-11 w-full rounded-lg border border-borda bg-superficie-elevada px-3 py-2 text-right text-base tabular-nums text-texto",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco",
         "aria-invalid:border-negativo",
+        estiloLeitura,
         className,
       )}
     />

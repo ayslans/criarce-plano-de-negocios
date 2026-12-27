@@ -1,54 +1,59 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
   --fundo: #FFFFFF;
-  --superficie: #F4F6F8;
+  --superficie: #F4F6F7;
   --superficie-elevada: #FFFFFF;
-  --borda: #7A828E;
-  --texto: #1A1D21;
-  --texto-suave: #4B5563;
-  --acao: #1679AC;
+  --borda: #7A828A;
+  --texto: #161A1E;
+  --texto-suave: #4A535B;
+  --acao: #161A1E;
   --acao-texto: #FFFFFF;
-  --acao-hover: #0B7A3F;
-  --foco: #1679AC;
-  --positivo: #0B7A3F;
-  --negativo: #C9272D;
-  --alerta: #B45309;
-  --info: #1679AC;
+  --acao-hover: #2AAAE2;
+  --acao-hover-texto: #161A1E;
+  --link: #126A97;
+  --foco: #126A97;
+  --positivo: #126A97;
+  --negativo: #C80000;
+  --alerta: #C80000;
+  --info: #126A97;
   --destaque: #2AAAE2;
-  --verde-texto: #0B7A3F;
+  --verde-texto: #126A97;
+  --serie-receita: #161A1E;
   --verde-ceara: #0F8E4A;
   /* Azul-marinho do relatório impresso (capa e faixas das etapas). */
   --marinho: #0B3556;
+  /* Cores do logo. */
+  --grafite: #161A1E;
+  --azul-logo: #2AAAE2;
+  --vermelho-logo: #FF0000;
+  --halo: -3px 3px 0 var(--azul-logo), 3px -3px 0 var(--vermelho-logo);
   --ease-padrao: cubic-bezier(.4, 0, .2, 1);
-  --dur-150: 150ms;
-  --dur-300: 300ms;
-  --dur-500: 500ms;
-  --dur-700: 700ms;
   --raio-card: 12px;
-  --brilho-marco: -5px 5px 10px -2px rgba(42, 170, 226, .75), 5px -5px 10px -2px rgba(255, 0, 0, .75);
 }
 
 .dark {
-  --fundo: #111827;
-  --superficie: #1A1D21;
-  --superficie-elevada: #262B33;
-  --borda: #6B7280;
-  --texto: #F3F4F6;
-  --texto-suave: #9CA3AF;
+  --fundo: #161A1E;
+  --superficie: #1F252A;
+  --superficie-elevada: #282F35;
+  --borda: #7F8891;
+  --texto: #F4F6F7;
+  --texto-suave: #A9B2BA;
   --acao: #2AAAE2;
-  --acao-texto: #000000;
-  --acao-hover: #0F8E4A;
+  --acao-texto: #161A1E;
+  --acao-hover: #FFFFFF;
+  --acao-hover-texto: #161A1E;
+  --link: #2AAAE2;
   --foco: #2AAAE2;
-  --positivo: #3DD68C;
-  --negativo: #FF6B6B;
-  --alerta: #F5A524;
+  --positivo: #2AAAE2;
+  --negativo: #FF7A7A;
+  --alerta: #FF7A7A;
   --info: #2AAAE2;
   --destaque: #2AAAE2;
-  --verde-texto: #3DD68C;
+  --verde-texto: #2AAAE2;
+  --serie-receita: #F4F6F7;
 }
 
 @theme inline {
@@ -68,7 +73,14 @@
   --color-info: var(--info);
   --color-destaque: var(--destaque);
   --color-verde-texto: var(--verde-texto);
+  --color-serie-receita: var(--serie-receita);
   --color-verde-ceara: var(--verde-ceara);
+  --color-grafite: var(--grafite);
+  --color-azul-logo: var(--azul-logo);
+  --color-vermelho-logo: var(--vermelho-logo);
+  --color-link: var(--link);
+  --color-acao-hover-texto: var(--acao-hover-texto);
+  --shadow-halo: var(--halo);
 
   --color-background: var(--fundo);
   --color-foreground: var(--texto);
@@ -93,7 +105,6 @@
   --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-heading: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --radius-card: var(--raio-card);
-  --radius-pilula: 999px;
 
   /* Escala fluida: títulos crescem com a largura da tela, de 360 px até 1440 px. text-base fica em 16 px para o iOS não dar zoom nos campos. */
   --text-lg: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
@@ -122,8 +133,12 @@
 }
 
 @layer components {
-  .brilho-marco {
-    box-shadow: var(--brilho-marco);
+  /* Assinatura da Jornada Hard: azul à esquerda, vermelho à direita. */
+  .fio-logo {
+    background-image: linear-gradient(90deg, var(--azul-logo) 50%, var(--vermelho-logo) 50%);
+    background-position: bottom;
+    background-size: 100% 3px;
+    background-repeat: no-repeat;
   }
   .titulo-destaque {
     font-family: var(--font-heading);
@@ -187,6 +202,11 @@
   animation: entrar-cascata 700ms cubic-bezier(.4, 0, .2, 1) both;
 }
 
+/* Os rótulos ocultos das células são absolutos: sem esta referência, escapam da rolagem e alargam a página. */
+.tabela-coluna-fixa {
+  position: relative;
+}
+
 /* Tabelas largas: abaixo de 1024 px a primeira coluna fica fixa durante a rolagem horizontal. */
 @media (max-width: 1023px) {
   .tabela-coluna-fixa :is(th, td):first-child {
@@ -236,6 +256,8 @@ main table :is(th, td):not(:first-child) {
 @media print {
   /* Relatório sempre em tema claro, independentemente do tema escolhido na tela. */
   :root, .dark {
+    /* O next-themes grava o esquema escuro no style do html, e o navegador pintaria as margens da página de preto. */
+    color-scheme: light !important;
     --fundo: #FFFFFF;
     --superficie: #FFFFFF;
     --superficie-elevada: #FFFFFF;
@@ -252,6 +274,9 @@ main table :is(th, td):not(:first-child) {
       --alerta: #B45309;
       --foco: #1679AC;
       --destaque: #2AAAE2;
+    --link: #1679AC;
+    --acao-hover-texto: #FFFFFF;
+    --serie-receita: #1679AC;
   }
   body {
     -webkit-print-color-adjust: exact;
@@ -278,6 +303,20 @@ main table :is(th, td):not(:first-child) {
   @page :first {
     @bottom-left { content: none; }
     @bottom-right { content: none; }
+  }
+
+  /* Rodapé dos documentos de texto. O nome da página vem do artigo e vale mais que o ":first" de cima: a capa precisa da própria regra. */
+  @page requisitos {
+    @bottom-left { content: "CriarCE · Documento de Requisitos"; }
+  }
+  @page levantamento {
+    @bottom-left { content: "CriarCE · Levantamento Técnico"; }
+  }
+  @page requisitos:first {
+    @bottom-left { content: none; }
+  }
+  @page levantamento:first {
+    @bottom-left { content: none; }
   }
 
   /* Relatório: linguagem visual de e-book institucional (capa em bloco, faixas numeradas, títulos em caixa alta). */
@@ -314,6 +353,24 @@ main table :is(th, td):not(:first-child) {
   }
   .relatorio section + section {
     margin-top: 0;
+  }
+  /* Documentos de texto: as seções seguem uma à outra, sem página nova. Em bloco, o texto longo quebra entre páginas. */
+  .relatorio-secao {
+    display: block;
+    margin-bottom: 8mm;
+  }
+  .relatorio-secao h2 {
+    break-after: avoid;
+    margin-bottom: 3mm;
+    font-size: 14pt;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--marinho);
+  }
+  .relatorio-secao p {
+    orphans: 3;
+    widows: 3;
   }
   .relatorio-etapa {
     margin-bottom: 8mm;

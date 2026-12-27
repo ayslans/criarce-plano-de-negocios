@@ -1,0 +1,13 @@
+[
+{"numero":1,"titulo":"Desenvolvimento de Hardware","documento":null,"nome":"Fundamentos de Hardware","texto":"Conheceu o caminho da concepção à fabricação."},
+{"numero":2,"titulo":"Descoberta do problema e do cliente","documento":"plano","nome":"Problema e Cliente","texto":"Teve o Plano de Negócios aceito pela mentoria."},
+{"numero":3,"titulo":"Business Model Canvas","documento":null,"nome":"Modelo de Negócio","texto":"Organizou o modelo de negócio em um único quadro."},
+{"numero":4,"titulo":"Pesquisa e Benchmark","documento":null,"nome":"Olhar de Mercado","texto":"Comparou a solução com as que já existem."},
+{"numero":5,"titulo":"Levantamento de Requisitos","documento":"requisitos","nome":"Requisitos","texto":"Registrou o que o produto precisa fazer."},
+{"numero":6,"titulo":"Prova de Conceito","documento":null,"nome":"Prova de Conceito","texto":"Confirmou a viabilidade técnica com um protótipo."},
+{"numero":7,"titulo":"Design de Case e Mecânico","documento":null,"nome":"Forma e Mecânica","texto":"Desenvolveu a forma física do produto."},
+{"numero":8,"titulo":"Produto Mínimo Viável","documento":null,"nome":"Produto Validado","texto":"Validou a proposta de valor com quem vai usar."},
+{"numero":9,"titulo":"Propriedade Intelectual","documento":null,"nome":"Inovação Protegida","texto":"Cuidou da proteção do que desenvolveu."},
+{"numero":10,"titulo":"Retorno, fabricação e lançamento","documento":null,"nome":"Pronto para Lançar","texto":"Planejou viabilidade, montagem e entrada no mercado."},
+{"numero":11,"titulo":"DemoDay","documento":null,"nome":"DemoDay","texto":"Apresentou o produto à sociedade e a investidores."}
+]

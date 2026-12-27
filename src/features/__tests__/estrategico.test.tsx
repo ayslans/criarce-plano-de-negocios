@@ -5,12 +5,12 @@ import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { ComQuery } from "@/features/__tests__/com-query"
-import { AvaliacaoConsultor } from "@/components/shared/AvaliacaoConsultor"
 import { FormularioFofa } from "@/features/estrategico/components/FormularioFofa"
 import { FormularioSumario } from "@/features/estrategico/components/FormularioSumario"
 import { FormularioMercado } from "@/features/mercado/components/FormularioMercado"
 import { useAutosave } from "@/features/plano/hooks"
 import { planoPadrao } from "@/features/plano/schema"
+import { comToken } from "@/lib/__tests__/com-token"
 import { usePlanStore } from "@/stores/usePlanStore"
 
 const caminho = vi.hoisted(() => ({ atual: "/planos/p1/fofa" }))
@@ -106,22 +106,11 @@ describe("Sumário", () => {
   })
 })
 
-describe("AvaliacaoConsultor", () => {
-  it("grava a avaliação Bom do bloco", async () => {
-    const user = userEvent.setup()
-    render(<AvaliacaoConsultor blocoId="fofa" />)
-
-    await user.click(screen.getByRole("radio", { name: /Bom/ }))
-
-    expect(usePlanStore.getState().plano?.avaliacoes["fofa"]).toBe("Bom")
-    expect(screen.getByRole("radio", { name: /Bom/ })).toBeChecked()
-    expect(screen.getByText(/Informação completa e consistente/)).toBeInTheDocument()
-  })
-
-  it("alterar a avaliação dispara PATCH para sections/avaliacoes", async () => {
+describe("avaliações do consultor já gravadas", () => {
+  it("uma que ainda esperava nesta aba é salva em sections/avaliacoes", async () => {
     vi.useFakeTimers()
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) })
-    vi.stubGlobal("fetch", fetchMock)
+    vi.stubGlobal("fetch", comToken(fetchMock))
     const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
     renderHook(() => useAutosave("p1"), { wrapper })

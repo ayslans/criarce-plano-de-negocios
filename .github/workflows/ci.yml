@@ -37,13 +37,17 @@ jobs:
       - name: Testes
         run: npm run test
 
+      - name: Casos de paridade do schema do plano
+        run: npx tsx scripts/gerar-paridade.ts && git diff --exit-code backend/tests/paridade
+
+      - name: Catálogo da IA
+        run: npx tsx scripts/gerar-catalogo-ia.ts && git diff --exit-code backend/src/criarce/ia/catalogo.json
+
       - name: Build
         run: npm run build
-        env:
-          PLANS_DIR: ${{ runner.temp }}/plans
 
-  contrato-postgres:
-    name: Contrato em PostgreSQL real
+  backend:
+    name: Backend em Python
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -62,24 +66,55 @@ jobs:
           --health-retries 10
     env:
       TEST_DATABASE_URL: postgres://criarce:criarce@localhost:5432/criarce_test
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+      - uses: astral-sh/setup-uv@v10.4.2
 
-      - run: npm ci
+      - run: uv sync --locked
 
-      - name: Migrações
-        run: npm run db:migrar
+      - name: Testes
+        run: uv run pytest
+
+      - name: Lint
+        run: uv run ruff check
+
+      - name: Tipos
+        run: uv run mypy --strict src
+
+      - name: Imagem
+        run: docker build -t criarce-api .
+
+      - name: A imagem recusa configuração incompleta
+        run: |
+          codigo=0
+          saida=$(docker run --rm criarce-api 2>&1) || codigo=$?
+          [ "$codigo" = 1 ] && grep -qF "GOOGLE_CLIENT_ID: ausente" <<<"$saida"
+
+  ingestao:
+    name: Ingestão da IA
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ingestao/airflow
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Testes
         env:
-          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          PYTHONPATH: plugins
+        run: uv run --no-project --python 3.11 --with "$(grep '^pymupdf==' requirements.txt)" --with openai --with pytest pytest tests
 
-      # Em série: cada teste esvazia as tabelas, então os arquivos não podem rodar em paralelo.
-      - name: Contrato do repositório
-        run: npx vitest run src/server --no-file-parallelism
+      # A versão do Ruff e as regras são as da API; o Python é o da imagem do Airflow.
+      - name: Lint
+        working-directory: backend
+        run: uv run ruff check --config pyproject.toml --target-version py311 ../ingestao/airflow
 
   stack:
     name: Stack em containers
@@ -88,18 +123,24 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # O app não inicia sem as variáveis do login; aqui bastam valores fictícios, sem secret do GitHub.
-      - name: Variáveis fictícias do login
+      # A API não inicia sem as variáveis do login; aqui bastam valores fictícios, sem secret do GitHub.
+      - name: Variáveis fictícias do login e da IA
         run: |
           {
             echo "GOOGLE_CLIENT_ID=ci-ficticio.apps.googleusercontent.com"
             echo "GOOGLE_CLIENT_SECRET=ci-ficticio"
-            echo "TOKEN_ENCRYPTION_KEY=$(openssl rand -hex 32)"
             echo "SESSION_SECRET=$(openssl rand -hex 32)"
+            echo "OPENAI_API_KEY=sk-ci-ficticio"
+            echo "IA_DB_SENHA_LEITURA=$(openssl rand -hex 32)"
+            echo "IA_DB_SENHA_INGESTAO=$(openssl rand -hex 32)"
           } >> "$GITHUB_ENV"
 
       - name: Subir a stack
         run: docker compose up -d --build --wait
+
+      # Depois da stack no ar: prova que ela sobe sem a IA e que o preparo serve a um volume existente.
+      - name: Preparar a base da IA
+        run: docker compose run --rm ia-preparar
 
       - name: Smoke
         run: bash scripts/smoke-stack.sh

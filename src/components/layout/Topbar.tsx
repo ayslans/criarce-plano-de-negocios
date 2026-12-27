@@ -3,25 +3,34 @@ import Link from "next/link"
 import { BotaoSair } from "@/components/layout/BotaoSair"
 import { caminhoPublico } from "@/lib/caminho-publico"
 import type { ReactNode } from "react"
-import { ThemeToggle } from "@/components/layout/ThemeToggle"
 import { telaPorSlug } from "@/lib/etapas"
 
-const estiloLink = "rounded underline-offset-4 hover:text-texto hover:underline focus-visible:outline-2 focus-visible:outline-acao"
+// O link em linha mede a fonte: 15 px garantem 44 px de alvo; a folga da trilha evita que o corte das reticências esconda o foco.
+const estiloLink = "-mx-1.5 rounded px-1.5 py-[15px] underline-offset-4 hover:text-texto hover:underline focus-visible:outline-2 focus-visible:outline-azul-logo"
+
+// "dark": sobre o grafite, os tokens do tema escuro valem nos dois temas.
+const sobreGrafite = "dark text-texto"
 
 const Marca = () => (
-  <div className="flex shrink-0 items-center gap-2">
-    <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={40} height={40} className="h-9 w-auto sm:h-10" priority />
-    <span className="text-sm font-bold">Plano de Negócios</span>
+  <div className={`flex shrink-0 items-center gap-2 ${sobreGrafite}`}>
+    <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={64} height={64} className="-my-1 -mr-1 -ml-2 size-16 object-contain" priority />
+    <strong className="sr-only text-base font-extrabold whitespace-nowrap sm:not-sr-only sm:whitespace-nowrap">
+      Jornada Hard
+    </strong>
   </div>
 )
 
 export function Topbar({ planId, slug, menu }: { planId: string; slug: string; menu?: ReactNode }) {
   const posicao = telaPorSlug(slug)
   return (
-    <header data-barra-fixa="topo" className="sticky top-0 z-30 flex items-center gap-3 border-b border-borda bg-fundo/95 px-4 py-2.5 backdrop-blur sm:px-6 lg:static lg:bg-fundo lg:py-3 print:hidden">
-      {menu}
-      {posicao ? (
-        <nav aria-label="Trilha" className="min-w-0 truncate text-sm text-texto-suave">
+    <header
+      data-barra-fixa="topo"
+      className="fio-logo sticky top-0 z-30 flex min-h-[75px] items-center gap-3 bg-grafite px-4 pt-2 pb-[11px] sm:px-6 lg:static print:hidden"
+    >
+      {menu && <div className={`contents ${sobreGrafite}`}>{menu}</div>}
+      <Marca />
+      {posicao && (
+        <nav aria-label="Trilha" className="dark -mx-2.5 -my-1 min-w-0 truncate px-2.5 py-5 text-sm text-texto-suave">
           <Link href="/planos" className={estiloLink}>Início</Link>
           {" › "}
           <Link href={`/planos/${planId}/${posicao.etapa.telas[0].slug}`} className={estiloLink}>
@@ -31,20 +40,11 @@ export function Topbar({ planId, slug, menu }: { planId: string; slug: string; m
           {" › "}
           <span aria-current="page">{posicao.tela.nome}</span>
         </nav>
-      ) : (
-        <Marca />
       )}
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        {posicao ? (
-          <>
-            <span className="hidden text-sm font-bold sm:inline">Plano de Negócios</span>
-            <Image src={caminhoPublico("/logo-criarce.webp")} alt="CriarCE" width={40} height={40} className="h-9 w-auto sm:h-10" priority />
-          </>
-        ) : (
-          // Sem a barra lateral, o tema fica no topo.
-          <ThemeToggle />
-        )}
-        <BotaoSair />
+        <div className={`contents ${sobreGrafite}`}>
+          <BotaoSair />
+        </div>
       </div>
     </header>
   )

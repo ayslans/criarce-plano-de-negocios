@@ -64,7 +64,7 @@ export function TabelaTributos() {
               {COLUNAS.map((c) => (
                 <th key={c.chave} scope="col" className={cn("border-b border-borda px-2 py-2 text-right font-semibold text-texto", c.tipo === tipo && "bg-superficie")}>
                   {c.rotulo}
-                  {c.tipo === tipo && <span className="block text-xs font-medium text-acao">Regime escolhido</span>}
+                  {c.tipo === tipo && <span className="block text-xs font-medium text-link">Regime escolhido</span>}
                 </th>
               ))}
             </tr>

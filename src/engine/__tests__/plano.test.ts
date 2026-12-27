@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
+import { financeiroSchema } from "@/features/financeiro/schema"
 import { planoPadrao } from "@/features/plano/schema"
 import { calcularPlano } from "../index"
 import { CENARIOS, carregarFixture, celulas } from "./helpers/celulas"
@@ -60,6 +61,32 @@ describe("calcularPlano, casos de borda", () => {
     expect(saldo.sazonalidade.anos[0][0].rentabilidade).toBeCloseTo(
       saldo.sazonalidade.anos[0][0].resultadoLiquido / saldo.investimento.investimentoTotal, 6,
     )
+  })
+
+  it("leva o ano-calendário de cada mês dos tributos à projeção", () => {
+    // Software sem folha, RBT12 = 4800000, 6ª faixa do Anexo V: 400000 x 30,5% - 540000 / 12 = 77000 por mês;
+    // em 2027 e 2028, com 30,4%, 76600. Início em outubro de 2026: 3 meses de 2026, 24 de 2027 e 2028, 33 a partir de 2029.
+    const padrao = planoPadrao("x")
+    const financeiro = financeiroSchema.parse({
+      dataInicio: "2026-10-01",
+      faturamento: { servicos: [{ descricao: "Software", quantidade: 1, custoUnitario: 0, preco: 400000 }] },
+      regimeTributario: {
+        tipo: "SIMPLES",
+        atividades: [{
+          atividade: "elaboração de programas de computadores, inclusive jogos eletrônicos, desde que desenvolvidos em estabelecimento do optante",
+          receitaMensal: 400000,
+        }],
+      },
+    })
+    const r = calcularPlano({ ...padrao, financeiro })
+    const meses = r.sazonalidade.anos.flat()
+    const porMes = <T>(em2026: T, em2027e2028: T, depois: T) => [
+      ...Array<T>(3).fill(em2026), ...Array<T>(24).fill(em2027e2028), ...Array<T>(33).fill(depois),
+    ]
+    expect(r.tributos.federaisPorMes).toEqual(porMes(77000, 76600, 77000).map((v) => expect.closeTo(v, 2)))
+    // O custo variável sobre a receita cai 400 / 400000 = 0,1 ponto só nos meses de 2027 e 2028.
+    const percentual = meses.map((m) => m.custosVariaveis / m.receita)
+    expect(percentual.map((p) => p - percentual[0])).toEqual(porMes(0, -0.001, 0).map((v) => expect.closeTo(v, 8)))
   })
 
   it.each(["2025-13-45", "2025-02-30", "0000-00-00", "2025-00-10"])("data de início impossível (%s) não lança", (dataInicio) => {

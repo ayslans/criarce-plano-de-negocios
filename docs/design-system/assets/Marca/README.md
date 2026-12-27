@@ -1,0 +1,1 @@
+O logo original do CriarCE, copiado de `public/logo-criarce.webp`. Use sem recortar, recolorir ou redesenhar. Sobre `grafite`, as bordas azul e vermelha ficam visíveis. Dele saem `grafite`, `azul-logo`, `vermelho-logo` e `branco`.
