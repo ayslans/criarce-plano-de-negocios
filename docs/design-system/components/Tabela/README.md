@@ -36,17 +36,21 @@ Mostra e recebe valores em linhas e colunas, em três usos: leitura, edição e 
 
 **Toque e teclado**
 - Leitura: a tabela não recebe foco. Só os botões de abrir linha entram na ordem do Tab. Enter ou Espaço abrem e fecham, e `aria-expanded` diz o estado.
-- Edição: padrão de grade do WAI-ARIA, o mesmo de hoje. Uma célula por vez na ordem do Tab. Setas movem entre células, Home e End vão à primeira e à última da linha, Enter ou F2 editam, Enter ou Esc devolvem o foco à célula. Durante a edição, as setas para cima e para baixo seguem a coluna.
-- No celular, o toque vai direto ao campo. Com as linhas em blocos, o teclado segue o mesmo padrão: esquerda e direita percorrem os campos do bloco, e cima e baixo vão ao mesmo campo do bloco vizinho.
+- Edição em tabela, a partir de 721 px de largura: padrão de grade do WAI-ARIA, o mesmo de hoje. Uma célula por vez na ordem do Tab. Setas movem entre células, Home e End vão à primeira e à última da linha, Enter ou F2 editam, Enter ou Esc devolvem o foco à célula. Durante a edição, as setas para cima e para baixo seguem a coluna.
+- Edição em blocos, até 720 px: a grade sai. A tabela usa `role="table"` e `cell`, e cada campo e cada "Remover" entram na ordem natural do Tab, na ordem em que aparecem: nome da linha, campos de cima para baixo e "Remover" no fim do bloco. As setas voltam a mover o cursor dentro do campo. A ordem previsível vale mais que as setas, porque no bloco a coluna vizinha fica embaixo, e não ao lado.
+- No app, o componente troca a grade pelos blocos observando a largura da própria tabela, com `ResizeObserver`, no mesmo limite de 720 px da container query.
+- No celular, o toque vai direto ao campo.
 - "Remover" tem o nome da linha: "Remover Custo 1". "Adicionar" usa o rótulo atual de cada tela, como "Adicionar custo fixo".
 
 **Celular e leitor de tela**
 - Nem a página nem a tabela rolam na horizontal.
 - A largura que conta é a da tabela, por container query. A mesma regra vale para um cartão estreito no desktop.
-- Até três colunas, a tabela continua tabela abaixo de 560 px, com fonte de 13 px, como o app já usa no celular. Cabeçalho e primeira coluna quebram linha. É o caso da DRE e das tabelas dos gráficos.
-- Com quatro colunas ou mais, e em toda tabela de edição, cada linha vira um bloco abaixo de 560 px. Na leitura, o bloco traz o nome da linha no alto e, abaixo, cada valor com o nome da coluna à esquerda. Na edição, o nome da coluna vira o rótulo visível do campo, e o alto do bloco traz "Comissão 1" e o botão de remover.
+- Leitura com até três colunas: continua tabela abaixo de 560 px, com fonte de 13 px, como o app já usa no celular. Cabeçalho e primeira coluna quebram linha, e o detalhe da DRE recua só 12 px. É o caso da DRE e das tabelas dos gráficos.
+- A DRE fica em tabela de propósito, mesmo apertada em 360 px. Em blocos, um demonstrativo de 14 linhas ficaria longo demais, e a leitura por coluna é o que dá sentido a ele.
+- Leitura com quatro colunas ou mais: cada linha vira um bloco abaixo de 560 px. O bloco traz o nome da linha no alto e, abaixo, cada valor com o nome da coluna à esquerda.
+- Edição: cada linha vira um bloco até 720 px, qualquer que seja o número de colunas. Cada campo pede pelo menos 96 px, e as tabelas mais largas do plano, Produtos e Serviços com cinco colunas e a Sazonalidade com seis, não cabem abaixo disso. O bloco traz o nome da linha no alto, como "Comissão 1", cada campo com o nome da coluna como rótulo visível e "Remover" no fim.
 - O nome de cada campo continua "Valor mensal, Custo 1", como hoje. No bloco, o rótulo visível "Valor mensal" faz parte desse nome.
-- Ao virar bloco, o CSS troca o `display` das células, e alguns navegadores deixam de anunciar a tabela. Por isso, a tabela que vira bloco declara os papéis: `table` ou `grid`, `rowgroup`, `row`, `columnheader`, `rowheader` e `cell` ou `gridcell`.
+- Ao virar bloco, o CSS troca o `display` das células, e alguns navegadores deixam de anunciar a tabela. Por isso, a tabela que vira bloco declara os papéis: `table`, `rowgroup`, `row`, `columnheader`, `rowheader` e `cell`. Em tabela larga, a edição usa `grid` e `gridcell`.
 - Na leitura em blocos, o nome da coluna repetido no bloco tem `aria-hidden="true"`, porque o leitor de tela já anuncia o cabeçalho.
 
 **O que muda em relação ao app**
@@ -57,3 +61,8 @@ Mostra e recebe valores em linhas e colunas, em três usos: leitura, edição e 
 - O cabeçalho passa a `texto-suave`, peso 600, em todas as tabelas. Hoje varia de uma para outra.
 
 Os textos da prévia são os do app. Nenhum texto de tela novo.
+
+**Prévia**
+- As molduras de 600 e 360 px usam container query, como em TelaPreenchimento: a tabela muda pela própria largura, e não pela da tela.
+- Os nomes das tabelas repetidas no tema escuro e nas molduras levam ", tema escuro" ou ", celular" só para não haver dois nomes iguais na mesma página. No app, o nome é só o título da seção.
+- A grade larga mostra o padrão de setas. A moldura de 360 px e a de 600 px mostram a marcação dos blocos, sem `tabindex` nas células.

@@ -31,6 +31,13 @@ Mostra a evolução e a composição dos números do plano, sempre acompanhado d
 - No app, o Recharts continua. A hachura vem de um `<pattern>` SVG pintado com o token, e a mesma amostra vai para a legenda.
 - O relatório em PDF fica fora desta mudança e mantém as cores atuais.
 
+**Estados**
+- Com prejuízo em algum ano: a escala desce até o menor valor, a linha do zero sobe, e a legenda traz "Prejuízo". Com prejuízo em todos os anos, as barras de resultado ficam todas abaixo do zero, e a legenda mostra só "Receita" e "Prejuízo".
+- Sem prejuízo: a escala começa no zero, e a legenda mostra só "Receita" e "Lucro líquido", como hoje.
+- Valores zerados, como num plano recém-aberto: os anos e a linha do zero continuam à vista, sem barras, e a tabela mostra R$ 0,00.
+- Composição com total de R$ 0,00: sem barras, e a participação aparece como "n/d" no fim da linha e na tabela, como o app já faz.
+- Dica: abre à direita da coluna do ano. Nos Anos 4 e 5, abre à esquerda, para não sair do cartão, como o Recharts já faz.
+
 **Valores em texto**
 - Todo gráfico vem com a tabela equivalente à vista, com os mesmos valores. Hoje ela existe só para leitor de tela.
 - Receita e lucro: Ano, Receita e Lucro líquido, com o lucro negativo em `negativo` e sinal de menos.
@@ -51,3 +58,4 @@ Mostra a evolução e a composição dos números do plano, sempre acompanhado d
 - A aprovar: a entrada "Prejuízo" na legenda, quando algum ano tem prejuízo. O app tem só "Receita" e "Lucro líquido", e a descrição avisa que o lucro negativo aparece em vermelho.
 - A aprovar: as tabelas à vista, com os nomes "Receita e lucro líquido por ano" e "Composição dos custos mensais", que hoje só o leitor de tela anuncia.
 - A aprovar: a participação em percentual no fim de cada barra da composição.
+- A aprovar: trocar a descrição "Lucro negativo aparece em vermelho." por "Lucro negativo aparece como prejuízo, abaixo da linha do zero.", porque a cor deixa de ser o único sinal. A prévia mantém o texto atual até a aprovação.

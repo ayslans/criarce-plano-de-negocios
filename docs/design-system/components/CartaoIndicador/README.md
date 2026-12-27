@@ -16,7 +16,7 @@ Mostra um número-chave do plano em destaque. Evolui `src/components/shared/Metr
 
 **Estados**
 - Valor: em `texto`.
-- Variação: seta para cima ou para baixo e o sinal, "+20,69%" ou "-3,20%". Fica em `texto-suave`, sem cor de bom ou ruim, porque a alta de um custo e a alta da receita pedem leituras opostas. Seta e sinal dizem a direção.
+- Variação: seta para cima ou para baixo e o sinal, "+20,69%" ou "-4,10%". Fica em `texto-suave`, sem cor de bom ou ruim, porque a alta de um custo e a alta da receita pedem leituras opostas. Seta e sinal dizem a direção.
 - Resultado negativo: valor em `negativo` com o sinal de menos, "-R$ 42.000,00". Vale para o lucro, como hoje.
 - Não disponível: "n/d" em `texto-suave`. Hoje aparece no ponto de equilíbrio quando o motor não consegue calcular.
 
@@ -32,3 +32,8 @@ Mostra um número-chave do plano em destaque. Evolui `src/components/shared/Metr
 **A aprovar**
 - A aprovar: o termo de comparação na variação, como "em relação ao Ano 3". Hoje nenhuma tela do plano mostra variação, e o MetricCard exibe só o percentual.
 - A aprovar: "não disponível" como leitura de "n/d" para o leitor de tela.
+- A aprovar: a seta para baixo e o formato "-4,10%" da variação negativa, que nenhuma tela usa hoje.
+- A aprovar: os títulos "Faturamento do Ano 4" e "Ponto de equilíbrio do Ano 2", que só existem na prévia para dar sentido à variação. Os títulos do app ficam como estão.
+
+A nota sob a grade, "Faturamento e lucro anuais são o valor mensal do DRE multiplicado por 12...", é texto atual do `KpisPlano`.
+
