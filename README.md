@@ -476,6 +476,8 @@ A lista completa está nas [issues abertas][issues-url].
 
 A `main` é protegida, e o merge exige liberar a proteção. Os comandos e padrões estão em [Como contribuir](CONTRIBUTING.md).
 
+O PR-Agent comenta a revisão de cada pull request, inclusive a cada novo commit, quando o secret `OPENAI_KEY` está cadastrado. Quem tem acesso ao repositório pode pedir outra com o comentário `/review`.
+
 ### Contribuidores
 
 - [Ayslan Regino](https://github.com/ayslans)
