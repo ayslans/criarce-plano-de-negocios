@@ -16,3 +16,46 @@ Uma seção de documento com a dica do Ivo. Proposta de evolução das telas atu
 - Antes da primeira sugestão, a pessoa lê e decide: "Para sugerir textos, o CriarCE envia à OpenAI, empresa que processa dados fora do Brasil, o resumo do negócio, o setor e o que você já escreveu na seção em que pedir a sugestão, no Plano de Negócios, no Documento de Requisitos ou no Levantamento Técnico. Dados dos empreendedores, valores financeiros e as demais seções não são enviados. E-mails, telefones, documentos e valores em reais são ocultados antes do envio. Evite escrever nomes de pessoas nesses campos. Você pode retirar o consentimento quando quiser." Quem aceitou o texto anterior, que tratava só do plano, decide de novo.
 - Em "Tarefas" e "Aprovação", o diálogo da sugestão acrescenta: "Prefira funções a nomes de pessoas."
 - "Gerar PDF" aparece a partir do primeiro texto salvo do Documento de Requisitos ou do Levantamento Técnico.
+
+## Navegação entre etapas do Plano de Negócios
+
+Desenho da entrega 6. Evolui `src/components/layout/Sidebar.tsx`, `MenuMovel.tsx`, `WizardNavigation.tsx` e `src/components/shared/SaveStatus.tsx`, montados em `AppShell.tsx`. A orientação "(i)" de cada seção está no componente PainelOrientacao.
+
+**Menu de etapas**
+- A partir de 1024 px, o menu fica à esquerda, com 256 px, fundo `superficie` e contorno `borda` à direita. Abaixo disso, ele sai, e o botão "Abrir menu" aparece no início da barra superior.
+- As seis etapas aparecem numeradas: "1. Identificação" a "6. Relatório". Cada uma é um link para a primeira tela da etapa, com pelo menos `alvo-toque` de altura.
+- Etapa atual: fundo `superficie-elevada`, peso 600 e fio de 4 px em `vermelho-logo` à esquerda, com `aria-current="step"`. O fio e o peso marcam a etapa, além da cor.
+- Progresso: barra com contorno `borda` e preenchimento `acao`, seguida do percentual em texto, como "50%". A barra tem `role="progressbar"` e o nome "Progresso da etapa Marketing". O percentual visível fica oculto do leitor de tela, que já ouve o valor da barra.
+- O Relatório não tem barra, porque não tem campos.
+- O controle de tema fica no fim do menu, como na barra superior das telas do plano.
+- Com movimento reduzido, as barras aparecem já preenchidas.
+
+**Menu do celular**
+- O botão "Abrir menu" mede `alvo-toque` e abre uma gaveta à esquerda, com até 320 px e 85% da largura, sobre o fundo da página escurecido com `grafite` a 60%.
+- A gaveta traz o título "Etapas do plano", o botão "Fechar menu", a mesma lista e o controle de tema.
+- É um diálogo modal: o foco vai para dentro, Tab circula só nela, e Esc, "Fechar menu", um toque no fundo ou a escolha de uma etapa fecham. Ao fechar sem navegar, o foco volta para "Abrir menu".
+- Na prévia, a gaveta ocupa a moldura. No app, ela se prende à tela e respeita a área segura do aparelho.
+
+**"Voltar" e "Salvar e continuar"**
+- A partir de 1024 px, "Voltar" fica à esquerda, em contorno, e a ação principal à direita. No app atual, as duas ficam à direita; o desenho novo segue o restante da Jornada Hard.
+- Abaixo de 1024 px, as duas ficam fixas no rodapé, sobre `fundo`, com contorno `borda` acima. "Voltar" ocupa um terço, e a ação principal, dois terços. Se o rótulo não couber, ele quebra em duas linhas dentro do botão, sem cortar texto.
+- "Voltar" é um link para a tela anterior e não salva. Na primeira tela, Capa, ele não aparece.
+- A ação principal salva e segue: "Salvar e continuar". Na última tela, é "Salvar".
+- Com o documento em avaliação ou aceito, nada é salvo: "Continuar" e, na última tela, "Concluir leitura".
+- Se a tela tem erro, a ação principal não avança, e a mensagem fica junto do campo, como no componente Campo.
+
+**Aviso de salvamento**
+- Fica no alto, à direita, entre a barra superior e o título, em todas as telas do plano.
+- Cinco situações, cada uma com ícone e texto próprios:
+
+| Situação | Texto | Cor |
+|---|---|---|
+| Salvo | "Salvo há 2 min" | `positivo` |
+| Salvando | "Salvando" | `texto-suave` |
+| Pendente | "Alterações pendentes" | `texto-suave` |
+| Erro | "Não salvo" | `negativo`, peso 600 |
+| Conflito | "Não salvo, escolha o texto" | `negativo`, peso 600 |
+
+- O texto diz a situação, e a cor só reforça. Erro e conflito usam o ícone de alerta, e as demais, a nuvem.
+- Só a situação fica em `role="status"`. O tempo decorrido, "há 2 min", fica fora da região anunciada e muda a cada minuto. Hoje o app atualiza o texto a cada segundo dentro da região, e o leitor de tela pode repetir o aviso.
+- Uma falha ao salvar nunca apaga o que a pessoa digitou.
