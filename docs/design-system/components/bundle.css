@@ -201,3 +201,93 @@
 .jh-acoes-etapa .jh-botao:last-child{flex-grow:2}
 }
 @container (max-width:560px){.jh-plano .jh-barra{padding:8px 16px 11px}.jh-plano .jh-barra-nome{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.jh-plano .jh-tela-corpo{padding:20px 16px}.jh-plano .jh-tela-topo h2{font-size:24px}}
+
+.jh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.jh-neg{color:var(--negativo)}
+
+.jh-tabela-caixa,.jh-grafico-caixa,.jh-indicadores{container-type:inline-size;min-width:0}
+.jh-tabela{display:table;width:100%;border-collapse:collapse;font-size:14px;line-height:1.43;font-variant-numeric:tabular-nums}
+.jh-tabela caption{padding-bottom:8px;color:var(--texto-suave);text-align:left}
+.jh-tabela :is(th,td){padding:10px 12px;border-top:1px solid color-mix(in srgb,var(--borda) 45%,transparent);text-align:left;vertical-align:top}
+.jh-tabela thead th{border-top:0;border-bottom:1px solid var(--borda);color:var(--texto-suave);font-weight:600;vertical-align:bottom}
+.jh-tabela tbody th{font-weight:500}
+.jh-tabela .jh-num{text-align:right}
+.jh-tabela td.jh-num{white-space:nowrap}
+.jh-tabela-grupo{background:var(--superficie-elevada)}
+.jh-tabela-grupo th{font-weight:600}
+.jh-tabela .jh-tabela-filho th{padding-left:40px;color:var(--texto-suave);font-weight:400}
+.jh-tabela th:has(>.jh-expandir){padding-top:0;padding-bottom:0}
+.jh-expandir{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--alvo-toque);padding:0;border:0;border-radius:var(--raio-campo);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.jh-expandir svg{flex:none;transition:transform 150ms cubic-bezier(.4,0,.2,1)}
+.jh-expandir[aria-expanded=true] svg{transform:rotate(90deg)}
+.jh-tabela-rotulo,.jh-tabela-linha{display:none}
+.jh-tabela--edicao :is(th,td){padding:6px 4px}
+.jh-tabela--edicao thead th{padding:10px 12px}
+.jh-tabela--edicao td{min-width:144px}
+.jh-tabela--edicao td.jh-acao{width:52px;min-width:0}
+.jh-tabela--edicao .jh-tabela-rotulo{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.jh-tabela--edicao input{width:100%;min-height:var(--alvo-toque);padding:8px 12px;border:1px solid var(--borda);border-radius:var(--raio-campo);background:var(--superficie-elevada);color:var(--texto);font:400 16px/1.5 var(--font-sans)}
+.jh-tabela--edicao .jh-num input{text-align:right;font-variant-numeric:tabular-nums}
+.jh-tabela--edicao input[aria-invalid=true]{padding:7px 11px;border:2px solid var(--negativo)}
+.jh-tabela [role=gridcell]:focus-visible{outline-offset:-2px}
+.jh .jh-celula-erro{display:flex;align-items:flex-start;gap:4px;margin-top:4px;color:var(--negativo);font-size:14px;font-weight:600;line-height:1.43;text-align:left;white-space:normal}
+.jh-celula-erro svg{flex:none;margin-top:2px}
+.jh .jh-vazio{padding:16px;border:1px dashed var(--borda);border-radius:var(--raio-campo);color:var(--texto-suave);font-size:14px}
+.jh-totais{margin-left:auto;border-collapse:collapse;font-size:14px;line-height:1.43;font-variant-numeric:tabular-nums}
+.jh-totais th{padding:4px 24px 4px 0;color:var(--texto-suave);font-weight:500;text-align:left}
+.jh-totais td{padding:4px 0;font-weight:600;text-align:right;white-space:nowrap}
+@container (max-width:560px){
+.jh-tabela{font-size:13px}
+.jh-tabela :is(th,td){padding:8px 6px}
+.jh-tabela th{hyphens:auto}
+.jh-tabela .jh-tabela-filho th{padding-left:20px}
+.jh-tabela--empilha thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.jh-tabela--empilha,.jh-tabela--empilha :is(tbody,tr,th,td){display:block}
+.jh-tabela--empilha tr{display:grid;gap:8px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--borda) 45%,transparent)}
+.jh-tabela--empilha tbody tr:first-child{border-top-color:var(--borda)}
+.jh-tabela--empilha :is(th,td){min-width:0;padding:0;border:0}
+.jh-tabela--empilha td.jh-num{display:flex;justify-content:space-between;gap:12px}
+.jh-tabela--empilha .jh-tabela-rotulo{display:block;color:var(--texto-suave);text-align:left;white-space:normal}
+.jh-tabela--edicao.jh-tabela--empilha .jh-tabela-rotulo{position:static;width:auto;height:auto;margin-bottom:6px;overflow:visible;clip-path:none;color:var(--texto);font-weight:500}
+.jh-tabela--edicao.jh-tabela--empilha td.jh-num{display:block}
+.jh-tabela--edicao.jh-tabela--empilha td.jh-acao{order:-1;display:flex;align-items:center;justify-content:space-between;width:auto}
+.jh-tabela--empilha .jh-tabela-linha{display:block;font-weight:600}
+}
+
+.jh-legenda{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;line-height:1.43}
+.jh-legenda li{display:flex;align-items:center;gap:8px}
+.jh-amostra{flex:none;width:16px;height:16px;border:2px solid;border-radius:2px}
+.jh-serie-receita{border-color:var(--serie-receita);background:var(--serie-receita)}
+.jh-serie-lucro{border-color:var(--positivo);background:repeating-linear-gradient(45deg,var(--positivo) 0 2px,transparent 2px 6px)}
+.jh-serie-prejuizo{border-color:var(--negativo);background:repeating-linear-gradient(-45deg,var(--negativo) 0 2px,transparent 2px 6px)}
+.jh-grafico{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 8px}
+.jh-grafico-eixo{position:relative;color:var(--texto-suave);font-size:12px;line-height:1;font-variant-numeric:tabular-nums}
+.jh-grafico-eixo span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
+.jh-grafico-area{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:275px}
+.jh-grafico-grade{position:absolute;right:0;left:0;border-top:1px solid color-mix(in srgb,var(--borda) 45%,transparent)}
+.jh-grafico-grade--zero{border-top-color:var(--borda)}
+.jh-grafico-ano{position:relative}
+.jh-grafico-ano--dica{background:color-mix(in srgb,var(--superficie-elevada) 70%,transparent)}
+.jh-grafico-barra{position:absolute;bottom:25px;width:min(28px,40%);border:2px solid;border-radius:2px 2px 0 0}
+.jh-grafico-barra.jh-serie-receita{right:calc(50% + 1px)}
+.jh-grafico-barra.jh-serie-lucro,.jh-grafico-barra.jh-serie-prejuizo{left:calc(50% + 1px)}
+.jh-grafico-barra.jh-serie-prejuizo{top:250px;bottom:auto;border-radius:0 0 2px 2px}
+.jh-grafico-anos{display:grid;grid-column:2;grid-template-columns:repeat(5,minmax(0,1fr));padding-top:8px;color:var(--texto-suave);font-size:12px;line-height:1.33;text-align:center}
+.jh-dica{position:absolute;top:8px;left:calc(100% - 8px);z-index:1;display:grid;gap:2px;padding:8px 12px;border:1px solid var(--borda);border-radius:var(--raio-campo);background:var(--superficie-elevada);font-size:14px;line-height:1.43;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jh-composicao{display:grid;gap:12px}
+.jh-composicao li{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) 7ch;align-items:center;gap:4px 12px;font-size:14px;line-height:1.43}
+.jh-composicao-trilho{height:20px}
+.jh-composicao-trilho span{display:block;height:100%;border-radius:0 2px 2px 0;background:var(--link)}
+.jh-composicao li>:last-child{color:var(--texto-suave);font-variant-numeric:tabular-nums;text-align:right}
+@container (max-width:560px){.jh-composicao li{grid-template-columns:minmax(0,1fr) 7ch}.jh-composicao li>:first-child{grid-column:1/-1}}
+
+.jh-indicadores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.jh-indicador{display:grid;align-content:start;gap:8px;padding:16px 20px;border:1px solid var(--borda);border-radius:var(--raio-card);background:var(--superficie)}
+.jh-indicador-titulo{display:flex;align-items:center;gap:8px;color:var(--texto-suave);font-size:14px;line-height:1.43}
+.jh-indicador-titulo svg{flex:none;color:var(--link)}
+.jh-indicador-valor{font-size:24px;font-weight:700;line-height:1.33;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.jh-indicador--negativo .jh-indicador-valor{color:var(--negativo)}
+.jh-indicador--nd .jh-indicador-valor{color:var(--texto-suave)}
+.jh-indicador-variacao{display:flex;align-items:center;gap:4px;color:var(--texto-suave);font-size:14px;line-height:1.43;font-variant-numeric:tabular-nums}
+.jh-indicador-variacao svg{flex:none}
+@container (max-width:560px){.jh-indicador-valor{font-size:20px}}
