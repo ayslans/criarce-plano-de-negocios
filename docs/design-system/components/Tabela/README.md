@@ -50,8 +50,8 @@ Mostra e recebe valores em linhas e colunas, em três usos: leitura, edição e 
 - A DRE fica em tabela de propósito, mesmo apertada em 360 px. Em blocos, um demonstrativo de 14 linhas ficaria longo demais, e a leitura por coluna é o que dá sentido a ele.
 - Leitura com quatro colunas ou mais: cada linha vira um bloco abaixo de 560 px. O bloco traz o nome da linha no alto e, abaixo, cada valor com o nome da coluna à esquerda.
 - Edição larga: cada linha vira um bloco até 720 px. Cada campo pede pelo menos 96 px, e as tabelas mais largas do plano, Produtos e Serviços com quatro colunas e a Sazonalidade com seis, sem contar "Remover", não cabem abaixo disso. A marcação leva `jh-tabela--larga`.
-- Edição com três colunas, como "Comissões": continua tabela enquanto cabe e vira bloco a partir de 560 px. A marcação não leva modificador.
-- Edição com duas colunas, como "Outros custos fixos": continua tabela até 421 px e vira bloco a partir de 420 px. A marcação leva `jh-tabela--duas`.
+- Edição com três colunas, como "Comissões": continua tabela enquanto cabe e vira bloco com 560 px ou menos. A marcação não leva modificador.
+- Edição com duas colunas, como "Outros custos fixos": continua tabela acima de 420 px e vira bloco com 420 px ou menos. A marcação leva `jh-tabela--duas`.
 - O bloco traz o nome da linha no alto, como "Comissão 1", cada campo com o nome da coluna como rótulo visível e "Remover", com rótulo, no fim.
 - O nome de cada campo continua "Valor mensal, Custo 1", como hoje. No bloco, o rótulo visível "Valor mensal" faz parte desse nome.
 - Ao virar bloco, o CSS troca o `display` das células, e alguns navegadores deixam de anunciar a tabela. Por isso, a tabela que vira bloco declara os papéis: `table`, `rowgroup`, `row`, `columnheader`, `rowheader` e `cell`. Em tabela larga, a edição usa `grid` e `gridcell`.
@@ -69,5 +69,5 @@ Os textos da prévia são os do app. O rótulo visível "Remover" no bloco é te
 
 **Prévia**
 - As molduras de 600 e 360 px usam container query, como em TelaPreenchimento: a tabela muda pela própria largura, e não pela da tela.
-- Os nomes das tabelas repetidas no tema escuro e nas molduras levam ", tema escuro" ou ", celular" só para não haver dois nomes iguais na mesma página. No app, o nome é só o título da seção.
+- Os nomes das tabelas repetidas no tema escuro e nas molduras levam ", tema escuro", ", celular" ou ", 600 px" só para não haver dois nomes iguais na mesma página. No app, o nome é só o título da seção.
 - A grade larga mostra o padrão de setas. Na moldura de 600 px, "Outros custos fixos" continua em grade, e Produtos mostra a marcação dos blocos, sem `tabindex` nas células, como a moldura de 360 px.

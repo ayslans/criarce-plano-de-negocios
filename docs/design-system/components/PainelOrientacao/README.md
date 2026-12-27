@@ -7,7 +7,7 @@ Mostra a orientação "(i)" de uma seção dentro da própria seção. Evolui `s
 
 **Anatomia**
 - Topo da seção: título, botão "(i)" logo após o título e, à direita, a ação da seção, como "Sugerir com IA".
-- Painel: título "Como preencher" ou "Como ler", nome da seção, botão "Fechar", a finalidade e a lista de campos com como preencher e o exemplo, quando houver.
+- Painel: título só com o nome da seção, como no app, botão "Fechar", a finalidade e a lista de campos com como preencher e o exemplo, quando houver.
 - O Ivo, quando a seção tem a dica, fica no fim da seção, depois dos campos. Painel e Ivo ocupam lugares fixos e diferentes da mesma seção.
 
 **Estados**

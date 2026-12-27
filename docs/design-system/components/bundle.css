@@ -7,7 +7,7 @@
 .jh-linha{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
 .jh-suave{color:var(--texto-suave);font-size:14px;line-height:1.43}
 
-.jh-botao{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid transparent;border-radius:var(--raio-pilula);background:var(--acao);color:var(--acao-texto);font:600 14px/1 var(--font-sans);letter-spacing:.025em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:background-color 150ms cubic-bezier(.4,0,.2,1),border-color 150ms cubic-bezier(.4,0,.2,1),color 150ms cubic-bezier(.4,0,.2,1)}
+.jh-botao{display:inline-flex;text-decoration:none;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid transparent;border-radius:var(--raio-pilula);background:var(--acao);color:var(--acao-texto);font:600 14px/1 var(--font-sans);letter-spacing:.025em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:background-color 150ms cubic-bezier(.4,0,.2,1),border-color 150ms cubic-bezier(.4,0,.2,1),color 150ms cubic-bezier(.4,0,.2,1)}
 .jh-botao:hover{background:var(--acao-hover);color:var(--acao-hover-texto)}
 .jh-botao--contorno{border-color:var(--borda);background:transparent;color:var(--texto)}
 .jh-botao--contorno:hover{border-color:var(--azul-logo);background:var(--azul-logo);color:var(--grafite)}
