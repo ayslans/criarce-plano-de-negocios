@@ -36,11 +36,12 @@ Mostra e recebe valores em linhas e colunas, em três usos: leitura, edição e 
 
 **Toque e teclado**
 - Leitura: a tabela não recebe foco. Só os botões de abrir linha entram na ordem do Tab. Enter ou Espaço abrem e fecham, e `aria-expanded` diz o estado.
-- Edição em tabela, a partir de 721 px de largura: padrão de grade do WAI-ARIA, o mesmo de hoje. Uma célula por vez na ordem do Tab. Setas movem entre células, Home e End vão à primeira e à última da linha, Enter ou F2 editam, Enter ou Esc devolvem o foco à célula. Durante a edição, as setas para cima e para baixo seguem a coluna.
-- Edição em blocos, até 720 px: a grade sai. A tabela usa `role="table"` e `cell`, e cada campo e cada "Remover" entram na ordem natural do Tab, na ordem em que aparecem: nome da linha, campos de cima para baixo e "Remover" no fim do bloco. As setas voltam a mover o cursor dentro do campo. A ordem previsível vale mais que as setas, porque no bloco a coluna vizinha fica embaixo, e não ao lado.
-- No app, o componente troca a grade pelos blocos observando a largura da própria tabela, com `ResizeObserver`, no mesmo limite de 720 px da container query.
+- Edição em tabela, acima do limite dos blocos: padrão de grade do WAI-ARIA, o mesmo de hoje. Uma célula por vez na ordem do Tab. Setas movem entre células, Home e End vão à primeira e à última da linha, Enter ou F2 editam, Enter ou Esc devolvem o foco à célula. Durante a edição, as setas para cima e para baixo seguem a coluna.
+- Edição em blocos, até o limite: a grade sai. A tabela usa `role="table"` e `cell`, e cada campo e cada "Remover" entram na ordem natural do Tab, na ordem em que aparecem: nome da linha, campos de cima para baixo e "Remover" no fim do bloco. As setas voltam a mover o cursor dentro do campo. A ordem previsível vale mais que as setas, porque no bloco a coluna vizinha fica embaixo, e não ao lado.
+- O limite é de 720 px na tabela larga, com quatro colunas ou mais além de "Remover", e de 560 px nas demais. No app, o componente troca a grade pelos blocos observando a largura da própria tabela, com `ResizeObserver`, no mesmo limite da container query.
 - No celular, o toque vai direto ao campo.
-- "Remover" tem o nome da linha: "Remover Custo 1". "Adicionar" usa o rótulo atual de cada tela, como "Adicionar custo fixo".
+- "Remover" tem o nome da linha: "Remover Custo 1". Na tabela, mostra só o ícone, em 44 px. No bloco, mostra também o rótulo "Remover", em botão de 44 px de altura, e fica 24 px abaixo do último campo, para não ser tocado por engano. O nome acessível contém o rótulo visível.
+- "Adicionar" usa o rótulo atual de cada tela, como "Adicionar custo fixo".
 
 **Celular e leitor de tela**
 - Nem a página nem a tabela rolam na horizontal.
@@ -48,7 +49,9 @@ Mostra e recebe valores em linhas e colunas, em três usos: leitura, edição e 
 - Leitura com até três colunas: continua tabela abaixo de 560 px, com fonte de 13 px, como o app já usa no celular. Cabeçalho e primeira coluna quebram linha, e o detalhe da DRE recua só 12 px. É o caso da DRE e das tabelas dos gráficos.
 - A DRE fica em tabela de propósito, mesmo apertada em 360 px. Em blocos, um demonstrativo de 14 linhas ficaria longo demais, e a leitura por coluna é o que dá sentido a ele.
 - Leitura com quatro colunas ou mais: cada linha vira um bloco abaixo de 560 px. O bloco traz o nome da linha no alto e, abaixo, cada valor com o nome da coluna à esquerda.
-- Edição: cada linha vira um bloco até 720 px, qualquer que seja o número de colunas. Cada campo pede pelo menos 96 px, e as tabelas mais largas do plano, Produtos e Serviços com cinco colunas e a Sazonalidade com seis, não cabem abaixo disso. O bloco traz o nome da linha no alto, como "Comissão 1", cada campo com o nome da coluna como rótulo visível e "Remover" no fim.
+- Edição larga: cada linha vira um bloco até 720 px. Cada campo pede pelo menos 96 px, e as tabelas mais largas do plano, Produtos e Serviços com quatro colunas de campo e a Sazonalidade com seis colunas, não cabem abaixo disso. A marcação leva `jh-tabela--larga`.
+- Edição com até três colunas, como "Outros custos fixos" e "Comissões": continua tabela enquanto cabe e vira bloco a partir de 560 px.
+- O bloco traz o nome da linha no alto, como "Comissão 1", cada campo com o nome da coluna como rótulo visível e "Remover", com rótulo, no fim.
 - O nome de cada campo continua "Valor mensal, Custo 1", como hoje. No bloco, o rótulo visível "Valor mensal" faz parte desse nome.
 - Ao virar bloco, o CSS troca o `display` das células, e alguns navegadores deixam de anunciar a tabela. Por isso, a tabela que vira bloco declara os papéis: `table`, `rowgroup`, `row`, `columnheader`, `rowheader` e `cell`. Em tabela larga, a edição usa `grid` e `gridcell`.
 - Na leitura em blocos, o nome da coluna repetido no bloco tem `aria-hidden="true"`, porque o leitor de tela já anuncia o cabeçalho.
@@ -56,13 +59,14 @@ Mostra e recebe valores em linhas e colunas, em três usos: leitura, edição e 
 **O que muda em relação ao app**
 - A rolagem horizontal com a primeira coluna fixa dá lugar aos blocos.
 - O erro na célula ganha contorno de 2 px, ícone e peso 600.
+- "Remover" ganha rótulo visível no bloco. Hoje é só ícone.
 - "Nenhum item adicionado." ganha caixa tracejada.
 - Na DRE, a porcentagem negativa também fica em `negativo`. Hoje só o valor em reais muda de cor.
 - O cabeçalho passa a `texto-suave`, peso 600, em todas as tabelas. Hoje varia de uma para outra.
 
-Os textos da prévia são os do app. Nenhum texto de tela novo.
+Os textos da prévia são os do app. O rótulo visível "Remover" já é a primeira palavra do nome atual do botão. A descrição "Licença do software de projeto" é dado fictício.
 
 **Prévia**
 - As molduras de 600 e 360 px usam container query, como em TelaPreenchimento: a tabela muda pela própria largura, e não pela da tela.
 - Os nomes das tabelas repetidas no tema escuro e nas molduras levam ", tema escuro" ou ", celular" só para não haver dois nomes iguais na mesma página. No app, o nome é só o título da seção.
-- A grade larga mostra o padrão de setas. A moldura de 360 px e a de 600 px mostram a marcação dos blocos, sem `tabindex` nas células.
+- A grade larga mostra o padrão de setas. Na moldura de 600 px, "Outros custos fixos" continua em grade, e Produtos mostra a marcação dos blocos, sem `tabindex` nas células, como a moldura de 360 px.

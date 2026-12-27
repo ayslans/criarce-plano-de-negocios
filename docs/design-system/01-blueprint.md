@@ -178,4 +178,4 @@ O protótipo antecipa o percurso com dados fictícios, no GitHub Pages, para que
 
 A etapa 5 já funciona hoje nos três documentos, com ajuda da IA e a dica do Ivo. No Plano de Negócios, ela segue nas telas atuais até a entrega 6. O relatório em PDF mantém o visual atual em todas as entregas.
 
-**Componentes ainda sem desenho, para a entrega 6:** abas, tabelas, gráficos, cartões de indicador e painel de ajuda "(i)".
+**Componentes da entrega 6:** Abas, PainelOrientacao, Tabela, Grafico e CartaoIndicador já têm desenho, com as telas de prova TelaMarketing e TelaCustos. A aprovação do CriarCE está pendente.

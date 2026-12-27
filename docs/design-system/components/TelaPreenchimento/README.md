@@ -17,6 +17,10 @@ Uma seção de documento com a dica do Ivo. Proposta de evolução das telas atu
 - Em "Tarefas" e "Aprovação", o diálogo da sugestão acrescenta: "Prefira funções a nomes de pessoas."
 - "Gerar PDF" aparece a partir do primeiro texto salvo do Documento de Requisitos ou do Levantamento Técnico.
 
+## Telas de prova do Plano de Negócios
+
+Na entrega 6, duas telas completas validam o conjunto: TelaMarketing e TelaCustos. Elas usam só componentes do design system: esta tela, PainelOrientacao, Personagem, Campo, Botao e Tabela. Abas, Grafico e CartaoIndicador ficam fora delas, porque o app não os usa nessas telas. As demais telas do plano seguem o mesmo molde.
+
 ## Navegação entre etapas do Plano de Negócios
 
 Desenho da entrega 6. Evolui `src/components/layout/Sidebar.tsx`, `MenuMovel.tsx`, `WizardNavigation.tsx` e `src/components/shared/SaveStatus.tsx`, montados em `AppShell.tsx`. O inventário completo do que as telas do plano usam hoje está no README de Abas. A orientação "(i)" de cada seção está no componente PainelOrientacao.
@@ -59,6 +63,9 @@ Desenho da entrega 6. Evolui `src/components/layout/Sidebar.tsx`, `MenuMovel.tsx
 - O texto diz a situação, e a cor só reforça. Erro e conflito usam o ícone de alerta, e as demais, a nuvem.
 - A tela tem uma só região `role="status"`, cujo texto muda com a situação. A prévia repete o papel em cada exemplo só para mostrar as cinco situações lado a lado.
 - Só a situação fica na região. O tempo decorrido fica fora dela e muda a cada minuto: "há menos de 1 min" no primeiro minuto, depois "há 2 min", "há 1 h". Hoje o app mostra segundos e atualiza o texto a cada segundo dentro da região, e o leitor de tela pode repetir o aviso.
+- A aprovar: o texto "há menos de 1 min", que substitui os segundos do app, como "Salvo há 45s", em `src/components/shared/SaveStatus.tsx`.
+- A aprovar: o fim da contagem de segundos. O tempo passa a mudar a cada minuto, e não a cada segundo.
+- "Salvo", "Salvando", "Alterações pendentes", "Não salvo", "Não salvo, escolha o texto", "há 2 min" e "há 1 h" são os textos atuais do app.
 - A aprovar: anunciar Erro e Conflito de forma assertiva, com `aria-live="assertive"` na mesma região enquanto durar a falha, porque a pessoa precisa saber logo que o texto não foi salvo.
 - Uma falha ao salvar nunca apaga o que a pessoa digitou.
 

@@ -19,6 +19,7 @@
 .jh-campo label{font-size:14px;font-weight:500}
 .jh-campo input[type=text],.jh-campo input[type=tel]{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--borda);border-radius:var(--raio-campo);background:var(--superficie-elevada);color:var(--texto);font:400 16px/1.5 var(--font-sans)}
 .jh-campo input[aria-invalid=true]{border-color:var(--negativo)}
+.jh-campo input[inputmode=decimal]{text-align:right;font-variant-numeric:tabular-nums}
 .jh-campo .jh-erro{color:var(--negativo);font-size:14px}
 .jh-confirmacao{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px;cursor:pointer}
 .jh-confirmacao input{width:20px;height:20px;margin:0;accent-color:var(--acao)}
@@ -140,7 +141,7 @@
 @media (max-width:560px){.jh-barra{flex-wrap:wrap;padding:8px 16px 11px}.jh-barra nav{order:3;width:100%;margin-left:-12px}}
 @media (max-width:560px){.jh{padding:16px}.jh-tela{padding:0}.jh-tela-corpo{padding:20px 16px}.jh-tela h2{font-size:24px}.jh-guia{gap:16px}.jh-guia .jh-ivo:not(.jh-ivo--mini){--w:96px}}
 @media (prefers-reduced-motion:reduce){.jh *{transition:none!important;animation:none!important}}
-.jh-botao--icone{width:44px;padding:0}
+.jh-botao--icone{flex:none;width:44px;padding:0}
 .jh-barra-acoes{display:flex;gap:8px}
 .jh-barra-passo{font-size:14px}
 .jh-barra .jh-barra-trilha{display:block;min-width:0;overflow:hidden;color:#a9b2ba;font-size:14px;text-overflow:ellipsis;white-space:nowrap}
@@ -249,16 +250,31 @@
 .jh-tabela--empilha td.jh-num{display:flex;justify-content:space-between;gap:12px}
 .jh-tabela--empilha .jh-tabela-rotulo{display:block;color:var(--texto-suave);text-align:left;white-space:normal}
 }
-/* A edição vira blocos mais cedo: Produtos (5 colunas) e Sazonalidade (6) não cabem abaixo de 720 px com campos de 96 px. */
+.jh-remover>span{display:none}
+/* Edição em blocos: até 560 px na tabela comum e até 720 px na larga (quatro colunas ou mais, como Produtos e Sazonalidade), que não cabe abaixo disso com campos de 96 px. */
 @container (max-width:720px){
+.jh-tabela--larga thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.jh-tabela--larga,.jh-tabela--larga :is(tbody,tr,th,td){display:block}
+.jh-tabela--larga tr{display:grid;gap:12px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--borda) 45%,transparent)}
+.jh-tabela--larga tbody tr:first-child{border-top-color:var(--borda)}
+.jh-tabela--larga :is(th,td){min-width:0;padding:0;border:0}
+.jh-tabela--larga td.jh-acao{width:auto;padding-top:12px}
+.jh-tabela--larga .jh-tabela-rotulo{position:static;width:auto;height:auto;margin-bottom:6px;overflow:visible;clip-path:none;font-weight:500;text-align:left;white-space:normal}
+.jh-tabela--larga .jh-tabela-linha{display:block;margin-bottom:8px;font-weight:600}
+.jh-tabela--larga .jh-remover{width:auto;padding:0 16px}
+.jh-tabela--larga .jh-remover>span{display:inline}
+}
+@container (max-width:560px){
 .jh-tabela--edicao thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .jh-tabela--edicao,.jh-tabela--edicao :is(tbody,tr,th,td){display:block}
 .jh-tabela--edicao tr{display:grid;gap:12px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--borda) 45%,transparent)}
 .jh-tabela--edicao tbody tr:first-child{border-top-color:var(--borda)}
 .jh-tabela--edicao :is(th,td){min-width:0;padding:0;border:0}
-.jh-tabela--edicao td.jh-acao{width:auto}
+.jh-tabela--edicao td.jh-acao{width:auto;padding-top:12px}
 .jh-tabela--edicao .jh-tabela-rotulo{position:static;width:auto;height:auto;margin-bottom:6px;overflow:visible;clip-path:none;font-weight:500;text-align:left;white-space:normal}
 .jh-tabela--edicao .jh-tabela-linha{display:block;margin-bottom:8px;font-weight:600}
+.jh-tabela--edicao .jh-remover{width:auto;padding:0 16px}
+.jh-tabela--edicao .jh-remover>span{display:inline}
 }
 
 .jh-legenda{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;line-height:1.43}
