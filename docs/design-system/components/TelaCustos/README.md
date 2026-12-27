@@ -17,7 +17,7 @@ A tela não tem gráfico, abas nem indicador, porque o app não os usa aqui.
 **Estrutura**
 - Seis seções, na ordem do app: Custos fixos mensais, Outros custos fixos, Comissões, Cartões, Inadimplência e Outros custos variáveis.
 - Os custos fixos ficam em duas colunas, como hoje. No celular, em uma.
-- As tabelas têm duas ou três colunas de campo. Ficam em tabela enquanto cabem e viram blocos a partir de 560 px de largura da tabela, com "Remover" e o rótulo no fim de cada bloco.
+- As tabelas têm duas ou três colunas. Ficam em tabela enquanto cabem e viram blocos a partir de 420 px de largura da tabela, na de duas colunas, e de 560 px, na de três, com "Remover" e o rótulo no fim de cada bloco.
 - Nenhuma seção tem "Sugerir com IA". A dica do Ivo termina com "O ícone (i) traz um exemplo."
 - Perguntas, orientações e cálculos são os do app, sem mudança.
 
@@ -32,7 +32,7 @@ A tela não tem gráfico, abas nem indicador, porque o app não os usa aqui.
 - Os totais são tabelas com nome próprio, como "Totais de Comissões".
 
 **Textos**
-- Todos os textos de tela são os do app. Nenhum texto novo nesta tela. A descrição "Licença do software de projeto" é dado fictício.
+- Os textos de tela são os do app, com uma exceção. Texto novo: o rótulo "Remover" nos blocos, A aprovar. A descrição "Licença do software de projeto" é dado fictício.
 - Os textos do aviso de salvamento seguem as marcações "A aprovar" de TelaPreenchimento.
 - A faixa da prévia separa os estados e não faz parte da tela.
 - Os nomes das tabelas repetidas no tema escuro e no celular levam ", tema escuro" ou ", celular" só na prévia, como no componente Tabela.
