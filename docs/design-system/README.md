@@ -16,6 +16,8 @@ A Jornada Hard acompanha startups de hardware do CriarCE, da ideia ao DemoDay. E
 | TelaMontarLista, TelaListaCompras, RelatorioDocumento | No app com servidor e no protótipo navegável, desde a entrega 4. |
 | TelaEquipe, TelaStartupsMentor, TelaAdministracao | No app com servidor e no protótipo navegável, desde a entrega 2. |
 | AcessoMentor | No app com servidor, desde a entrega 2. No protótipo, os usuários de teste ocupam o lugar da entrada e do convite. |
+| Abas, PainelOrientacao, Tabela, Grafico, CartaoIndicador | Desenhados para a entrega 6, com a navegação entre etapas e o aviso de salvamento em TelaPreenchimento. O app ainda usa o desenho anterior, até as telas do plano passarem para este. |
+| TelaMarketing, TelaCustos | Telas de prova da entrega 6, só com componentes do design system. Aguardam a aprovação do CriarCE. |
 
 ## Documentos
 
@@ -148,4 +150,5 @@ O protótipo é o próprio app, publicado no GitHub Pages para que a equipe perc
 ## Pontos em aberto
 
 - Nomes dos selos: propostos no guia do componente Selo, e o CriarCE pode revê-los.
-- Fora desta versão: abas, tabelas, gráficos, cartões de indicador e o painel de ajuda "(i)". Eles continuam no app e ganham desenho na entrega 6, com a passagem das telas do Plano de Negócios.
+- Entrega 6: a aprovação das prévias pelo CriarCE está pendente. Vale para Abas, PainelOrientacao, Tabela, Grafico, CartaoIndicador, a navegação entre etapas e o aviso de salvamento em TelaPreenchimento, e as telas de prova TelaMarketing e TelaCustos. Os textos marcados "A aprovar" nos guias desses componentes entram nessa aprovação.
+- Entrega 6: o artefato "Jornada Hard" não abre nesta conta. A mudança foi feita em `docs/design-system/` e precisa ser sincronizada com o artefato pela outra conta, sem rodar `scripts/copiar-design-system.mjs` antes disso. Arquivos alterados no ramo `docs/entrega-6-desenho`: `README.md`, `01-blueprint.md`, `02-historias-de-usuario.md`, `components/bundle.css`, `components/Campo/README.md`, `components/TelaPreenchimento/README.md` e `preview.html`, e as pastas novas `components/Abas/`, `components/PainelOrientacao/`, `components/Tabela/`, `components/Grafico/`, `components/CartaoIndicador/`, `components/TelaMarketing/` e `components/TelaCustos/`, cada uma com `README.md` e `preview.html`.

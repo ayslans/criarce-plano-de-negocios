@@ -17,7 +17,7 @@ Cada história tem um código, a entrega em que chega e critérios que permitem 
 | E11 | Receber a lista de compras | TelaDocumentos e TelaListaCompras | 4 |
 | E12 | Responder perguntas da minha trilha | TelaPreenchimento | 5 |
 | E13 | Contar com o Ivo na jornada | Todas as telas com o Ivo | 1 a 4 |
-| E14 | Usar o plano no novo desenho | Telas do Plano de Negócios, a desenhar | 6 |
+| E14 | Usar o plano no novo desenho | TelaPreenchimento, TelaMarketing, TelaCustos, Abas, PainelOrientacao, Tabela, Grafico e CartaoIndicador | 6 |
 | M1 | Entrar como mentor | AcessoMentor | 2 |
 | M2 | Ver as startups que acompanho | TelaStartupsMentor | 2 |
 | M3 | Avaliar um documento | TelaAvaliacoes e FormularioParecer | 3 |
