@@ -16,7 +16,8 @@ A Jornada Hard acompanha startups de hardware do CriarCE, da ideia ao DemoDay. E
 | TelaMontarLista, TelaListaCompras, RelatorioDocumento | No app com servidor e no protótipo navegável, desde a entrega 4. |
 | TelaEquipe, TelaStartupsMentor, TelaAdministracao | No app com servidor e no protótipo navegável, desde a entrega 2. |
 | AcessoMentor | No app com servidor, desde a entrega 2. No protótipo, os usuários de teste ocupam o lugar da entrada e do convite. |
-| Abas, PainelOrientacao, Tabela, Grafico, CartaoIndicador | Desenhados para a entrega 6, com a navegação entre etapas e o aviso de salvamento em TelaPreenchimento. O app ainda usa o desenho anterior, até as telas do plano passarem para este. |
+| PainelOrientacao e as partes de TelaPreenchimento para o plano: cabeçalho da tela, menu de etapas, menu do celular, "Voltar" e "Salvar e continuar", aviso de salvamento | Desenhados para a entrega 6. Existem na página do design system e ainda não são usados pelas telas, que seguem com o desenho anterior. |
+| Abas, Tabela, Grafico, CartaoIndicador | Desenhados para a entrega 6. O app ainda usa o desenho anterior, até as telas do plano passarem para este. |
 | TelaMarketing, TelaCustos | Telas de prova da entrega 6, só com componentes do design system. Aguardam a aprovação do CriarCE. |
 
 ## Documentos
