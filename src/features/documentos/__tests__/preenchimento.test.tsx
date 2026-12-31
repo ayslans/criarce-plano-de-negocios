@@ -391,6 +391,14 @@ describe("pausa", () => {
     expect(screen.queryByText("Ivo Criativo")).not.toBeInTheDocument()
   })
 
+  it("em avaliação, abre mesmo se a releitura chegar igual e no mesmo milissegundo", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    responderDocumento({ tipo: "requisitos", situacao: "em-avaliacao" })
+    doColega("objetivos", "Enviado")
+    await abrir()
+    expect(campo("Objetivos")).toHaveValue("Enviado")
+  })
+
   it("o que não entrou no envio fica à parte para copiar e vira uma escolha quando a edição volta", async () => {
     doColega("objetivos", "Enviado")
     await abrir()

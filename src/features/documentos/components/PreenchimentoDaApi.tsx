@@ -59,19 +59,19 @@ function Salvamento({ secoes, novo, sessaoExpirada }: { secoes: SecoesEmEdicao; 
 /** Lê o documento, leva a leitura à store e a relê ao voltar à aba. */
 function useTexto(tipo: TipoDeTexto, travado: boolean) {
   const queryClient = useQueryClient()
-  const leitura = useLeitura(chaveDoTexto(tipo), () => lerTexto(tipo), repetirConsulta, { staleTime: 0, refetchOnWindowFocus: true })
-  const { data, dataUpdatedAt } = leitura
+  // Cada leitura é um objeto novo, mesmo igual à anterior: uma ignorada pode se repetir quando já pode entrar, até no mesmo milissegundo.
+  const leitura = useLeitura(chaveDoTexto(tipo), () => lerTexto(tipo), repetirConsulta, { staleTime: 0, refetchOnWindowFocus: true, structuralSharing: false })
+  const { data } = leitura
 
   // Na pausa só vale a leitura pedida depois dela: a anterior pode não ter o texto enviado.
   useEffect(() => {
     if (travado) void queryClient.invalidateQueries({ queryKey: chaveDoTexto(tipo) })
   }, [travado, queryClient, tipo])
-  // Pela hora, e não só pelo dado: uma leitura ignorada pode se repetir igual quando a pessoa já parou de digitar.
   useEffect(() => {
     if (!data) return
     if (!travado) receberLeitura(data, campoEmFoco())
     else if (!queryClient.getQueryState(chaveDoTexto(tipo))?.isInvalidated) receberEnviado(data)
-  }, [data, dataUpdatedAt, travado, queryClient, tipo])
+  }, [data, travado, queryClient, tipo])
 
   return leitura
 }
