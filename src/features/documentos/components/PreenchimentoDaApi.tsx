@@ -61,17 +61,18 @@ function useTexto(tipo: TipoDeTexto, travado: boolean) {
   const queryClient = useQueryClient()
   // Cada leitura é um objeto novo, mesmo igual à anterior: uma ignorada pode se repetir quando já pode entrar, até no mesmo milissegundo.
   const leitura = useLeitura(chaveDoTexto(tipo), () => lerTexto(tipo), repetirConsulta, { staleTime: 0, refetchOnWindowFocus: true, structuralSharing: false })
-  const { data } = leitura
+  const { data, dataUpdatedAt } = leitura
 
   // Na pausa só vale a leitura pedida depois dela: a anterior pode não ter o texto enviado.
   useEffect(() => {
     if (travado) void queryClient.invalidateQueries({ queryKey: chaveDoTexto(tipo) })
   }, [travado, queryClient, tipo])
+  // Pela hora também: a resposta de uma gravação antiga mantém no cache a leitura mais nova, que então já pode entrar.
   useEffect(() => {
     if (!data) return
     if (!travado) receberLeitura(data, campoEmFoco())
     else if (!queryClient.getQueryState(chaveDoTexto(tipo))?.isInvalidated) receberEnviado(data)
-  }, [data, travado, queryClient, tipo])
+  }, [data, dataUpdatedAt, travado, queryClient, tipo])
 
   return leitura
 }

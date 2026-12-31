@@ -318,6 +318,20 @@ describe("texto de um colega", () => {
     expect(campo("Objetivos")).toHaveValue("Novo")
   })
 
+  it("a resposta repetida de uma gravação antiga leva à tela a leitura mais nova que já chegou", async () => {
+    await abrir()
+    perder = true
+    escrever("Objetivos", "A")
+    await sair("Objetivos")
+    await screen.findByText("Não salvo")
+    doColega("objetivos", "Do colega")
+    await relerTela()
+    expect(campo("Objetivos")).toHaveValue("A")
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 1000 })
+    await act(() => salvarTextos(client))
+    await waitFor(() => expect(campo("Objetivos")).toHaveValue("Do colega"))
+  })
+
   it("ver o do colega, voltar ao meu e usar o do colega", async () => {
     await emConflito()
     expect(screen.getByText("Não salvo, escolha o texto")).toBeInTheDocument()
