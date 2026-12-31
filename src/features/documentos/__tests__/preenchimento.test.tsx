@@ -512,7 +512,8 @@ describe("dica do Ivo", () => {
     escrever("Objetivos", "A")
     expect(dica()).toBe("objetivos")
     await act(async () => campo("Objetivos").blur())
-    expect(dica()).toBe("requisitos")
+    // A troca sai em um timer, em useSemDeslocar.
+    await waitFor(() => expect(dica()).toBe("requisitos"))
   })
 
   it("com tudo respondido, não aparece", async () => {
