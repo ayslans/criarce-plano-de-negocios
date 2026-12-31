@@ -5,13 +5,20 @@ import type { ReactNode } from "react"
 import { FormProvider, useForm } from "react-hook-form"
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
 import { CampoFormulario } from "@/components/shared/CampoFormulario"
+import { AcoesEtapa } from "@/components/ui/acoes-etapa"
+import { AvisoSalvamento } from "@/components/ui/aviso-salvamento"
 import { Button } from "@/components/ui/button"
+import { CabecalhoTela } from "@/components/ui/cabecalho-tela"
 import { CartaoEscolha } from "@/components/ui/cartao-escolha"
 import { CartaoFase } from "@/components/ui/cartao-fase"
 import { Etiqueta } from "@/components/ui/etiqueta"
+import { GavetaEtapas } from "@/components/ui/gaveta-etapas"
+import { MenuEtapas } from "@/components/ui/menu-etapas"
+import { PainelOrientacao } from "@/components/ui/painel-orientacao"
 import { Passos } from "@/components/ui/passos"
 import { Personagem } from "@/components/ui/personagem"
 import { Selo } from "@/components/ui/selo"
+import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
 import { FASES, TRILHAS } from "@/features/jornada/fases"
 import { SELOS } from "@/features/jornada/selos"
 import type { Trilha } from "@/features/jornada/tipos"
@@ -40,6 +47,25 @@ const FALAS = [
 ] as const
 
 const TONS = { neutro: "Neutro", info: "Info", marca: "Marca", alerta: "Alerta", aceito: "Aceito" }
+
+const ETAPAS_EXEMPLO = [
+  { numero: 1, nome: "Identificação", href: "#etapas", progresso: 100 },
+  { numero: 2, nome: "Mercado", href: "#etapas", progresso: 100 },
+  { numero: 3, nome: "Marketing", href: "#etapas", progresso: 50 },
+  { numero: 4, nome: "Operacional", href: "#etapas", progresso: 0 },
+  { numero: 5, nome: "Financeiro", href: "#etapas", progresso: 29 },
+  { numero: 6, nome: "Relatório", href: "#etapas" },
+]
+
+const ACOES = [
+  { tela: "Primeira tela", rotulo: "Salvar e continuar" },
+  { tela: "Demais telas", rotulo: "Salvar e continuar", hrefVoltar: "#etapas" },
+  { tela: "Última tela", rotulo: "Salvar", hrefVoltar: "#etapas", ultima: true },
+  { tela: "Em avaliação ou aceito", rotulo: "Continuar", hrefVoltar: "#etapas" },
+  { tela: "Última tela, em avaliação ou aceito", rotulo: "Concluir leitura", hrefVoltar: "#etapas", ultima: true },
+]
+
+const SITUACOES_SALVAMENTO = ["salvo", "salvando", "pendente", "erro", "conflito"] as const
 
 const GRADE = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4"
 
@@ -148,6 +174,68 @@ export function Vitrine() {
             <CampoFormulario nome="maiorDeIdade" rotulo="Tenho 18 anos ou mais" tipo="confirmacao" />
           </div>
         </FormProvider>
+      </Secao>
+
+      <Secao titulo="Cabeçalho da tela">
+        <CabecalhoTela
+          nivel="h2"
+          documento="Plano de Negócios"
+          situacao={<Etiqueta tom="info">Em preenchimento</Etiqueta>}
+          titulo="Plano de marketing"
+          introducao="Como o seu negócio será percebido, comprado e lembrado."
+          dica="Toque nos ícones (i) ao lado de cada seção para ver orientações e exemplos de preenchimento."
+        />
+      </Secao>
+
+      <Secao titulo="Painel de orientação">
+        <PainelOrientacao
+          titulo="Promoção"
+          descricao="Ações para despertar o interesse e estimular a compra."
+          orientacao={ORIENTACOES_ESTRATEGICO.promocao}
+          acao={
+            <Button variant="outline" className="min-h-11">
+              Sugerir com IA
+            </Button>
+          }
+        >
+          <Personagem pose="pensando" tamanho="mini">
+            {ORIENTACOES_ESTRATEGICO.promocao.finalidade} Se preferir, peça uma sugestão da IA e revise antes de aplicar.
+          </Personagem>
+        </PainelOrientacao>
+        <PainelOrientacao titulo="Seção sem orientação">
+          <p className="text-sm">Sem o ícone (i) e sem ação.</p>
+        </PainelOrientacao>
+      </Secao>
+
+      <Secao titulo="Navegação entre etapas">
+        <div id="etapas" className="flex flex-wrap items-start gap-6">
+          <div className="w-64 rounded-card border border-borda bg-superficie p-4">
+            <MenuEtapas etapas={ETAPAS_EXEMPLO} atual={3} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm text-texto-suave">Menu do celular</span>
+            <GavetaEtapas etapas={ETAPAS_EXEMPLO} atual={3}>
+              <ThemeToggle className="size-11" />
+            </GavetaEtapas>
+          </div>
+        </div>
+        {ACOES.map(({ tela, ...acoes }) => (
+          <div key={tela} className="flex flex-col gap-2">
+            <span className="text-sm text-texto-suave">{tela}</span>
+            {/* Contêiner próprio: a barra fixa não sobe sobre o rótulo do exemplo. */}
+            <div>
+              <AcoesEtapa {...acoes} aoContinuar={() => {}} />
+            </div>
+          </div>
+        ))}
+      </Secao>
+
+      <Secao titulo="Aviso de salvamento">
+        <div className="flex flex-wrap gap-x-8 gap-y-3">
+          {SITUACOES_SALVAMENTO.map((situacao) => (
+            <AvisoSalvamento key={situacao} situacao={situacao} tempo="há 2 min" />
+          ))}
+        </div>
       </Secao>
     </main>
   )

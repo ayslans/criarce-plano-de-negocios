@@ -16,9 +16,9 @@ describe("página do design system", () => {
 
     expect(screen.getAllByRole("main")).toHaveLength(1)
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)
-    // Personagem nas cinco poses
+    // Personagem nas cinco poses, e o mini no painel de orientação
     const poses = [...container.querySelectorAll("img")].map((img) => decodeURIComponent(img.getAttribute("src") ?? "").match(/ivo-(\w+)\.webp/)?.[1])
-    expect(poses).toEqual(["acenando", "frente", "apontando", "pensando", "aprovando"])
+    expect(poses).toEqual(["acenando", "frente", "apontando", "pensando", "aprovando", "pensando"])
     // CartaoEscolha, Passos, Etiqueta e CartaoFase
     expect(screen.getByText("Trilha atual")).toBeInTheDocument()
     expect(screen.getByText("Passo 1 de 2")).toBeInTheDocument()
@@ -31,6 +31,14 @@ describe("página do design system", () => {
 
     expect(screen.getByLabelText("Telefone")).toHaveAttribute("type", "tel")
     expect(screen.getByRole("checkbox", { name: "Tenho 18 anos ou mais" })).toBeInTheDocument()
+
+    // Base comum das telas do plano
+    expect(screen.getByRole("heading", { name: "Plano de marketing" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Como preencher: Promoção" })).toBeInTheDocument()
+    expect(screen.getByRole("navigation", { name: "Etapas do plano" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Abrir menu" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Concluir leitura" })).toBeInTheDocument()
+    expect(screen.getAllByRole("status").map((aviso) => aviso.textContent)).toEqual(["Salvo", "Salvando", "Alterações pendentes", "Não salvo", "Não salvo, escolha o texto"])
     expect(fetch).not.toHaveBeenCalled()
   })
 })
