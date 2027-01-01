@@ -1,13 +1,15 @@
-// "negative" tira o sinal do que arredonda para zero: "-R$ 0,00" vira "R$ 0,00".
-const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", signDisplay: "negative" })
+const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
 const dataBR = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })
 
-export const formatarMoeda = (v: number | null) => (v === null ? "n/d" : moeda.format(v))
+/** O que arredonda para zero perde o sinal. O `signDisplay: "negative"` faria isso, mas falha no Firefox anterior ao 116. */
+const semSinalNoZero = (texto: string) => (/[1-9]/.test(texto) ? texto : texto.replace("-", ""))
+
+export const formatarMoeda = (v: number | null) => (v === null ? "n/d" : semSinalNoZero(moeda.format(v)))
 
 export const formatarPercentual = (v: number | null, casas = 2) =>
   v === null
     ? "n/d"
-    : new Intl.NumberFormat("pt-BR", { style: "percent", signDisplay: "negative", minimumFractionDigits: casas, maximumFractionDigits: casas }).format(v)
+    : semSinalNoZero(new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: casas, maximumFractionDigits: casas }).format(v))
 
 /** O dia escrito não passa pelo fuso. Um instante vira o dia de quem lê, como em `formatarDataExtenso`. */
 export const formatarData = (d: Date | string) => {

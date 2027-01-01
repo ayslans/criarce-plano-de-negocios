@@ -9,14 +9,14 @@ export const exibirPayback = (meses: number | string) => (typeof meses === "numb
 
 export function KpisPlano({ resultado }: { resultado: ResultadoPlano }) {
   const { dre, indicadores } = resultado
-  const lucroAnual = dre.resultadoLiquido * MESES_POR_ANO
+  const lucroAnual = formatarMoeda(dre.resultadoLiquido * MESES_POR_ANO)
   const equilibrio = indicadores.pontoEquilibrio.operacionalMensal
   return (
     <section aria-label="Indicadores principais" className="flex flex-col gap-2">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <MetricCard titulo="Investimento total" valor={formatarMoeda(indicadores.investimentoTotal)} icone={Wallet} />
         <MetricCard titulo="Faturamento anual" valor={formatarMoeda(dre.receita * MESES_POR_ANO)} icone={CurrencyCircleDollar} />
-        <MetricCard titulo="Lucro líquido" valor={formatarMoeda(lucroAnual)} icone={TrendUp} tom={lucroAnual < 0 ? "negativo" : "neutro"} />
+        <MetricCard titulo="Lucro líquido" valor={lucroAnual} icone={TrendUp} tom={lucroAnual.startsWith("-") ? "negativo" : "neutro"} />
         <MetricCard
           titulo="Ponto de equilíbrio"
           valor={equilibrio === null ? "n/d" : `${formatarMoeda(equilibrio)} por mês`}

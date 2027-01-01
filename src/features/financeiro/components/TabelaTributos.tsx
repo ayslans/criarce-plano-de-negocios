@@ -2,7 +2,7 @@
 
 import { Fragment } from "react"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
-import { estiloCabecalho } from "@/components/ui/tabela"
+import { estiloCabecalho, Valor } from "@/components/ui/tabela"
 import { formatarMoeda, formatarPercentual } from "@/lib/formatters"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { cn } from "@/lib/utils"
@@ -102,7 +102,7 @@ export function TabelaTributos() {
                   return (
                     <td key={c.chave} role="cell" className={cn("border-b border-borda px-2 py-1.5 text-right whitespace-nowrap text-texto", linha.destaque && "font-semibold", c.tipo === tipo && "bg-superficie")}>
                       <RotuloRegime coluna={c} escolhido={c.tipo === tipo} />
-                      {linha.formato === "percentual" ? formatarPercentual(valor) : formatarMoeda(valor)}
+                      <Valor>{linha.formato === "percentual" ? formatarPercentual(valor) : formatarMoeda(valor)}</Valor>
                     </td>
                   )
                 })}

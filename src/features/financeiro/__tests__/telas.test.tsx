@@ -499,6 +499,17 @@ describe("Tabelas: cabeçalho e valores", () => {
   })
 })
 
+describe("Comparação dos regimes", () => {
+  it("imposto e percentual negativos ficam na cor do negativo", () => {
+    const r = structuredClone(resultado())
+    Object.assign(r.tributos.simples, { vetado: false, totalImpostos: -3600, percentual: -0.072 })
+    act(() => usePlanStore.setState({ resultado: r }))
+    emTela(<FormularioTributos />, "tributos")
+    const tabela = screen.getByRole("table", { name: "Comparação dos regimes" })
+    for (const texto of [/^-R\$\s3\.600,00$/, /^-7,20%$/]) expect(within(tabela).getByText(texto)).toHaveClass("text-negativo")
+  })
+})
+
 describe("EditableTable: foco depois de remover", () => {
   const comTresMaquinas = async (user: ReturnType<typeof userEvent.setup>) => {
     emTela(<FormularioInvestimentos />, "investimentos")

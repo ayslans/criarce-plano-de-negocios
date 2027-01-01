@@ -68,6 +68,13 @@ describe("DRE e indicadores", () => {
     expect(screen.getByText(limpo(formatarMoeda(-6000)), { exact: false, selector: "p" })).toHaveClass("text-negativo")
   })
 
+  it("prejuízo que arredonda para zero não recebe text-negativo", () => {
+    comResultado((r) => { r.dre.resultadoLiquido = -0.0001 })
+    abrir()
+    const valor = within(kpi("Lucro líquido")).getByText(limpo(formatarMoeda(0)), { exact: false, selector: "p" })
+    expect(valor).not.toHaveClass("text-negativo")
+  })
+
   it("a linha de custos variáveis começa recolhida e abre ao clicar", async () => {
     const user = userEvent.setup()
     abrir()
