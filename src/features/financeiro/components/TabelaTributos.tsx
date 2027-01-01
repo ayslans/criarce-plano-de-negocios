@@ -2,6 +2,7 @@
 
 import { Fragment } from "react"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
+import { estiloCabecalho } from "@/components/ui/tabela"
 import { formatarMoeda, formatarPercentual } from "@/lib/formatters"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { cn } from "@/lib/utils"
@@ -66,11 +67,11 @@ export function TabelaTributos() {
         <table role="table" aria-label="Comparação dos regimes" className="tabela-leitura tabela-empilha w-full border-separate border-spacing-0 text-sm tabular-nums">
           <thead role="rowgroup">
             <tr role="row">
-              <th scope="col" role="columnheader" className="border-b border-borda px-2 py-2 text-left font-semibold text-texto">
+              <th scope="col" role="columnheader" className={cn(estiloCabecalho, "px-2 py-2 text-left")}>
                 Item
               </th>
               {COLUNAS.map((c) => (
-                <th key={c.chave} scope="col" role="columnheader" className={cn("border-b border-borda px-2 py-2 text-right font-semibold text-texto", c.tipo === tipo && "bg-superficie")}>
+                <th key={c.chave} scope="col" role="columnheader" className={cn(estiloCabecalho, "px-2 py-2 text-right", c.tipo === tipo && "bg-superficie")}>
                   {c.rotulo}
                   {c.tipo === tipo && <span className="block text-xs font-medium text-link">Regime escolhido</span>}
                 </th>

@@ -1,6 +1,12 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
+/** Cabeçalho de coluna de todas as tabelas, inclusive as que têm marcação própria. */
+export const estiloCabecalho = "border-b border-borda font-semibold text-texto-suave"
+
+/** Valor já formatado. Decide pelo texto, para um resíduo que arredonda para zero não ficar na cor do negativo. */
+export const Valor = ({ children }: { children: string }) => <span className={cn(children.startsWith("-") && "text-negativo")}>{children}</span>
+
 type Coluna = { titulo: string; numero?: true }
 
 /** A primeira célula é o cabeçalho da linha. As demais seguem a ordem das colunas. */
@@ -18,10 +24,10 @@ export function Tabela({ nome, nomeVisivel = false, colunas, linhas }: Props) {
       <table role="table" aria-label={nomeVisivel ? undefined : nome} className={cn("tabela-leitura w-full border-collapse text-left text-sm tabular-nums", empilha && "tabela-empilha")}>
         {nomeVisivel && <caption className="pb-2 text-left text-texto-suave">{nome}</caption>}
         <thead role="rowgroup">
-          <tr role="row" className="border-b border-borda align-bottom text-texto-suave">
+          <tr role="row" className="align-bottom">
             {/* A posição é a chave: títulos arredondados, como "50% do previsto", podem se repetir. */}
             {colunas.map(({ titulo, numero }, i) => (
-              <th key={i} scope="col" role="columnheader" className={cn("px-3 py-2.5 print:py-2 font-semibold", numero && "text-right")}>
+              <th key={i} scope="col" role="columnheader" className={cn(estiloCabecalho, "px-3 py-2.5 print:py-2", numero && "text-right")}>
                 {titulo}
               </th>
             ))}

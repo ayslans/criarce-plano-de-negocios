@@ -7,6 +7,7 @@ import { CampoFormulario, type OpcaoCampo } from "@/components/shared/CampoFormu
 import { useSalvarRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { CampoValor, type TipoValor } from "@/components/shared/CampoValor"
 import { Button } from "@/components/ui/button"
+import { estiloCabecalho } from "@/components/ui/tabela"
 import { TabelaTotais, type LinhaTotal } from "@/components/shared/TabelaTotais"
 import { cn } from "@/lib/utils"
 
@@ -178,12 +179,12 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
             <thead role="rowgroup" className={cn(emBlocos && "sr-only")}>
               <tr role="row">
                 {colunas.map((c) => (
-                  <th key={c.chave} scope="col" role="columnheader" className={cn("border-b border-borda px-2 py-2 font-semibold text-texto", c.alinharDireita ?? c.tipo !== "texto" ? "text-right" : "text-left")}>
+                  <th key={c.chave} scope="col" role="columnheader" className={cn(estiloCabecalho, "px-2 py-2", c.alinharDireita ?? c.tipo !== "texto" ? "text-right" : "text-left")}>
                     {c.rotulo}
                   </th>
                 ))}
                 {remove && (
-                  <th scope="col" role="columnheader" className="border-b border-borda px-2 py-2">
+                  <th scope="col" role="columnheader" className={cn(estiloCabecalho, "px-2 py-2")}>
                     <span className="sr-only">Ações</span>
                   </th>
                 )}

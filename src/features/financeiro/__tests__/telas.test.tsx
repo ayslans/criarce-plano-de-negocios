@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { ProvedorLeitura } from "@/components/shared/contexto-rascunho"
 import { ComQuery } from "@/features/__tests__/com-query"
+import { estiloCabecalho } from "@/components/ui/tabela"
 import { FormularioCustos } from "@/features/financeiro/components/FormularioCustos"
 import { FormularioFaturamento } from "@/features/financeiro/components/FormularioFaturamento"
 import { FormularioFinanciamento } from "@/features/financeiro/components/FormularioFinanciamento"
@@ -467,6 +468,34 @@ describe("EditableTable", () => {
     await user.keyboard("{Enter}")
 
     expect(screen.queryByRole("button", { name: "Remover Máquina 1" })).not.toBeInTheDocument()
+  })
+})
+
+describe("Tabelas: cabeçalho e valores", () => {
+  it.each([
+    { tela: <FormularioCustos />, slug: "custos", nome: "Cartões" },
+    { tela: <FormularioSazonalidade />, slug: "sazonalidade", nome: "Meses do Ano 1" },
+    { tela: <FormularioTributos />, slug: "tributos", nome: "Comparação dos regimes" },
+  ])("$nome usa o cabeçalho comum", async ({ tela, slug, nome }) => {
+    definirFinanceiro((f) => ({ ...f, outrosCustosVariaveis: { ...f.outrosCustosVariaveis, cartoes: [{ descricao: "Crédito", percentualFaturamento: 0.1, percentualComissao: 0.02 }] } }))
+    emTela(tela, slug)
+    const titulos = [...document.querySelectorAll(`table[aria-label="${nome}"] thead th`)]
+    expect(titulos.length).toBeGreaterThan(1)
+    for (const titulo of titulos) expect(titulo).toHaveClass(...estiloCabecalho.split(" "))
+  })
+
+  it("na Sazonalidade e nos totais, o prejuízo fica na cor do negativo, e o zero não", () => {
+    definirFinanceiro((f) => ({ ...f, custosFixos: { ...f.custosFixos, agua: 1930 } }))
+    emTela(<FormularioSazonalidade />, "sazonalidade")
+    const grade = screen.getByRole("grid", { name: "Meses do Ano 1" })
+    const [, , , receita, prejuizo, lucratividade] = within(within(grade).getAllByRole("row")[1]).getAllByRole("gridcell")
+    expect(limpo(receita.textContent)).toBe("R$ 0,00")
+    expect(receita.querySelector(".text-negativo")).toBeNull()
+    expect(limpo(prejuizo.textContent)).toBe("-R$ 1.930,00")
+    expect(prejuizo.querySelector(".text-negativo")).toHaveTextContent("1.930,00")
+    expect(lucratividade).toHaveTextContent("n/d")
+    const total = within(screen.getByRole("table", { name: "Totais de Meses do Ano 1" })).getByRole("cell")
+    expect(total.querySelector(".text-negativo")).toHaveTextContent(/^-R\$/)
   })
 })
 

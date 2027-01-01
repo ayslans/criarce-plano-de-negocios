@@ -1,10 +1,9 @@
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
-import { Tabela } from "@/components/ui/tabela"
+import { Tabela, Valor } from "@/components/ui/tabela"
 import type { ResultadoIndicadores } from "@/engine"
 import { exibirPayback } from "@/features/financeiro/components/KpisPlano"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { formatarMoeda, formatarPercentual } from "@/lib/formatters"
-import { cn } from "@/lib/utils"
 
 const numero = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 })
 
@@ -32,8 +31,6 @@ const linhasDe = ({ pontoEquilibrio: pe, ...i }: ResultadoIndicadores): Linha[] 
   { rotulo: "Payback final", valor: exibirPayback(i.paybackFinal) },
 ]
 
-const exibir = (texto: string, negativo: boolean) => <span className={cn(negativo && "text-negativo")}>{texto}</span>
-
 type LinhaRealizacao = { rotulo: string; valor: (r: ResultadoIndicadores["realizacao"][number]) => number | null; percentual?: boolean }
 
 const LINHAS_REALIZACAO: readonly LinhaRealizacao[] = [
@@ -60,7 +57,7 @@ export function TabelaIndicadores({ indicadores }: { indicadores: ResultadoIndic
         <Tabela
           nome="Indicadores de viabilidade"
           colunas={[{ titulo: "Indicador" }, { titulo: "Valor", numero: true }]}
-          linhas={linhasDe(indicadores).map(({ rotulo, valor }) => ({ id: rotulo, celulas: [rotulo, exibir(valor, valor.startsWith("-"))] }))}
+          linhas={linhasDe(indicadores).map(({ rotulo, valor }) => ({ id: rotulo, celulas: [rotulo, <Valor key="valor">{valor}</Valor>] }))}
         />
       </CartaoSecao>
       <CartaoSecao
@@ -75,10 +72,7 @@ export function TabelaIndicadores({ indicadores }: { indicadores: ResultadoIndic
             id: rotulo,
             celulas: [
               rotulo,
-              ...indicadores.realizacao.map((r) => {
-                const v = valor(r)
-                return exibir(percentual ? formatarPercentual(v) : formatarMoeda(v), (v ?? 0) < 0)
-              }),
+              ...indicadores.realizacao.map((r, i) => <Valor key={i}>{percentual ? formatarPercentual(valor(r)) : formatarMoeda(valor(r))}</Valor>),
             ],
           }))}
         />

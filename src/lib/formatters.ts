@@ -1,4 +1,5 @@
-const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
+// "negative" tira o sinal do que arredonda para zero: "-R$ 0,00" vira "R$ 0,00".
+const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", signDisplay: "negative" })
 const dataBR = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })
 
 export const formatarMoeda = (v: number | null) => (v === null ? "n/d" : moeda.format(v))
@@ -6,7 +7,7 @@ export const formatarMoeda = (v: number | null) => (v === null ? "n/d" : moeda.f
 export const formatarPercentual = (v: number | null, casas = 2) =>
   v === null
     ? "n/d"
-    : new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: casas, maximumFractionDigits: casas }).format(v)
+    : new Intl.NumberFormat("pt-BR", { style: "percent", signDisplay: "negative", minimumFractionDigits: casas, maximumFractionDigits: casas }).format(v)
 
 /** O dia escrito não passa pelo fuso. Um instante vira o dia de quem lê, como em `formatarDataExtenso`. */
 export const formatarData = (d: Date | string) => {

@@ -1,9 +1,8 @@
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
-import { Tabela } from "@/components/ui/tabela"
+import { Tabela, Valor } from "@/components/ui/tabela"
 import type { Cenarios as ResultadoCenarios } from "@/engine"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { formatarMoeda } from "@/lib/formatters"
-import { cn } from "@/lib/utils"
 
 const ROTULOS: Record<keyof ResultadoCenarios, string> = {
   acrescimoPreco: "Acréscimo de preço",
@@ -20,7 +19,7 @@ const COLUNAS = [
   { titulo: "Resultado final", numero: true },
 ] as const
 
-const exibir = (valor: number) => <span className={cn(valor < 0 && "text-negativo")}>{formatarMoeda(valor)}</span>
+const exibir = (valor: number) => <Valor>{formatarMoeda(valor)}</Valor>
 
 export function Cenarios({ cenarios }: { cenarios: ResultadoCenarios }) {
   const chaves = Object.keys(ROTULOS) as (keyof ResultadoCenarios)[]
