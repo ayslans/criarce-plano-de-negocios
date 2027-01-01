@@ -150,7 +150,7 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
 
   return (
     <div ref={caixa} className="flex flex-col gap-3">
-      {fields.length === 0 && textoVazio && <p className="text-sm text-texto-suave">{textoVazio}</p>}
+      {fields.length === 0 && textoVazio && <p className="rounded-lg border border-dashed border-borda p-4 text-sm text-texto-suave">{textoVazio}</p>}
       {fields.length > 0 && (
         // Os rótulos ocultos são absolutos: sem esta referência, podem alargar a página.
         <div className="relative">
