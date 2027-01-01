@@ -38,7 +38,7 @@ export const TEXTO_VALOR_INVALIDO = "Informe um valor válido dentro do limite p
 export const MensagemErro = ({ id, children }: { id: string; children: ReactNode }) => (
   <p id={id} role="alert" className="flex items-start gap-1.5 text-left text-sm font-semibold text-negativo">
     <WarningCircle size={18} weight="bold" aria-hidden className="mt-px shrink-0" />
-    <span className="min-w-0">{children}</span>
+    {children}
   </p>
 )
 
