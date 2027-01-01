@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
+import { ProvedorLeitura } from "@/components/shared/contexto-rascunho"
 import { ComQuery } from "@/features/__tests__/com-query"
 import { FormularioCustos } from "@/features/financeiro/components/FormularioCustos"
 import { FormularioFaturamento } from "@/features/financeiro/components/FormularioFaturamento"
@@ -411,6 +412,46 @@ describe("EditableTable", () => {
     await user.keyboard("{Enter}")
 
     expect(screen.queryByRole("button", { name: "Remover Máquina 1" })).not.toBeInTheDocument()
+  })
+})
+
+describe("EditableTable: sem itens, limite e pausa", () => {
+  const comCartoes = (quantidade: number) =>
+    definirFinanceiro((f) => ({
+      ...f,
+      outrosCustosVariaveis: {
+        ...f.outrosCustosVariaveis,
+        cartoes: Array.from({ length: quantidade }, () => ({ descricao: "Crédito", percentualFaturamento: 0.1, percentualComissao: 0.02 })),
+      },
+    }))
+
+  it("sem itens, mostra a caixa tracejada, o botão logo abaixo e os totais zerados", () => {
+    emTela(<FormularioCustos />, "custos")
+    const totais = screen.getByRole("table", { name: "Totais de Cartões" })
+    const vazio = within(totais.parentElement!).getByText("Nenhum item adicionado.")
+    expect(vazio).toHaveClass("border", "border-dashed", "border-borda")
+    expect(vazio.nextElementSibling).toContainElement(screen.getByRole("button", { name: "Adicionar cartão" }))
+    expect(limpo(within(totais).getByRole("cell").textContent)).toBe("R$ 0,00")
+  })
+
+  it("no limite de linhas, adicionar fica desabilitado até remover uma", async () => {
+    const user = userEvent.setup()
+    comCartoes(8)
+    emTela(<FormularioCustos />, "custos")
+    const adicionar = screen.getByRole("button", { name: "Adicionar cartão" })
+    expect(adicionar).toBeDisabled()
+    await user.click(screen.getByRole("button", { name: "Remover Cartão 8" }))
+    expect(adicionar).toBeEnabled()
+  })
+
+  it("com a edição pausada, os campos são só para leitura, e adicionar e remover ficam desabilitados", () => {
+    comCartoes(1)
+    emTela(<ProvedorLeitura value><FormularioCustos /></ProvedorLeitura>, "custos")
+    const campos = within(screen.getByRole("grid", { name: "Cartões" })).getAllByRole("textbox")
+    expect(campos).toHaveLength(3)
+    for (const campo of campos) expect(campo).toHaveAttribute("readonly")
+    expect(screen.getByRole("button", { name: "Remover Cartão 1" })).toBeDisabled()
+    for (const botao of screen.getAllByRole("button", { name: /^Adicionar/ })) expect(botao).toBeDisabled()
   })
 })
 
