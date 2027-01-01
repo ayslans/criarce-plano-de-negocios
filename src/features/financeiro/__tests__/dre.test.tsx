@@ -79,13 +79,46 @@ describe("DRE e indicadores", () => {
     expect(screen.getByText("Comissões")).toBeInTheDocument()
   })
 
-  it("abre pelo teclado", async () => {
+  it("Enter e Espaço abrem e fecham a linha, e só os botões de abrir entram na ordem do Tab", async () => {
     const user = userEvent.setup()
     abrir()
-    const botao = screen.getByRole("button", { name: /1\. Receita Total/ })
-    botao.focus()
-    await user.keyboard("{Enter}")
-    expect(botao).toHaveAttribute("aria-expanded", "true")
+    const tabela = screen.getByRole("table", { name: "DRE mensal" })
+    const botoes = within(tabela).getAllByRole("button")
+    expect([...tabela.querySelectorAll("*"), tabela].filter((e) => (e as HTMLElement).tabIndex >= 0)).toEqual(botoes)
+
+    const [receita, custos] = botoes
+    act(() => receita.focus())
+    await user.tab()
+    expect(custos).toHaveFocus()
+    for (const [tecla, aberta] of [["{Enter}", true], [" ", false], [" ", true], ["{Enter}", false]] as const) {
+      await user.keyboard(tecla)
+      expect(custos).toHaveAttribute("aria-expanded", String(aberta))
+      expect(custos.querySelector("svg")!.classList.contains("rotate-90")).toBe(aberta)
+      expect(within(tabela).queryAllByText("Comissões")).toHaveLength(aberta ? 1 : 0)
+    }
+  })
+
+  it("valor e percentual negativos ficam na cor do negativo, no grupo e no detalhe", async () => {
+    const user = userEvent.setup()
+    comResultado((r) => {
+      const grupo = r.dre.linhas.find((l) => l.filhos?.length)!
+      for (const l of [grupo, grupo.filhos![0]]) Object.assign(l, { valor: -1930, percentual: -0.1287 })
+      Object.assign(grupo.filhos![1], { valor: 0, percentual: null })
+    })
+    abrir()
+    const tabela = screen.getByRole("table", { name: "DRE mensal" })
+    await user.click(within(tabela).getAllByRole("button")[0])
+    const linhas = within(tabela).getAllByRole("row")
+    for (const linha of linhas.slice(1, 3)) {
+      const [valor, percentual] = within(linha).getAllByRole("cell")
+      expect(limpo(valor.textContent)).toBe("-R$ 1.930,00")
+      expect(valor).toHaveClass("text-negativo")
+      expect(percentual).toHaveTextContent("-12,87%")
+      expect(percentual).toHaveClass("text-negativo")
+    }
+    expect(within(linhas[3]).getAllByRole("cell")[1]).toHaveClass("text-texto-suave")
+    expect(linhas[1]).toHaveClass("bg-superficie-elevada", "font-semibold")
+    expect(within(linhas[2]).getByRole("rowheader")).toHaveClass("pl-10", "text-texto-suave")
   })
 
   it("TIR nula mostra Inferior a zero", () => {
