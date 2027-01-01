@@ -18,6 +18,7 @@ import { PainelOrientacao } from "@/components/ui/painel-orientacao"
 import { Passos } from "@/components/ui/passos"
 import { Personagem } from "@/components/ui/personagem"
 import { Selo } from "@/components/ui/selo"
+import { Tabela } from "@/components/ui/tabela"
 import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
 import { FASES, TRILHAS } from "@/features/jornada/fases"
 import { SELOS } from "@/features/jornada/selos"
@@ -66,6 +67,14 @@ const ACOES = [
 ]
 
 const SITUACOES_SALVAMENTO = ["salvo", "salvando", "pendente", "erro", "conflito"] as const
+
+const TABELA_EXEMPLO = {
+  colunas: [{ titulo: "Categoria" }, { titulo: "Valor mensal", numero: true }, { titulo: "Participação", numero: true }],
+  linhas: [
+    { id: "mercadoria", celulas: ["Mercadoria e serviço", "R$ 6.200,00", "42,76%"] },
+    { id: "fixos", celulas: ["Custos fixos", "R$ 8.300,00", "57,24%"] },
+  ],
+} as const
 
 const GRADE = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4"
 
@@ -235,6 +244,12 @@ export function Vitrine() {
           {SITUACOES_SALVAMENTO.map((situacao) => (
             <AvisoSalvamento key={situacao} situacao={situacao} tempo="há 2 min" />
           ))}
+        </div>
+      </Secao>
+
+      <Secao titulo="Tabela">
+        <div className="rounded-card border border-borda bg-superficie p-5">
+          <Tabela nome="Composição dos custos mensais" nomeVisivel {...TABELA_EXEMPLO} />
         </div>
       </Secao>
     </main>
