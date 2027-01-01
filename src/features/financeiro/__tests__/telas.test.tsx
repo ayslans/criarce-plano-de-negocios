@@ -140,6 +140,30 @@ describe("Custos", () => {
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Água" })).toHaveAttribute("aria-invalid", "true"))
   })
 
+  it.each([
+    ["texto que não é número", "abc"],
+    ["valor fora do limite", "-300"],
+    ["sinal sem número", "-"],
+  ])("erro na célula, %s: o campo aponta para a mensagem, com ícone e contorno de 2 px", async (_, texto) => {
+    const user = userEvent.setup()
+    emTela(<FormularioInvestimentos />, "investimentos")
+    await user.click(screen.getByRole("button", { name: "Adicionar máquina" }))
+    const campo = screen.getByRole("textbox", { name: "Valor, Máquina 1" })
+    await user.click(campo)
+    await user.clear(campo)
+    await user.type(campo, texto)
+    await user.tab()
+
+    const mensagem = await screen.findByText("Informe um valor válido dentro do limite permitido.")
+    const alerta = mensagem.closest("[role=alert]")!
+    expect(campo).toHaveAttribute("aria-invalid", "true")
+    expect(campo).toHaveAttribute("aria-describedby", alerta.id)
+    expect(campo).toHaveClass("aria-invalid:border-2", "aria-invalid:border-negativo")
+    expect(campo.closest("td")).toContainElement(alerta as HTMLElement)
+    expect(alerta).toHaveClass("font-semibold")
+    expect(alerta.querySelector("svg")).toHaveAttribute("aria-hidden", "true")
+  })
+
   it("corrigir o valor volta a gravar", async () => {
     const user = userEvent.setup()
     emTela(<FormularioCustos />, "custos")
@@ -313,6 +337,25 @@ describe("Sazonalidade", () => {
     expect(anos[2].indice).toEqual(anos[0].indice)
     expect(anos[2].estagio).toEqual(anos[0].estagio)
     expect(anos[2].variacaoCustoFixo).toBeCloseTo(antes + 0.05, 10)
+  })
+
+  it("estágio inválido mantém o valor anterior e mostra o erro até a nova edição", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioSazonalidade />, "sazonalidade")
+    const campo = screen.getByRole("textbox", { name: "Estágio, Mês 1" })
+    const antes = financeiro().sazonalidade.anos[0].estagio[0]
+    await user.click(campo)
+    await user.clear(campo)
+    await user.type(campo, "N")
+    expect(campo).toHaveAttribute("aria-invalid", "false")
+    await user.type(campo, "X")
+    await user.tab()
+
+    expect(financeiro().sazonalidade.anos[0].estagio[0]).toBe(antes)
+    expect(campo).toHaveAttribute("aria-invalid", "true")
+    expect(campo).toHaveAccessibleDescription("Informe um valor válido dentro do limite permitido.")
+    await user.click(campo)
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   it("mostra uma aba por ano", () => {

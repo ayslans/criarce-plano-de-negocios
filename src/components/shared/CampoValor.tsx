@@ -34,7 +34,6 @@ export function CampoValor({ nome, rotulo, tipo, ajuda, rotuloOculto = false, ta
       name={nome}
       render={({ field, fieldState }) => {
         const valor = (field.value as number | null) ?? 0
-        const descricoes = [ajuda && `${id}-ajuda`, fieldState.error && `${id}-erro`].filter(Boolean).join(" ") || undefined
         const comum = {
           id,
           name: field.name,
@@ -42,7 +41,7 @@ export function CampoValor({ nome, rotulo, tipo, ajuda, rotuloOculto = false, ta
           tabIndex,
           onBlur: field.onBlur,
           "aria-invalid": Boolean(fieldState.error),
-          "aria-describedby": descricoes,
+          "aria-describedby": ajuda && `${id}-ajuda`,
         }
         return (
           <div className="flex flex-col gap-1.5">
@@ -61,11 +60,6 @@ export function CampoValor({ nome, rotulo, tipo, ajuda, rotuloOculto = false, ta
             )}
             {tipo === "inteiro" && <IntegerInput {...comum} value={valor} onChange={field.onChange} />}
             {tipo === "decimal" && <DecimalInput {...comum} value={valor} onChange={field.onChange} />}
-            {fieldState.error && (
-              <p id={`${id}-erro`} role="alert" className="text-sm text-negativo">
-                Informe um valor válido dentro do limite permitido.
-              </p>
-            )}
           </div>
         )
       }}
