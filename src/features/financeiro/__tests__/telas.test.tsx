@@ -101,6 +101,30 @@ describe("Faturamento", () => {
 })
 
 describe("Custos", () => {
+  it("linha nova entra no fim, vazia, com o foco no primeiro campo e os totais à direita", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioCustos />, "custos")
+
+    const adicionar = screen.getByRole("button", { name: "Adicionar custo variável" })
+    await user.click(adicionar)
+    await user.type(screen.getByRole("textbox", { name: "Descrição, Custo variável 1" }), "Frete")
+    await user.click(adicionar)
+
+    const nova = screen.getByRole("textbox", { name: "Descrição, Custo variável 2" })
+    expect(nova).toHaveFocus()
+    expect(nova).toHaveValue("")
+    expect(screen.getByRole("textbox", { name: "Descrição, Custo variável 1" })).toHaveValue("Frete")
+    const valor = screen.getByRole("textbox", { name: "Valor mensal, Custo variável 2" })
+    expect(limpo((valor as HTMLInputElement).value)).toBe(limpo(formatarMoeda(0)))
+    expect(valor).toHaveClass("min-h-11", "text-right")
+
+    expect(adicionar).toHaveClass("h-11")
+    expect(screen.getByRole("button", { name: "Remover Custo variável 2" })).toHaveClass("size-11")
+    const totais = screen.getByRole("table", { name: "Totais de Outros custos variáveis" })
+    expect(totais).toHaveClass("ml-auto")
+    expect(within(totais).getByRole("cell")).toHaveClass("text-right", "whitespace-nowrap")
+  })
+
   it("valor negativo não grava e a tela mostra Não salvo", async () => {
     const user = userEvent.setup()
     emTela(<FormularioCustos />, "custos")
