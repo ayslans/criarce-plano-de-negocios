@@ -50,7 +50,10 @@ beforeEach(async () => {
   usePlanStore.setState(usePlanStore.getInitialState())
   servidor = { ler: () => lido(plano("Texto enviado"), 1), gravar: () => recusa("documento_em_avaliacao") }
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 async function abrir(tela: ReactNode, rota = "/planos/p1/capa") {
   caminho.atual = rota
@@ -103,6 +106,13 @@ describe("durante a avaliação", () => {
       expect(campo).toBeEnabled()
     }
     expect(screen.getByRole("button", { name: "Continuar" })).toBeEnabled()
+  })
+
+  it("abre mesmo se a releitura chegar igual e no mesmo milissegundo", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    await abrir(<FormularioCapa />)
+    await waitFor(() => expect(empresa()).toHaveValue("Texto enviado"))
+    expect(empresa()).toHaveAttribute("readonly")
   })
 
   it("os demais controles ficam desligados", async () => {

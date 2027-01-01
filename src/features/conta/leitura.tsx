@@ -10,7 +10,7 @@ import { AvisoPendencias } from "@/features/plano/components/AvisoPendencias"
 import { useSessaoExpirada } from "@/features/plano/useSessaoExpirada"
 import { SessaoExpiradaError } from "@/lib/api"
 
-type Releitura = { staleTime?: number; gcTime?: number; refetchOnWindowFocus?: boolean; refetchOnReconnect?: boolean; enabled?: boolean }
+type Releitura = { staleTime?: number; gcTime?: number; refetchOnWindowFocus?: boolean; refetchOnReconnect?: boolean; enabled?: boolean; structuralSharing?: boolean }
 
 export const useLeitura = <T,>(queryKey: QueryKey, queryFn: () => Promise<T>, retry = repetirConsulta, releitura: Releitura = {}) =>
   useQuery({

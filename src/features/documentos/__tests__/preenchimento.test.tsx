@@ -318,6 +318,20 @@ describe("texto de um colega", () => {
     expect(campo("Objetivos")).toHaveValue("Novo")
   })
 
+  it("a resposta repetida de uma gravação antiga leva à tela a leitura mais nova que já chegou", async () => {
+    await abrir()
+    perder = true
+    escrever("Objetivos", "A")
+    await sair("Objetivos")
+    await screen.findByText("Não salvo")
+    doColega("objetivos", "Do colega")
+    await relerTela()
+    expect(campo("Objetivos")).toHaveValue("A")
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 1000 })
+    await act(() => salvarTextos(client))
+    await waitFor(() => expect(campo("Objetivos")).toHaveValue("Do colega"))
+  })
+
   it("ver o do colega, voltar ao meu e usar o do colega", async () => {
     await emConflito()
     expect(screen.getByText("Não salvo, escolha o texto")).toBeInTheDocument()
@@ -389,6 +403,14 @@ describe("pausa", () => {
     expect(campo("Objetivos")).toHaveValue("Enviado")
     expect(screen.getByText("Este documento está em avaliação. A edição volta quando o parecer chegar.")).toBeInTheDocument()
     expect(screen.queryByText("Ivo Criativo")).not.toBeInTheDocument()
+  })
+
+  it("em avaliação, abre mesmo se a releitura chegar igual e no mesmo milissegundo", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    responderDocumento({ tipo: "requisitos", situacao: "em-avaliacao" })
+    doColega("objetivos", "Enviado")
+    await abrir()
+    expect(campo("Objetivos")).toHaveValue("Enviado")
   })
 
   it("o que não entrou no envio fica à parte para copiar e vira uma escolha quando a edição volta", async () => {
@@ -504,7 +526,8 @@ describe("dica do Ivo", () => {
     escrever("Objetivos", "A")
     expect(dica()).toBe("objetivos")
     await act(async () => campo("Objetivos").blur())
-    expect(dica()).toBe("requisitos")
+    // A troca sai em um timer, em useSemDeslocar.
+    await waitFor(() => expect(dica()).toBe("requisitos"))
   })
 
   it("com tudo respondido, não aparece", async () => {
