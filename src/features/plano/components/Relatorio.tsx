@@ -29,7 +29,7 @@ export function Relatorio({ leitura }: { leitura?: BusinessPlan }) {
   const { empresa, cliente } = plano.capa
 
   return (
-    <article className="relatorio mx-auto flex max-w-5xl flex-col gap-8">
+    <article className="relatorio mx-auto flex w-full max-w-5xl flex-col gap-8">
       <div className="flex justify-end print:hidden">
         <Button className="min-h-11" onClick={imprimir}>
           <Printer size={16} aria-hidden />

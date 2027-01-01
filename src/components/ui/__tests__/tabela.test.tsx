@@ -37,4 +37,37 @@ describe("Tabela", () => {
     for (const celula of [screen.getByRole("columnheader", { name: "Situação" }), screen.getByRole("cell", { name: "Pago" }), screen.getByRole("rowheader", { name: "Luz" })])
       expect(celula).not.toHaveClass("text-right")
   })
+
+  it("com quatro colunas ou mais, cada valor leva o nome da coluna para a leitura em blocos", () => {
+    render(
+      <Tabela
+        nome="Cenários"
+        colunas={[{ titulo: "Cenário" }, { titulo: "Receita", numero: true }, { titulo: "Custo", numero: true }, { titulo: "Resultado", numero: true }]}
+        linhas={[{ id: "a", celulas: ["Descontos", "R$ 3,00", "R$ 2,00", "R$ 1,00"] }]}
+      />,
+    )
+    const tabela = screen.getByRole("table", { name: "Cenários" })
+    expect(tabela).toHaveClass("tabela-empilha")
+    // O nome repetido é só visual: o leitor de tela já anuncia o cabeçalho.
+    expect(screen.getByRole("cell", { name: "R$ 2,00" }).querySelector("[aria-hidden=true]")).toHaveTextContent("Custo")
+  })
+
+  it("com até três colunas, continua tabela", () => {
+    montar()
+    expect(screen.getByRole("table")).not.toHaveClass("tabela-empilha")
+    expect(screen.getByRole("cell", { name: "Pago" }).textContent).toBe("Pago")
+  })
+
+  it("colunas com o mesmo título não deixam valor antigo na tela", () => {
+    const comTitulos = (titulos: string[]) => (
+      <Tabela
+        nome="Realização"
+        colunas={[{ titulo: "Item" }, ...titulos.map((titulo) => ({ titulo, numero: true as const }))]}
+        linhas={[{ id: "receita", celulas: ["Receita", ...titulos.map((t, i) => `${t} ${i}`)] }]}
+      />
+    )
+    const { rerender } = render(comTitulos(["50%", "50%", "100%"]))
+    rerender(comTitulos(["60%", "70%", "100%"]))
+    expect(screen.getAllByRole("cell").map((c) => c.lastChild?.textContent)).toEqual(["60% 0", "70% 1", "100% 2"])
+  })
 })

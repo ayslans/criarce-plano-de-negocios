@@ -1,7 +1,7 @@
 "use client"
 
 import { Plus, Trash } from "@phosphor-icons/react"
-import { useState, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import type { UseFieldArrayReturn } from "react-hook-form"
 import { CampoFormulario, type OpcaoCampo } from "@/components/shared/CampoFormulario"
 import { useSalvarRascunho, useSomenteLeitura } from "@/components/shared/contexto-rascunho"
@@ -40,12 +40,26 @@ type Props = {
   rodape?: readonly LinhaTotal[]
 }
 
+const ESTILO_CELULA = "border-b border-borda px-1 py-1 align-top focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco"
+
 /**
  * Tabela de edição navegável por teclado (padrão grid do WAI-ARIA): setas movem entre células,
  * Enter ou F2 edita a célula, Enter ou Esc termina a edição e devolve o foco à célula.
+ * Quando a própria tabela fica estreita, cada linha vira um bloco, e os campos entram na ordem natural do Tab.
  */
 export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, rotuloAdicionar, novaLinha, max, textoVazio, rodape }: Props) {
   const salvarRascunho = useSalvarRascunho()
+  const caixa = useRef<HTMLDivElement>(null)
+  const [emBlocos, setEmBlocos] = useState(false)
+  // Largura em que cada campo deixa de ter ao menos 96 px, sem contar "Remover".
+  const limite = colunas.length > 3 ? 720 : colunas.length === 3 ? 560 : 420
+  useEffect(() => {
+    const el = caixa.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const observador = new ResizeObserver(() => setEmBlocos(el.clientWidth <= limite))
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [limite])
   const leitura = useSomenteLeitura()
   const [ativaBruta, setAtiva] = useState("0-0")
   const { fields, append, remove } = linhas
@@ -118,8 +132,8 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
   const celulaDe = (coluna: ColunaTabela, linha: number): ReactNode => {
     const caminho = coluna.caminho?.(linha) ?? `${nome}.${linha}.${coluna.chave}`
     const rotulo = `${coluna.rotulo}, ${nomeLinha} ${linha + 1}`
-    // Os controles ficam fora da ordem de Tab; a célula ativa é o único ponto de entrada da grade.
-    const tabIndex = -1
+    // Na grade, os controles ficam fora da ordem de Tab; a célula ativa é o único ponto de entrada.
+    const tabIndex = emBlocos ? 0 : -1
     if (coluna.tipo === "leitura") return coluna.valor(linha)
     if (coluna.tipo === "personalizado") return coluna.celula(caminho, rotulo, tabIndex)
     if (coluna.tipo === "texto") return <CampoFormulario nome={caminho} rotulo={rotulo} rotuloOculto tabIndex={tabIndex} />
@@ -129,54 +143,67 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
     return <CampoValor nome={caminho} rotulo={rotulo} tipo={coluna.tipo} rotuloOculto tabIndex={tabIndex} />
   }
 
+  const propsCelula = (linha: number, coluna: number) =>
+    emBlocos
+      ? { role: "cell" }
+      : { role: "gridcell", "data-celula": `${linha}-${coluna}`, tabIndex: ativa === `${linha}-${coluna}` ? 0 : -1 }
+
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={caixa} className="flex flex-col gap-3">
       {fields.length === 0 && textoVazio && <p className="text-sm text-texto-suave">{textoVazio}</p>}
       {fields.length > 0 && (
-        <div className="tabela-coluna-fixa overflow-x-auto">
-          <table role="grid" aria-label={rotuloTabela} className="w-full min-w-[34rem] border-separate border-spacing-0 text-sm">
-            <thead>
-              <tr>
+        // Os rótulos ocultos são absolutos: sem esta referência, podem alargar a página.
+        <div className="relative">
+          {/* Os papéis são explícitos porque, em bloco, o display muda e alguns navegadores deixam de anunciar a tabela. */}
+          <table role={emBlocos ? "table" : "grid"} aria-label={rotuloTabela} className={cn("w-full border-separate border-spacing-0 text-sm", emBlocos && "block")}>
+            <thead role="rowgroup" className={cn(emBlocos && "sr-only")}>
+              <tr role="row">
                 {colunas.map((c) => (
-                  <th key={c.chave} scope="col" className={cn("border-b border-borda px-2 py-2 font-semibold text-texto", c.alinharDireita ?? c.tipo !== "texto" ? "text-right" : "text-left")}>
+                  <th key={c.chave} scope="col" role="columnheader" className={cn("border-b border-borda px-2 py-2 font-semibold text-texto", c.alinharDireita ?? c.tipo !== "texto" ? "text-right" : "text-left")}>
                     {c.rotulo}
                   </th>
                 ))}
                 {remove && (
-                  <th scope="col" className="border-b border-borda px-2 py-2">
+                  <th scope="col" role="columnheader" className="border-b border-borda px-2 py-2">
                     <span className="sr-only">Ações</span>
                   </th>
                 )}
               </tr>
             </thead>
-            <tbody onKeyDown={aoTeclar} onFocus={aoFocar}>
+            <tbody role="rowgroup" onKeyDown={emBlocos ? undefined : aoTeclar} onFocus={aoFocar} className={cn(emBlocos && "block")}>
               {fields.map((campo, linha) => (
-                <tr key={campo.id}>
+                <tr key={campo.id} role="row" className={cn(emBlocos && "grid gap-3 border-t border-borda/45 py-3 first:border-borda")}>
                   {colunas.map((coluna, c) => (
                     <td
                       key={coluna.chave}
-                      role="gridcell"
-                      data-celula={`${linha}-${c}`}
-                      tabIndex={ativa === `${linha}-${c}` ? 0 : -1}
+                      {...propsCelula(linha, c)}
                       className={cn(
-                        "border-b border-borda px-1 py-1 align-top tabular-nums",
-                        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco",
-                        coluna.tipo === "leitura" && "px-2 text-right text-texto",
-                        coluna.tipo !== "texto" && coluna.tipo !== "leitura" && "min-w-36",
+                        "tabular-nums",
+                        emBlocos ? "block" : cn(ESTILO_CELULA, coluna.tipo === "leitura" ? "px-2 text-right whitespace-nowrap text-texto" : "min-w-24"),
                       )}
                     >
-                      {celulaDe(coluna, linha)}
+                      {/* Só visual: o nome completo, "Valor mensal, Custo 1", já está no campo. */}
+                      {emBlocos && c === 0 && (
+                        <span aria-hidden="true" className="mb-2 block font-semibold text-texto">
+                          {`${nomeLinha} ${linha + 1}`}
+                        </span>
+                      )}
+                      {emBlocos && (
+                        <span aria-hidden="true" className={cn("font-medium text-texto", coluna.tipo === "leitura" ? "float-left" : "mb-1.5 block")}>
+                          {coluna.rotulo}
+                        </span>
+                      )}
+                      {emBlocos && coluna.tipo === "leitura" ? <span className="block text-right text-texto">{celulaDe(coluna, linha)}</span> : celulaDe(coluna, linha)}
                     </td>
                   ))}
                   {remove && (
                     <td
-                      role="gridcell"
-                      data-celula={`${linha}-${colunas.length}`}
-                      tabIndex={ativa === `${linha}-${colunas.length}` ? 0 : -1}
-                      className="border-b border-borda px-1 py-1 align-top focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco"
+                      {...propsCelula(linha, colunas.length)}
+                      className={emBlocos ? "block pt-3" : ESTILO_CELULA}
                     >
-                      <Button type="button" variant="outline" size="icon" className="size-11" tabIndex={-1} disabled={leitura} aria-label={`Remover ${nomeLinha} ${linha + 1}`} onClick={() => remover(linha)}>
+                      <Button type="button" variant="outline" size={emBlocos ? "default" : "icon"} className={emBlocos ? "h-11" : "size-11"} tabIndex={emBlocos ? 0 : -1} disabled={leitura} aria-label={`Remover ${nomeLinha} ${linha + 1}`} onClick={() => remover(linha)}>
                         <Trash size={18} aria-hidden />
+                        {emBlocos && "Remover"}
                       </Button>
                     </td>
                   )}

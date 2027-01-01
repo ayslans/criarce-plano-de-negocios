@@ -11,13 +11,15 @@ const corDoValor = (valor: number) => (valor < 0 ? "text-negativo" : "text-texto
 function Linha({ linha, nivel, expandida }: { linha: LinhaDre; nivel: 0 | 1; expandida: boolean }) {
   const [aberta, setAberta] = useState(false)
   const filhos = linha.filhos ?? []
+  // No celular, "Presumido/Real" quebra depois da barra, e não no meio da palavra.
+  const rotulo = linha.rotulo.split("/").map((parte, i) => <Fragment key={parte}>{i > 0 && <>/<wbr /></>}{parte}</Fragment>)
   const recuo = nivel === 1 ? "pl-10" : "pl-3"
   return (
     <Fragment>
       <tr className={cn("border-t border-borda/40", nivel === 0 && "bg-superficie-elevada font-semibold")}>
-        <th scope="row" className={cn("py-2 pr-3 text-left", recuo, nivel === 1 && "font-normal text-texto-suave")}>
+        <th scope="row" className={cn("py-2 pr-3 text-left", recuo, nivel === 1 && "tabela-filho font-normal text-texto-suave")}>
           {filhos.length === 0 || expandida ? (
-            linha.rotulo
+            rotulo
           ) : (
             <button
               type="button"
@@ -31,12 +33,12 @@ function Linha({ linha, nivel, expandida }: { linha: LinhaDre; nivel: 0 | 1; exp
                 aria-hidden
                 className={cn("shrink-0 transition-transform duration-150 motion-reduce:transition-none", aberta && "rotate-90")}
               />
-              {linha.rotulo}
+              <span>{rotulo}</span>
             </button>
           )}
         </th>
-        <td className={cn("px-3 py-2 text-right tabular-nums", corDoValor(linha.valor))}>{formatarMoeda(linha.valor)}</td>
-        <td className="px-3 py-2 text-right tabular-nums text-texto-suave">{formatarPercentual(linha.percentual)}</td>
+        <td className={cn("px-3 py-2 text-right whitespace-nowrap tabular-nums", corDoValor(linha.valor))}>{formatarMoeda(linha.valor)}</td>
+        <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums text-texto-suave">{formatarPercentual(linha.percentual)}</td>
       </tr>
       {(aberta || expandida) && filhos.map((filho) => <Linha key={filho.id} linha={filho} nivel={1} expandida={expandida} />)}
     </Fragment>
@@ -46,8 +48,8 @@ function Linha({ linha, nivel, expandida }: { linha: LinhaDre; nivel: 0 | 1; exp
 /** DRE mensal do motor; as linhas com detalhe começam recolhidas, salvo com `expandida` (relatório). */
 export function TabelaDre({ linhas, expandida = false }: { linhas: readonly LinhaDre[]; expandida?: boolean }) {
   return (
-    <div className="tabela-coluna-fixa overflow-x-auto">
-      <table aria-label="DRE mensal" className="w-full text-sm">
+    <div className="tabela-caixa">
+      <table aria-label="DRE mensal" className="tabela-leitura w-full text-sm">
         <thead>
           <tr className="text-left text-texto-suave">
             <th scope="col" className="py-2 pl-3 font-medium">Descrição</th>

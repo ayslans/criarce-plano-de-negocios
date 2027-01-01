@@ -1,4 +1,5 @@
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
+import { Tabela } from "@/components/ui/tabela"
 import type { ResultadoIndicadores } from "@/engine"
 import { exibirPayback } from "@/features/financeiro/components/KpisPlano"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
@@ -31,9 +32,7 @@ const linhasDe = ({ pontoEquilibrio: pe, ...i }: ResultadoIndicadores): Linha[] 
   { rotulo: "Payback final", valor: exibirPayback(i.paybackFinal) },
 ]
 
-const Valor = ({ texto, negativo }: { texto: string; negativo: boolean }) => (
-  <td className={cn("px-3 py-2 text-right tabular-nums", negativo ? "text-negativo" : "text-texto")}>{texto}</td>
-)
+const exibir = (texto: string, negativo: boolean) => <span className={cn(negativo && "text-negativo")}>{texto}</span>
 
 type LinhaRealizacao = { rotulo: string; valor: (r: ResultadoIndicadores["realizacao"][number]) => number | null; percentual?: boolean }
 
@@ -58,53 +57,31 @@ export function TabelaIndicadores({ indicadores }: { indicadores: ResultadoIndic
         descricao="Retorno, ponto de equilíbrio e estrutura de capital calculados pelo motor."
         orientacao={ORIENTACOES_FINANCEIRO.indicadores}
       >
-        <div className="tabela-coluna-fixa overflow-x-auto">
-          <table aria-label="Indicadores de viabilidade" className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-texto-suave">
-                <th scope="col" className="py-2 pl-3 font-medium">Indicador</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Valor</th>
-              </tr>
-            </thead>
-            <tbody>
-              {linhasDe(indicadores).map(({ rotulo, valor }) => (
-                <tr key={rotulo} className="border-t border-borda/40">
-                  <th scope="row" className="py-2 pl-3 text-left font-medium">{rotulo}</th>
-                  <Valor texto={valor} negativo={valor.startsWith("-")} />
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Tabela
+          nome="Indicadores de viabilidade"
+          colunas={[{ titulo: "Indicador" }, { titulo: "Valor", numero: true }]}
+          linhas={linhasDe(indicadores).map(({ rotulo, valor }) => ({ id: rotulo, celulas: [rotulo, exibir(valor, valor.startsWith("-"))] }))}
+        />
       </CartaoSecao>
       <CartaoSecao
         titulo="Realização do previsto"
         descricao="Resultado mensal se a receita realizada for uma fração da prevista."
         orientacao={ORIENTACOES_FINANCEIRO.realizacao}
       >
-        <div className="tabela-coluna-fixa overflow-x-auto">
-          <table aria-label="Realização do previsto" className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-texto-suave">
-                <th scope="col" className="py-2 pl-3 font-medium">Item</th>
-                {indicadores.realizacao.map((r) => (
-                  <th key={r.fator} scope="col" className="px-3 py-2 text-right font-medium">{formatarPercentual(r.fator, 0)} do previsto</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {LINHAS_REALIZACAO.map(({ rotulo, valor, percentual }) => (
-                <tr key={rotulo} className="border-t border-borda/40">
-                  <th scope="row" className="py-2 pl-3 text-left font-medium">{rotulo}</th>
-                  {indicadores.realizacao.map((r) => {
-                    const v = valor(r)
-                    return <Valor key={r.fator} texto={percentual ? formatarPercentual(v) : formatarMoeda(v)} negativo={(v ?? 0) < 0} />
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Tabela
+          nome="Realização do previsto"
+          colunas={[{ titulo: "Item" }, ...indicadores.realizacao.map((r) => ({ titulo: `${formatarPercentual(r.fator, 0)} do previsto`, numero: true as const }))]}
+          linhas={LINHAS_REALIZACAO.map(({ rotulo, valor, percentual }) => ({
+            id: rotulo,
+            celulas: [
+              rotulo,
+              ...indicadores.realizacao.map((r) => {
+                const v = valor(r)
+                return exibir(percentual ? formatarPercentual(v) : formatarMoeda(v), (v ?? 0) < 0)
+              }),
+            ],
+          }))}
+        />
       </CartaoSecao>
     </>
   )

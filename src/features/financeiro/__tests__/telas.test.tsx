@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
 import { ComQuery } from "@/features/__tests__/com-query"
 import { FormularioCustos } from "@/features/financeiro/components/FormularioCustos"
@@ -368,5 +368,63 @@ describe("EditableTable", () => {
     await user.keyboard("{Enter}")
 
     expect(screen.queryByRole("button", { name: "Remover Máquina 1" })).not.toBeInTheDocument()
+  })
+})
+
+describe("EditableTable em blocos", () => {
+  const medir = (largura: number) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(largura)
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private avisar: () => void) {}
+        observe = () => this.avisar()
+        disconnect = () => {}
+      },
+    )
+  }
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    { tela: <FormularioCustos />, slug: "custos", adicionar: "Adicionar custo fixo", nome: "Outros custos fixos", limite: 420 },
+    { tela: <FormularioCustos />, slug: "custos", adicionar: "Adicionar comissão", nome: "Comissões", limite: 560 },
+    { tela: <FormularioFaturamento />, slug: "faturamento", adicionar: "Adicionar produto", nome: "Produtos", limite: 720 },
+  ])("$nome vira bloco com $limite px ou menos", async ({ tela, slug, adicionar, nome, limite }) => {
+    const user = userEvent.setup()
+    medir(limite + 1)
+    const { unmount } = emTela(tela, slug)
+    await user.click(screen.getByRole("button", { name: adicionar }))
+    expect(screen.getByRole("grid", { name: nome })).toBeInTheDocument()
+    unmount()
+
+    medir(limite)
+    emTela(tela, slug)
+    const blocos = screen.getByRole("table", { name: nome })
+    expect(within(blocos).queryByRole("gridcell")).not.toBeInTheDocument()
+    expect(within(blocos).getAllByRole("cell").length).toBeGreaterThan(0)
+  })
+
+  it("no bloco, o Tab segue os campos até Remover, e as setas ficam no campo", async () => {
+    const user = userEvent.setup()
+    medir(300)
+    emTela(<FormularioCustos />, "custos")
+    await user.click(screen.getByRole("button", { name: "Adicionar comissão" }))
+
+    const blocos = screen.getByRole("table", { name: "Comissões" })
+    expect(within(blocos).getByText("Comissão 1")).toBeInTheDocument()
+    expect(screen.getByRole("textbox", { name: "Descrição, Comissão 1" })).toHaveFocus()
+    await user.keyboard("{ArrowDown}")
+    expect(screen.getByRole("textbox", { name: "Descrição, Comissão 1" })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole("textbox", { name: "Parte do faturamento, Comissão 1" })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole("textbox", { name: "Percentual sobre essa parte, Comissão 1" })).toHaveFocus()
+    await user.tab()
+    const remover = screen.getByRole("button", { name: "Remover Comissão 1" })
+    expect(remover).toHaveFocus()
+    expect(remover).toHaveTextContent("Remover")
   })
 })

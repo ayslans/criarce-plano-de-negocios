@@ -42,6 +42,14 @@ const LINHAS: readonly Linha[] = [
   { rotulo: "Total geral", valor: (c) => c.totalGeral, destaque: true },
 ]
 
+/** Nome do regime ao lado do valor, só na leitura em blocos; o leitor de tela já anuncia o cabeçalho. */
+const RotuloRegime = ({ coluna, escolhido }: { coluna: (typeof COLUNAS)[number]; escolhido: boolean }) => (
+  <span aria-hidden="true" className="tabela-rotulo">
+    {coluna.rotulo}
+    {escolhido && <span className="block text-xs font-medium text-link">Regime escolhido</span>}
+  </span>
+)
+
 /** Simulador tributário: as quatro colunas de `calcularTributos`; regime vetado mostra o motivo no lugar dos valores. */
 export function TabelaTributos() {
   const tributos = usePlanStore((s) => s.resultado?.tributos)
@@ -54,33 +62,36 @@ export function TabelaTributos() {
       orientacao={ORIENTACOES_FINANCEIRO.comparacaoRegimes}
       descricao="Impostos e encargos mensais em cada regime, com o faturamento e a equipe informados. O regime escolhido aparece destacado."
     >
-      <div className="tabela-coluna-fixa overflow-x-auto">
-        <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
-          <thead>
-            <tr>
-              <th scope="col" className="border-b border-borda px-2 py-2 text-left font-semibold text-texto">
+      <div className="tabela-caixa">
+        <table role="table" aria-label="Comparação dos regimes" className="tabela-leitura tabela-empilha w-full border-separate border-spacing-0 text-sm tabular-nums">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" className="border-b border-borda px-2 py-2 text-left font-semibold text-texto">
                 Item
               </th>
               {COLUNAS.map((c) => (
-                <th key={c.chave} scope="col" className={cn("border-b border-borda px-2 py-2 text-right font-semibold text-texto", c.tipo === tipo && "bg-superficie")}>
+                <th key={c.chave} scope="col" role="columnheader" className={cn("border-b border-borda px-2 py-2 text-right font-semibold text-texto", c.tipo === tipo && "bg-superficie")}>
                   {c.rotulo}
                   {c.tipo === tipo && <span className="block text-xs font-medium text-link">Regime escolhido</span>}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {LINHAS.map((linha, i) => (
-              <tr key={linha.rotulo}>
-                <th scope="row" className={cn("border-b border-borda px-2 py-1.5 text-left font-medium text-texto-suave", linha.destaque && "text-texto")}>
+              <tr key={linha.rotulo} role="row">
+                <th scope="row" role="rowheader" className={cn("border-b border-borda px-2 py-1.5 text-left font-medium text-texto-suave", linha.destaque && "text-texto")}>
                   {linha.rotulo}
                 </th>
                 {COLUNAS.map((c) => {
                   const dados = tributos[c.chave]
                   if (dados.vetado) {
                     return i === 0 ? (
-                      <td key={c.chave} rowSpan={LINHAS.length} className="border-b border-borda px-3 py-2 text-left align-top text-negativo">
-                        <span className="font-semibold">Regime vetado.</span> {dados.motivo}
+                      <td key={c.chave} role="cell" rowSpan={LINHAS.length} className="border-b border-borda px-3 py-2 text-left align-top text-negativo">
+                        <RotuloRegime coluna={c} escolhido={c.tipo === tipo} />
+                        <span>
+                          <span className="font-semibold">Regime vetado.</span> {dados.motivo}
+                        </span>
                       </td>
                     ) : (
                       <Fragment key={c.chave} />
@@ -88,7 +99,8 @@ export function TabelaTributos() {
                   }
                   const valor = linha.valor(dados)
                   return (
-                    <td key={c.chave} className={cn("border-b border-borda px-2 py-1.5 text-right text-texto", linha.destaque && "font-semibold", c.tipo === tipo && "bg-superficie")}>
+                    <td key={c.chave} role="cell" className={cn("border-b border-borda px-2 py-1.5 text-right whitespace-nowrap text-texto", linha.destaque && "font-semibold", c.tipo === tipo && "bg-superficie")}>
+                      <RotuloRegime coluna={c} escolhido={c.tipo === tipo} />
                       {linha.formato === "percentual" ? formatarPercentual(valor) : formatarMoeda(valor)}
                     </td>
                   )
