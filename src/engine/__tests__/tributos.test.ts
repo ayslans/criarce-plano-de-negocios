@@ -16,7 +16,8 @@ import { financeiroDeCelulas } from "./helpers/financeiro-de-celulas"
 const SOFTWARE =
   "elaboração de programas de computadores, inclusive jogos eletrônicos, desde que desenvolvidos em estabelecimento do optante"
 
-const calcularTributos = (f: Financeiro, b: BaseTributos, anos = anosDosMeses(f.dataInicio)) =>
+// Ano fixo: a 6ª faixa do Simples muda em 2027, e a data de início padrão é hoje.
+const calcularTributos = (f: Financeiro, b: BaseTributos, anos = anosDosMeses("2026-01-01")) =>
   calcularTributosDosAnos(f, b, anos)
 
 /** Base dos tributos a partir do motor. `Financ.Parcela` (Financiamento!C115) vem de `calcularFinanciamento`. */
