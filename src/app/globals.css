@@ -202,28 +202,67 @@
   animation: entrar-cascata 700ms cubic-bezier(.4, 0, .2, 1) both;
 }
 
-/* Os rótulos ocultos das células são absolutos: sem esta referência, escapam da rolagem e alargam a página. */
-.tabela-coluna-fixa {
+/* Tabelas de leitura: mudam pela própria largura, e não pela da tela. Com quatro colunas ou mais, cada linha vira um bloco. */
+.tabela-caixa {
+  container-type: inline-size;
   position: relative;
 }
 
-/* Tabelas largas: abaixo de 1024 px a primeira coluna fica fixa durante a rolagem horizontal. */
-@media (max-width: 1023px) {
-  .tabela-coluna-fixa :is(th, td):first-child {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: var(--superficie);
-  }
+.tabela-rotulo {
+  display: none;
 }
 
-/* Tabelas: fonte de 13 px no celular a 14 px no desktop; valores nunca quebram linha (o sinal de menos não fica sozinho), só a coluna de rótulos quebra. */
-main table.text-sm,
-main table.text-sm :is(th, td) {
-  font-size: clamp(0.8125rem, 0.78rem + 0.15vw, 0.875rem);
-}
-main table :is(th, td):not(:first-child) {
-  white-space: nowrap;
+@container (max-width: 560px) {
+  .tabela-leitura {
+    font-size: 0.8125rem;
+  }
+  .tabela-leitura :is(th, td) {
+    padding-inline: 6px;
+  }
+  .tabela-leitura th {
+    hyphens: auto;
+  }
+  .tabela-leitura tbody th {
+    overflow-wrap: anywhere;
+  }
+  .tabela-leitura .tabela-filho {
+    padding-left: 12px;
+  }
+  .tabela-empilha thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tabela-empilha,
+  .tabela-empilha :is(tbody, th, td) {
+    display: block;
+  }
+  .tabela-empilha tbody tr {
+    display: grid;
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .tabela-empilha tbody tr + tr {
+    border-top: 1px solid color-mix(in srgb, var(--borda) 45%, transparent);
+  }
+  .tabela-empilha tbody :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .tabela-empilha td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .tabela-empilha .tabela-rotulo {
+    display: block;
+    color: var(--texto-suave);
+    font-weight: 400;
+    text-align: left;
+    white-space: normal;
+  }
 }
 
 @keyframes entrar-cascata {
@@ -482,7 +521,7 @@ main table :is(th, td):not(:first-child) {
   .relatorio table {
     font-size: 8.5pt !important;
   }
-  /* O A4 tem menos de 1024 px de largura: anula a coluna fixa (fundo próprio e sticky) da tabela no celular. */
+  /* O papel não usa o fundo das linhas de grupo nem o cabeçalho fixo da tela. */
   .relatorio :is(th, td) {
     position: static !important;
     background: transparent !important;
@@ -496,9 +535,6 @@ main table :is(th, td):not(:first-child) {
     letter-spacing: 0.04em;
     font-size: 7.5pt;
     white-space: normal !important;
-  }
-  .relatorio .overflow-x-auto {
-    overflow: visible !important;
   }
   .relatorio tbody tr:nth-child(even) {
     background: #F7F9FB;

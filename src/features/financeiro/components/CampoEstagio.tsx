@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useController, useFormContext, type FieldValues } from "react-hook-form"
-import { estiloLeitura } from "@/components/shared/CampoFormulario"
+import { estiloControle } from "@/components/shared/CampoFormulario"
 import { useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { parseNumeroBR } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
@@ -46,11 +46,7 @@ export function CampoEstagio({ caminho, rotulo, tabIndex }: Props) {
       onFocus={() => !leitura && setRascunho(textoDe(field.value as number | "NA"))}
       onChange={(e) => setRascunho(e.target.value)}
       onBlur={concluir}
-      className={cn(
-        "w-full rounded-md border border-borda bg-superficie-elevada px-3 py-2 text-right tabular-nums text-texto",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco aria-invalid:border-negativo",
-        estiloLeitura,
-      )}
+      className={cn(estiloControle, "text-right tabular-nums")}
     />
   )
 }

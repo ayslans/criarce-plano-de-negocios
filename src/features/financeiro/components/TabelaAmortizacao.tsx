@@ -1,11 +1,18 @@
 "use client"
 
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
+import { Tabela } from "@/components/ui/tabela"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { formatarMoeda } from "@/lib/formatters"
 import { usePlanStore } from "@/stores/usePlanStore"
 
-const CABECALHOS = ["Mês", "Juros", "Amortização", "Prestação", "Saldo devedor"]
+const COLUNAS = [
+  { titulo: "Mês" },
+  { titulo: "Juros", numero: true },
+  { titulo: "Amortização", numero: true },
+  { titulo: "Prestação", numero: true },
+  { titulo: "Saldo devedor", numero: true },
+] as const
 
 /** Tabela do financiamento principal (Financiamento!C21:F80) até o último mês do prazo; vem do motor. */
 export function TabelaAmortizacao() {
@@ -20,33 +27,16 @@ export function TabelaAmortizacao() {
       descricao="Evolução mensal do financiamento principal, com a carência já considerada."
       orientacao={ORIENTACOES_FINANCEIRO.amortizacao}
     >
-      <div className="tabela-coluna-fixa max-h-96 overflow-auto">
-        <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
-          <caption className="sr-only">Amortização do financiamento principal</caption>
-          <thead>
-            <tr>
-              {CABECALHOS.map((c) => (
-                <th key={c} scope="col" className="sticky top-0 border-b border-borda bg-superficie px-2 py-2 text-right font-semibold text-texto first:text-left">
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {linhas.map((l) => (
-              <tr key={l.mes}>
-                <th scope="row" className="border-b border-borda px-2 py-1.5 text-left font-medium text-texto">
-                  {l.mes}
-                </th>
-                {[l.juros, l.amortizacao, l.prestacao, l.saldo].map((v, i) => (
-                  <td key={CABECALHOS[i + 1]} className="border-b border-borda px-2 py-1.5 text-right text-texto">
-                    {formatarMoeda(v)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* O cabeçalho fixo leva sombra no lugar do fio, que não acompanha a rolagem com bordas unidas. */}
+      <div className="max-h-96 overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:bg-superficie [&_thead_th]:shadow-[inset_0_-1px_0_var(--borda)]">
+        <Tabela
+          nome="Amortização do financiamento principal"
+          colunas={COLUNAS}
+          linhas={linhas.map((l) => ({
+            id: String(l.mes),
+            celulas: [l.mes, formatarMoeda(l.juros), formatarMoeda(l.amortizacao), formatarMoeda(l.prestacao), formatarMoeda(l.saldo)],
+          }))}
+        />
       </div>
     </CartaoSecao>
   )

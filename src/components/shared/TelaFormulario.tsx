@@ -30,7 +30,7 @@ export function TelaFormulario<V extends FieldValues>({ tela, titulo, introducao
   const comIa = useAssistente(comBloco) !== undefined && comBloco
   const dica = useMemo(() => secao && { orientacao: secao.orientacao, comIa }, [secao, comIa])
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="titulo-destaque text-2xl text-texto sm:text-3xl">{titulo}</h1>
         <p className="text-texto-suave">{introducao}</p>
