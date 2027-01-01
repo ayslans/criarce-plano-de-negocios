@@ -14,7 +14,7 @@ export function TabelaTotais({ rotulo, linhas }: { rotulo: string; linhas: reado
             <th scope="row" className="py-1 pr-6 text-left font-medium text-texto-suave">
               {linha.rotulo}
             </th>
-            <td className="py-1 text-right font-semibold text-texto">{exibir(linha)}</td>
+            <td className="py-1 text-right font-semibold whitespace-nowrap text-texto">{exibir(linha)}</td>
           </tr>
         ))}
       </tbody>

@@ -175,7 +175,7 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
                       tabIndex={ativa === `${linha}-${colunas.length}` ? 0 : -1}
                       className="border-b border-borda px-1 py-1 align-top focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco"
                     >
-                      <Button type="button" variant="outline" size="icon" tabIndex={-1} disabled={leitura} aria-label={`Remover ${nomeLinha} ${linha + 1}`} onClick={() => remover(linha)}>
+                      <Button type="button" variant="outline" size="icon" className="size-11" tabIndex={-1} disabled={leitura} aria-label={`Remover ${nomeLinha} ${linha + 1}`} onClick={() => remover(linha)}>
                         <Trash size={18} aria-hidden />
                       </Button>
                     </td>
@@ -188,8 +188,8 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
       )}
       {editavel && rotuloAdicionar && (
         <div>
-          <Button type="button" variant="outline" size="sm" disabled={cheia || leitura} onClick={adicionar}>
-            <Plus size={14} aria-hidden />
+          <Button type="button" variant="outline" className="h-11" disabled={cheia || leitura} onClick={adicionar}>
+            <Plus size={16} aria-hidden />
             {rotuloAdicionar}
           </Button>
         </div>
