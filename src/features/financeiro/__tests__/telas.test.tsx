@@ -470,6 +470,49 @@ describe("EditableTable", () => {
   })
 })
 
+describe("EditableTable: foco depois de remover", () => {
+  const comTresMaquinas = async (user: ReturnType<typeof userEvent.setup>) => {
+    emTela(<FormularioInvestimentos />, "investimentos")
+    for (let i = 0; i < 3; i++) await user.click(screen.getByRole("button", { name: "Adicionar máquina" }))
+  }
+  const remover = async (user: ReturnType<typeof userEvent.setup>, linha: number) => {
+    act(() => screen.getByRole("button", { name: `Remover Máquina ${linha}` }).focus())
+    await user.keyboard("{Enter}")
+  }
+
+  it("na grade, vai à célula da linha que tomou o lugar, à última ou ao botão de adicionar", async () => {
+    const user = userEvent.setup()
+    await comTresMaquinas(user)
+    const celulaDeRemover = (linha: number) => screen.getByRole("button", { name: `Remover Máquina ${linha}` }).closest("td")
+    await remover(user, 1)
+    expect(celulaDeRemover(1)).toHaveFocus()
+    await remover(user, 2)
+    expect(celulaDeRemover(1)).toHaveFocus()
+    await remover(user, 1)
+    expect(screen.getByRole("button", { name: "Adicionar máquina" })).toHaveFocus()
+  })
+
+  it("em blocos, vai à linha vizinha, e o Tab segue para o primeiro campo dela", async () => {
+    const user = userEvent.setup()
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300)
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(private avisar: () => void) {}
+      observe = () => this.avisar()
+      disconnect = () => {}
+    })
+    try {
+      await comTresMaquinas(user)
+      await remover(user, 3)
+      expect(screen.getByRole("button", { name: "Remover Máquina 2" }).closest("tr")).toHaveFocus()
+      await user.tab()
+      expect(screen.getByRole("textbox", { name: "Descrição, Máquina 2" })).toHaveFocus()
+    } finally {
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe("EditableTable: sem itens, limite e pausa", () => {
   const comCartoes = (quantidade: number) =>
     definirFinanceiro((f) => ({

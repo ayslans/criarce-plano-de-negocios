@@ -70,6 +70,21 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
   const totalColunas = colunas.length + (remove ? 1 : 0)
   const cheia = max !== undefined && fields.length >= max
 
+  // A linha removida leva o foco junto. Ele vai à vizinha, e não ao "Remover" dela, para um Enter repetido não apagar outra.
+  const linhaRemovida = useRef<number | null>(null)
+  const botaoAdicionar = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (linhaRemovida.current === null) return
+    const vizinha = Math.min(linhaRemovida.current, fields.length - 1)
+    linhaRemovida.current = null
+    const destino =
+      vizinha < 0
+        ? botaoAdicionar.current
+        : (caixa.current?.querySelector<HTMLElement>(`[data-celula="${vizinha}-${colunas.length}"]`) ??
+          caixa.current?.querySelectorAll<HTMLElement>("tbody tr")[vizinha])
+    destino?.focus()
+  }, [fields.length, colunas.length])
+
   const irPara = (tabela: HTMLElement, linha: number, coluna: number) => {
     const destino = tabela.querySelector<HTMLElement>(`[data-celula="${linha}-${coluna}"]`)
     destino?.focus()
@@ -128,6 +143,7 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
     salvarRascunho()
   }
   const remover = (linha: number) => {
+    linhaRemovida.current = linha
     remove?.(linha)
     salvarRascunho()
   }
@@ -175,7 +191,7 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
             </thead>
             <tbody role="rowgroup" onKeyDown={emBlocos ? undefined : aoTeclar} onFocus={aoFocar} className={cn(emBlocos && "block")}>
               {fields.map((campo, linha) => (
-                <tr key={campo.id} role="row" className={cn(emBlocos && "grid gap-3 border-t border-borda/45 py-3 first:border-borda")}>
+                <tr key={campo.id} role="row" tabIndex={emBlocos ? -1 : undefined} className={cn(emBlocos && "grid gap-3 border-t border-borda/45 py-3 first:border-borda")}>
                   {colunas.map((coluna, c) => (
                     <td
                       key={coluna.chave}
@@ -218,7 +234,7 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
       )}
       {editavel && rotuloAdicionar && (
         <div>
-          <Button type="button" variant="outline" className="h-11" disabled={cheia || leitura} onClick={adicionar}>
+          <Button ref={botaoAdicionar} type="button" variant="outline" className="h-11" disabled={cheia || leitura} onClick={adicionar}>
             <Plus size={16} aria-hidden />
             {rotuloAdicionar}
           </Button>
