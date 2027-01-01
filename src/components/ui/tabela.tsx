@@ -19,8 +19,9 @@ export function Tabela({ nome, nomeVisivel = false, colunas, linhas }: Props) {
         {nomeVisivel && <caption className="pb-2 text-left text-texto-suave">{nome}</caption>}
         <thead role="rowgroup">
           <tr role="row" className="border-b border-borda align-bottom text-texto-suave">
-            {colunas.map(({ titulo, numero }) => (
-              <th key={titulo} scope="col" role="columnheader" className={cn("px-3 py-2.5 print:py-2 font-semibold", numero && "text-right")}>
+            {/* A posição é a chave: títulos arredondados, como "50% do previsto", podem se repetir. */}
+            {colunas.map(({ titulo, numero }, i) => (
+              <th key={i} scope="col" role="columnheader" className={cn("px-3 py-2.5 print:py-2 font-semibold", numero && "text-right")}>
                 {titulo}
               </th>
             ))}
@@ -35,7 +36,7 @@ export function Tabela({ nome, nomeVisivel = false, colunas, linhas }: Props) {
               {valores.map((valor, i) => {
                 const { titulo: coluna, numero } = colunas[i + 1]
                 return (
-                  <td key={coluna} role="cell" className={cn("px-3 py-2.5 print:py-2", numero && "text-right whitespace-nowrap")}>
+                  <td key={i} role="cell" className={cn("px-3 py-2.5 print:py-2", numero && "text-right whitespace-nowrap")}>
                     {empilha && <span aria-hidden="true" className="tabela-rotulo">{coluna}</span>}
                     {valor}
                   </td>

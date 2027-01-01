@@ -212,6 +212,18 @@
   display: none;
 }
 
+/* Antes de empilhar, a tabela com muitas colunas aperta, para valores na casa dos milhões caberem. */
+@media screen {
+  @container (max-width: 720px) {
+    .tabela-empilha {
+      font-size: 0.8125rem;
+    }
+    .tabela-empilha :is(th, td) {
+      padding-inline: 6px;
+    }
+  }
+}
+
 @container (max-width: 560px) {
   .tabela-leitura {
     font-size: 0.8125rem;

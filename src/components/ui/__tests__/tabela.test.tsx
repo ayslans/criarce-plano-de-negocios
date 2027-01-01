@@ -57,4 +57,17 @@ describe("Tabela", () => {
     expect(screen.getByRole("table")).not.toHaveClass("tabela-empilha")
     expect(screen.getByRole("cell", { name: "Pago" }).textContent).toBe("Pago")
   })
+
+  it("colunas com o mesmo título não deixam valor antigo na tela", () => {
+    const comTitulos = (titulos: string[]) => (
+      <Tabela
+        nome="Realização"
+        colunas={[{ titulo: "Item" }, ...titulos.map((titulo) => ({ titulo, numero: true as const }))]}
+        linhas={[{ id: "receita", celulas: ["Receita", ...titulos.map((t, i) => `${t} ${i}`)] }]}
+      />
+    )
+    const { rerender } = render(comTitulos(["50%", "50%", "100%"]))
+    rerender(comTitulos(["60%", "70%", "100%"]))
+    expect(screen.getAllByRole("cell").map((c) => c.lastChild?.textContent)).toEqual(["60% 0", "70% 1", "100% 2"])
+  })
 })
