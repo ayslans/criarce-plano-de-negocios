@@ -59,7 +59,8 @@ const reler = (id: string, refeita?: ChaveSalvavel) => {
 }
 
 export function usePlano(id: string) {
-  const consulta = useQuery({ queryKey: ["plan", id], queryFn: () => reler(id), retry: repetirConsulta })
+  // Cada leitura é um objeto novo: uma igual à anterior, no mesmo milissegundo, não mudaria nem o dado nem a hora.
+  const consulta = useQuery({ queryKey: ["plan", id], queryFn: () => reler(id), retry: repetirConsulta, structuralSharing: false })
   const { data, dataUpdatedAt } = consulta
   const queryClient = useQueryClient()
   const pausado = usePausado(id)
