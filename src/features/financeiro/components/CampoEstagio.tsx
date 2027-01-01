@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useController, useFormContext, type FieldValues } from "react-hook-form"
-import { estiloControle } from "@/components/shared/CampoFormulario"
+import { estiloControle, MensagemErro, TEXTO_VALOR_INVALIDO } from "@/components/shared/CampoFormulario"
 import { useSomenteLeitura } from "@/components/shared/contexto-rascunho"
 import { parseNumeroBR } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
@@ -25,28 +25,46 @@ export function CampoEstagio({ caminho, rotulo, tabIndex }: Props) {
   const { field } = useController({ control, name: caminho })
   const leitura = useSomenteLeitura()
   const [rascunho, setRascunho] = useState<string | null>(null)
-  const invalido = rascunho !== null && rascunho.trim() !== "" && ler(rascunho) === null
+  const [invalido, setInvalido] = useState(false)
+  const idErro = `campo-${caminho.replaceAll(".", "-")}-erro`
+
+  const digitar = (texto: string) => {
+    setRascunho(texto)
+    // "N" é o começo de "NA": só vira erro se a pessoa sair do campo assim.
+    setInvalido(!["", "N"].includes(texto.trim().toUpperCase()) && ler(texto) === null)
+  }
 
   const concluir = () => {
-    const lido = rascunho === null || rascunho.trim() === "" ? null : ler(rascunho)
-    if (lido !== null) field.onChange(lido)
+    if (rascunho !== null && rascunho.trim() !== "") {
+      const lido = ler(rascunho)
+      setInvalido(lido === null)
+      if (lido !== null) field.onChange(lido)
+    }
     setRascunho(null)
     field.onBlur()
   }
 
   return (
-    <input
-      type="text"
-      aria-label={rotulo}
-      aria-invalid={invalido}
-      tabIndex={tabIndex}
-      autoComplete="off"
-      readOnly={leitura}
-      value={rascunho ?? textoDe(field.value as number | "NA")}
-      onFocus={() => !leitura && setRascunho(textoDe(field.value as number | "NA"))}
-      onChange={(e) => setRascunho(e.target.value)}
-      onBlur={concluir}
-      className={cn(estiloControle, "text-right tabular-nums")}
-    />
+    <div className="flex flex-col gap-1.5">
+      <input
+        type="text"
+        aria-label={rotulo}
+        aria-invalid={invalido}
+        aria-describedby={invalido ? idErro : undefined}
+        tabIndex={tabIndex}
+        autoComplete="off"
+        readOnly={leitura}
+        value={rascunho ?? textoDe(field.value as number | "NA")}
+        onFocus={() => {
+          if (leitura) return
+          setRascunho(textoDe(field.value as number | "NA"))
+          setInvalido(false)
+        }}
+        onChange={(e) => digitar(e.target.value)}
+        onBlur={concluir}
+        className={cn(estiloControle, "text-right tabular-nums")}
+      />
+      {invalido && <MensagemErro id={idErro}>{TEXTO_VALOR_INVALIDO}</MensagemErro>}
+    </div>
   )
 }

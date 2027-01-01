@@ -56,6 +56,16 @@ describe("CurrencyInput", () => {
     expect(campo).not.toHaveAttribute("aria-invalid", "true")
   })
 
+  it("não acusa erro enquanto só o sinal foi digitado", async () => {
+    const user = userEvent.setup()
+    render(<Controlado Campo={CurrencyInput} inicial={0} onChange={vi.fn()} />)
+    const campo = screen.getByLabelText("campo")
+    await user.click(campo)
+    await user.clear(campo)
+    await user.type(campo, "-")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
   it("aceita negativo", async () => {
     const onChange = vi.fn()
     const user = userEvent.setup()
