@@ -54,6 +54,19 @@ describe("PainelOrientacao", () => {
     expect(botao()).toHaveFocus()
   })
 
+  it("com o painel aberto, Tab segue a ordem de leitura", async () => {
+    montar()
+    await userEvent.click(botao())
+    for (const proximo of [
+      screen.getByRole("button", { name: "Sugerir com IA" }),
+      screen.getByRole("button", { name: "Fechar" }),
+      screen.getByLabelText("Valor"),
+    ]) {
+      await userEvent.tab()
+      expect(proximo).toHaveFocus()
+    }
+  })
+
   it("Esc fecha a partir do (i) e do painel, e o foco volta para o (i)", async () => {
     montar()
     await userEvent.click(botao())

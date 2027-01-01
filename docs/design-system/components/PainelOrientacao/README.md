@@ -18,7 +18,7 @@ Mostra a orientação "(i)" de uma seção dentro da própria seção. Evolui `s
 
 **Toque e teclado**
 - O "(i)" e o "Fechar" medem `alvo-toque`. O ícone tem 22 px, e a área de toque é o círculo inteiro.
-- Enter ou Espaço no "(i)" abre o painel, e o foco continua no botão. Tab segue para o painel e depois para os campos.
+- Enter ou Espaço no "(i)" abre o painel, e o foco continua no botão. Tab segue a ordem de leitura: a ação da seção, como "Sugerir com IA", o "Fechar" do painel e os campos.
 - Enter ou Espaço de novo, "Fechar" ou Esc fecham o painel. O foco volta para o "(i)".
 - Vários painéis podem ficar abertos ao mesmo tempo, um por seção.
 - Com movimento reduzido, o painel aparece sem transição.
