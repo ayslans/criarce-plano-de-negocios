@@ -98,7 +98,9 @@ describe("shell da aplicação", () => {
     renderizar()
     expect(screen.getByText("conteudo")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute("href", "/planos/p1/financeiro/sazonalidade")
-    expect(screen.getByRole("button", { name: "Salvar e continuar" })).toBeInTheDocument()
+    // Em tela estreita, o rótulo quebra dentro do botão em vez de alargar a página.
+    for (const acao of [screen.getByRole("link", { name: "Voltar" }), screen.getByRole("button", { name: "Salvar e continuar" })])
+      expect(acao).toHaveClass("max-lg:whitespace-normal", "min-w-0")
   })
 })
 
