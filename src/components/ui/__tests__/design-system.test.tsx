@@ -38,6 +38,7 @@ describe("página do design system", () => {
     expect(screen.getByRole("navigation", { name: "Etapas do plano" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Abrir menu" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Concluir leitura" })).toBeInTheDocument()
+    expect(screen.getByRole("table", { name: "Composição dos custos mensais" })).toBeInTheDocument()
     expect(screen.getAllByRole("status").map((aviso) => aviso.textContent)).toEqual(["Salvo", "Salvando", "Alterações pendentes", "Não salvo", "Não salvo, escolha o texto"])
     expect(fetch).not.toHaveBeenCalled()
   })
