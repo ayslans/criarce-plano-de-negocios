@@ -403,6 +403,61 @@ describe("EditableTable", () => {
     expect(celulas[4]).toHaveFocus()
   })
 
+  it("o teclado percorre a grade, edita e volta à célula, com uma célula por vez na ordem do Tab", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioCustos />, "custos")
+    const adicionar = screen.getByRole("button", { name: "Adicionar comissão" })
+    await user.click(adicionar)
+    await user.click(adicionar)
+    const grade = screen.getByRole("grid", { name: "Comissões" })
+    // Quatro células por linha: descrição, dois percentuais e remover.
+    const celulas = within(grade).getAllByRole("gridcell")
+    const naCelula = (indice: number) => {
+      expect(celulas[indice]).toHaveFocus()
+      expect(celulas[indice]).toHaveClass("focus-visible:outline-2", "focus-visible:-outline-offset-2", "focus-visible:outline-foco")
+      expect([...grade.querySelectorAll("td, input, button")].filter((e) => (e as HTMLElement).tabIndex === 0)).toEqual([celulas[indice]])
+    }
+    const campo = (nome: string) => screen.getByRole("textbox", { name: nome })
+
+    act(() => celulas[0].focus())
+    for (const [tecla, indice] of [
+      ["{ArrowUp}", 0], ["{ArrowLeft}", 0], ["{ArrowRight}", 1], ["{ArrowDown}", 5], ["{ArrowDown}", 5],
+      ["{End}", 7], ["{ArrowRight}", 7], ["{Home}", 4], ["{ArrowUp}", 0], ["{ArrowRight}", 1],
+    ] as const) {
+      await user.keyboard(tecla)
+      naCelula(indice)
+    }
+
+    for (const [editar, sair] of [["{Enter}", "{Escape}"], ["{F2}", "{Enter}"]]) {
+      await user.keyboard(editar)
+      expect(campo("Parte do faturamento, Comissão 1")).toHaveFocus()
+      await user.keyboard(sair)
+      naCelula(1)
+    }
+
+    await user.keyboard("{Enter}{ArrowDown}")
+    naCelula(5)
+    await user.keyboard("{F2}{ArrowUp}")
+    naCelula(1)
+  })
+
+  it("Enter na célula de remover só leva ao botão, Esc volta e as setas seguem a coluna", async () => {
+    const user = userEvent.setup()
+    emTela(<FormularioInvestimentos />, "investimentos")
+    const adicionar = screen.getByRole("button", { name: "Adicionar máquina" })
+    await user.click(adicionar)
+    await user.click(adicionar)
+    const celulas = within(screen.getByRole("grid", { name: "Máquinas" })).getAllByRole("gridcell")
+
+    act(() => celulas[2].focus())
+    await user.keyboard("{Enter}")
+    expect(screen.getByRole("button", { name: "Remover Máquina 1" })).toHaveFocus()
+    await user.keyboard("{Escape}")
+    expect(celulas[2]).toHaveFocus()
+    await user.keyboard("{Enter}{ArrowDown}")
+    expect(celulas[5]).toHaveFocus()
+  })
+
   it("Enter no botão de remover remove a linha", async () => {
     const user = userEvent.setup()
     emTela(<FormularioInvestimentos />, "investimentos")

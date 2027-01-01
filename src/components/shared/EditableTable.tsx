@@ -90,7 +90,7 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
       e.preventDefault()
       irPara(tabela, Math.min(Math.max(l, 0), fields.length - 1), Math.min(Math.max(c, 0), totalColunas - 1))
     }
-    if (alvo.tagName === "BUTTON") return // Enter e espaço ativam o botão (remover linha).
+    if (alvo.tagName === "BUTTON" && (e.key === "Enter" || e.key === " ")) return // Ativam o botão (remover linha).
     if (alvo !== celula) {
       // Em edição: Enter e Esc devolvem o foco à célula; setas verticais seguem a coluna (exceto em listas, que usam as setas).
       if (e.key === "Enter" || e.key === "Escape") {
@@ -108,7 +108,10 @@ export function EditableTable({ nome, rotuloTabela, colunas, linhas, nomeLinha, 
       ArrowRight: () => mover(linha, coluna + 1),
       Home: () => mover(linha, 0),
       End: () => mover(linha, totalColunas - 1),
-      Enter: () => editar(celula),
+      Enter: () => {
+        e.preventDefault() // Sem isso, o mesmo Enter ativaria o botão que acabou de receber o foco e removeria a linha.
+        editar(celula)
+      },
       F2: () => editar(celula),
     }
     acoes[e.key]?.()
