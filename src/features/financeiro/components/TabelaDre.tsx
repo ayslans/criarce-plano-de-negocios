@@ -17,7 +17,7 @@ function Linha({ linha, nivel, expandida }: { linha: LinhaDre; nivel: 0 | 1; exp
   return (
     <Fragment>
       <tr className={cn("border-t border-borda/40", nivel === 0 && "bg-superficie-elevada font-semibold")}>
-        <th scope="row" className={cn("py-2 pr-3 text-left", recuo, nivel === 1 && "tabela-filho font-normal text-texto-suave")}>
+        <th scope="row" className={cn("py-2 pr-3 text-left has-[>button]:py-0", recuo, nivel === 1 && "tabela-filho font-normal text-texto-suave")}>
           {filhos.length === 0 || expandida ? (
             rotulo
           ) : (
@@ -38,7 +38,7 @@ function Linha({ linha, nivel, expandida }: { linha: LinhaDre; nivel: 0 | 1; exp
           )}
         </th>
         <td className={cn("px-3 py-2 text-right whitespace-nowrap tabular-nums", corDoValor(linha.valor))}>{formatarMoeda(linha.valor)}</td>
-        <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums text-texto-suave">{formatarPercentual(linha.percentual)}</td>
+        <td className={cn("px-3 py-2 text-right whitespace-nowrap tabular-nums", (linha.percentual ?? 0) < 0 ? "text-negativo" : "text-texto-suave")}>{formatarPercentual(linha.percentual)}</td>
       </tr>
       {(aberta || expandida) && filhos.map((filho) => <Linha key={filho.id} linha={filho} nivel={1} expandida={expandida} />)}
     </Fragment>
