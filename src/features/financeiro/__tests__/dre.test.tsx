@@ -164,10 +164,37 @@ describe("DRE e indicadores", () => {
     expect(kpi("Ponto de equilíbrio")).toHaveTextContent("n/d")
   })
 
-  it("tem alternativa em tabela para os gráficos e o quadro de cenários", () => {
+  it("cada gráfico traz a tabela equivalente à vista, com o nome em caption", () => {
+    comResultado((r) => {
+      for (const mes of r.sazonalidade.anos[0]) Object.assign(mes, { receita: 1000, resultadoLiquido: -500 })
+    })
     abrir()
-    expect(screen.getByRole("table", { name: "Receita e lucro líquido por ano" })).toBeInTheDocument()
-    expect(screen.getByRole("table", { name: "Composição dos custos mensais" })).toBeInTheDocument()
+    for (const nome of ["Receita e lucro líquido por ano", "Composição dos custos mensais"]) {
+      const tabela = screen.getByRole("table", { name: nome })
+      expect(within(tabela).getByText(nome).tagName).toBe("CAPTION")
+      // À vista na tela, oculta só no papel: o PDF mantém o desenho atual.
+      expect(tabela.closest(".sr-only")).toBeNull()
+      expect(tabela.closest(".print\\:sr-only")).not.toBeNull()
+    }
+    const [receita, lucro] = within(screen.getByRole("row", { name: /^Ano 1/ })).getAllByRole("cell")
+    expect(limpo(receita.textContent)).toBe("R$ 12.000,00")
+    expect(limpo(lucro.textContent)).toBe("-R$ 6.000,00")
+    expect(lucro.firstChild).toHaveClass("text-negativo")
+  })
+
+  it("o gráfico anual tem os anos embaixo, valores no formato compacto e a linha do zero", () => {
+    comResultado((r) => {
+      for (const mes of r.sazonalidade.anos.flat()) Object.assign(mes, { receita: 50_000, resultadoLiquido: -10_000 })
+    })
+    abrir()
+    const secao = screen.getByRole("region", { name: "Receita e lucro nos 5 anos" })
+    const textos = [...secao.querySelectorAll("svg text")].map((t) => limpo(t.textContent))
+    expect(textos).toEqual(expect.arrayContaining(["Ano 1", "Ano 5", "0", "600 mil"]))
+    expect(secao.querySelector(".recharts-reference-line-line")).toHaveAttribute("stroke", "var(--borda)")
+  })
+
+  it("mostra o quadro de cenários", () => {
+    abrir()
     const cenarios = screen.getByRole("table", { name: "Simulação de cenários" })
     expect(within(cenarios).getByText("Acréscimo de preço")).toBeInTheDocument()
   })

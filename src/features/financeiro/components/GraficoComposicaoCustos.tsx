@@ -2,11 +2,14 @@
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { CartaoSecao } from "@/components/shared/CartaoSecao"
+import { Tabela } from "@/components/ui/tabela"
 import type { LinhaDre, ResultadoPlano } from "@/engine"
 import { formatarMoeda, formatarPercentual } from "@/lib/formatters"
 import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 
 type Grupo = { nome: string; valor: number }
+
+const COLUNAS = [{ titulo: "Categoria" }, { titulo: "Valor mensal", numero: true }, { titulo: "Participação", numero: true }] as const
 
 const valorDe = (linhas: LinhaDre[], ...ids: string[]) =>
   linhas.filter((l) => ids.includes(l.id)).reduce((total, l) => total + l.valor, 0)
@@ -43,20 +46,14 @@ export function GraficoComposicaoCustos({ resultado }: { resultado: ResultadoPla
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <div className="sr-only"><table aria-label="Composição dos custos mensais">
-        <thead>
-          <tr><th scope="col">Categoria</th><th scope="col">Valor mensal</th><th scope="col">Participação</th></tr>
-        </thead>
-        <tbody>
-          {dados.map((g) => (
-            <tr key={g.nome}>
-              <th scope="row">{g.nome}</th>
-              <td>{formatarMoeda(g.valor)}</td>
-              <td>{formatarPercentual(total === 0 ? null : g.valor / total)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
+      <div className="print:sr-only">
+        <Tabela
+          nome="Composição dos custos mensais"
+          nomeVisivel
+          colunas={COLUNAS}
+          linhas={dados.map(({ nome, valor }) => ({ id: nome, celulas: [nome, formatarMoeda(valor), formatarPercentual(total === 0 ? null : valor / total)] }))}
+        />
+      </div>
     </CartaoSecao>
   )
 }

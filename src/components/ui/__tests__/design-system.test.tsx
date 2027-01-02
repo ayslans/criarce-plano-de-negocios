@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import Page, { metadata } from "@/app/design-system/page"
 
@@ -39,6 +39,9 @@ describe("página do design system", () => {
     expect(screen.getByRole("button", { name: "Abrir menu" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Concluir leitura" })).toBeInTheDocument()
     expect(screen.getByRole("table", { name: "Composição dos custos mensais" })).toBeInTheDocument()
+    const grafico = within(screen.getByRole("region", { name: "Receita e lucro nos 5 anos" }))
+    expect(grafico.getByRole("button", { name: "Como ler: Receita e lucro nos 5 anos" })).toBeInTheDocument()
+    expect(grafico.getByRole("table", { name: "Receita e lucro líquido por ano" })).toBeInTheDocument()
     expect(screen.getAllByRole("status").map((aviso) => aviso.textContent)).toEqual(["Salvo", "Salvando", "Alterações pendentes", "Não salvo", "Não salvo, escolha o texto"])
     expect(fetch).not.toHaveBeenCalled()
   })

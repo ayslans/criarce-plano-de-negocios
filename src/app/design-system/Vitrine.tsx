@@ -20,6 +20,8 @@ import { Personagem } from "@/components/ui/personagem"
 import { Selo } from "@/components/ui/selo"
 import { Tabela } from "@/components/ui/tabela"
 import { ORIENTACOES_ESTRATEGICO } from "@/features/estrategico/orientacoes"
+import { ReceitaLucroAnual } from "@/features/financeiro/components/GraficoReceitaLucro"
+import { ORIENTACOES_FINANCEIRO } from "@/features/financeiro/orientacoes"
 import { FASES, TRILHAS } from "@/features/jornada/fases"
 import { SELOS } from "@/features/jornada/selos"
 import type { Trilha } from "@/features/jornada/tipos"
@@ -75,6 +77,14 @@ const TABELA_EXEMPLO = {
     { id: "fixos", celulas: ["Custos fixos", "R$ 8.300,00", "57,24%"] },
   ],
 } as const
+
+const GRAFICO_EXEMPLO = [
+  { ano: "Ano 1", receita: 180_000, lucro: -42_000 },
+  { ano: "Ano 2", receita: 264_000, lucro: 32_000 },
+  { ano: "Ano 3", receita: 348_000, lucro: 64_000 },
+  { ano: "Ano 4", receita: 420_000, lucro: 98_000 },
+  { ano: "Ano 5", receita: 486_000, lucro: 132_000 },
+]
 
 const GRADE = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4"
 
@@ -251,6 +261,16 @@ export function Vitrine() {
         <div className="rounded-card border border-borda bg-superficie p-5">
           <Tabela nome="Composição dos custos mensais" nomeVisivel {...TABELA_EXEMPLO} />
         </div>
+      </Secao>
+
+      <Secao titulo="Gráfico">
+        <PainelOrientacao
+          titulo="Receita e lucro nos 5 anos"
+          descricao="Totais anuais da projeção de sazonalidade. Lucro negativo aparece em vermelho."
+          orientacao={ORIENTACOES_FINANCEIRO.graficoReceitaLucro}
+        >
+          <ReceitaLucroAnual dados={GRAFICO_EXEMPLO} />
+        </PainelOrientacao>
       </Secao>
     </main>
   )
