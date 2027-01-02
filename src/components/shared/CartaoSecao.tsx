@@ -3,7 +3,7 @@ import { BotaoOrientacao, type Orientacao } from "./BotaoOrientacao"
 import { useDica } from "./contexto-rascunho"
 import { DicaDoIvo } from "./DicaDoIvo"
 
-type Props = { titulo: string; descricao?: string; orientacao?: Orientacao; acao?: ReactNode; children: ReactNode }
+type Props = { titulo: string; descricao?: ReactNode; orientacao?: Orientacao; acao?: ReactNode; children: ReactNode }
 
 export function CartaoSecao({ titulo, descricao, orientacao, acao, children }: Props) {
   const idTitulo = useId()

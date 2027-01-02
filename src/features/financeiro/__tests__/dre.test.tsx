@@ -193,6 +193,22 @@ describe("DRE e indicadores", () => {
     expect(secao.querySelector(".recharts-reference-line-line")).toHaveAttribute("stroke", "var(--borda)")
   })
 
+  it.each([
+    ["sem prejuízo", [100, 100, 100, 100, 100], ["Receita", "Lucro líquido"]],
+    ["valores zerados", [0, 0, 0, 0, 0], ["Receita", "Lucro líquido"]],
+    ["resíduo que arredonda para zero", [-0.0001, 0, 0, 0, 0], ["Receita", "Lucro líquido"]],
+    ["prejuízo em um ano", [-100, 100, 100, 100, 100], ["Receita", "Lucro líquido", "Prejuízo"]],
+    ["prejuízo em todos os anos", [-100, -100, -100, -100, -100], ["Receita", "Prejuízo"]],
+  ])("a legenda do gráfico anual com %s", (_, lucros, esperada) => {
+    comResultado((r) => r.sazonalidade.anos.forEach((meses, i) => meses.forEach((mes) => Object.assign(mes, { receita: 1000, resultadoLiquido: lucros[i] }))))
+    abrir()
+    const secao = within(screen.getByRole("region", { name: "Receita e lucro nos 5 anos" }))
+    // O "print:flex" só existe no papel, que mantém a legenda anterior.
+    const itens = secao.getAllByRole("listitem").filter((item) => !item.classList.contains("hidden"))
+    expect(itens.map((item) => item.textContent)).toEqual(esperada)
+    expect(secao.getByText(/Lucro negativo aparece como prejuízo, abaixo da linha do zero\./)).toBeInTheDocument()
+  })
+
   it("mostra o quadro de cenários", () => {
     abrir()
     const cenarios = screen.getByRole("table", { name: "Simulação de cenários" })

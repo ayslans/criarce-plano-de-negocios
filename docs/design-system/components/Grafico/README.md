@@ -4,9 +4,8 @@ Mostra a evolução e a composição dos números do plano, sempre acompanhado d
 
 | Arquivo | Papel | Desenho novo |
 |---|---|---|
-| `GraficoReceitaLucro.tsx` | Barras anuais do Recharts, legenda com "Receita" e "Lucro líquido", dica ao passar o mouse e prejuízo em vermelho | Grafico, receita e lucro |
-| `TabelaGraficoAnual.tsx` | Valores do gráfico anual, só para leitor de tela | Tabela equivalente, à vista |
-| `GraficoComposicaoCustos.tsx` | Barras horizontais de uma série em `info`, nomes em 150 px fixos e tabela só para leitor de tela | Grafico, composição dos custos |
+| `GraficoReceitaLucro.tsx` | Barras anuais do Recharts, legenda com "Receita", "Lucro líquido" e "Prejuízo", dica ao passar o mouse e tabela à vista | Grafico, receita e lucro |
+| `GraficoComposicaoCustos.tsx` | Barras horizontais de uma série em `info`, nomes em 150 px fixos e tabela à vista | Grafico, composição dos custos |
 
 **Anatomia**
 - Topo da seção como no PainelOrientacao: título, "(i)" com "Como ler" e a descrição atual.
@@ -39,7 +38,7 @@ Mostra a evolução e a composição dos números do plano, sempre acompanhado d
 - Dica: abre à direita da coluna do ano. Nos Anos 4 e 5, abre à esquerda, para não sair do cartão, como o Recharts já faz.
 
 **Valores em texto**
-- Todo gráfico vem com a tabela equivalente à vista, com os mesmos valores. Hoje ela existe só para leitor de tela.
+- Todo gráfico vem com a tabela equivalente à vista, com os mesmos valores.
 - Receita e lucro: Ano, Receita e Lucro líquido, com o lucro negativo em `negativo` e sinal de menos.
 - Composição: Categoria, Valor mensal e Participação.
 - Desenho e legenda têm `aria-hidden="true"`. O leitor de tela lê a tabela, que nomeia as séries nos cabeçalhos.
@@ -54,8 +53,8 @@ Mostra a evolução e a composição dos números do plano, sempre acompanhado d
 - Na composição, o nome da categoria sobe para cima da barra abaixo de 560 px.
 - A tabela equivalente mantém as três colunas, nas regras do componente Tabela.
 
-**A aprovar**
-- A aprovar: a entrada "Prejuízo" na legenda, quando algum ano tem prejuízo. O app tem só "Receita" e "Lucro líquido", e a descrição avisa que o lucro negativo aparece em vermelho.
-- A aprovar: as tabelas à vista, com os nomes "Receita e lucro líquido por ano" e "Composição dos custos mensais", que hoje só o leitor de tela anuncia.
-- A aprovar: a participação em percentual no fim de cada barra da composição.
-- A aprovar: trocar a descrição "Lucro negativo aparece em vermelho." por "Lucro negativo aparece como prejuízo, abaixo da linha do zero.", porque a cor deixa de ser o único sinal. A prévia mantém o texto atual até a aprovação.
+**Aprovado em 31/12/2026**
+- A entrada "Prejuízo" na legenda, quando algum ano tem prejuízo.
+- As tabelas à vista, com os nomes "Receita e lucro líquido por ano" e "Composição dos custos mensais".
+- A participação em percentual no fim de cada barra da composição.
+- A descrição "Lucro negativo aparece como prejuízo, abaixo da linha do zero.", porque a cor deixa de ser o único sinal. O relatório em PDF mantém o texto anterior.
