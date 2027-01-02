@@ -266,7 +266,7 @@ export function Vitrine() {
       <Secao titulo="Gráfico">
         <PainelOrientacao
           titulo="Receita e lucro nos 5 anos"
-          descricao="Totais anuais da projeção de sazonalidade. Lucro negativo aparece em vermelho."
+          descricao="Totais anuais da projeção de sazonalidade. Lucro negativo aparece como prejuízo, abaixo da linha do zero."
           orientacao={ORIENTACOES_FINANCEIRO.graficoReceitaLucro}
         >
           <ReceitaLucroAnual dados={GRAFICO_EXEMPLO} />

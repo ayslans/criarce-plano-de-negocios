@@ -11,7 +11,6 @@ Mostra e recebe valores em linhas e colunas, em três usos: leitura, edição e 
 | `src/components/shared/TabelaTotais.tsx` | Subtotais do motor, à direita, com "n/d" para razão indefinida | Tabela, totais |
 | `src/features/financeiro/components/TabelaDre.tsx` | DRE mensal, com as linhas de detalhe recolhidas | Tabela, leitura |
 | `src/features/financeiro/components/TabelaIndicadores.tsx` | "Indicadores de viabilidade" e "Realização do previsto" | Tabela, leitura |
-| `src/features/financeiro/components/TabelaGraficoAnual.tsx` | Valores do gráfico anual, só para leitor de tela | Grafico |
 | `.tabela-coluna-fixa`, em `src/app/globals.css` | Primeira coluna fixa durante a rolagem horizontal | Sai. A tabela cabe na tela |
 
 **Anatomia**
