@@ -2,6 +2,7 @@
 
 import { CampoValor } from "@/components/shared/CampoValor"
 import { EditableTable, type ColunaTabela } from "@/components/shared/EditableTable"
+import { Valor } from "@/components/ui/tabela"
 import { CampoEstagio } from "@/features/financeiro/components/CampoEstagio"
 import { formatarData, formatarMoeda, formatarPercentual } from "@/lib/formatters"
 import { usePlanStore } from "@/stores/usePlanStore"
@@ -23,8 +24,8 @@ export function AnoSazonal({ ano }: { ano: number }) {
     },
     { chave: "indice", rotulo: "Índice", tipo: "decimal", caminho: (m) => `${base}.indice.${m}` },
     { chave: "receita", rotulo: "Receita", tipo: "leitura", valor: (m) => formatarMoeda(meses?.[m].receita ?? 0) },
-    { chave: "resultado", rotulo: "Resultado líquido", tipo: "leitura", valor: (m) => formatarMoeda(meses?.[m].resultadoLiquido ?? 0) },
-    { chave: "lucratividade", rotulo: "Lucratividade", tipo: "leitura", valor: (m) => formatarPercentual(meses?.[m].lucratividade ?? null) },
+    { chave: "resultado", rotulo: "Resultado líquido", tipo: "leitura", valor: (m) => <Valor>{formatarMoeda(meses?.[m].resultadoLiquido ?? 0)}</Valor> },
+    { chave: "lucratividade", rotulo: "Lucratividade", tipo: "leitura", valor: (m) => <Valor>{formatarPercentual(meses?.[m].lucratividade ?? null)}</Valor> },
   ]
 
   return (

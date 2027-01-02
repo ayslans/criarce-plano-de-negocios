@@ -2,11 +2,10 @@
 
 import { CaretRight } from "@phosphor-icons/react"
 import { Fragment, useState } from "react"
+import { estiloCabecalho, Valor } from "@/components/ui/tabela"
 import type { LinhaDre } from "@/engine"
 import { formatarMoeda, formatarPercentual } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
-
-const corDoValor = (valor: number) => (valor < 0 ? "text-negativo" : "text-texto")
 
 function Linha({ linha, nivel, expandida }: { linha: LinhaDre; nivel: 0 | 1; expandida: boolean }) {
   const [aberta, setAberta] = useState(false)
@@ -37,8 +36,8 @@ function Linha({ linha, nivel, expandida }: { linha: LinhaDre; nivel: 0 | 1; exp
             </button>
           )}
         </th>
-        <td className={cn("px-3 py-2 text-right whitespace-nowrap tabular-nums", corDoValor(linha.valor))}>{formatarMoeda(linha.valor)}</td>
-        <td className={cn("px-3 py-2 text-right whitespace-nowrap tabular-nums", (linha.percentual ?? 0) < 0 ? "text-negativo" : "text-texto-suave")}>{formatarPercentual(linha.percentual)}</td>
+        <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums text-texto"><Valor>{formatarMoeda(linha.valor)}</Valor></td>
+        <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums text-texto-suave"><Valor>{formatarPercentual(linha.percentual)}</Valor></td>
       </tr>
       {(aberta || expandida) && filhos.map((filho) => <Linha key={filho.id} linha={filho} nivel={1} expandida={expandida} />)}
     </Fragment>
@@ -51,10 +50,10 @@ export function TabelaDre({ linhas, expandida = false }: { linhas: readonly Linh
     <div className="tabela-caixa">
       <table aria-label="DRE mensal" className="tabela-leitura w-full text-sm">
         <thead>
-          <tr className="text-left text-texto-suave">
-            <th scope="col" className="py-2 pl-3 font-medium">Descrição</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">Valor mensal</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">% da receita</th>
+          <tr>
+            <th scope="col" className={cn(estiloCabecalho, "py-2 pl-3 text-left")}>Descrição</th>
+            <th scope="col" className={cn(estiloCabecalho, "px-3 py-2 text-right")}>Valor mensal</th>
+            <th scope="col" className={cn(estiloCabecalho, "px-3 py-2 text-right")}>% da receita</th>
           </tr>
         </thead>
         <tbody>

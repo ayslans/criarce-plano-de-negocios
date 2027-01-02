@@ -1,5 +1,5 @@
+import { Valor } from "@/components/ui/tabela"
 import { formatarMoeda } from "@/lib/formatters"
-import { cn } from "@/lib/utils"
 
 export type PontoAnual = { ano: string; receita: number; lucro: number }
 
@@ -15,7 +15,7 @@ export function TabelaGraficoAnual({ dados }: { dados: PontoAnual[] }) {
           <tr key={d.ano}>
             <th scope="row">{d.ano}</th>
             <td>{formatarMoeda(d.receita)}</td>
-            <td className={cn(d.lucro < 0 && "text-negativo")}>{formatarMoeda(d.lucro)}</td>
+            <td><Valor>{formatarMoeda(d.lucro)}</Valor></td>
           </tr>
         ))}
       </tbody>

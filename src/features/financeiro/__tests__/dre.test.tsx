@@ -3,6 +3,7 @@ import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardLayout from "@/app/(dashboard)/layout"
+import { estiloCabecalho } from "@/components/ui/tabela"
 import { ComQuery } from "@/features/__tests__/com-query"
 import type { ResultadoPlano } from "@/engine"
 import { TelaDreIndicadores } from "@/features/financeiro/components/TelaDreIndicadores"
@@ -67,6 +68,13 @@ describe("DRE e indicadores", () => {
     expect(screen.getByText(limpo(formatarMoeda(-6000)), { exact: false, selector: "p" })).toHaveClass("text-negativo")
   })
 
+  it("prejuízo que arredonda para zero não recebe text-negativo", () => {
+    comResultado((r) => { r.dre.resultadoLiquido = -0.0001 })
+    abrir()
+    const valor = within(kpi("Lucro líquido")).getByText(limpo(formatarMoeda(0)), { exact: false, selector: "p" })
+    expect(valor).not.toHaveClass("text-negativo")
+  })
+
   it("a linha de custos variáveis começa recolhida e abre ao clicar", async () => {
     const user = userEvent.setup()
     abrir()
@@ -112,13 +120,19 @@ describe("DRE e indicadores", () => {
     for (const linha of linhas.slice(1, 3)) {
       const [valor, percentual] = within(linha).getAllByRole("cell")
       expect(limpo(valor.textContent)).toBe("-R$ 1.930,00")
-      expect(valor).toHaveClass("text-negativo")
+      expect(valor.firstChild).toHaveClass("text-negativo")
       expect(percentual).toHaveTextContent("-12,87%")
-      expect(percentual).toHaveClass("text-negativo")
+      expect(percentual.firstChild).toHaveClass("text-negativo")
     }
     expect(within(linhas[3]).getAllByRole("cell")[1]).toHaveClass("text-texto-suave")
     expect(linhas[1]).toHaveClass("bg-superficie-elevada", "font-semibold")
     expect(within(linhas[2]).getByRole("rowheader")).toHaveClass("pl-10", "text-texto-suave")
+  })
+
+  it.each(["DRE mensal", "Indicadores de viabilidade", "Realização do previsto"])("%s usa o cabeçalho comum", (nome) => {
+    abrir()
+    const titulos = within(screen.getByRole("table", { name: nome })).getAllByRole("columnheader")
+    for (const titulo of titulos) expect(titulo).toHaveClass(...estiloCabecalho.split(" "))
   })
 
   it("TIR nula mostra Inferior a zero", () => {

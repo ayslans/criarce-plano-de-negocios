@@ -6,12 +6,15 @@ const normalizar = (s: string) => s.replace(/[\u00a0\u202f]/g, " ")
 describe("formatarMoeda", () => {
   it("formata em reais", () => expect(normalizar(formatarMoeda(1234.56))).toBe("R$ 1.234,56"))
   it("formata negativo com sinal na frente", () => expect(normalizar(formatarMoeda(-300))).toBe("-R$ 300,00"))
+  it.each([0, -0, -0.001])("%d vira zero, sem sinal", (v) => expect(normalizar(formatarMoeda(v))).toBe("R$ 0,00"))
   it("null vira n/d", () => expect(formatarMoeda(null)).toBe("n/d"))
 })
 
 describe("formatarPercentual", () => {
   it("recebe fração", () => expect(normalizar(formatarPercentual(0.125))).toBe("12,50%"))
   it("respeita casas", () => expect(normalizar(formatarPercentual(0.125, 0))).toBe("13%"))
+  it("formata negativo com sinal na frente", () => expect(formatarPercentual(-0.1287)).toBe("-12,87%"))
+  it.each([0, -0, -0.00001])("%d vira zero, sem sinal", (v) => expect(formatarPercentual(v)).toBe("0,00%"))
   it("null vira n/d", () => expect(formatarPercentual(null)).toBe("n/d"))
 })
 
